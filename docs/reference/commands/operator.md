@@ -288,6 +288,18 @@ value
 
 The Agents' token Secret in the operator's namespace (`POD_NAMESPACE`), such as claude-credentials, read by the model proxy and never copied: an Agent in a project namespace labeled factory.thopus.io/shared-secrets=true whose credentialsSecretRef names it is on the factory's shared token; repeatable, needs `--model-proxy-url`. None: every Agent's Secret is its project's own.
 
+### `-starter-cronjob`
+
+string
+
+The install's suspended CronJob, as namespace/name, that the operator makes a Job from for each Project with spec.starter, and again after an upgrade. None: no Project gets a starter, and its condition Started says so.
+
+### `-starter-role`
+
+string
+
+The ClusterRole that the ServiceAccount of `--starter-cronjob` has in the Project's namespace while its Job runs.
+
 ### `-test-environment-runner-url`
 
 string

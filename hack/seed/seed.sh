@@ -21,6 +21,10 @@
 #   9. with CATALOG set (the Helm chart), applies that file's GitProviders,
 #      catalog and Agents in place (catalog.sh), last, once the templates are
 #      tagged and the credentials stored.
+# With STARTER=true (starter.sh) it sets up one project beside a seed that did or does
+# all of this: only PROJECTS' organization, credentials and CATALOG. It waits for the
+# templates instead of pushing them, takes no organization that wasn't made
+# for a project of that name, and leaves in STARTER_WHY a word for why it failed.
 # With CREDENTIALS_DIR set (`make seed-local`), step 4 writes each project's
 # token to CREDENTIALS_DIR/PROJECT.env instead, step 5 is skipped, and the
 # script needs no kubectl.
@@ -53,6 +57,8 @@ TOKEN_SCOPES=${TOKEN_SCOPES:-write:admin,write:issue,write:organization,write:pa
 # THOPUS_GITEA_TOKEN_SCOPES, not to a Secret; there is no runner to register.
 CREDENTIALS_DIR=${CREDENTIALS_DIR:-}
 RUNNER_SECRET=${RUNNER_SECRET-gitea-runner}
+STARTER=${STARTER:-false}
+STARTER_WHY=${STARTER_WHY:-}
 if [[ -n $CREDENTIALS_DIR ]]; then RUNNER_SECRET=""; fi
 RUNNER_NAMESPACE=${RUNNER_NAMESPACE:-gitea}
 PROJECT_OBJECTS=${PROJECT_OBJECTS:-false}
@@ -72,6 +78,11 @@ export GIT_TERMINAL_PROMPT=0
 
 log() { printf '%s seed: %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { log "ERROR: $*" >&2; exit 1; }
+# die_as WHY WORDS: dies, with WHY for the operator (internal/model/starter.go).
+die_as() {
+  if [[ -n $STARTER_WHY ]]; then printf '%s' "$1" >"$STARTER_WHY" || true; fi
+  die "$2"
+}
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -115,7 +126,7 @@ wait_for_gitea() {
     fi
     sleep 2
   done
-  die "Gitea did not become healthy within ${GITEA_WAIT}s"
+  die_as git-host-down "Gitea did not become healthy within ${GITEA_WAIT}s"
 }
 
 # ensure_org NAME DESCRIPTION
@@ -131,6 +142,65 @@ ensure_org() {
     '{username: $u, description: $d, visibility: "public"}')"
   expect "Creating organization $org" 201
   log "Created organization $org"
+}
+
+# project_org_description PROJECT: what its organization says of itself.
+project_org_description() { echo "Unit repositories of project $1"; }
+
+# ensure_own_org PROJECT: its organization, for a starter. The name is a person's
+# choice, so one that is there is taken only when the seed made it for a project of
+# this name, an earlier one included: nobody gets agents at work in the
+# organization of others by naming a project after it.
+ensure_own_org() {
+  local org=$1 description
+  description=$(project_org_description "$org")
+  [[ $org != "$TEMPLATE_ORG" ]] || die_as name-taken "Organization $org holds the templates"
+  api GET "/orgs/$org"
+  if [[ $STATUS == 200 ]]; then
+    [[ $(jq -r .description <<<"$BODY") == "$description" ]] ||
+      die_as name-taken "Organization $org exists and was not made for a project"
+    log "Organization $org exists"
+    return
+  fi
+  expect "Looking up organization $org" 404
+  api POST /orgs "$(jq -nc --arg u "$org" --arg d "$description" \
+    '{username: $u, description: $d, visibility: "public"}')"
+  [[ $STATUS != 422 ]] || die_as name-refused "Gitea refuses an organization named $org: $BODY"
+  expect "Creating organization $org" 201
+  log "Created organization $org"
+}
+
+# wait_for_templates: until every template of versions.txt has its tag, which the
+# chart's own seed pushes.
+wait_for_templates() {
+  local name version _ deadline=$((SECONDS + GITEA_WAIT))
+  while read -r name version _ <&3; do
+    [[ -z $name || $name == \#* ]] && continue
+    while true; do
+      api GET "/repos/$TEMPLATE_ORG/$name/tags/$version"
+      expect "Looking up tag $version of $TEMPLATE_ORG/$name" 200 404
+      [[ $STATUS != 200 ]] || break
+      ((SECONDS < deadline)) || die_as templates-missing "$TEMPLATE_ORG/$name has no tag $version after ${GITEA_WAIT}s"
+      sleep 2
+    done
+  done 3<"$TEMPLATES_DIR/versions.txt"
+  log "Every template is tagged"
+}
+
+# same_project PROJECT: dies unless the Project is still the one of PROJECT_UID. One
+# that was deleted and made again has a Job of its own, and of two that make
+# the same token the first would store one that no longer works.
+same_project() {
+  local uid try
+  for try in 1 2 3 4 5; do
+    if uid=$(kubectl -n "$1" get --ignore-not-found projects.factory.thopus.io "$1" -o jsonpath='{.metadata.uid}'); then
+      [[ $uid == "${PROJECT_UID:-}" ]] || die_as project-gone "Project $1 is not the one this Job is for"
+      return
+    fi
+    # The operator's RoleBinding may be a moment old.
+    ((try == 5)) || sleep 2
+  done
+  die "Could not read Project $1"
 }
 
 # check_tag NAME VERSION: warns when templates/NAME no longer matches its
@@ -392,12 +462,32 @@ ensure_teams() {
   done < <(jq -r '[.[] | to_entries[] | .key as $o | .value[] | [$o, .]] | unique[] | @tsv' <<<"$TEAM_MAP")
 }
 
+# starter: one project beside the chart's own seed.
+starter() {
+  local project=$PROJECTS
+  if [[ -z $CREDENTIALS_DIR ]]; then same_project "$project"; fi
+  ensure_own_org "$project"
+  wait_for_templates
+  if [[ -n $CREDENTIALS_DIR ]]; then
+    ensure_credentials_file "$project"
+  else
+    same_project "$project"
+    ensure_credentials "$project"
+  fi
+  if [[ -n $CATALOG ]]; then "$(dirname "$0")/catalog.sh" "$CATALOG"; fi
+  log "Done: project $project is set up"
+}
+
 main() {
   wait_for_gitea
+  if [[ $STARTER == true ]]; then
+    starter
+    return
+  fi
   ensure_org "$TEMPLATE_ORG" "Template repositories for the thopus catalog"
   local project
   for project in $PROJECTS; do
-    ensure_org "$project" "Unit repositories of project $project"
+    ensure_org "$project" "$(project_org_description "$project")"
   done
 
   local name version _

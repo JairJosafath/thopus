@@ -72,7 +72,7 @@ templates/<name>/                  Template repositories, pushed and tagged into
 templates/versions.txt             The tag each template is released at
 hack/testenv.mk                    Make targets for the Kind test environment
 hack/dev/                          The project shell's environment and zsh setup, for ./dev
-hack/seed/                         The seed job image and manifests; push-templates.sh, which pushes the templates as tags of one repository, and project-catalog.sh, which applies the catalog of catalog.projects
+hack/seed/                         The seed job image and manifests; push-templates.sh, which pushes the templates as tags of one repository, project-catalog.sh, which applies the catalog of catalog.projects, and starter.sh, which sets up one project made in the UI
 hack/session/                      The Session client image and the test Session pod
 hack/toolchain-base/               The minimal toolchain (Node, uv, bash, git, make) for the e2e hello-world Unit and Python
 hack/toolchain-go/                 The Go, Node and uv toolchain, with a warm Go build cache and the kubebuilder operator tools, for Go, TypeScript and Python Units

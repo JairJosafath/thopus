@@ -477,9 +477,17 @@ const AnnotationTemplateList = "factory.thopus.io/template-list"
 
 // AnnotationRetry, set or changed on a Failed Unit, makes the operator try
 // to scaffold it again: after emptying its repository, for example. On a Project
-// whose starter failed (condition Started) it starts the starter again, once per
-// value.
+// with a starter (condition Started) it runs that again, once per value, after the
+// run under way.
 const AnnotationRetry = "factory.thopus.io/retry"
+
+// The operator puts these two on the pod of a starter's Job (spec.starter): the
+// Project it is for. The install's CronJob hands them to its container as
+// environment variables.
+const (
+	AnnotationStarterProject    = "factory.thopus.io/starter-project"
+	AnnotationStarterProjectUID = "factory.thopus.io/starter-project-uid"
+)
 
 // AnnotationStandardTake and AnnotationStandardKeep, set on a Unit to the
 // Standard ref its files are at, settle the files its Standard updates left

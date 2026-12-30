@@ -141,6 +141,15 @@ minutes when one is gone: the Project's condition `SettingsGranted` says which.
 A token that nothing uses any more is deleted after a day, with an event on the Project. To undo all
 of it, take the group out.
 
+### A new project sets itself up
+
+A project made this way, with `spec.starter: Default`, gets what one of `gitea.projects` has: an organization on the
+built-in Gitea, the catalog and the agents. Each upgrade updates them. Without the built-in Gitea it gets the catalog,
+and you [connect a Git host](../guides/github.md#compare-the-three) next. The Project's condition
+[`Started`](../reference/conditions.md#project-benchmark-and-scorer) says how far it is and, when it failed, what to do.
+
+The name is the organization's too, so pick one of at most 40 characters, without `--`, that no organization on Gitea has.
+
 ## Sign in to Gitea with the same account
 
 Register a second client, redirect URL `https://git.example.com/user/oauth2/sso/callback`. This

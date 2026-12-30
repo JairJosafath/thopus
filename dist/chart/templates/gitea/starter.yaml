@@ -1,0 +1,4 @@
+{{- /* The starter with the chart's Gitea: the seed for one project (_starter.tpl). */}}
+{{- if eq (include "thopus.starter" .) "gitea" }}
+{{ include "thopus.starterManifests" . }}
+{{- end }}
