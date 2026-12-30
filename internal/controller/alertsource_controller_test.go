@@ -199,7 +199,7 @@ var _ = Describe("AlertSource", func() {
 
 	DescribeTable("refuses a spec its CEL rules or schema reject",
 		func(mutate func(*factoryv1beta1.AlertSource), message string) {
-			src := newAlertSource(newProjectNamespace())
+			src := newAlertSource(newNamespace())
 			mutate(src)
 			Expect(k8sClient.Create(ctx, src)).To(MatchError(ContainSubstring(message)))
 		},
@@ -246,7 +246,7 @@ var _ = Describe("AlertSource", func() {
 
 	DescribeTable("refuses a value the typed client can't send",
 		func(edit func(spec map[string]any), message string) {
-			err := createAlertSourceRaw(newAlertSource(newProjectNamespace()), edit)
+			err := createAlertSourceRaw(newAlertSource(newNamespace()), edit)
 			Expect(err).To(MatchError(ContainSubstring(message)))
 		},
 		Entry("an empty unitLabel", func(spec map[string]any) { spec["unitLabel"] = "" },

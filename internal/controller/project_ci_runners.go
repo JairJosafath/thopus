@@ -547,7 +547,14 @@ func (r *ProjectReconciler) runnerToken(ctx context.Context, ns, name string,
 	if !ok {
 		return "", reasonCannotRegister, nil, nil
 	}
+	// A host makes the owner's token on the first ask, and two asks at once
+	// could each make one, the later in place of the earlier (#992).
+	unlock, err := r.lockOwner(ctx, provider)
+	if err != nil {
+		return "", "", nil, err
+	}
 	token, err = runners.RunnerRegistrationToken(ctx)
+	unlock()
 	if err != nil {
 		return "", "runner registration token: " + err.Error(),
 			fmt.Errorf("runner registration token of GitProvider %s: %w", name, err), nil

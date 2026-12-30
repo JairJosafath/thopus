@@ -6,13 +6,15 @@ import type { ProblemWriter } from '../../k8s/problems'
 import type { UnitWriter } from '../../k8s/units'
 import type { CrewWriter } from '../../k8s/crews'
 import type { StandardWriter } from '../../k8s/standards'
-import { RESOURCES, type K8sObject } from '../../k8s/types'
-import { troublesOf, type Connection, type StoryData } from '../../k8s/sources'
+import { RESOURCES, type K8sObject, type Problem } from '../../k8s/types'
+import { readOf, troublesOf, type Connection, type StoryData } from '../../k8s/sources'
 import type { LifecycleKind } from '../../model/lifecycle'
 import type { Decision } from '../../model/decisions'
+import { unitsOf } from '../../model/units'
 import { ProblemPage } from './ProblemPage'
 import { AppPage } from './AppPage'
 import { LiveNow } from '../Shipped'
+import { PartGoes, WhereItGoes } from '../problems/WhereItGoes'
 import { AgentPage } from './AgentPage'
 import { BundlePage, CatalogPage, DomainPage, GitProviderPage } from './CatalogPages'
 import { UnitPage } from './UnitPage'
@@ -141,6 +143,12 @@ function pageFor(
   decisions: Decision[] | undefined,
 ) {
   const named = <T extends K8sObject>(list: T[]) => list.find((o) => o.metadata.name === name)
+  // Where an app and a part go (#994).
+  const places = { targets: data.deployTargets, frameworks: data.frameworks }
+  const goesBy = { places, placesRead: readOf(connection, RESOURCES.deployTargets), writer: unitWriter, crewWriter }
+  const appGoes = (problem: Problem) => (
+    <WhereItGoes problem={problem} units={unitsOf(problem, data.units)} crews={data.crews} {...goesBy} />
+  )
   switch (kind) {
     case 'Problem': {
       const problem = named(data.problems)
@@ -152,6 +160,7 @@ function pageFor(
             decisions={decisions}
             writer={writer}
             sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
+            goes={appGoes(problem)}
             shipped={
               <LiveNow
                 problem={problem}
@@ -171,6 +180,7 @@ function pageFor(
             units={data.units}
             sessions={data.sessions}
             sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
+            goes={appGoes(problem)}
             writer={writer}
           />
         )
@@ -191,6 +201,14 @@ function pageFor(
             deployTargets={data.deployTargets}
             domains={data.domains}
             project={data.project}
+            goes={
+              <PartGoes
+                unit={unit}
+                crews={data.crews}
+                planned={Boolean(data.problems.find((p) => p.metadata.name === unit.spec.problemRef?.name)?.spec.idea)}
+                {...goesBy}
+              />
+            }
             writer={unitWriter}
           />
         )

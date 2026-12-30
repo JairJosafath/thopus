@@ -116,7 +116,7 @@ func TestBrowserExtensionPlansOnReactVite929(t *testing.T) {
 func TestWebsiteReleasedAsFilesNamesWhatToPick929(t *testing.T) {
 	t.Parallel()
 	reactVite := CatalogEntry{Side: SideFramework, Name: "react-vite", SupportedTypes: []string{TypeStaticSite, TypeExtension}}
-	godot := CatalogEntry{Side: SideFramework, Name: "godot-web", SupportedTypes: []string{TypeStaticSite}}
+	site := CatalogEntry{Side: SideFramework, Name: "our-site", SupportedTypes: []string{TypeStaticSite}}
 	if err := CheckDeploysItself(reactVite, TypeExtension, "", filesRelease); err != nil {
 		t.Errorf("a browser extension is refused: %v", err)
 	}
@@ -126,7 +126,7 @@ func TestWebsiteReleasedAsFilesNamesWhatToPick929(t *testing.T) {
 	}{
 		{reactVite, "react-vite doesn't, so pick the Deployment that deploys it, such as k8s-manifests; " +
 			"a browser extension, released as files that a person loads, is type extension with " + filesRelease},
-		{godot, "godot-web doesn't, so pick the Deployment that deploys it, such as k8s-manifests"},
+		{site, "our-site doesn't, so pick the Deployment that deploys it, such as k8s-manifests"},
 	} {
 		if err := CheckDeploysItself(c.framework, TypeStaticSite, "", filesRelease); err == nil || !strings.HasSuffix(err.Error(), c.end) {
 			t.Errorf("%s: %v, want one ending %q", c.framework.Name, err, c.end)

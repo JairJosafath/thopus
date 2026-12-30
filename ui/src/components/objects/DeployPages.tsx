@@ -327,9 +327,20 @@ export function DeployTargetList({ ns, data, connection }: { ns: string; data: S
 }
 
 /** A Unit's deploys, one per spec.deploy entry, with the approval of a version waiting for one. */
-export function UnitDeploys({ unit, targets, writer }: { unit: Unit; targets: DeployTarget[]; writer: UnitWriter }) {
+export function UnitDeploys({
+  unit,
+  targets,
+  writer,
+  goes,
+}: {
+  unit: Unit
+  targets: DeployTarget[]
+  writer: UnitWriter
+  /** What changes the list (PartGoes); without it, a Unit that ships nowhere has no section. */
+  goes?: ReactNode
+}) {
   const rows = deploysOf(unit)
-  if (!rows.length) return null
+  if (!rows.length && !goes) return null
   const ns = unit.metadata.namespace ?? ''
   const newest = unit.status?.newestRelease
   return (
@@ -359,6 +370,7 @@ export function UnitDeploys({ unit, targets, writer }: { unit: Unit; targets: De
           />
         ))}
       </ul>
+      {goes}
     </section>
   )
 }

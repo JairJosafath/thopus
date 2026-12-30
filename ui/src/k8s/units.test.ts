@@ -1,5 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LiveUnitWriter, STALE_APPROVAL, checksPatch, retryPatch, standardAnswerPatch, taskManifest } from './units'
+import {
+  LiveUnitWriter,
+  STALE_APPROVAL,
+  checksPatch,
+  deployPatch,
+  retryPatch,
+  setDeploys,
+  standardAnswerPatch,
+  taskManifest,
+  type UnitWriter,
+} from './units'
+import { ApiError } from './watch'
 import type { Crew } from './types'
 import { benchmarkManifest, emptyBenchmarkForm } from '../model/benchmarkForm'
 
@@ -182,5 +193,64 @@ describe('LiveUnitWriter', () => {
     await expect(
       new LiveUnitWriter('k8s', fetchImpl).setChecks('webshop', 'orders-api', 'BeforeRelease'),
     ).rejects.toThrow(message)
+  })
+})
+
+describe('where several Units ship (#994)', () => {
+  const stops = [{ target: 'staging' }, { target: 'prod', after: 'staging' }]
+  const changes = ['orders-api', 'storefront'].map((name) => ({ name, generation: 3, stops }))
+  /** A writer that refuses what `refuse` picks, and the writes it got. */
+  function fake(refuse: (name: string, dryRun: boolean) => Error | undefined) {
+    const got: string[] = []
+    const writer = {
+      setDeploy: async (_ns: string, name: string, _g: number, _s: unknown, dryRun = false) => {
+        got.push(`${dryRun ? 'try' : 'write'} ${name}`)
+        const error = refuse(name, dryRun)
+        if (error) throw error
+      },
+    } as unknown as UnitWriter
+    return { writer, got }
+  }
+
+  it('tests the generation, then puts the whole list', () => {
+    expect(deployPatch(3, stops)).toEqual([
+      { op: 'test', path: '/metadata/generation', value: 3 },
+      { op: 'add', path: '/spec/deploy', value: stops },
+    ])
+  })
+
+  it('sends a dry run only when asked for one', async () => {
+    const fetchImpl = vi.fn(async () => respond(200, {}))
+    const writer = new LiveUnitWriter('/k8s', fetchImpl as unknown as typeof fetch)
+    await writer.setDeploy('webshop', 'orders-api', 3, stops, true)
+    await writer.setDeploy('webshop', 'orders-api', 3, stops)
+    const urls = (fetchImpl.mock.calls as unknown as [string][]).map(([url]) => url)
+    expect(urls[0]).toMatch(/\/units\/orders-api\?dryRun=All$/)
+    expect(urls[1]).toMatch(/\/units\/orders-api$/)
+  })
+
+  it('tries every one before it writes any', async () => {
+    const { writer, got } = fake(() => undefined)
+    expect(await setDeploys(writer, 'webshop', changes)).toEqual({ failed: [], tried: false })
+    expect(got).toEqual(['try orders-api', 'try storefront', 'write orders-api', 'write storefront'])
+  })
+
+  it('writes none when one would be refused', async () => {
+    const error = new Error('no such target')
+    const { writer, got } = fake((name) => (name === 'storefront' ? error : undefined))
+    expect(await setDeploys(writer, 'webshop', changes)).toEqual({
+      failed: [{ name: 'storefront', error, stale: false }],
+      tried: true,
+    })
+    expect(got.filter((g) => g.startsWith('write'))).toEqual([])
+  })
+
+  it('names the one that fails in the write, and says when somebody changed it', async () => {
+    const error = new ApiError(409, 'changed')
+    const { writer } = fake((name, dryRun) => (name === 'storefront' && !dryRun ? error : undefined))
+    expect(await setDeploys(writer, 'webshop', changes)).toEqual({
+      failed: [{ name: 'storefront', error, stale: true }],
+      tried: false,
+    })
   })
 })

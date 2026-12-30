@@ -745,8 +745,12 @@ describe('deploys (#1163)', () => {
     expect(text(html)).toMatch(/at your own risk\. kubectl -n webshop patch unit orders-api/)
   })
 
-  it('shows no deploys on a Unit that names no target', () => {
-    expect(text(page('Unit', 'storefront'))).not.toContain('Where it ships')
+  it('says a Unit that names no target goes nowhere yet, and offers a place to who may (#994)', () => {
+    const html = page('Unit', 'storefront', undefined, undefined, ACTING)
+    expect(text(html)).toContain('Nowhere yet. Its versions stay on the Git host.')
+    expect(html).toContain('Choose where it goes</button>')
+    expect(html).toContain('Choose for the whole app</a>')
+    expect(page('Unit', 'storefront')).not.toContain('Choose where it goes</button>')
   })
 })
 

@@ -17,6 +17,8 @@ limitations under the License.
 package main
 
 import (
+	"crypto/rand"
+	"encoding/base64"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -25,6 +27,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"text/template"
 	"unicode/utf8"
 
 	"github.com/JairJosafath/thopus/docs/site/internal/markdown"
@@ -168,6 +171,66 @@ func TestQuickstartPagesFollowTheScript(t *testing.T) {
 		if !strings.Contains(script, line) || !strings.Contains(text(t, repo, quickstartPage), line) {
 			t.Errorf("%s and the script's last words differ on %q", quickstartPage, line)
 		}
+	}
+}
+
+// TestQuickstartReadsTheSignIn runs the script's template over the Secret in each
+// state the UI's server leaves it in, as kubectl does, and holds the link it makes
+// to what the UI takes (#937). The script's own test has kubectl faked.
+func TestQuickstartReadsTheSignIn(t *testing.T) {
+	t.Parallel()
+	repo := os.DirFS(filepath.Join("..", ".."))
+	script := quickstart(t, repo)
+	server := text(t, repo, "ui/account.mjs")
+
+	secret := one(t, server, `(?m)^export const SECRET = '([\w-]+)'$`)
+	for _, command := range []string{"get secret ", "patch secret "} {
+		if !strings.Contains(script, "-n thopus-system "+command+secret+" ") {
+			t.Errorf("the script doesn't %s%s, where the UI's server keeps its account", command, secret)
+		}
+	}
+
+	decode := func(s string) (string, error) {
+		b, err := base64.StdEncoding.DecodeString(s)
+		return string(b), err
+	}
+	read, err := template.New("account").Funcs(template.FuncMap{"base64decode": decode}).
+		Parse(one(t, script, `(?m)^ACCOUNT_TEMPLATE='(.*)'$`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	encode := func(s string) any { return base64.StdEncoding.EncodeToString([]byte(s)) }
+	code, made := rand.Text(), "2026-12-30T12:00:00.000Z"
+	for name, c := range map[string]struct {
+		secret map[string]any
+		want   string
+	}{
+		"as the install makes it": {map[string]any{"type": "Opaque"}, "empty"},
+		"with a code": {map[string]any{"data": map[string]any{
+			"setup-code": encode(code), "created-at": encode(made), "signing-key": encode(rand.Text()),
+		}}, "code " + made + " " + code},
+		"with a password": {map[string]any{"data": map[string]any{
+			"password-hash": encode(rand.Text()), "password-set-at": encode(made), "signing-key": encode(rand.Text()),
+		}}, "claimed"},
+	} {
+		var got strings.Builder
+		if err := read.Execute(&got, c.secret); err != nil || got.String() != c.want {
+			t.Errorf("a Secret %s reads %q, %v; want %q", name, got.String(), err, c.want)
+		}
+		for key := range c.secret {
+			data, _ := c.secret[key].(map[string]any)
+			for field := range data {
+				if !strings.Contains(server, "'"+field+"'") {
+					t.Errorf("the UI's server writes no %s", field)
+				}
+			}
+		}
+	}
+
+	link := one(t, script, `LINK="http://localhost:\$UI_PORT/(#\S+)\$got"`) + code
+	takes := one(t, text(t, repo, "ui/src/k8s/account.ts"), `(?m)^const SETUP = /(.*)/$`)
+	if !regexp.MustCompile(takes).MatchString(link) {
+		t.Errorf("the script's link ends in %q; the UI takes %s", strings.TrimSuffix(link, code), takes)
 	}
 }
 
