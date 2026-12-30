@@ -119,6 +119,27 @@ Testing Library (see `SOURCES.md`). `[lint: x]` = enforced by `make check`
   `http:` or `https:` (never `javascript:`). [review]
 - No `console` output in shipped code. [lint: no-console]
 
+{{ if eq .Type "extension" -}}
+## The browser extension
+
+- `manifest.json` asks for the fewest permissions and hosts that work:
+  `activeTab` before a host, `optional_permissions` for what only some users
+  need. Each is in the README, with why. [review]
+- The version is `package.json`'s alone; the build writes it into the manifest.
+  Never add `version` to `manifest.json`. [review]
+- All code is in the package. No script from the network, no `eval`, no inline
+  script: Manifest V3 refuses them. [review]
+- A content script can't use `import`: give it a Vite build of its own that
+  writes one file into `out/` (`format: 'iife'`, `emptyOutDir: false`), and add
+  that build to the `build` script in `package.json`, which `make dist` runs. [review]
+- The background service worker stops after 30 seconds without an event: keep
+  state in `chrome.storage`, never in a module variable. [review]
+- What a web page or a content script sends is untrusted: check a message's
+  shape before you use it, and never put it in HTML. [review]
+- `chrome.*` types come from `@types/chrome`, installed as a dev dependency and
+  added to `types` in `tsconfig.json`. [review]
+
+{{ end -}}
 ## Tests
 
 - Logic lives in pure modules without React or the DOM (`greeting.ts`);

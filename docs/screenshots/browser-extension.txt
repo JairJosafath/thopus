@@ -1,0 +1,79 @@
+#929, 2026-12-30: a rendered browser extension, its own checks, its release's zip, and that zip in Chromium.
+No Kubernetes and no Git host: the workflow that attaches dist/ is gitea-release's, unchanged by #929.
+
+$ go run ./hack/render -out fact-lens -type extension -unit fact-lens -display-name 'Fact Lens' \
+    Framework=react-vite Standard=ts-standard Deployment=gitea-release
+
+$ make check        (the end; paths shortened)
+node_modules/.bin/tsc --noEmit
+node_modules/.bin/vitest run
+ RUN  v5.0.3 fact-lens
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  11:57:07
+   Duration  110ms (transform 58%, import 24%, tests 9%, worker 8%)
+npm run --silent build
+vite v8.3.3 building client environment for production...
+transforming...
+✓ 17 modules transformed.
+rendering chunks...
+computing gzip size...
+out/manifest.json                0.23 kB │ gzip:  0.16 kB
+out/index.html                   0.45 kB │ gzip:  0.29 kB
+out/assets/index-DWfSmm-j.css    0.37 kB │ gzip:  0.23 kB
+out/assets/index-tlpHvJjE.js   220.03 kB │ gzip: 68.77 kB
+✓ built in 118ms
+exit 0
+
+$ make dist VERSION=v9.9.9
+Tag v9.9.9 does not match version 0.0.1 in package.json.
+Set "version": "9.9.9" there, add its CHANGELOG.md entry, then tag again.
+
+$ make dist VERSION=v0.0.1 && ls dist && unzip -Z1 dist/fact-lens-0.0.1.zip
+fact-lens-0.0.1.zip
+assets/
+assets/index-tlpHvJjE.js
+assets/index-DWfSmm-j.css
+favicon.svg
+index.html
+manifest.json
+
+$ git status --porcelain        (nothing)
+
+$ unzip -p dist/fact-lens-0.0.1.zip manifest.json
+{
+  "manifest_version": 3,
+  "name": "Fact Lens",
+  "description": "The fact-lens browser extension.",
+  "action": {
+    "default_title": "Fact Lens",
+    "default_popup": "index.html"
+  },
+  "version": "0.0.1",
+  "version_name": "0.0.1"
+}
+
+The zip unpacked in an empty folder and loaded with --load-extension, headless, by a Playwright script:
+
+browser 159.0.8154.112
+[
+ {
+  "id": "phnacjonpdbefjbkonnohfpagcaelcof",
+  "name": "Fact Lens",
+  "version": "0.0.1",
+  "state": "ENABLED",
+  "location": "UNPACKED",
+  "manifestErrors": [],
+  "runtimeErrors": [],
+  "warnings": []
+ }
+]
+heading Fact Lens
+greeting Hello, Ada!
+popup set chrome-extension://phnacjonpdbefjbkonnohfpagcaelcof/index.html console []
+content size [ 336, 242.15625 ]
+
+A content script added as an agent would: src/content.ts, a second Vite config, "build": "vite build && vite build -c
+vite.content.ts", and content_scripts in manifest.json. make check passed, and from the zip of make dist:
+
+title of the web page, set by the content script: Hello, x!

@@ -3,6 +3,13 @@
   line-height: 1.5;
   color-scheme: light dark;
 }
+{{- if eq .Type "extension" }}
+
+/* The browser sizes the popup to its content. */
+body {
+  min-width: 20rem;
+}
+{{- end }}
 
 main {
   max-width: 40rem;

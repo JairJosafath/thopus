@@ -1,12 +1,29 @@
 # {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
 
+{{ if eq .Type "extension" -}}
+The `{{ .Unit }}` browser extension of {{ .Problem }}, in project {{ .Project }}: a
+popup in React and TypeScript, built with Vite, scaffolded by thopus.
+{{- else -}}
 The `{{ .Unit }}` web app of {{ .Problem }}, in project {{ .Project }}: a page in
 React and TypeScript, built with Vite, scaffolded by thopus.
+{{- end }}
 
 ## Use it
 
+{{ if eq .Type "extension" -}}
+1. Download `{{ .Unit }}-<version>.zip` from a release and unpack it into a folder
+   that stays: Chrome reads the extension from there.
+2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load
+   unpacked** and pick that folder, the one with `manifest.json` in it.
+3. Click the extension's icon, under the puzzle piece in the toolbar.
+
+For a new version, replace the folder's files and press the extension's reload
+button on `chrome://extensions`. Edge and other browsers built on Chromium load
+it the same way.
+{{- else -}}
 The app is a static site: `npm run build` writes it to `dist/`, which any web
 server can serve as files. Open `index.html` through a server, not from disk.
+{{- end }}
 
 ## Develop
 
@@ -14,9 +31,16 @@ Open the repository in its devcontainer, which has Node 24 and the Go toolchain.
 
 ```sh
 npm ci               # install the exact packages in package-lock.json
-npm run dev          # serve the page with hot reload on http://localhost:5173
+npm run dev          # serve the {{ if eq .Type "extension" }}popup as a page{{ else }}page{{ end }} with hot reload on http://localhost:5173
 npm test             # unit tests with vitest; no browser needed
+{{- if eq .Type "extension" }}
+npm run build        # the unpacked extension in out/, for Load unpacked
 {{- if .Standard }}
+make check           # what CI runs: format, lint, type check, test, package
+make dist            # dist/{{ .Unit }}-<version>.zip
+make help            # every target
+{{- end }}
+{{- else if .Standard }}
 make check           # what CI runs: format, lint, type check, test, build
 make dist            # the site in dist/
 make help            # every target
@@ -27,14 +51,22 @@ npm run build        # the site in dist/
 
 ## Layout
 
+{{ if eq .Type "extension" -}}
+- `manifest.json` is what the browser reads: the extension's name, its popup and
+  the permissions it asks for, none so far. The build adds the version from
+  `package.json`.
+- `index.html` is the popup Vite serves and builds; its `<title>` is the
+  extension's name, which the popup shows as its heading.
+{{- else -}}
 - `index.html` is the page Vite serves and builds; its `<title>` is the app's
   name, which the page shows as its heading.
+{{- end }}
 - `src/main.tsx` mounts the app; `src/app.tsx` is the page.
 - `src/*.ts` are the app's modules. Keep logic in modules that import neither
   React nor the DOM, so plain unit tests cover it; tests sit next to them as
   `*.test.ts`.
-- `public/` is copied into the site as is (the icon).
-- `vite.config.ts` configures the build and the tests.
+- `public/` is copied into the {{ if eq .Type "extension" }}extension{{ else }}site{{ end }} as is (the {{ if eq .Type "extension" }}popup's {{ end }}icon).
+- `vite.config.ts` configures the build and the tests{{ if eq .Type "extension" }}, and writes the manifest{{ end }}.
 {{- if .Standard }}
 
 Read `AGENTS.md` before changing anything: it is the rulebook, for people and agents.

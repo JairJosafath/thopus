@@ -1,3 +1,4 @@
+{{- $ext := and (eq .Framework "react-vite") (eq .Type "extension") -}}
 # Implementer guide
 
 You implement one Gitea issue in this repository, as one pull request.
@@ -32,7 +33,7 @@ checks your work against `docs/agents/reviewer.md`, so read that too.
 - **Keep the change focused:** one issue, one pull request, small Conventional
   Commits.
 - **Update what users read** in the same change when behaviour they see
-  changes: {{ if eq .Framework "react-vite" }}`README.md` (how to use and configure the app) and a
+  changes: {{ if eq .Framework "react-vite" }}`README.md` (how to use and configure the {{ if $ext }}extension{{ else }}app{{ end }}) and a
   `CHANGELOG.md` entry under "Unreleased".{{ else if eq .Framework "node-cli" }}`README.md` (flags, environment variables), the
   help text in `src/cli.ts`, and a `CHANGELOG.md` entry under "Unreleased".{{ else }}`README.md` (settings, commands), the setting and command
   descriptions in `package.json`, and a `CHANGELOG.md` entry under "Unreleased".{{ end }}
@@ -87,7 +88,13 @@ only when it exists.
   `// @vitest-environment jsdom` at the top of that test file, and query by
   role and label as a user would.
 - Iterate with `npx vitest` and `npx tsc --noEmit`, and look at the page with
-  `npm run dev`; finish with `make check`, which also builds the site.
+  `npm run dev`; finish with `make check`, which also {{ if $ext }}packs the extension{{ else }}builds the site{{ end }}.
+{{- if $ext }}
+- `npm run dev` serves the popup as a plain page, without the `chrome.*` APIs.
+  Hand them to your modules as arguments, so tests pass their own, and keep the
+  calls in one small module.
+- A new permission goes in `manifest.json` and in the README, with why.
+{{- end }}
 - Follow `docs/style/react.md`: pure components, effects only to sync with
   something outside React, every input labelled, nothing secret in
   `import.meta.env` (the build puts every `VITE_` value in the page).
