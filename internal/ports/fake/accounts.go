@@ -32,6 +32,10 @@ type accountStore struct {
 	// granted and words are by owner/name, then account.
 	granted map[string]map[string]bool
 	words   map[string]map[string]string
+	// archived are the repositories SetArchived archived (own_account.go), and
+	// outside the accounts OpenOutsideAccount made, by login (outside_account.go).
+	archived map[string]bool
+	outside  map[string]*outsideAccount
 	// removeFails, when set, is what RemoveAccountAccess fails with
 	// (FailAccessRemoval).
 	removeFails error
@@ -40,7 +44,7 @@ type accountStore struct {
 func (s *state) accountState() *accountStore {
 	if s.accounts == nil {
 		s.accounts = &accountStore{known: map[string]bool{}, granted: map[string]map[string]bool{},
-			words: map[string]map[string]string{}}
+			words: map[string]map[string]string{}, archived: map[string]bool{}, outside: map[string]*outsideAccount{}}
 	}
 	return s.accounts
 }

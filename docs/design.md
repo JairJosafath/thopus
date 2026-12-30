@@ -1006,6 +1006,9 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   gets the note at that Unit's next run, with its token as it is. Where two worked as one, the first to run
   keeps the account; the other gets its own, and the shared one loses its right to the other's repository. The
   operator tries a Unit's token before each run and mints another when Gitea no longer takes it.
+- *The account of a person's own AI* (#962, *planned*: nothing makes one yet) is another kind, and neither is ever used as
+  the other. Its `login_name` is a mark that holds the Agent's `uid`,
+  and no name can be one. The operator finds it by that mark alone.
 - *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
   no account whose name somebody else could have.
 
@@ -4133,7 +4136,8 @@ reads, and opening a merge request would take the scope of the whole API,
   that works once, for an hour. On the chart's Gitea the operator makes a
   restricted account with it, and never touches one it didn't make;
   `thopus connect` turns the code into a token on the person's machine, which
-  thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token.
+  thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token; that
+  account is locked and stays, as the author of what it wrote.
 - **Implementer, spec writer and triager only.** An external Agent lists
   the roles it may fill, and the CRD's enum holds one other, `planner`, which
   the operator refuses until #962 is built: the reviewer
