@@ -319,6 +319,7 @@ On the condition `Progressing`, or `Paused` where said.
 | `Pausing` | On `Paused`: stops at the next step. |
 | `UnitNotProtected` | `main` doesn't require its checks yet. |
 | `UnitNotFound`, `AgentNotFound`, `ProblemNotFound` | The message names what's missing. |
+| `AgentImageUnknown` | The Agent names no image and the operator has none to give it. Set the Agent's `spec.image`, or the operator's `--agent-image`, which the chart sets. |
 | `CredentialsNotFound` | The Agent's Secret is missing, or the namespace isn't [labelled for the shared one](../help/troubleshooting.md#nothing-happens-after-you-describe-an-app). |
 | `NeedsGitHubApp`, `GitHubAppInvalid`, `NeedsProjectAccessTokens`, `CheckFailed` | The [GitProvider](#connections) can't give agents a credential. |
 

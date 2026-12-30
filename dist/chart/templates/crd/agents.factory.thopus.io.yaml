@@ -36,7 +36,7 @@ spec:
     - jsonPath: .spec.model
       name: Model
       type: string
-    - jsonPath: .spec.image
+    - jsonPath: .status.image
       name: Image
       type: string
     - jsonPath: .spec.maxRounds
@@ -1268,7 +1268,9 @@ spec:
               image:
                 description: |-
                   image runs thopus-agent, the agent CLI and the toolchain of the Units it
-                  works on. Every Agent but an external one has an image.
+                  works on. Leave it out for the image of the operator's release (its
+                  --agent-image), which an upgrade then changes with it; status.image says
+                  which one that is. An external Agent has none.
                 maxLength: 512
                 minLength: 1
                 type: string
@@ -1441,8 +1443,6 @@ spec:
             x-kubernetes-validations:
             - message: set external exactly when harness is external
               rule: has(self.external) == (has(self.harness) && self.harness == 'external')
-            - message: image is required unless harness is external
-              rule: has(self.image) || (has(self.harness) && self.harness == 'external')
             - message: 'an external Agent has no image, model, credentialsSecretRef,
                 resources or env: the factory runs nothing for it'
               rule: '!has(self.harness) || self.harness != ''external'' || (!has(self.image)
@@ -1469,10 +1469,25 @@ spec:
                 its own'
               rule: '!has(self.harness) || self.harness != ''opencode'' || (has(self.model)
                 && size(self.model) > 0)'
+          status:
+            description: status is what the operator reports of the Agent
+            properties:
+              image:
+                description: |-
+                  image is the image the Agent's next run is made with, or a suspended run
+                  resumes on: spec.image, or without one the image of the operator's
+                  release. A run that is going on keeps the image it was made with. Empty
+                  for an external Agent, and for one without an image while the operator
+                  has none to give (no --agent-image): its Tasks then wait, reason
+                  AgentImageUnknown.
+                maxLength: 512
+                type: string
+            type: object
         required:
         - spec
         type: object
     served: true
     storage: true
-    subresources: {}
+    subresources:
+      status: {}
 {{- end }}

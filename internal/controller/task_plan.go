@@ -63,14 +63,12 @@ func (r *TaskReconciler) reconcilePlan(ctx context.Context, task *factoryv1beta1
 		}
 		return ctrl.Result{}, r.writeStatus(ctx, task, status)
 	}
-	var agent factoryv1beta1.Agent
-	err = r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.AgentRef.Name}, &agent)
-	if apierrors.IsNotFound(err) {
-		r.progress(task, status, metav1.ConditionFalse, "AgentNotFound", "Agent "+task.Spec.AgentRef.Name+" not found")
-		return ctrl.Result{}, r.writeStatus(ctx, task, status)
-	}
+	agent, err := r.taskAgent(ctx, task, status, task.Spec.AgentRef.Name)
 	if err != nil {
 		return ctrl.Result{}, err
+	}
+	if agent == nil {
+		return ctrl.Result{}, r.writeStatus(ctx, task, status)
 	}
 	if stop, _, err := r.stopsOutside(ctx, task, status); stop || err != nil {
 		if err != nil {
@@ -81,7 +79,7 @@ func (r *TaskReconciler) reconcilePlan(ctx context.Context, task *factoryv1beta1
 
 	// The engine's Task tick reads the facts, decides and carries out the
 	// step; what it says in the status is the reconciler's (task_kinds.go).
-	turn := r.newTaskTurn(task, status, nil, taskAgents{implementer: &agent, reviewer: &agent})
+	turn := r.newTaskTurn(task, status, nil, taskAgents{implementer: agent, reviewer: agent})
 	turn.problem, turn.problemRound = &problem, round
 	return r.tickKind(ctx, turn)
 }

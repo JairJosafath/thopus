@@ -20,11 +20,13 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -154,6 +156,197 @@ func TestSeedAppliesTheCatalogInPlace(t *testing.T) {
 	const giteaURL = "http://gitea.gitea.svc.cluster.local:3000"
 	if url, _, _ := unstructured.NestedString(gp.Object, "spec", "url"); url != giteaURL {
 		t.Errorf("GitProvider gitea's url is %s, want the chart's", url)
+	}
+}
+
+// #941: what a person chose in the UI, as field manager thopus-ui, survives
+// an upgrade field by field, and the rest of the object follows the release;
+// "Back to the release's choice" (docs/design.md, "What a person chose
+// survives an upgrade") gives the field back to it.
+func TestSeedKeepsWhatAPersonChose941(t *testing.T) {
+	t.Parallel()
+	helm, env, assets := startEnv(t)
+	cs := kubernetes.NewForConfigOrDie(env.Config)
+	dyn := dynamic.NewForConfigOrDie(env.Config)
+	ctx := t.Context()
+	for _, ns := range []string{giteaNS, project} {
+		if _, err := cs.CoreV1().Namespaces().Create(ctx,
+			&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}, metav1.CreateOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first := renderCatalog(ctx, t, helm, "first")
+	createRBAC(ctx, t, cs, first.rbac)
+	seed := seedScript(ctx, t, env, assets, giteaNS, "seed", "catalog.sh")
+	apply := func(objects string) string {
+		t.Helper()
+		out, err := seed(t, objects)
+		if err != nil {
+			t.Fatalf("catalog.sh: %v\n%s", err, out)
+		}
+		return out
+	}
+	patchAs := func(manager, resource, name, body string) {
+		t.Helper()
+		if _, err := dyn.Resource(gvr(resource)).Namespace(project).Patch(ctx, name, types.MergePatchType,
+			[]byte(body), metav1.PatchOptions{FieldManager: manager}); err != nil {
+			t.Fatalf("patch %s %s as %s: %v", resource, name, manager, err)
+		}
+	}
+	agent := func(name string) *unstructured.Unstructured { return getObject(ctx, t, dyn, objectRef("Agent", name)) }
+	want := func(name string, value any, path ...string) {
+		t.Helper()
+		got, _, _ := unstructured.NestedFieldNoCopy(agent(name).Object, append([]string{"spec"}, path...)...)
+		if !reflect.DeepEqual(got, value) {
+			t.Errorf("Agent %s's %s is %v, want %v", name, strings.Join(path, "."), got, value)
+		}
+	}
+	chartSpec := func(r rendered, name string) map[string]any {
+		t.Helper()
+		for _, o := range decodeObjects(t, r.objects) {
+			if key(o) == "Agent/"+name {
+				spec, _, _ := unstructured.NestedMap(o.Object, "spec")
+				return spec
+			}
+		}
+		t.Fatalf("the chart makes no Agent %s", name)
+		return nil
+	}
+
+	apply(first.objects)
+	plannerSpec, reviewerSpec := chartSpec(first, "planner"), chartSpec(first, "reviewer")
+	for _, field := range []string{"model", "timeoutMinutes"} {
+		if plannerSpec[field] == nil {
+			t.Fatalf("the chart sets no %s for the planner, which this test needs: %v", field, plannerSpec)
+		}
+	}
+	releaseMemory, _, _ := unstructured.NestedFieldNoCopy(plannerSpec, "resources", "limits", "memory")
+	releaseCPU, _, _ := unstructured.NestedFieldNoCopy(plannerSpec, "resources", "requests", "cpu")
+	if releaseMemory == nil || releaseCPU == nil {
+		t.Fatalf("the chart sets no resources for the planner, which this test needs: %v", plannerSpec)
+	}
+
+	// The planner gets another model and one other limit; the reviewer another
+	// harness, which takes its model along; the implementer the model it has.
+	patchAs("thopus-ui", "agents", "planner",
+		`{"spec":{"model":"chosen-model","resources":{"limits":{"memory":"7Gi"}}}}`)
+	patchAs("thopus-ui", "agents", "reviewer", `{"spec":{"harness":"opencode","model":"other/model"}}`)
+	patchAs("thopus-ui", "gitproviders", "gitea", `{"spec":{"url":"https://chosen.example"}}`)
+	// kubectl edit is no choice made in the UI: the release takes it back.
+	patchAs("kubectl-edit", "agents", "implementer", `{"spec":{"model":"edited-model"}}`)
+
+	second := renderCatalog(ctx, t, helm, "second")
+	out := apply(second.objects)
+	for _, line := range []string{"Agent planner in apps: model, resources", "GitProvider gitea in apps: url"} {
+		if !strings.Contains(out, "kept as set in the UI: "+line) {
+			t.Errorf("the seed doesn't say %q:\n%s", line, out)
+		}
+	}
+	want("planner", "chosen-model", "model")
+	want("planner", "7Gi", "resources", "limits", "memory")
+	want("planner", releaseCPU, "resources", "requests", "cpu")
+	want("reviewer", "opencode", "harness")
+	want("reviewer", "other/model", "model")
+	want("implementer", chartSpec(second, "implementer")["model"], "model")
+	for _, name := range []string{"planner", "reviewer", "implementer"} {
+		want(name, chartSpec(second, name)["image"], "image")
+	}
+	gitea := getObject(ctx, t, dyn, objectRef("GitProvider", "gitea"))
+	if url, _, _ := unstructured.NestedString(gitea.Object, "spec", "url"); url != "https://chosen.example" {
+		t.Errorf("GitProvider gitea's url is %s, want the one chosen in the UI", url)
+	}
+
+	// Another seed without a change keeps the choice again.
+	apply(second.objects)
+	want("planner", "chosen-model", "model")
+
+	// Back to the release's choice: the field's value from the annotation, and
+	// thopus-ui's hold on it given up, which a patch to the same value alone
+	// doesn't do.
+	back := func(name, field string) {
+		t.Helper()
+		patchAs("thopus-release", "agents", name, backPatch(t, agent(name), field))
+	}
+	back("planner", "model")
+	want("planner", plannerSpec["model"], "model")
+	patchAs("thopus-ui", "agents", "reviewer", `{"spec":{"harness":"`+reviewerSpec["harness"].(string)+
+		`","model":"`+reviewerSpec["model"].(string)+`"}}`)
+	back("reviewer", "harness")
+	back("reviewer", "model")
+	for _, name := range []string{"planner", "reviewer"} {
+		for _, entry := range agent(name).GetManagedFields() {
+			if entry.Manager == "thopus-ui" && strings.Contains(entry.FieldsV1.GetRawString(), `"f:model"`) {
+				t.Errorf("Agent %s's model is still thopus-ui's after going back: %s", name, entry.FieldsV1.GetRawString())
+			}
+		}
+	}
+
+	// The next release's model reaches both, and the limit, which nobody took
+	// back, stays.
+	third := render(ctx, t, helm, catalogConfigMap, []string{catalogSource, seedSource},
+		"gitea.projects={"+project+"}", "agents.image.tag=third", "agents.planner.model=next-model",
+		"agents.reviewer.model=next-model")
+	apply(third.objects)
+	want("planner", "next-model", "model")
+	want("reviewer", "next-model", "model")
+	want("planner", "7Gi", "resources", "limits", "memory")
+}
+
+// backPatch is what the UI sends for "Back to the release's choice" of
+// spec.<field>: the merge patch docs/design.md gives.
+func backPatch(t *testing.T, agent *unstructured.Unstructured, field string) string {
+	t.Helper()
+	var release map[string]any
+	if err := json.Unmarshal([]byte(agent.GetAnnotations()["factory.thopus.io/release-spec"]), &release); err != nil {
+		t.Fatalf("%s has no release-spec: %v", key(agent), err)
+	}
+	managed := []any{}
+	entries, _, _ := unstructured.NestedSlice(agent.Object, "metadata", "managedFields")
+	for _, entry := range entries {
+		e := entry.(map[string]any)
+		if e["manager"] == "thopus-ui" && e["subresource"] == nil {
+			unstructured.RemoveNestedField(e, "fieldsV1", "f:spec", "f:"+field)
+			if spec, _, _ := unstructured.NestedMap(e, "fieldsV1", "f:spec"); len(spec) == 0 {
+				continue
+			}
+		}
+		managed = append(managed, e)
+	}
+	body, err := json.Marshal(map[string]any{
+		"metadata": map[string]any{"resourceVersion": agent.GetResourceVersion(), "managedFields": managed},
+		"spec":     map[string]any{field: release[field]},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(body)
+}
+
+// #941: each Agent of the chart carries the whole spec the release sets, for
+// the UI to go back to.
+func TestChartAgentsCarryTheReleasesSpec941(t *testing.T) {
+	t.Parallel()
+	helm := helmBinary(t)
+	for _, o := range decodeObjects(t, renderCatalog(t.Context(), t, helm, "first").objects) {
+		if o.GetKind() != "Agent" {
+			continue
+		}
+		var release map[string]any
+		if err := json.Unmarshal([]byte(o.GetAnnotations()["factory.thopus.io/release-spec"]), &release); err != nil {
+			t.Errorf("%s: %v", key(o), err)
+			continue
+		}
+		spec, err := json.Marshal(o.Object["spec"])
+		if err != nil {
+			t.Fatal(err)
+		}
+		var want map[string]any
+		if err := json.Unmarshal(spec, &want); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(release, want) {
+			t.Errorf("%s: release-spec is %v, want its spec %v", key(o), release, want)
+		}
 	}
 }
 
