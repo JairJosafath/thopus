@@ -81,13 +81,13 @@ func operatorMarkers(g Gomega, ns string, n int, kind string) []string {
 	return out
 }
 
-// outsideEntry is orders-api's record of Agent agent's account, nil without
+// outsideEntry is orders-api's record of Agent laptop's account, nil without
 // one.
-func outsideEntry(g Gomega, ns, agent string) *factoryv1beta1.UnitOutsideAccount {
+func outsideEntry(g Gomega, ns string) *factoryv1beta1.UnitOutsideAccount {
 	unit := &factoryv1beta1.Unit{}
 	g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 	for _, a := range unit.Status.OutsideAccounts {
-		if a.Agent == agent {
+		if a.Agent == "laptop" {
 			return &a
 		}
 	}
@@ -97,10 +97,9 @@ func outsideEntry(g Gomega, ns, agent string) *factoryv1beta1.UnitOutsideAccount
 // expectAccessGiven waits for orders-api to give account write access, as
 // Agent laptop's, holding its finalizer.
 func expectAccessGiven(ns, account string) {
-	const agent = "laptop"
 	GinkgoHelper()
 	Eventually(func(g Gomega) {
-		entry := outsideEntry(g, ns, agent)
+		entry := outsideEntry(g, ns)
 		g.Expect(entry).NotTo(BeNil())
 		g.Expect(entry.Account).To(Equal(account))
 		g.Expect(entry.State).To(Equal(factoryv1beta1.OutsideAccessGiven))
@@ -370,7 +369,7 @@ var _ = Describe("A Task outside the cluster", func() {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)
 			g.Expect(cond.Message).To(ContainSubstring("the Git host is down"))
-			g.Expect(outsideEntry(g, ns, "laptop")).NotTo(BeNil())
+			g.Expect(outsideEntry(g, ns)).NotTo(BeNil())
 		}).Should(Succeed())
 		gitFake.FailAccessRemoval(nil)
 
@@ -379,7 +378,7 @@ var _ = Describe("A Task outside the cluster", func() {
 			g.Expect(unit.Status.ScaffoldedPlace).To(Equal(&factoryv1beta1.UnitPlace{Repository: "orders-home"}))
 			g.Expect(gitFake.Granted(ns, "orders-api", outsideAccount)).To(BeFalse())
 			g.Expect(gitFake.Granted(ns, "orders-home", outsideAccount)).To(BeTrue())
-			g.Expect(outsideEntry(g, ns, "laptop").State).To(Equal(factoryv1beta1.OutsideAccessGiven))
+			g.Expect(outsideEntry(g, ns).State).To(Equal(factoryv1beta1.OutsideAccessGiven))
 		}).Should(Succeed())
 		Expect(gitFake.Granted(ns, "orders-api", guest)).To(BeTrue(), "the operator didn't give that one")
 	})
@@ -444,7 +443,7 @@ var _ = Describe("A Task outside the cluster", func() {
 			mustCreate(crew)
 			name := fmt.Sprintf("orders-api-%d", n)
 			Eventually(func(g Gomega) {
-				entry := outsideEntry(g, ns, "laptop")
+				entry := outsideEntry(g, ns)
 				g.Expect(entry).NotTo(BeNil())
 				g.Expect(entry.State).To(Equal(factoryv1beta1.OutsideAccessRefused))
 				g.Expect(entry.Reason).To(Equal(reason))

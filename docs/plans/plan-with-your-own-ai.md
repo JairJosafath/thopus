@@ -136,7 +136,7 @@ operator takes one folder from the branch and nothing else.
 
 | Question | Answer |
 | --- | --- |
-| What may it read? | The planning repositories, `problem-<app>`, of the apps that name it as planner: the idea, the prompts, the catalog, the model, the context. And what any account may read on that Git host; the accounts that the operator makes are restricted, which leaves nothing |
+| What may it read? | The planning repositories, each app's `status.repositoryURL`, of the apps that name it as planner: the idea, the prompts, the catalog, the model, the context. And what any account may read on that Git host; the accounts that the operator makes are restricted, which leaves nothing |
 | What may it send back? | Comments on the round's issue that begin with a marker, and files under `plan/` on the round's branch. Anything else on the branch is never read |
 | For which project? | One: an Agent lives in a project's namespace. Another project is another connection, with an account of its own |
 | How long? | Access to a planning repository lasts while that app names the Agent as its planner. A claim lasts its lease, 60 minutes. The connection lasts until it is stopped. *An end date* was weighed: a link that ends by itself looks like a fault, and the page shows the last sign instead |

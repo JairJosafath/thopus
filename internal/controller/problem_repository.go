@@ -148,6 +148,7 @@ func (r *ProblemReconciler) leaveRepository(ctx, gitCtx context.Context, provide
 			return err
 		}
 	}
+	problem.Status.ContextCommit = "" // a commit of the old one
 	logf.FromContext(ctx).Info("The Problem has a repository of its own now", "old", old.WebURL, "url", repo.WebURL)
 	return nil
 }

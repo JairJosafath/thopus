@@ -163,6 +163,9 @@ func TestGiteaAgentAccountsIntegration(t *testing.T) {
 					t.Errorf("after round %d the account is %+v, want %+v still", round, now, made)
 				}
 			}
+			if got, err := p.RepositoryDescription(ctx, repo); err != nil || got != "an agent's work" {
+				t.Errorf("after its work RepositoryDescription() = %q, %v; want it as it was made", got, err)
+			}
 			if err := p.RemoveAgentAccess(ctx, repo, user); err != nil {
 				t.Errorf("RemoveAgentAccess() = %v", err)
 			}
@@ -247,7 +250,9 @@ func agentWorks(ctx context.Context, t *testing.T, base string, repo ports.Repos
 		{http.MethodGet, inRepo, "", http.StatusOK},
 		{http.MethodPost, fmt.Sprintf("%s/pulls/%d/reviews", inRepo, pr.Number), `{"event":"COMMENT","body":"Done"}`,
 			http.StatusOK},
-		// Its token may not do these.
+		// Its token may not do these: what a repository was made as stays (docs/design.md,
+		// "A planner Agent plans each round").
+		{http.MethodPatch, inRepo, `{"description":"Another's"}`, http.StatusForbidden},
 		{http.MethodPost, fmt.Sprintf("%s/issues/%d/comments", inRepo, pr.Number), `{"body":"Done"}`,
 			http.StatusForbidden},
 		{http.MethodPost, base + "/api/v1/user/keys", `{"title":"k","key":"ssh-ed25519 AAAA"}`, http.StatusForbidden},

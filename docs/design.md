@@ -2056,10 +2056,9 @@ deleting it deletes them.
   description since, the repository in `status.repositoryURL` stays the
   Problem's while the first commit on its main is the operator's.
   `status.repositoryURL` says which repository it is, and everything reads
-  the name there. The planner pushes its
-  Units, the issues and its choices (`plan/summary.md`), and, once, the
-  Domains the idea is about (`plan/domains.yaml`) when the Problem names
-  none.
+  the name there. The planner pushes its Units, the issues and its choices
+  (`plan/summary.md`), and, once, the Domains the idea is about
+  (`plan/domains.yaml`) when the Problem names none.
 - **The operator checks and applies the plan.** A plan writes only Units
   that name this Problem and installed entries that fit, changes only the
   text of what exists and grows only its `connectorRefs` and `uses`, and
@@ -2131,11 +2130,11 @@ deleting it deletes them.
   a new round, and the operator scaffolds the new place once, as it
   scaffolds a new Unit (`Scaffolded=False`, `Moving`, until
   `status.scaffoldedPlace` is the new place), before its issues are filed
-  there. Before the Unit is `Ready` there, the
-  operator takes away the access it gave outside accounts in the old
-  repository, and gives it in the new one. **A split makes a new Unit** that takes its part over by its issue;
-  **a merge deletes one Unit**, the only deletion a round makes, once its
-  issues are closed. A Task reads only its Unit's `spec.reshape`: its
+  there. Before the Unit is `Ready` there, the operator takes away the
+  access it gave outside accounts in the old repository, and gives it in
+  the new one. **A split makes a new Unit** that takes its part over by its
+  issue; **a merge deletes one Unit**, the only deletion a round makes, once
+  its issues are closed. A Task reads only its Unit's `spec.reshape`: its
   agents may read `from`'s repository (cloned read-only beside their own
   when it is another), the context they get says where the code is, and a
   Unit moving between folders of one repository may change its old folder
@@ -2791,7 +2790,7 @@ other, and adds the rest itself when it files the issue:
 | What was asked and answered, and what to assume where nobody has answered | the `question` files |
 | That what two parts send each other is written nowhere, so the builder says what they assumed | an action or a use that crosses from one Unit to another with no `rule` on it (#805) |
 | Which text wins: the rules, then the acceptance criteria | one line, always the same: a builder that isn't told picks a side and doesn't say so (#804) |
-| The commit of `problem-<name>` it was cut from, the one `status.issues[].cut.context` holds | the round |
+| The commit of the Problem's repository it was cut from, the one `status.issues[].cut.context` holds | the round |
 
 - **No facts are added** (#804), so a question that was looked up in the world
   isn't in the issue either. The rule that rests on it is.
@@ -2816,7 +2815,7 @@ round files an issue about the same.
 
 A plan says what should be, and a passing check that it is (#819). The operator reads the
 CI of each Unit's main, at the Git host itself, and keeps what it saw in `seen/<unit>.yaml`
-on `problem-<name>`'s main:
+on the main of the Problem's repository:
 
 ```yaml
 - about: reserve-stock/changes/stock
