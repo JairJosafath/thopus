@@ -3204,9 +3204,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
   manager `thopus-ui`. `hack/seed/catalog.sh`, which applies the chart's
   Agents, catalog and GitProviders after every install and upgrade, leaves out
   each field of `spec` that this manager holds; the rest follows the release. An
-  edit with `kubectl` is no such choice, and the release takes it back. An
-  Agent's `model`, `upstream` and `approach` go with its harness: under a harness
-  chosen in the UI they stay as well, a missing one too.
+  edit with `kubectl` is no such choice, and the release takes it back.
+  - *Fields that only mean something together stay together.* Once `thopus-ui`
+    holds one, all stay as they are, whoever set the others, and a missing one
+    stays missing. A GitProvider's `provider`, `url`, `owner`,
+    `credentialsSecretRef`, `ci` and `packages`: the release's token never goes to
+    an address that a person set. A TestEnvironment's `local` and `ci`, once it
+    has `aws` or `deviceFarm`. A catalog entry's `template`. An Agent's `harness`,
+    `model`, `upstream` and `approach`, so going back to the release's harness or
+    model takes back every one of the four that `thopus-ui` holds, in one patch.
   - *What the release would set* is in each of the chart's Agents, the whole
     `spec` as JSON in the annotation `factory.thopus.io/release-spec`.
   - *Back to the release's choice* of a field is one merge patch as field manager
