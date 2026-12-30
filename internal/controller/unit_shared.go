@@ -190,7 +190,7 @@ func (r *UnitReconciler) scaffoldInFolder(ctx, gitCtx context.Context, unit *fac
 	status.StandardInFolder = res.Choices.Standard != ""
 	log.Info("Scaffolded Unit into its folder", "url", repo.WebURL, "path", unit.Path(), "files", len(files),
 		"first", first)
-	return r.ready(ctx, unit, status, res.Choices.Standard,
+	return r.ready(ctx, unit, status, repo, res.Choices.Standard,
 		model.ScaffoldedRef(render.Result.ScaffoldedFrom, res.Choices.Standard), render.Result.ScaffoldedFrom,
 		render.Input.Domains, res.Connectors, render.Input.Checks, r.ciImages(),
 		modelfacts.FrameworkEntry(res.Entries).ReadsOperations,
@@ -242,7 +242,7 @@ func (r *UnitReconciler) recoverInFolder(ctx, gitCtx context.Context, unit *fact
 	}
 	status.KeepsRepositoryRoot = made
 	standard := res.Choices.Standard
-	return r.ready(ctx, unit, status, standard, model.ScaffoldedRef(id.ScaffoldedFrom, standard), id.ScaffoldedFrom,
+	return r.ready(ctx, unit, status, repo, standard, model.ScaffoldedRef(id.ScaffoldedFrom, standard), id.ScaffoldedFrom,
 		res.Domains, id.Connectors, id.Checks, r.ciImages(), modelfacts.FrameworkEntry(res.Entries).ReadsOperations,
 		fmt.Sprintf("Found the Unit's folder %s/ from an earlier attempt", unit.Path()))
 }

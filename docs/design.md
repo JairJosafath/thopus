@@ -375,6 +375,23 @@ different failure, or a Git error it retries); it shows `Scaffolding` only
 once the attempt is about to push, so one that fails the same way again
 never seems to move (#237).
 
+**A repository counts as the project's once its Unit was scaffolded or
+adopted there.** Until then a Unit only names it: `status.repositoryURL` is
+empty, and `RepositoryCreated` gives the address in its message. From then on
+`status.scaffoldedPlace` says where the Unit is, and everything the operator
+does for a Unit is done there: the credential that reads the project's other
+repositories and the `THOPUS_READ_TOKEN` of their CI jobs, the event hook on a
+host that hooks each repository, the issues, milestones and pull requests it
+reads and writes, the agents' and the outside accounts' access. A Unit that a
+move sends elsewhere stays in the place it has until the new one is
+scaffolded. No work starts on a Unit that isn't `Ready` in the place its spec
+names. A reshape's source that no Unit is in any more is read while its main
+still holds the `.thopus.yaml` that names the project and the Unit. One rule
+says all this, `model.MadeRepository`. A Unit that went `Ready` before the
+operator recorded the place counts where its `repositoryURL` says, and the
+operator records it. The operator keeps its `THOPUS_READ_TOKEN` and its hook
+only on repositories that count, and touches nobody else's secrets and hooks.
+
 **Adopting a repository.** A Unit with `spec.adopt: true` (set at
 creation, immutable) takes over a repository that already has commits and
 is never scaffolded: the operator writes nothing to its main. It checks

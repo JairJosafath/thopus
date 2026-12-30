@@ -18,6 +18,7 @@ import type {
 import { problemTarget } from '../k8s/crews'
 import { findCondition, LABEL_CREW } from '../k8s/types'
 import { describeProblemPhase, SETUP_FIX, setupFaultOf, waitOf } from './problem'
+import { httpUrl } from './requests'
 import type { Area } from './areas'
 import { choicesOf } from './choices'
 import { isFinal } from './factory'
@@ -460,7 +461,11 @@ export function unitNextStep(unit: Unit): NextStep | undefined {
   const status = unit.status
   if (status?.phase === 'Failed') {
     const why = failedCondition(unit)
-    const repo = status.repositoryURL ? { href: status.repositoryURL, label: 'Open the repository' } : undefined
+    // The repository is the Unit's once scaffolded; until then the condition says where it is.
+    const href =
+      status.repositoryURL ??
+      httpUrl(findCondition(status.conditions, 'RepositoryCreated')?.message?.replace(/^Repository /, ''))
+    const repo = href ? { href, label: 'Open the repository' } : undefined
     const retry = { action: 'retry' as const, commands: [retryCommand(unit)] }
     switch (why?.reason) {
       case 'ForeignCommits':

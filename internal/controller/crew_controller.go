@@ -196,7 +196,7 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 
 	facts := model.CrewFacts{Paused: crew.Spec.Paused, Parallel: int(crew.Spec.Parallel),
-		UnitReady: unit.Status.Phase == factoryv1beta1.UnitReady, Routes: crewRoutes(&crew.Spec),
+		UnitReady: madeWhereNamed(&unit), Routes: crewRoutes(&crew.Spec),
 		Cadence: cadence.Cuts(), Unprotected: cmp.Or(unprotected(&unit), standardNotOnMain(&unit))}
 	// Read live: a Task created a moment ago must count, or the Crew starts two.
 	var tasks factoryv1beta1.TaskList
