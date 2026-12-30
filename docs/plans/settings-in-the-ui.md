@@ -277,7 +277,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 12 | #943 | A project's daily budget (**done**) | 10 | O2 |
 | 13 | #944 | A project's starter | 12 | O1, O2 |
 | 14 | #945 | Projects and budgets in Settings | 11, 13 | – |
-| 15 | #946 | Docs: get started, install and *Where can I run it?* | 1, 6, 7, 9 | – |
+| 15 | #946 | Docs: get started, install and *Where can I run it?* (**done**) | 1, 6, 7, 9 | – |
 | 16 | #947 | Docs: the guides and *Advanced: Kubernetes* | 14, 15 | – |
 
 **Start at once:** 1 and 2. **Chains:** the UI's 2, 3, 4, 9, 11, 14 share `ui/server.mjs` and the pages; the
@@ -456,6 +456,10 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 15 and 16. The docs
 
 - **15:** the README's start, `docs/getting-started/`, `docs/install/`, `docs/operate/access.md`, and the page *Where can I run it?*.
+- **Built (15):** the section *Advanced: Kubernetes* is `docs/site/nav/75-advanced.yaml`, and its slug `advanced` is in
+  `kubernetes.sections`: 16 adds its pages there. The by-hand pages that scripts, the chart and tests read by path stayed
+  where they are (`docs/getting-started.md`, `docs/install/upgrade.md`, `docs/install/uninstall.md`), so what a message
+  names is still the command it means; `docs/install/update.md` and `remove.md` have their old addresses on the site.
 - **16:** `docs/guides/`, `docs/help/`, `docs/operate/`, and the section *Advanced: Kubernetes*, addresses kept, with its
   slug in `kubernetes.sections` of `docs/site/site.yaml`.
 - **Done when:** the list of step 1 holds only pages of that section or none, and `go run . check` passes.

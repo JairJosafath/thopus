@@ -87,7 +87,7 @@ storefront in TypeScript.
 
 **What overrules it:** nothing, but a part that exists stays where it is. On v0.33.0 to
 v0.33.2, TypeScript, Python and AWS parts [need
-`multirepo`](../getting-started/problems.md#on-v0332-or-older).
+`multirepo`](../advanced/day-to-day.md#on-v0332-or-older).
 
 ## Say what your cluster is good for
 
@@ -123,7 +123,7 @@ such a crew has none.
 | Setting | Where you set it | If two disagree | Guide |
 | --- | --- | --- | --- |
 | Repositories, `layout` | App or project | The app | [Use fewer repositories](#use-fewer-repositories) |
-| Preferences, `preferences` | App or project | The app's list replaces the project's | [Your first app](../getting-started/problems.md#2-say-how-you-like-things-built) |
+| Preferences, `preferences` | App or project | The app's list replaces the project's | [Your first app](../advanced/day-to-day.md#preferences-of-a-project) |
 | Licence, `license` | Part or project | The part | [Your repositories](scaffolding.md#what-a-new-repository-contains) |
 | Issues at once, `parallel` | App, or a crew you wrote | The app, on crews it planned | [Limit the work](../operate/cost.md#change-how-much-runs-at-once) |
 | Release schedule, `releaseCadence` | App, or a crew you wrote | The app, on crews it planned | [Schedule](../guides/schedules.md#set-a-release-schedule) |

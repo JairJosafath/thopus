@@ -87,7 +87,7 @@ spec:
 ```
 
 **Keep `layout: multirepo` on v0.33.0 to v0.33.2.** There a part in TypeScript, Python
-or on AWS [fails its first check](../getting-started/problems.md#on-v0332-or-older) in a
+or on AWS [fails its first check](../advanced/day-to-day.md#on-v0332-or-older) in a
 shared repository, and no part moves later.
 
 ```bash

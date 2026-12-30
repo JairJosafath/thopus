@@ -2,7 +2,8 @@
 title: Get started
 description: >-
   New here? Run the [quickstart](docs/getting-started/quickstart.md) to watch one change go from a plan to a merge on
-  your own machine, then [build an app of your own](docs/getting-started/problems.md).
+  your own machine. Then [set up](docs/getting-started/set-up.md) a project and a model key in the browser, and
+  [build an app of your own](docs/getting-started/problems.md).
 pages:
   - source: docs/concepts/what-is-thopus.md
     limit: 400
@@ -24,6 +25,12 @@ pages:
     menu: Set up with an AI agent
     description: Paste a prompt, and your own coding agent checks the machine, shows its plan and does the setup.
     type: how-to
+  - source: docs/getting-started/set-up.md
+    limit: 650
+    menu: Set up
+    description: "Five steps in the browser: sign in, a project, a model key, a daily budget and your first idea."
+    type: how-to
+    search: [first steps, onboarding, password, model key, api key, budget]
   - source: docs/getting-started/problems.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
     limit: 650
@@ -78,12 +85,6 @@ pages:
         description: Put agents on a repository you have, and loosen what waits for you step by step.
         url: guides/recipe-first-month
         type: how-to
-      - source: docs/getting-started/first-app.md
-        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-        limit: 500
-        menu: Build an app by hand
-        description: Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
-        type: tutorial
       - source: docs/getting-started/webshop.md
         menu: "Example: the webshop"
         description: Four Units that use each other, read through file by file.

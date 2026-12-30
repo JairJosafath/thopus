@@ -33,8 +33,8 @@ same rules hold, whoever writes them.
 ![Four ways to write the same objects. You use kubectl, the UI or a chat bot, and thopus writes what the planner planned. All of it goes through the Kubernetes API, which holds every write to the same rules. thopus acts on the objects that pass.](../drawings/one-door.svg)
 
 This is why you can keep your settings in Git, limit who may change them with
-Kubernetes roles, and read with `kubectl` why something waits. The UI acts in its own
-name until you [set up sign-in](../operate/access.md).
+Kubernetes roles, and read with `kubectl` why something waits. Reading takes no sign-in.
+What you change in the UI is made [as you](../operate/access.md).
 
 ## When a node goes away
 
@@ -73,4 +73,5 @@ thopus sends no usage data to its makers.
 ## Next steps
 
 - [What an agent can't do](fence.md): what its pod can reach.
+- [Where can I run it?](../install/where.md) Your own machine will do.
 - [Requirements](../install/requirements.md): whether your cluster fits.

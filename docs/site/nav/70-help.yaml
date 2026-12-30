@@ -33,9 +33,3 @@ pages:
     menu: Roadmap
     description: What comes next in thopus, and what has to be true before it is called 1.0.
     type: reference
-  - source: docs/getting-started/agent-setup.md
-    hidden: true
-    menu: Instructions for AI agents
-    description: What the prompt of "Set up with an AI agent" makes an agent do. Written for the agent, not for you.
-    url: get-started/agent-setup
-    type: reference

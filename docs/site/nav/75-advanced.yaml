@@ -1,0 +1,62 @@
+# The pages for people who know Kubernetes. kubectl, helm and manifests are on these alone
+# (kubernetes.sections in docs/site/site.yaml); each begins by saying so.
+title: "Advanced: Kubernetes"
+tab: Advanced
+slug: advanced
+description: >-
+  For people who know Kubernetes, at your own risk. thopus needs none of this from you: the UI and the
+  installers do the same. Here is how to do it with commands and files.
+pages:
+  - source: docs/advanced/check-cluster.md
+    menu: Check a cluster
+    description: See whether a cluster has what thopus needs, and test that its network plugin enforces policies.
+    type: how-to
+    search: [network policy, calico, cilium, eks, closedRanges]
+  - source: docs/getting-started.md
+    limit: 750
+    menu: Install with Helm
+    description: Install the chart, check it with a scripted agent, and connect a model.
+    url: install/helm
+    type: how-to
+    search: [token, key, api key]
+  - source: docs/getting-started/stand-in.md
+    menu: Try an install with the stand-in
+    description: Take an idea to a release on a new install, without a model key.
+    type: how-to
+  - source: docs/advanced/production.md
+    limit: 850
+    menu: More for a production install
+    description: Secrets by hand, a database server, nodes for agents alone, signed images and your own registry.
+    type: how-to
+    search: [mirror, kyverno, cosign, signature, postgres, mysql, taint]
+  - source: docs/getting-started/first-app.md
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 500
+    menu: Build an app by hand
+    description: Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
+    url: get-started/first-app
+    type: tutorial
+  - source: docs/advanced/day-to-day.md
+    limit: 750
+    menu: Day to day with kubectl
+    description: Look around, make an app from a file, give one person rights, remove a project and drain a node.
+    type: how-to
+  - source: docs/install/upgrade.md
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 900
+    menu: Upgrade with Helm
+    description: Move to a new release, change a setting, go back, or cross a release that breaks the API.
+    type: how-to
+    search: [rollback, downgrade, values.yaml]
+  - source: docs/install/uninstall.md
+    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
+    limit: 550
+    menu: Uninstall by hand
+    description: What helm uninstall removes, what it leaves, and how to remove the rest.
+    type: how-to
+  - source: docs/getting-started/agent-setup.md
+    hidden: true
+    menu: Instructions for AI agents
+    description: What the prompt of "Set up with an AI agent" makes an agent do. Written for the agent, not for you.
+    url: get-started/agent-setup
+    type: reference
