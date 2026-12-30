@@ -133,8 +133,8 @@ func TestStarterRights(t *testing.T) {
 	}{
 		"Gitea": {ns: giteaNS, job: []rbacv1.PolicyRule{projects,
 			{APIGroups: []string{""}, Resources: []string{"secrets"}, Verbs: []string{"create"}},
-			{APIGroups: []string{""}, Resources: []string{"secrets"}, ResourceNames: []string{"gitea-credentials"},
-				Verbs: []string{"get", "update", "patch"}},
+			{APIGroups: []string{""}, Resources: []string{"secrets"},
+				ResourceNames: []string{"gitea-credentials", "gitea-organization"}, Verbs: []string{"get", "update", "patch"}},
 			entries("gitproviders", "agents", "frameworks", "standards", "computes", "deployments", "connectors",
 				"bundles", "domains", "testenvironments")}},
 		"no Gitea": {sets: []string{giteaOff}, ns: releaseNS, job: []rbacv1.PolicyRule{projects,
@@ -325,6 +325,8 @@ type seedGitea struct {
 
 	mu       sync.Mutex
 	orgs     map[string]string // the description by name
+	ids      map[string]int
+	broken   string // the method that answers 500
 	tokens   map[string]string
 	untagged bool
 	made     int // writes
@@ -333,7 +335,7 @@ type seedGitea struct {
 func startSeedGitea(t *testing.T) *seedGitea {
 	t.Helper()
 	g := &seedGitea{password: rand.Text(), orgs: map[string]string{"templates": "Template repositories"},
-		tokens: map[string]string{}}
+		tokens: map[string]string{}, ids: map[string]int{}}
 	mux := http.NewServeMux()
 	reply := func(w http.ResponseWriter, code int, body any) {
 		w.WriteHeader(code)
@@ -349,7 +351,13 @@ func startSeedGitea(t *testing.T) *seedGitea {
 			reply(w, 404, map[string]any{})
 			return
 		}
-		reply(w, 200, map[string]any{"description": d})
+		reply(w, 200, map[string]any{"description": d, "id": 7 + g.ids[r.PathValue("org")]})
+	})
+	mux.HandleFunc("PATCH /api/v1/orgs/{org}", func(w http.ResponseWriter, r *http.Request) {
+		var org struct{ Description string }
+		_ = json.NewDecoder(r.Body).Decode(&org)
+		g.orgs[r.PathValue("org")] = org.Description
+		reply(w, 200, map[string]any{})
 	})
 	mux.HandleFunc("POST /api/v1/orgs", func(w http.ResponseWriter, r *http.Request) {
 		var org struct{ Username, Description string }
@@ -360,7 +368,8 @@ func startSeedGitea(t *testing.T) *seedGitea {
 			return
 		}
 		g.orgs[org.Username] = org.Description
-		reply(w, 201, map[string]any{})
+		g.ids[org.Username] = len(g.orgs)
+		reply(w, 201, map[string]any{"id": 7 + g.ids[org.Username]})
 	})
 	mux.HandleFunc("GET /api/v1/repos/templates/{name}/tags/{tag}", func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, map[bool]int{false: 200, true: 404}[g.untagged], map[string]any{})
@@ -391,6 +400,12 @@ func startSeedGitea(t *testing.T) *seedGitea {
 		}
 		if !ok && r.URL.Path != "/api/healthz" {
 			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if r.Method == g.broken {
+			// It did what was asked and the answer is lost.
+			mux.ServeHTTP(httptest.NewRecorder(), r)
+			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
 		mux.ServeHTTP(w, r)
@@ -503,7 +518,7 @@ func bindStarterIn(t *testing.T, cs kubernetes.Interface, name, ns string) {
 	}
 }
 
-// has is whether anything was made in a project.
+// has is whether anything was made in a project, but for the note of which organization is its own.
 func (c *starterCluster) has(t *testing.T, name string) bool {
 	t.Helper()
 	secrets, err := c.cs.CoreV1().Secrets(name).List(t.Context(), metav1.ListOptions{})
@@ -514,7 +529,9 @@ func (c *starterCluster) has(t *testing.T, name string) bool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return len(secrets.Items)+len(list.Items) > 0
+	return len(list.Items) > 0 || slices.ContainsFunc(secrets.Items, func(s corev1.Secret) bool {
+		return s.Name != "gitea-organization"
+	})
 }
 
 // TestStarterJob runs the starter for a project of a chart's release as the Job's
@@ -602,10 +619,10 @@ func TestStarterJobLeavesAlone(t *testing.T) {
 		"a project that was made again": {project: "again", uid: "of-the-first", why: model.StarterProjectGone},
 		"a Git host that doesn't answer": {project: "down", why: model.StarterGitHostDown,
 			env: []string{"GITEA_URL=http://127.0.0.1:1", "GITEA_WAIT=1"}},
-		"an organization of its own from before": {project: "kept"},
-		"a name that reads as a number":          {project: "0"},
-		"a name that reads as null":              {project: "null"},
-		"a name that reads as true":              {project: "true"},
+		"one that says it is a project's": {project: "kept", why: model.StarterNameTaken},
+		"a name that reads as a number":   {project: "0"},
+		"a name that reads as null":       {project: "null"},
+		"a name that reads as true":       {project: "true"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -630,6 +647,63 @@ func TestStarterJobWaitsForTheTemplates(t *testing.T) {
 	if err == nil || why != model.StarterTemplatesMissing || c.has(t, "early") {
 		t.Errorf("starter.sh: %v, %q\n%s", err, why, out)
 	}
+}
+
+// TestStarterJobKnowsItsOrganization: anyone who signs in to Gitea may have made an
+// organization with a project's name and description before. The starter takes only the one
+// it made for this namespace, whoever is in it by now, and finishes a first run that ended
+// just after making it (#944).
+func TestStarterJobKnowsItsOrganization(t *testing.T) {
+	t.Parallel()
+	c := startStarterCluster(t)
+	own := func(name string) string { return "Unit repositories of project " + name }
+	set := func(f func()) {
+		c.gitea.mu.Lock()
+		defer c.gitea.mu.Unlock()
+		f()
+	}
+	run := func(t *testing.T, name, uid, want string) {
+		t.Helper()
+		if out, why, err := c.run.start(t, name, uid); why != want || (err != nil) != (want != "") {
+			t.Fatalf("starter.sh: %v, %q, want %q\n%s", err, why, want, out)
+		}
+	}
+
+	set(func() { c.gitea.orgs["forged"] = own("forged") })
+	uid := c.project(t, "forged")
+	before := c.gitea.writes()
+	run(t, "forged", uid, model.StarterNameTaken)
+	secrets, err := c.cs.CoreV1().Secrets("forged").List(t.Context(), metav1.ListOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := c.gitea.writes(); n != before || c.has(t, "forged") || len(secrets.Items) > 0 {
+		t.Errorf("%d changes on the Git host, %d Secrets in the namespace; want nothing", n-before, len(secrets.Items))
+	}
+
+	// The first run ends right after the organization is made.
+	uid = c.project(t, "early")
+	set(func() { c.gitea.broken = http.MethodPost })
+	if out, _, err := c.run.start(t, "early", uid); err == nil || c.gitea.org("early") == "" {
+		t.Fatalf("starter.sh = %v, want it cut short with the organization there\n%s", err, out)
+	}
+	set(func() { c.gitea.broken = "" })
+	if c.gitea.org("early") == own("early") {
+		t.Error("the organization has no mark, so whoever makes one could be taken for the starter")
+	}
+	run(t, "early", uid, "")
+	if got := c.gitea.org("early"); got != own("early") {
+		t.Errorf("its description is %q afterwards", got)
+	}
+
+	// Its people may change it, and an upgrade goes on; another in its place isn't it.
+	set(func() { c.gitea.orgs["early"] = "The team's shop" })
+	run(t, "early", uid, "")
+	if got := c.gitea.org("early"); got != "The team's shop" {
+		t.Errorf("an upgrade made the description %q", got)
+	}
+	set(func() { c.gitea.orgs["early"], c.gitea.ids["early"] = own("early"), 900 })
+	run(t, "early", uid, model.StarterNameTaken)
 }
 
 // TestStarterJobKeepsTheHostThatIsThere: whoever makes the namespace may make its Git

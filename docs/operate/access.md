@@ -163,6 +163,10 @@ and you [connect a Git host](../guides/github.md#compare-the-three) next. The Pr
 [`Started`](../reference/conditions.md#project-benchmark-and-scorer) says how far it is and, when it failed, what to do.
 
 The name is the organization's too, so pick one of at most 40 characters, without `--`, that no organization on Gitea has.
+An organization that is there already is left alone, whoever made it, and the project says so.
+
+Deleting a project's namespace keeps its organization, with the repositories. A new project of that name is refused
+too: give it another name, or have an administrator of Gitea rename or delete the old organization, then try again.
 
 ## Sign in to Gitea with the same account
 

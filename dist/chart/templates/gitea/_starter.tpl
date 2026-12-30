@@ -184,7 +184,7 @@ rules:
     verbs: [create]
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [gitea-credentials]
+    resourceNames: [gitea-credentials, gitea-organization]
     verbs: [get, update, patch]
   - apiGroups: [factory.thopus.io]
     resources: [gitproviders, agents, frameworks, standards, computes, deployments, connectors, bundles, domains, testenvironments]

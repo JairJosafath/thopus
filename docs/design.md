@@ -3244,8 +3244,11 @@ Advanced, with a sentence that says it is at the reader's own risk.
     Jobs and read one by name in that namespace. The Job's ServiceAccount has no right in a project: the
     operator binds it to one ClusterRole there while the Job runs, which is the only one it may `bind`.
   - *Which projects.* Only one in a namespace labeled `factory.thopus.io/made-in=ui`: whoever may
-    change a Project in another namespace has no such right on its Git organization. A name that a Git
-    organization has already is refused, unless the seed made it for a project of that name.
+    change a Project in another namespace has no such right on its Git organization. An
+    organization that is there already is refused, unless the starter made it for this namespace: people
+    who sign in to Gitea may make organizations, and what is in one, its description and members too, is its
+    owner's word. The Secret `gitea-organization` in the namespace holds Gitea's ID of the one it made, and
+    before that a random mark that went into its description. So a deleted namespace made again is refused as well.
   - *One Job per run.* A run is a Project's UID, the CronJob's generation and the last
     `factory.thopus.io/retry`. The Job is named after it and on record in `status.starter` before it
     is made, and the next waits until the last is over. An upgrade changes the CronJob, so
