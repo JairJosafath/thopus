@@ -53,7 +53,7 @@ func (r *ProblemReconciler) adoptRepository(ctx context.Context, problem *factor
 		status.Adoption = &factoryv1beta1.ProblemAdoption{}
 	}
 	status.Adoption.Identity = model.AdoptionIdentity(model.AdoptionInput{Project: problem.Namespace,
-		Problem: problem.Name, Unit: asked.Repository}, model.TypeService)
+		Problem: problem.Name, Unit: asked.Repository}, model.AdoptionFallbackType)
 	again := ctrl.Result{RequeueAfter: r.needsInputRecheck()}
 	notAdopted := func(reason, message string) {
 		r.adoptionCondition(ctx, problem, factoryv1beta1.ConditionAdopted, metav1.ConditionFalse, reason, message)
@@ -152,7 +152,7 @@ func newAdoptingUnit(problem *factoryv1beta1.Problem) *factoryv1beta1.Unit {
 		Spec: factoryv1beta1.UnitSpec{
 			ProblemRef:     factoryv1beta1.LocalRef{Name: problem.Name},
 			DisplayName:    asked.Repository,
-			Type:           factoryv1beta1.UnitTypeService,
+			Type:           model.AdoptionFallbackType,
 			GitProviderRef: problem.Spec.GitProviderRef,
 			Adopt:          true,
 			CheckCommand:   asked.CheckCommand,

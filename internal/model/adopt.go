@@ -201,6 +201,10 @@ func DetectRepository(host string, paths []string, read map[string]string) RepoF
 	return f
 }
 
+// AdoptionFallbackType is the type of a Unit that adopts a repository which
+// doesn't say what kind of application it is, or which may not be read yet.
+const AdoptionFallbackType = TypeService
+
 // adoptType says what kind of application the repository looks like.
 func adoptType(language string, has func(string) bool, under func(string) bool, read map[string]string) string {
 	docker := has(adoptDockerfile)
@@ -445,7 +449,7 @@ type AdoptionInput struct {
 func AdoptionProposal(in AdoptionInput, f RepoFinding) (manifests, identity string) {
 	typ := f.Type
 	if typ == "" {
-		typ = TypeService
+		typ = AdoptionFallbackType
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "# %s, a repository the factory adopts as it is: nothing is scaffolded or rewritten.\n",
