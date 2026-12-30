@@ -137,7 +137,7 @@ var _ = Describe("Crew release packages", func() {
 
 	It("says that release runs which succeeded made no release, once, until there is one (#904)", func() {
 		ns := newProjectNamespace()
-		readyUnit(ns)
+		hostReleaseUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		releaseRun(ns, "completed", "success")
@@ -163,6 +163,23 @@ var _ = Describe("Crew release packages", func() {
 		Eventually(func(g Gomega) {
 			releasePackages(g, ns, "Published", metav1.ConditionTrue, "PackagesPublished")
 		}).Should(Succeed())
+	})
+
+	It("warns of no missing release where the Unit's workflow may make none (#923)", func() {
+		ns := newProjectNamespace()
+		// Its Deployment is k8s-manifests, which makes no release without a Dockerfile.
+		readyUnit(ns)
+		crewAgents(ns, 1)
+		mergedIssue(ns)
+		releaseRun(ns, "completed", "success")
+		taggingCrew(ns)
+
+		Eventually(func(g Gomega) {
+			releasePackages(g, ns, "Failed", metav1.ConditionFalse, "NoRelease")
+		}).Should(Succeed())
+		Consistently(func(g Gomega) {
+			g.Expect(moduleEvents(g, ns, "NoRelease")).To(BeEmpty())
+		}, 3*time.Second).Should(Succeed())
 	})
 
 	It("publishes the packages and the Go module of a Unit in a folder from the folder's release (#753)", func() {

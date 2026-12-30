@@ -18,6 +18,8 @@ Goal (#923): no bump is filed for a release that the runs should have made and t
 2. The Crew asks the Git host for the release before it files such a Unit's bumps, on each poll, so one that appears
    later gets them then.
 3. The message of `PackagesPublished`, which says why there is no release, also names the Units whose bumps wait.
+4. The Warning `NoRelease` (#904) goes by `model.ShipsRelease` too: a `k8s-manifests` Unit that makes no release on
+   purpose gets none.
 
 ## Choices
 

@@ -15,3 +15,7 @@ make test: controller suite part 1/2:
 ok  	github.com/JairJosafath/thopus/internal/controller	772.815s
 make test: controller suite part 2/2:
 ok  	github.com/JairJosafath/thopus/internal/controller	987.181s
+
+== the Warning NoRelease on a k8s-manifests Unit, before: the spec fails with one Event; after, it passes with the other specs of releases' bumps and packages
+FAIL! -- 1 Passed | 1 Failed | 0 Pending | 1055 Skipped
+ok  	github.com/JairJosafath/thopus/internal/controller	82.992s

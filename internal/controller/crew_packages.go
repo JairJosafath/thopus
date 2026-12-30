@@ -63,8 +63,8 @@ const packagesTimeout = 5 * time.Minute
 // reached is tried again on the next poll. Each upload is a Normal Event and
 // a log line, with the ecosystem as its action (PublishNpmPackage,
 // PublishPyPIPackage); a file left unpublished is a Warning Event, once per
-// release, and so is a release whose runs succeeded and made none (#904). An
-// adopted Unit gets no such Event: its own workflows decide what a tag does.
+// release, and so is a release whose runs succeeded and made none (#904),
+// where they should have made one (model.ShipsRelease, #923).
 func (r *CrewReconciler) publishPackages(ctx context.Context, crew *factoryv1beta1.Crew, unit *factoryv1beta1.Unit,
 	status *factoryv1beta1.CrewStatus, provider ports.Registry, repo ports.Repository) {
 	release := status.LastRelease
@@ -122,7 +122,8 @@ func (r *CrewReconciler) publishPackages(ctx context.Context, crew *factoryv1bet
 	said := release.Tag + "\n" + d.State + "\n" + d.Message
 	last, _ := r.packagesSaid.Load(crew.UID)
 	if last != said || len(uploaded) > 0 {
-		r.reportPackages(ctx, crew, release.Tag, d, uploaded, !unit.Spec.Adopt)
+		r.reportPackages(ctx, crew, release.Tag, d, uploaded,
+			model.ShipsRelease(unit.Spec.Adopt, unit.Status.ScaffoldedFrom))
 	}
 	r.packagesSaid.Store(crew.UID, said)
 	value := metav1.ConditionFalse

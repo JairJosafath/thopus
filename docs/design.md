@@ -1520,8 +1520,8 @@ The operator moves bytes with credentials it holds; it builds nothing.
   upload is a Normal Event `PackagePublished`, an invalid file a Warning
   `InvalidPackage`, once per release. Runs that succeeded and made no release
   shipped nothing (#904): the condition's reason is `NoRelease`, and a Unit
-  the operator scaffolded gets a Warning `NoRelease`, once per release; an
-  adopted one doesn't, as its own workflows decide what a tag does.
+  scaffolded with `gitea-release` gets a Warning `NoRelease`, once per
+  release; any other doesn't, as its tags may rightly make none (#923).
   `status.lastRelease.run` stays `Succeeded`: it says how the runs ended.
   npm packages are named
   `<scope>/<unit>`; the scope is a setting there too, `@thopus` by
