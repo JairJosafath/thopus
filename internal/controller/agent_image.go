@@ -83,8 +83,14 @@ func (r *TaskReconciler) taskAgent(ctx context.Context, task *factoryv1beta1.Tas
 // operator's own --agent-image, never this status.
 type AgentReconciler struct {
 	client.Client
+	// APIReader reads an Agent live, only while the cache is behind.
+	APIReader client.Reader
 	// AgentImage is the image of the operator's release (--agent-image).
 	AgentImage string
+
+	// newest tells a cache that is behind the reconciler's own last write of
+	// an Agent, whose status it is compared with (#969).
+	newest newestSeen
 }
 
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=agents,verbs=get;list;watch
@@ -94,9 +100,10 @@ type AgentReconciler struct {
 // Agent as it starts, so an upgrade shows there at once.
 func (r *AgentReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	var agent factoryv1beta1.Agent
-	if err := r.Get(ctx, req.NamespacedName, &agent); err != nil {
+	if err := getNewest(ctx, &r.newest, r.Client, r.APIReader, req.NamespacedName, &agent); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	defer r.newest.saw(&agent)
 	image := agentImage(&agent, r.AgentImage)
 	if agent.Status.Image == image || !agent.DeletionTimestamp.IsZero() {
 		return ctrl.Result{}, nil
