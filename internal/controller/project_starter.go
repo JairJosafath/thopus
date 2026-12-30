@@ -48,7 +48,7 @@ import (
 // No RBAC marker here: a marker grants in every namespace. The chart grants, where the
 // starter is on, get on that one CronJob and get and create on Jobs in its
 // namespace, and bind on the one ClusterRole that the Job has in a project while it
-// runs (dist/chart/templates/gitea/_starter.tpl).
+// runs (the chart's _starter.tpl).
 
 // Started's reasons (factoryv1beta1.ConditionStarted).
 const (
@@ -101,11 +101,11 @@ func (r *ProjectReconciler) ensureStarter(ctx context.Context, project *factoryv
 		if status.Starter != nil && status.Starter.StartedAt != nil {
 			reportStarted(project, status, metav1.ConditionTrue, reasonStarterNoUpdates,
 				"the project is set up, but this install no longer updates its catalog and agents: whoever runs it "+
-					"turns that on again with who may change settings, or adds the project to gitea.projects")
+					"turns that on again with who may change settings, or adds the project to the chart's values")
 		} else {
 			reportStarted(project, status, metav1.ConditionFalse, reasonStarterNotAvailable,
-				"this install can't set a project up from here: whoever runs it adds the project to gitea.projects "+
-					"or catalog.projects")
+				"this install can't set a project up from here: whoever runs it adds the project "+
+					"to the chart's values")
 		}
 		return r.starterRecheck(), r.unbindStarter(ctx, project.Namespace)
 	}

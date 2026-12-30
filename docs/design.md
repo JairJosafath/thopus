@@ -3207,8 +3207,7 @@ Advanced, with a sentence that says it is at the reader's own risk.
   each field of `spec` that this manager holds; the rest follows the release. An
   edit with `kubectl` is no such choice, and the release takes it back. An
   Agent's `model`, `upstream` and `approach` go with its harness: under a harness
-  chosen in the UI they stay as well, a missing one too. A GitProvider's `provider`, `url`, `owner`
-  and `credentialsSecretRef` go together: the release's Secret never lands beside a person's address.
+  chosen in the UI they stay as well, a missing one too.
   - *What the release would set* is in each of the chart's Agents, the whole
     `spec` as JSON in the annotation `factory.thopus.io/release-spec`.
   - *Back to the release's choice* of a field is one merge patch as field manager

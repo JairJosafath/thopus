@@ -59,7 +59,7 @@ func TestStarterFailure(t *testing.T) {
 	seen := map[string]string{}
 	for _, why := range []string{StarterNameRefused, StarterNameTaken, StarterGitHostDown, StarterTemplatesMissing,
 		StarterProjectGone, StarterTimeout, "anything else"} {
-		got := StarterFailure(why+"\n", "shop", "gitea/starter-shop-1")
+		got := StarterFailure(why+"\n", "shop", "git/starter-shop-1")
 		if other, ok := seen[got]; ok {
 			t.Errorf("%s and %s read the same", why, other)
 		}

@@ -154,6 +154,7 @@ var giteaAllowlist = map[string]int{
 	"test/chart/packages_test.go":                       10,
 	"test/chart/project_catalog_779_test.go":            20, // #779: the catalog without the chart's Gitea, compared with the one on it
 	"test/chart/sample_releases_test.go":                6,
+	"test/chart/starter_test.go":                        70, // #944: a new project's organization on the chart's Gitea
 	"test/chart/sample_webshop_test.go":                 1,
 	"test/chart/verify_release_guide_test.go":           7,
 	"test/chart/verify_release_problem_477_test.go":     20, // #477: the chart's GitProvider gitea, its runner images and the Gitea jobs' logs
