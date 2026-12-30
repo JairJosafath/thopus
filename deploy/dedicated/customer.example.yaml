@@ -1,7 +1,9 @@
 # One customer's values, given to helm after deploy/dedicated/values.yaml
 # (docs/getting-started/dedicated.md says what each one is). Copy it, fill in
 # your own, and keep it in Git: it holds no Secret's data, only the names of
-# the Secrets made in the cluster before the install.
+# the Secrets made in the cluster before the install. On a terminal, install.sh
+# asks for the values it can't do without and writes them into your file; the
+# rest here (certificates, classes, scopes, teams) it leaves to you.
 
 ui:
   ingress:

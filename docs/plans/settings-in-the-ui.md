@@ -269,7 +269,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 4 | #935 | No dead ends: every step has a button | 1, 3 | – |
 | 5 | #936 | The chart turns the account on (**done**) | 3 | O1, O2 |
 | 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` | 5 | O1, O2 |
-| 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall | 5 | O1 |
+| 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall (**done**, `settingsGroups` waits for 8) | 5 | O1 |
 | 8 | #939 | The settings grant and its policies | 5 | O1, O2 |
 | 9 | #940 | Git hosts, environments and chat in Settings | 4, 8 | – |
 | 10 | #941 | Agents: the release's image, and choices that survive an upgrade | 8 | O2 |
@@ -363,6 +363,11 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Files:** `deploy/dedicated/{install.sh,uninstall.sh,values.yaml,customer.example.yaml}` and their tests.
 - **Done when:** the shell tests cover a missing answer, a file already complete (no question), `--new-code`, and an
   uninstall refused, then confirmed. No Secret's value is written to the file.
+- **Built:** the questions are the values that the chart's `requiredValues` refuses as empty, so there is no second list,
+  and the chart takes the answers before the file is written. It also asks for the two sign-in clients' secrets, which
+  go to `kubectl` on stdin. Questions and the link need a terminal: any other output may be a log. `uninstall.sh` keeps
+  the data unless `--delete-data` says otherwise, which wants the cluster's name typed. `settingsGroups` goes in the
+  example with step 8.
 
 ### 8. The settings grant
 
