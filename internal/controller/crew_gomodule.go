@@ -20,6 +20,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"strings"
 	"time"
@@ -258,6 +259,11 @@ func (r *CrewReconciler) askGoProxy(ctx context.Context, path, version string) (
 		return model.ProxyUnreachable, err.Error()
 	}
 	defer func() { _ = resp.Body.Close() }()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
+	var body []byte
+	if kind, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type")); kind == "text/plain" {
+		// The go command shows an error of this type alone: anything else is
+		// a page of something before the proxy.
+		body, _ = io.ReadAll(io.LimitReader(resp.Body, 4<<10))
+	}
 	return model.ProxyAnswerOf(resp.StatusCode, string(body))
 }

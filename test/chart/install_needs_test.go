@@ -37,7 +37,12 @@ func TestInstallNeedsListsWhatIsMadeBeforeTheInstall612(t *testing.T) {
 		namespaces, secrets, url string
 	}{
 		{
-			name:       "the chart's defaults: the agents' key, made by hand",
+			name:       "the chart's defaults: nothing, as the built-in account's Job makes the agents' key",
+			namespaces: "thopus-system\n",
+		},
+		{
+			name:       "without the built-in account: the agents' key, made by hand",
+			sets:       []string{uiAccountOff},
 			secrets:    "thopus-system/claude-credentials agents.credentialsSecret\n",
 			namespaces: "thopus-system\n",
 		},

@@ -3,11 +3,27 @@
 // project: the webshop. The story source also takes the UI's three writes in
 // memory, so the Problem box and its Pause button work without a cluster.
 
-import { problemManifest, type ProblemOptions, type ProblemSettings, type ProblemWriter } from '../k8s/problems'
+import {
+  problemManifest,
+  type ProblemOptions,
+  type ProblemSettings,
+  type ProblemWriter,
+  type TemplateAnswer,
+} from '../k8s/problems'
 import type { Credentials, CredentialSecret } from '../k8s/credentials'
 import type { FactoryHealth } from '../k8s/health'
 import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8s/sources'
-import type { Condition, ProblemContextChange, Project } from '../k8s/types'
+import {
+  SettingsError,
+  type EntryKind,
+  type NewProject,
+  type SettingsRights,
+  type SettingsKind,
+  type SettingsWriter,
+  type Work,
+} from '../k8s/settings'
+import { releaseOf } from '../model/agentSettings'
+import type { Chat, Condition, Crew, ExternalRole, K8sObject, ProblemContextChange, Project } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
 import { DEMO_KEYS_SECRET, demoStory } from './fixture'
@@ -15,6 +31,8 @@ import { PROBLEM_LIMITS, isProblemName } from './limits'
 
 const DEMO_CONNECTION: Connection = { phase: 'demo', loaded: true, troubles: [] }
 const HEARTBEAT_MS = 30_000
+/** How long the demo takes to set up a new project. */
+export const DEMO_SETUP_MS = 6000
 
 class StaticSource<T> implements Source<T> {
   protected snapshot: Snapshot<T>
@@ -154,6 +172,15 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
+  /** Sets the answer; the demo has no operator to install the template. */
+  async answerTemplate(_namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void> {
+    const data = this.snapshot.data
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const changed = { ...problem, spec: { ...problem.spec, templateAnswer: { digest, answer } } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
+  }
+
   async answerSourceRequest(_namespace: string, name: string, answer: SourceAnswer): Promise<void> {
     const data = this.snapshot.data
     const problem = data.problems.find((b) => b.metadata.name === name)
@@ -196,6 +223,12 @@ export class DemoProjectsSource extends StaticSource<Project[]> {
 export class DemoFactorySource extends StaticSource<FactoryData> {
   constructor(now = Date.now()) {
     super(demoFactory(now))
+  }
+
+  /** Changes what the page shows; nothing is kept past the page. */
+  change(next: (data: FactoryData) => FactoryData): void {
+    this.snapshot = { ...this.snapshot, data: next(this.snapshot.data) }
+    for (const listener of this.listeners) listener()
   }
 }
 
@@ -244,4 +277,193 @@ function checkParallel(parallel: number | string | undefined, invalid: (detail: 
     throw invalid(
       `spec.parallel: Invalid value: ${JSON.stringify(parallel)}: should be a whole number from ${min} to ${max}`,
     )
+}
+
+/** Each settings kind's list in the factory's data. */
+const DEMO_LISTS = {
+  'git-hosts': 'gitProviders',
+  environments: 'deployTargets',
+  chats: 'chats',
+  agents: 'agents',
+  'outside-agents': 'agents',
+} as const
+
+/**
+ * What Settings changes in the demo, in memory: an entry shows as it does on a cluster before the
+ * operator has looked at it. A token is dropped where it arrives.
+ */
+export class DemoSettings implements SettingsWriter {
+  constructor(private readonly factory: DemoFactorySource) {}
+
+  async rights(): Promise<SettingsRights> {
+    const projects = this.factory.getSnapshot().data.projects.map((p) => p.metadata.namespace ?? p.metadata.name)
+    return { projects, newProject: true }
+  }
+
+  async makeProject({ name, displayName, dailyBudgetUSD }: NewProject): Promise<void> {
+    if ((await this.rights()).projects.includes(name))
+      throw new SettingsError(409, `There is a project ${name} already. Choose another name`, 'form')
+    const made: Project = {
+      metadata: { name, namespace: name, uid: `demo-project-${name}`, generation: 1 },
+      spec: { displayName, dailyBudgetUSD, starter: 'Default' },
+    }
+    this.factory.change((data) => ({ ...data, projects: [...data.projects, made] }))
+    this.setUp(name)
+  }
+
+  async setProjectBudget(project: string, dailyBudgetUSD: number | null): Promise<void> {
+    this.project(project, (p) => ({ ...p, spec: { ...p.spec, dailyBudgetUSD: dailyBudgetUSD ?? undefined } }))
+  }
+
+  async retryProject(project: string): Promise<void> {
+    this.setUp(project)
+  }
+
+  /** What the operator does for a new project: at work first, and then there with the agents and the Git host of the first. */
+  private setUp(name: string): void {
+    const started = (status: 'True' | 'False', reason: string) =>
+      this.project(name, (p) => ({
+        ...p,
+        status: { ...p.status, conditions: [{ type: 'Started', status, reason, message: '' }] },
+      }))
+    started('False', 'Starting')
+    setTimeout(() => {
+      this.factory.change((data) => {
+        const first = data.projects[0]?.metadata.namespace
+        const copy = <T extends K8sObject>(list: T[]): T[] => [
+          ...list,
+          ...list
+            .filter((o) => o.metadata.namespace === first && !list.some((x) => x.metadata.namespace === name))
+            .map((o) => ({ ...o, metadata: { ...o.metadata, namespace: name, uid: `${o.metadata.uid}-${name}` } })),
+        ]
+        return { ...data, agents: copy(data.agents), gitProviders: copy(data.gitProviders) }
+      })
+      started('True', 'Started')
+    }, DEMO_SETUP_MS)
+  }
+
+  private project(name: string, next: (project: Project) => Project): void {
+    this.factory.change((data) => ({
+      ...data,
+      projects: data.projects.map((p) => (p.metadata.namespace === name ? next(p) : p)),
+    }))
+  }
+
+  async connect(project: string, kind: EntryKind, body: Record<string, unknown>): Promise<void> {
+    const { name = 'chat', at, me, ...rest } = body
+    delete rest.credential
+    const spec: Record<string, unknown> =
+      kind === 'outside-agents'
+        ? { harness: 'external', external: { ...rest, delegateOf: DEMO_PERSON } }
+        : kind === 'agents'
+          ? { ...rest, credentialsSecretRef: { name: DEMO_KEYS_SECRET } }
+          : { ...rest, ...(at as object), credentialsSecretRef: { name: 'ui-demo' } }
+    const list = this.factory.getSnapshot().data[DEMO_LISTS[kind]] as K8sObject[]
+    if (list.some((o) => o.metadata.namespace === project && o.metadata.name === name))
+      throw new SettingsError(409, `${kind} "${String(name)}" already exists`, 'check')
+    const made = {
+      metadata: { name, namespace: project, uid: `demo-${kind}-${String(name)}`, generation: 1 },
+      spec,
+    } as K8sObject
+    this.factory.change((data) => ({ ...data, [DEMO_LISTS[kind]]: [...data[DEMO_LISTS[kind]], made] }))
+    if (typeof me === 'string') await this.setMe(project, String(name), me)
+  }
+
+  async replaceToken(project: string, kind: SettingsKind, name: string): Promise<void> {
+    this.edit(project, kind, name, (spec) => spec)
+  }
+
+  async changeAddress(project: string, kind: SettingsKind, name: string, to: object): Promise<void> {
+    this.edit(project, kind, name, (spec) => ({ ...spec, url: undefined, homeserver: undefined, ...to }))
+  }
+
+  async change(project: string, kind: EntryKind, name: string, fields: Record<string, unknown>): Promise<void> {
+    if (kind === 'outside-agents' || kind === 'agents') {
+      const given = Object.entries(fields).filter(([key]) => key !== 'version')
+      const next = Object.fromEntries(given.map(([key, value]) => [key, value ?? undefined]))
+      return this.edit(project, kind, name, (spec) =>
+        kind === 'agents' ? { ...spec, ...next } : { ...spec, external: { ...(spec.external as object), ...next } },
+      )
+    }
+    const { approval, ...rest } = fields
+    this.edit(project, kind, name, (spec) => ({
+      ...spec,
+      ...rest,
+      ...(approval ? { approval: approval === 'Default' ? undefined : approval } : {}),
+    }))
+  }
+
+  async setMe(project: string, chat: string, id?: string): Promise<void> {
+    this.edit(project, 'chats', chat, (spec) => {
+      const slack = spec.host === 'slack'
+      const people = ((slack ? (spec.slack as Chat['spec']['slack'])?.people : spec.people) ?? []) as { user: string }[]
+      const others = people.filter((p) => p.user !== DEMO_PERSON)
+      const next = id ? [...others, { [slack ? 'slackID' : 'matrixID']: id, user: DEMO_PERSON }] : others
+      return slack ? { ...spec, slack: { people: next } } : { ...spec, people: next }
+    })
+  }
+
+  async backToRelease(project: string, name: string, _version: string, fields: string[]): Promise<void> {
+    const agent = this.factory.getSnapshot().data.agents.find((a) => a.metadata.name === name)
+    const release = (agent && releaseOf(agent)) as Record<string, unknown> | undefined
+    const all = fields.includes('harness') ? ['harness', 'model', 'upstream', 'approach', ...fields] : fields
+    this.edit(project, 'agents', name, (spec) => ({
+      ...spec,
+      ...Object.fromEntries(all.map((f) => [f, release?.[f]])),
+    }))
+  }
+
+  async giveWork(project: string, agent: string, { crew, job, label }: Work): Promise<void> {
+    this.crews(project, (c) => {
+      if (c.metadata.name !== crew) return c.spec
+      if (job !== 'implementer' || !label) return { ...c.spec, [job]: { name: agent } }
+      const others = (c.spec.routes ?? []).filter((r) => r.label !== label)
+      return { ...c.spec, routes: [...others, { label, implementer: { name: agent } }] }
+    })
+  }
+
+  async stopWork(project: string, agent: string, instead: Partial<Record<ExternalRole, string>>): Promise<void> {
+    this.crews(project, ({ spec }) => {
+      const other = (job: ExternalRole) =>
+        spec[job]?.name !== agent ? spec[job] : instead[job] ? { name: instead[job] } : undefined
+      return {
+        ...spec,
+        implementer: other('implementer') ?? spec.implementer,
+        specWriter: other('specWriter'),
+        triager: other('triager'),
+        routes: spec.routes?.filter((r) => r.implementer?.name !== agent),
+      }
+    })
+  }
+
+  private crews(project: string, next: (crew: Crew) => Crew['spec']): void {
+    this.factory.change((data) => ({
+      ...data,
+      crews: data.crews.map((c) => (c.metadata.namespace === project ? { ...c, spec: next(c) } : c)),
+    }))
+  }
+
+  private edit(
+    project: string,
+    kind: EntryKind,
+    name: string,
+    next: (spec: Record<string, unknown>) => Record<string, unknown>,
+  ): void {
+    const move = (o: K8sObject) => {
+      if (o.metadata.namespace !== project || o.metadata.name !== name) return o
+      const { spec, status } = o as K8sObject & { spec: Record<string, unknown>; status?: { conditions?: Condition[] } }
+      const generation = (o.metadata.generation ?? 1) + 1
+      return {
+        ...o,
+        metadata: { ...o.metadata, generation },
+        spec: next(spec),
+        // What was checked is the entry before this change.
+        status: status && {
+          ...status,
+          conditions: status.conditions?.map((c) => ({ ...c, observedGeneration: c.observedGeneration ?? 1 })),
+        },
+      }
+    }
+    this.factory.change((data) => ({ ...data, [DEMO_LISTS[kind]]: (data[DEMO_LISTS[kind]] as K8sObject[]).map(move) }))
+  }
 }

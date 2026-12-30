@@ -98,6 +98,10 @@ kubectl apply -f github.yaml
 requests run on GitHub Actions. **What overrules it:** left out, `gitProviderRef` is
 `gitea`, and nothing sets it for a whole project.
 
+**In the UI,** *New idea* asks for the *Git host* when the project has several. The one named
+`gitea` is chosen first while it works, else the first that works. With one host it asks nothing
+and uses that one, whatever its name.
+
 For GitHub Enterprise Server, add `url` under `spec`. A personal account works as
 `owner`, but its CI settings stay the defaults.
 
@@ -220,7 +224,8 @@ name its namespace too, and use an address it reaches.
 
 | What you see | What to do |
 | --- | --- |
-| `operatorLogin` is empty | The Secret is missing or the token was refused. Read the operator's log. |
+| `CredentialsValid` is False | The message says what is wrong with the Secret. thopus sees a new token within about a minute. |
+| `operatorLogin` is empty | Read `CredentialsValid`. If it isn't there, the host has not answered yet: read the operator's log. |
 | `AgentAccess` is `NeedsGitHubApp` or `GitHubAppInvalid` | Repair `appId` and `privateKey` in the Secret. |
 | No Task gets a token, though `AgentAccess` is `Available` | Install the App on *All repositories*. |
 | `Events` is `DeliveryRefused` | The webhook was changed. thopus sets it again within ten minutes. |

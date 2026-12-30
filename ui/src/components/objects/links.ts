@@ -12,8 +12,8 @@ export function contextHref(ns: string, problem: string, node?: string): string 
 }
 
 /** The object's page, when its kind has one. */
-export function pageHref(ns: string, kind: string, name: string): string | undefined {
-  return hasPage(kind) ? hrefFor({ ns, kind, name }) : undefined
+export function pageHref(ns: string, kind: string, name: string, otab?: string): string | undefined {
+  return hasPage(kind) ? hrefFor({ ns, kind, name, ...(otab ? { otab } : {}) }) : undefined
 }
 
 /** The project's Problems. */
@@ -25,3 +25,11 @@ export function problemsHref(project: string): string {
 export function projectCrumb(ns: string): { label: string; href?: string } {
   return { label: `Project ${ns}`, href: pageHref(ns, 'Project', ns) }
 }
+
+/** Leaves an object's page for a section of Settings. */
+export const settingsHref = (tab: string) =>
+  hrefFor({ area: 'settings', tab, ns: undefined, kind: undefined, name: undefined, full: undefined, otab: undefined })
+
+/** To a section of Account settings. */
+export const accountHref = (tab: string) =>
+  hrefFor({ area: 'account', tab, ns: undefined, kind: undefined, name: undefined, full: undefined, otab: undefined })

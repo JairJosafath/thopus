@@ -19,6 +19,10 @@
 //   GET /ui/credentials, POST /ui/credentials/<name>
 //                         the model keys, write-only, with UI_ACTIONS=oidc or
 //                         account and UI_CREDENTIALS (credentials.mjs)
+//   GET and POST /ui/settings, POST and PATCH /ui/settings/<project>/...
+//                         projects and their budgets, agents, Git hosts, environments and
+//                         chats, and their write-only tokens,
+//                         with UI_ACTIONS=oidc or account (settings.mjs)
 //   POST /ui/account/...  the built-in account's sign-in, with UI_ACTIONS=account (account.mjs)
 //
 // Read-only but for the action table's writes: GET reaches the API only under
@@ -61,6 +65,7 @@ import { createCredentials, credentialsFromEnv } from './credentials.mjs'
 import { createExplorer } from './explorer.mjs'
 import { componentsFromEnv, createHealthHandler } from './health.mjs'
 import { createOIDC, oidcFromEnv } from './oidc.mjs'
+import { createSettings } from './settings.mjs'
 
 const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount'
 
@@ -771,6 +776,47 @@ async function writeTaskWord({ res, upstream, log, apiPath, namespace, name, bod
   return forwardWrite(res, upstream, 'PATCH', apiPath, MERGE_PATCH, patch, as)
 }
 
+/** A person's answer to a template that agents drafted (spec.templateAnswer): to these files, Yes or No. */
+const DRAFT_DIGEST = /^sha256:[0-9a-f]{64}$/
+/** The states of status.draft in which the operator takes an answer: a No may still become a Yes. */
+const DRAFT_ANSWERABLE = ['Waiting', 'Declined']
+
+/** A merge patch of exactly spec.templateAnswer, whole and well-formed. Returns the answer, or undefined. */
+function answersTemplate(body) {
+  const only = (value, key) => (isObject(value) && Object.keys(value).join() === key ? value[key] : undefined)
+  const said = only(only(body, 'spec'), 'templateAnswer')
+  if (!isObject(said) || Object.keys(said).sort().join() !== 'answer,digest') return undefined
+  const { digest, answer } = said
+  const ok = typeof digest === 'string' && DRAFT_DIGEST.test(digest) && (answer === 'Yes' || answer === 'No')
+  return ok ? { digest, answer } : undefined
+}
+
+/**
+ * Writes a person's answer about a drafted template, as them: only for
+ * someone signed in (the admission policy
+ * config/policy/template_answer_policy.yaml takes it from no ServiceAccount),
+ * and only while those files wait for one, which the server reads first, so a
+ * page that showed an older draft is refused as a Conflict rather than leave
+ * an answer the operator ignores.
+ */
+async function writeTemplateAnswer({ res, upstream, log, apiPath, namespace, name, body: said, as }) {
+  if (!as) return sendStatus(res, 403, 'Forbidden', 'Only a person signed in answers about a template')
+  const current = await requestJson(upstream, apiPath)
+  if (current.status !== 200) return send(res, current.status, `${JSON.stringify(current.body)}\n`, JSON_TYPE)
+  const draft = current.body?.status?.draft
+  if (draft?.digest !== said.digest || !DRAFT_ANSWERABLE.includes(draft.state)) {
+    return sendStatus(
+      res,
+      409,
+      'Conflict',
+      `The template of Problem ${namespace}/${name} that the page showed no longer waits for an answer, ` +
+        'so nothing was saved: look at it as it is now',
+    )
+  }
+  log(`Answering ${said.answer} about the template of Problem ${namespace}/${name}${by(as)}`)
+  return forwardWrite(res, upstream, 'PATCH', apiPath, MERGE_PATCH, { spec: { templateAnswer: said } }, as)
+}
+
 const ACTIONS = [
   {
     what: 'create a Problem',
@@ -823,6 +869,17 @@ const ACTIONS = [
     type: JSON_PATCH,
     check: answersSourceRequest,
     write: writeSourceAnswer,
+  },
+  {
+    what:
+      'answer about the template a Problem waits with (a merge patch of spec.templateAnswer, its digest that of ' +
+      'status.draft and its answer Yes or No), only as a person signed in',
+    personOnly: true,
+    method: 'PATCH',
+    path: resourcePath('problems', true),
+    type: MERGE_PATCH,
+    check: answersTemplate,
+    write: writeTemplateAnswer,
   },
   {
     what: `set a Crew's /spec/paused, /spec/pauseRuns, /spec/parallel, /spec/tagReleases, /spec/prepareReleases, ${PUBLISH_PATH} (or remove it; ${PUBLISH_PATH} after a test of ${RV_PATH})`,
@@ -1004,7 +1061,11 @@ async function actionWrite(req, res, apiPath, upstream, log, table, mode, who) {
   return sendStatus(res, 403, 'Forbidden', `The thopus UI writes here only: ${here}`)
 }
 
-/** Creates a Problem, once the namespace is known to hold a Project. */
+/**
+ * Creates a Problem, once the namespace is known to hold a Project and, when it
+ * names a Git host, that host (#982): the CRD takes any name, and the operator
+ * would only find it missing later.
+ */
 async function createProblem({ res, upstream, log, apiPath, namespace, body, as }) {
   const projects = await requestJson(upstream, `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/projects`)
   if (projects.status !== 200) return send(res, projects.status, `${JSON.stringify(projects.body)}\n`, JSON_TYPE)
@@ -1015,6 +1076,20 @@ async function createProblem({ res, upstream, log, apiPath, namespace, body, as 
       'Forbidden',
       `Namespace ${namespace} holds no Project, so the UI makes no Problem there`,
     )
+  }
+  const host = body.spec?.gitProviderRef
+  if (host !== undefined) {
+    const hosts = await requestJson(upstream, `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/gitproviders`)
+    if (hosts.status !== 200) return send(res, hosts.status, `${JSON.stringify(hosts.body)}\n`, JSON_TYPE)
+    if (!isRef(host) || !hosts.body?.items?.some((h) => h.metadata?.name === host.name)) {
+      const named = isRef(host) ? ` named ${host.name}` : ' by that name'
+      return sendStatus(
+        res,
+        422,
+        'Invalid',
+        `Project ${namespace} has no Git host${named}, so nothing was made: choose one of its Git hosts`,
+      )
+    }
   }
   log(`Creating a Problem in ${namespace}${by(as)}`)
   return forwardWrite(res, upstream, 'POST', apiPath, JSON_MEDIA, body, as)
@@ -1165,6 +1240,8 @@ function session(actions, table, person, gitLinks, credentials, account) {
   if (account) Object.assign(answer, { logout: '/ui/account/signout', account })
   // The Secrets whose keys the page takes, write-only (credentials.mjs).
   if (credentials) answer.credentials = credentials.names
+  // Whether the page may ask which projects' settings the person may change (settings.mjs).
+  if (signsIn(actions)) answer.settings = true
   return answer
 }
 
@@ -1339,6 +1416,7 @@ export function createApiHandler({
   account: accountSettings = actions === 'account' ? accountFromEnv() : undefined,
   fetch: fetchIssuer = fetch,
   explorer: program,
+  settingsWait,
 } = {}) {
   const table = actionTable(actions)
   // Sign-in, only with UI_ACTIONS=oidc; without its settings nobody can sign in.
@@ -1379,6 +1457,20 @@ export function createApiHandler({
       sendStatus,
       isCrossSite,
       readBody,
+    })
+  // Projects, agents, Git hosts, environments and chats, only where people sign in too (settings.mjs).
+  const settings =
+    signsIn(actions) &&
+    createSettings({
+      request: (apiPath, options) => requestJson(upstream, apiPath, options),
+      who,
+      log,
+      send,
+      sendStatus,
+      isCrossSite,
+      readBody,
+      credentials: credentialSettings?.names,
+      wait: settingsWait,
     })
   return (req, res) => {
     let url
@@ -1432,6 +1524,7 @@ export function createApiHandler({
     }
     if (explorer(req, res, url)) return true
     if (keys && keys(req, res, url)) return true
+    if (settings && settings(req, res, url)) return true
     const isProxy = url.pathname === '/k8s' || url.pathname.startsWith('/k8s/')
     const isWatch = url.pathname === '/k8s-watch'
     if (!isProxy && !isWatch) return false

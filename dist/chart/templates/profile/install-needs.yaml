@@ -9,8 +9,8 @@ Secret it names that doesn't exist is refused by name. A line is
 "<namespace>/<name> <the value that names it>" for a Secret, a namespace's
 name, or a URL. Only the Secrets nothing in the release makes: not Gitea's
 admin and runner Secrets, the seed's tokens, a TLS Secret cert-manager makes
-(an Ingress with a cert-manager.io/ annotation), or a model key the UI makes
-(ui.credentials).
+(an Ingress with a cert-manager.io/ annotation), or a model key's that the UI or
+its Job makes (ui.credentials).
 */}}
 {{- $ns := .Release.Namespace }}
 {{- $namespaces := list $ns }}

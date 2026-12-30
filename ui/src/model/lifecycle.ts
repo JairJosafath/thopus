@@ -16,11 +16,14 @@ import type {
   TaskPhase,
 } from '../k8s/types'
 import { problemTarget } from '../k8s/crews'
-import { findCondition } from '../k8s/types'
+import { findCondition, LABEL_CREW } from '../k8s/types'
 import { describeProblemPhase, SETUP_FIX, setupFaultOf, waitOf } from './problem'
+import type { Area } from './areas'
 import { choicesOf } from './choices'
 import { isFinal } from './factory'
-import { outsideTurn } from './outside'
+import { agentLeft, outsideTurn } from './outside'
+import { unitsOf } from './units'
+import { docs } from './versions'
 import { describeUnitPhase, describeCrewPhase, describeSessionPhase, describeTaskPhase, type Tone } from './describe'
 
 export type LifecycleKind =
@@ -357,12 +360,26 @@ export function retryCommand(unit: Unit): string {
 export interface NextStep {
   /** What to do, in a sentence. */
   text: string
-  /** A command to run, with a copy button. */
-  command?: string
-  /** Where to do it: a pull request or the repository. */
+  /** Nothing waits on a person: the step only says where a change starts (#957). */
+  rest?: true
+  /** What the page itself does about it, for whoever may write (#935): the page has the button. */
+  action?: 'retry' | 'leftOut' | 'rerun' | 'resume'
+  /** The commands that do it, each with a copy button: Advanced mode only. */
+  commands?: string[]
+  /** Where to do it, or the guide that says how: a pull request, the repository, the docs. */
   link?: { href: string; label: string }
-  /** Where to do it in the UI: an object's page, in the same namespace. */
-  page?: { kind: string; name: string; label: string }
+  /** Where to do it in the UI: an object's page, in the same namespace, at one of its tabs. */
+  page?: { kind: string; name: string; tab?: string; label: string }
+  /** Where to do it in the UI: an area, at one of its tabs. */
+  area?: { area: Area; tab?: string; label: string }
+}
+
+/** The guides a next step links to when it is done where no page of the UI is (#935). */
+const GUIDES = {
+  byHand: { href: docs('getting-started/first-app.md'), label: 'How to build an app by hand' },
+  templates: { href: docs('guides/template-authoring.md'), label: 'How templates work' },
+  shared: { href: docs('guides/shared-templates.md'), label: 'How to read and accept a shared template' },
+  releases: { href: docs('guides/publish-releases.md'), label: 'How releases are published' },
 }
 
 /**
@@ -444,66 +461,77 @@ export function unitNextStep(unit: Unit): NextStep | undefined {
   if (status?.phase === 'Failed') {
     const why = failedCondition(unit)
     const repo = status.repositoryURL ? { href: status.repositoryURL, label: 'Open the repository' } : undefined
-    const command = retryCommand(unit)
+    const retry = { action: 'retry' as const, commands: [retryCommand(unit)] }
     switch (why?.reason) {
       case 'ForeignCommits':
         return {
           text: 'The repository has commits the factory didn’t make. Empty it, then retry the scaffold.',
-          command,
+          ...retry,
           link: repo,
         }
       case 'LayerConflict':
         return {
           text: 'Two templates write the same file. Change the templates or the catalog entries so each file has one, then retry.',
-          command,
+          ...retry,
+          link: GUIDES.templates,
         }
       case 'NothingToAdopt':
         return {
           text: 'The repository to adopt is empty. Push its history first, then retry.',
-          command,
+          ...retry,
           link: repo,
         }
       case 'IdentityMismatch':
         return {
           text: 'Make main’s .thopus.yaml name this project and unit, then retry.',
-          command,
+          ...retry,
           link: repo,
         }
       case 'GuidesNotAccepted':
         return {
-          text: 'A shared template tells agents something nobody said yes to. Read it with thopus templates add, apply what that prints, then retry.',
-          command,
+          text: 'A shared template tells agents something nobody said yes to. Read it and accept it as the guide says, then retry.',
+          ...retry,
+          link: GUIDES.shared,
         }
       case 'UnpinnedRef':
-        return { text: 'Pin the template’s ref to a tag or commit, never a branch, then retry.', command }
+        return {
+          text: 'Pin the template’s ref to a tag or commit, never a branch, then retry.',
+          ...retry,
+          link: GUIDES.templates,
+        }
       case 'TemplatePathNotFound':
         return {
           text: 'Point the template’s path at a directory its repository has at the pinned ref, or pin a ref that has it, then retry.',
-          command,
+          ...retry,
+          link: GUIDES.templates,
         }
       case 'UnsupportedCI':
         return {
           text: 'A template has CI files, but none for the Git host’s CI system. Pick a template that supports it, or one without CI files, then retry.',
-          command,
+          ...retry,
+          link: GUIDES.templates,
         }
       case 'UnsupportedType':
       case 'UnsupportedFramework':
         return {
           text: 'Pick catalog entries that support this Unit’s type; the change retries by itself.',
-          command,
+          ...retry,
+          link: GUIDES.templates,
         }
       case 'NotWired':
         return {
           text: 'A Connector it reaches is wired only by the Frameworks the condition names. Pick one of them; the change retries by itself.',
-          command,
+          ...retry,
+          link: GUIDES.templates,
         }
       case 'DeploysItself':
         return {
           text: 'Its Framework is its own deployment: remove the Compute, and any Deployment but gitea-release; the change retries by itself.',
-          command,
+          ...retry,
+          link: GUIDES.templates,
         }
       default:
-        return { text: 'Fix what the failed condition names, then retry the scaffold.', command, link: repo }
+        return { text: 'Fix what the failed condition names, then retry the scaffold.', ...retry, link: repo }
     }
   }
   const waits = standardWaits(unit)
@@ -518,7 +546,7 @@ export function unitNextStep(unit: Unit): NextStep | undefined {
                 href: waits.pullRequest.href,
                 label: `Open pull request${waits.pullRequest.number ? ` #${waits.pullRequest.number}` : ''}`,
               }
-            : undefined,
+            : repo,
         }
       case 'StandardFilesDiffer':
         return {
@@ -553,14 +581,17 @@ export function unitNextStep(unit: Unit): NextStep | undefined {
         if (choicesOf(unit).bundle) {
           return {
             text: `The Standard ${waits.standard}, which this Unit’s Bundle names, does not exist, and a Unit that names a Bundle can name no other Standard. Create it. No pull request opens and no agent works on the repository until then.`,
+            link: GUIDES.templates,
           }
         }
         return {
           text: `The Unit names the Standard ${waits.standard}, which does not exist. Create it, or name another Standard. No pull request opens and no agent works on the repository until then.`,
+          link: GUIDES.templates,
         }
       case 'GuidesNotAccepted':
         return {
-          text: `${waits.standard} is a shared template that tells agents something nobody said yes to. Read it with thopus templates add and apply what that prints. No pull request opens and no agent works on the repository until then.`,
+          text: `${waits.standard} is a shared template that tells agents something nobody said yes to. Read it and accept it as the guide says. No pull request opens and no agent works on the repository until then.`,
+          link: GUIDES.shared,
           page: { kind: 'Standard', name: waits.standard, label: `Open Standard ${waits.standard}` },
         }
       case 'UnpinnedRef':
@@ -585,7 +616,9 @@ export function unitNextStep(unit: Unit): NextStep | undefined {
   const updated = status?.conditions?.find((c) => c.type === 'StandardUpdated')
   const pr = update?.pullRequestURL
     ? { href: update.pullRequestURL, label: `Open pull request${update.pullRequest ? ` #${update.pullRequest}` : ''}` }
-    : undefined
+    : status?.repositoryURL
+      ? { href: status.repositoryURL, label: 'Open the repository' }
+      : undefined
   if (update?.take && updated?.status === 'False' && updated.reason === 'ChecksFailed') {
     return {
       text: `Taking ${standard!.name} ${update.ref}’s version waits: its checks failed. Fix them in its pull request, or close it to leave the files behind.`,
@@ -616,8 +649,9 @@ export function unitNextStep(unit: Unit): NextStep | undefined {
     const files = behind.map((b) => `${b.path} (at ${b.ref})`).join(', ')
     const url = behind.findLast((b) => b.pullRequestURL)?.pullRequestURL
     return {
-      text: `${standard.name}’s updates left ${n === 1 ? 'a file' : `${n} files`} out that the repository changed in the same lines: ${files}. Take ${standard.name} ${standard.ref}’s version with the command below, or keep the repository’s with factory.thopus.io/standard-keep=${standard.ref} instead.`,
-      command: standardTakeCommand(unit),
+      text: `${standard.name}’s updates left ${n === 1 ? 'a file' : `${n} files`} out that the repository changed in the same lines: ${files}. Take ${standard.name} ${standard.ref}’s version, or keep the repository’s.`,
+      action: 'leftOut',
+      commands: [standardTakeCommand(unit), standardKeepCommand(unit)],
       link: url ? { href: url, label: 'Open the update pull request' } : undefined,
     }
   }
@@ -710,6 +744,54 @@ export function resumeCrewCommand(crew: Crew): string {
   return `kubectl -n ${ns} patch crews.factory.thopus.io ${crew.metadata.name} --type merge -p '{"spec":{"paused":false}}'`
 }
 
+/** The reasons a Crew waits (internal/controller/crew_controller.go) that one of Settings' sections is about; any other is its Unit's. */
+const WAITS_IN_SETTINGS: Record<string, NextStep['area']> = {
+  AgentNotFound: { area: 'settings', tab: 'agents', label: 'See the agents' },
+  ExternalNotAllowed: { area: 'settings', tab: 'agents', label: 'See the agents' },
+  GitHostUnavailable: { area: 'settings', tab: 'git', label: 'See the Git host' },
+  GitProviderUnavailable: { area: 'settings', tab: 'git', label: 'See the Git host' },
+}
+
+/**
+ * What a person does next on this Problem that isn't answered in its own
+ * prompt field: a setup fault is fixed where Set up says what is missing
+ * (#935), and without an idea it is what its Units ask for (#957).
+ */
+export function problemNextStep(problem: Problem, units: Unit[] = []): NextStep | undefined {
+  if (setupFaultOf(problem.status?.conditions)) {
+    return {
+      text: `Read what its setup lacks. ${SETUP_FIX}`,
+      area: { area: 'settings', tab: 'setup', label: 'Open Set up' },
+    }
+  }
+  return problem.spec.idea ? undefined : handWrittenNextStep(problem, unitsOf(problem, units))
+}
+
+/** A Problem without an idea: its Units are written first, then each says what it needs. */
+function handWrittenNextStep(problem: Problem, own: Unit[]): NextStep {
+  const open = (u: Unit) => ({ kind: 'Unit', name: u.metadata.name, label: `Open Unit ${u.metadata.name}` })
+  if (!own.length) {
+    return { text: 'Write its Units by hand: it has no idea, so no planner runs.', link: GUIDES.byHand }
+  }
+  const failed = own.find((u) => u.status?.phase === 'Failed')
+  if (failed) {
+    return { text: `Its Unit ${failed.metadata.name} failed: its page says why, and what to do.`, page: open(failed) }
+  }
+  const asks = own.find((u) => unitNextStep(u))
+  if (asks) return { text: `Its Unit ${asks.metadata.name} needs you: its page says what to do.`, page: open(asks) }
+  if (own.some((u) => u.status?.phase !== 'Ready')) {
+    return { text: 'Nothing: wait for its Units to be made.', rest: true }
+  }
+  return {
+    text: 'Nothing waits on you here. To change it, start a Task on a Unit.',
+    rest: true,
+    page:
+      own.length === 1
+        ? open(own[0])
+        : { kind: 'Problem', name: problem.metadata.name, tab: 'units', label: 'Open its Units' },
+  }
+}
+
 /**
  * What a person does next on this Crew: re-run its last release's failed runs;
  * fix what keeps its release from publishing; settle a target changed under
@@ -723,7 +805,8 @@ export function crewNextStep(crew: Crew, problems: Problem[]): NextStep | undefi
   if (release?.run === 'Failed') {
     return {
       text: `Release ${release.tag}’s CI runs failed. Fix what failed, then re-run them; the Crew watches the new attempts.`,
-      command: rerunReleaseCommand(crew),
+      action: 'rerun',
+      commands: [rerunReleaseCommand(crew)],
       link: release.runURL ? { href: release.runURL, label: 'Open the failed run' } : undefined,
     }
   }
@@ -731,6 +814,7 @@ export function crewNextStep(crew: Crew, problems: Problem[]): NextStep | undefi
     const to = crew.spec.publishReleases?.github
     return {
       text: `Publishing ${release.tag}${to ? ` to ${to.repository}` : ''} failed${release.publish.message ? `: ${release.publish.message}` : ''}. Fix what it names${to ? `, such as the token in Secret ${to.tokenSecretRef.name}` : ''}; the Crew tries again each time it reads the issues.`,
+      link: GUIDES.releases,
     }
   }
   const target = problemTarget(crew)
@@ -744,12 +828,16 @@ export function crewNextStep(crew: Crew, problems: Problem[]): NextStep | undefi
   if (release?.goModule?.state === 'Invalid') {
     return {
       text: `Go can’t take the module at ${release.tag}${release.goModule.message ? `: ${release.goModule.message}` : ''}. Fix go.mod’s module path; the next release publishes it.`,
+      link: GUIDES.releases,
     }
   }
   if (release?.goModule?.state === 'NotFetchable') {
     const { path, version, message } = release.goModule
     return {
       text: `Go can’t fetch ${path ? `${path}@${version ?? release.tag}` : `the module at ${release.tag}`}${message ? `: ${message}` : ''}. Put the version where Go reads its path; the Crew asks the Go proxy again every few minutes.`,
+      link: release.publish?.source?.url
+        ? { href: release.publish.source.url, label: 'Open where it is published' }
+        : GUIDES.releases,
     }
   }
   if (status?.phase === 'Paused') {
@@ -766,14 +854,20 @@ export function crewNextStep(crew: Crew, problems: Problem[]): NextStep | undefi
         page: { kind: 'Problem', name: problem.metadata.name, label: `Open Problem ${problem.metadata.name}` },
       }
     }
-    return { text: 'Resume it when it should pick up issues again:', command: resumeCrewCommand(crew) }
+    return {
+      text: 'Resume it when it should pick up issues again.',
+      action: 'resume',
+      commands: [resumeCrewCommand(crew)],
+    }
   }
   const ready = findCondition(status?.conditions, 'Ready')
   if (status?.phase === 'Waiting' && ready?.status === 'False') {
     const unit = crew.spec.unitRef.name
     return {
       text: `It can’t pick up issues${ready.message ? `: ${ready.message}` : ''}.`,
-      page: ready.reason === 'UnitNotReady' ? { kind: 'Unit', name: unit, label: `Open Unit ${unit}` } : undefined,
+      ...(ready.reason && WAITS_IN_SETTINGS[ready.reason]
+        ? { area: WAITS_IN_SETTINGS[ready.reason] }
+        : { page: { kind: 'Unit', name: unit, label: `Open Unit ${unit}` } }),
     }
   }
   return undefined
@@ -788,10 +882,20 @@ export function crewNextStep(crew: Crew, problems: Problem[]): NextStep | undefi
 export function taskNextStep(task: Task): NextStep | undefined {
   const status = task.status
   const change = status?.standardChange
+  // Where its part is, for a step whose issue or pull request status doesn't name.
+  const unit = task.spec.unitRef?.name
+  const part = unit ? { kind: 'Unit', name: unit, label: `Open Unit ${unit}` } : undefined
+  // A person signed in says yes, or what to change, under Decisions (#574).
+  const here = {
+    area: 'decisions' as const,
+    tab: `Task|${task.metadata.namespace ?? ''}|${task.metadata.name}|AwaitingApproval`,
+    label: 'See it under Decisions',
+  }
   if (status?.phase === 'Blocked' && change) {
     return {
       text: `It waits for the Standard change it filed, #${change.issue}, for ${change.paths.join(', ')}. Review and merge it; the Task goes on when it merges.`,
       link: change.issueURL ? { href: change.issueURL, label: `Open the Standard change #${change.issue}` } : undefined,
+      page: change.issueURL ? undefined : part,
     }
   }
   if (status?.phase === 'AwaitingApproval' && task.spec.kind !== 'Spec') {
@@ -803,6 +907,7 @@ export function taskNextStep(task: Task): NextStep | undefined {
       link: status.pullRequestURL
         ? { href: status.pullRequestURL, label: `Open the pull request${pr ? ` #${pr}` : ''}` }
         : undefined,
+      area: here,
     }
   }
   if (status?.phase === 'AwaitingApproval') {
@@ -812,12 +917,31 @@ export function taskNextStep(task: Task): NextStep | undefined {
       link: status.pullRequestURL
         ? { href: status.pullRequestURL, label: `Open the spec${pr ? ` #${pr}` : ''}` }
         : undefined,
+      area: here,
+    }
+  }
+  if (status?.phase === 'Failed' && !task.spec.issue) {
+    const app = task.spec.problemRef?.name
+    const page = app ? { kind: 'Problem', name: app, label: `Open Problem ${app}` } : part
+    return page && { text: 'It has no issue to go back to. Say what to do next where its work comes from.', page }
+  }
+  const left = agentLeft(task)
+  if (left) {
+    // Its outside agent is out of the Crew (#985): the message says until when a person can name it again, or
+    // who goes on with the work. The issue is not handed back while the Crew takes it again itself.
+    const crew = isFinal(status?.phase) ? undefined : task.metadata.labels?.[LABEL_CREW]
+    const issue = task.spec.issue && status?.issueURL
+    return {
+      text: `${left}.`.replace(/\.\.$/, '.'),
+      link: !crew && issue ? { href: issue, label: `Open issue #${task.spec.issue}` } : undefined,
+      page: crew ? { kind: 'Crew', name: crew, label: `Open Crew ${crew}` } : issue ? undefined : part,
     }
   }
   if (status?.phase === 'Failed' && task.spec.issue) {
     return {
       text: `Its issue #${task.spec.issue} went back to you, labelled status/needs-human with why. Answer it there, then label it status/ready to try again, or close it.`,
       link: status.issueURL ? { href: status.issueURL, label: `Open issue #${task.spec.issue}` } : undefined,
+      page: status.issueURL ? undefined : part,
     }
   }
   const turn = isFinal(status?.phase) ? undefined : outsideTurn(task)
@@ -835,6 +959,7 @@ export function taskNextStep(task: Task): NextStep | undefined {
         status?.issueURL && task.spec.issue
           ? { href: status.issueURL, label: `Open issue #${task.spec.issue}` }
           : undefined,
+      page: status?.issueURL && task.spec.issue ? undefined : part,
     }
   }
   return undefined

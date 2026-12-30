@@ -65,10 +65,18 @@ see it: change *Role*, at the top of the menu, to *Operator*.
 
 ![The Cost and performance page: merged work by model and by size, with time and cost](images/ui-cost.webp "Merged work by model and size. The numbers are made up.")
 
+## Sign in to change something
+
+[`after v0.34.1`](../reference/status.md)
+
+On `localhost` anyone can look, and changing anything asks for your password. The
+first time, [open the link with your code](../getting-started.md#1-install-the-factory)
+and choose one. You stay signed in for 12 hours, in that tab.
+
 ## Turn on more actions
 
-As installed, the UI creates apps, takes requests and pauses. To approve, retry
-or change a crew, turn actions on. After the Quickstart, first repeat its [two
+In v0.34.1 and older, the UI as installed creates apps, takes requests and pauses. To
+approve, retry or change a crew, turn actions on. After the Quickstart, first repeat its [two
 `export` lines](../getting-started/quickstart.md#4-open-the-merged-change):
 
 ```bash

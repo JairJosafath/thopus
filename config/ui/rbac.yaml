@@ -9,7 +9,7 @@ metadata:
 # work (Agents, Tasks, Crews), in every namespace (one Project per namespace, so
 # the project picker needs them all), the Problems, the Chats and the test
 # environments included.
-# No status subresources, no Secrets, no verbs that write: the Problem writes
+# No status subresources, no Secrets, no verbs that write: the writes
 # are their own ClusterRole below.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -185,31 +185,209 @@ subjects:
   name: thopus-ui
   namespace: thopus-ui
 ---
-# The UI's only three writes (ui/server.mjs checks them first): create a
-# Problem, the box for an idea, and patch one to append a follow-up prompt or to
-# set spec.paused. Nothing else: no update, delete or status, no other kind.
+# The writes of the UI's action table (docs/design.md, UI actions; ui/server.mjs
+# checks each first), bound to the user thopus:owner alone, whom the built-in
+# account signs in. The ServiceAccount gets none of them. Nothing else: no update,
+# delete or status, no other kind.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: thopus-ui-problem-writer
+  name: thopus-ui-actions
   labels:
     app.kubernetes.io/name: thopus-ui
 rules:
 - apiGroups: [factory.thopus.io]
-  resources: [problems]
-  verbs: [create, patch]
+  resources: [problems, tasks, benchmarks]
+  verbs: [create]
+- apiGroups: [factory.thopus.io]
+  resources: [problems, crews, units, standards, tasks]
+  verbs: [patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: thopus-ui-problem-writer
+  name: thopus-ui-actions
   labels:
     app.kubernetes.io/name: thopus-ui
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: thopus-ui-problem-writer
+  name: thopus-ui-actions
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: "thopus:owner"
+---
+# The settings grant (docs/plans/settings-in-the-ui.md, step 8): what a person may
+# change of a project from the UI. No ClusterRoleBinding: the operator binds it in
+# each project namespace, and only while the cluster enforces the admission policies
+# that bound it (--ui-settings-role). create on Secrets reads none; that a Secret is
+# a token of the person's own, and no ServiceAccount's, is the policies' part.
+# settings.ui.thopus.io is served by no API: the policies ask for it, to know who
+# holds the grant.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: thopus-ui-settings
+  labels:
+    app.kubernetes.io/name: thopus-ui
+rules:
+- apiGroups: [""]
+  resources: [secrets]
+  verbs: [create]
+- apiGroups: [factory.thopus.io]
+  resources: [agents, chats, deploytargets, gitproviders, projects]
+  verbs: [create, patch]
+- apiGroups: [ui.thopus.io]
+  resources: [settings]
+  verbs: [use]
+---
+# The rest of the grant, in the whole cluster: a namespace of its own for a new
+# project. The policy projects-in-their-own-namespaces says how it looks, and knows
+# who holds this by projects.ui.thopus.io.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: thopus-ui-settings-projects
+  labels:
+    app.kubernetes.io/name: thopus-ui
+rules:
+- apiGroups: [""]
+  resources: [namespaces]
+  verbs: [create]
+- apiGroups: [ui.thopus.io]
+  resources: [projects]
+  verbs: [use]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: thopus-ui-settings-projects
+  labels:
+    app.kubernetes.io/name: thopus-ui
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: thopus-ui-settings-projects
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: "thopus:owner"
+---
+# The one name the UI may act as: no other user, and no group or ServiceAccount.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: thopus-ui-impersonator
+  labels:
+    app.kubernetes.io/name: thopus-ui
+rules:
+- apiGroups: [""]
+  resources: [users]
+  resourceNames: ["thopus:owner"]
+  verbs: [impersonate]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: thopus-ui-impersonator
+  labels:
+    app.kubernetes.io/name: thopus-ui
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: thopus-ui-impersonator
 subjects:
 - kind: ServiceAccount
   name: thopus-ui
   namespace: thopus-ui
+---
+# The Secret with the account (account.yaml): the UI reads it for every write, and
+# fills it while it is empty. Never create, which RBAC can't narrow to a name.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: thopus-ui-account
+  labels:
+    app.kubernetes.io/name: thopus-ui
+rules:
+- apiGroups: [""]
+  resources: [secrets]
+  resourceNames: [thopus-ui-account]
+  verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: thopus-ui-account
+  labels:
+    app.kubernetes.io/name: thopus-ui
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: thopus-ui-account
+subjects:
+- kind: ServiceAccount
+  name: thopus-ui
+  namespace: thopus-ui
+---
+# The model key in the operator's namespace: the UI reads the Secret's metadata, to
+# show whether a key is set and when, and the person signed in patches it.
+# They may not get it.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: thopus-ui-credentials-keeper
+  namespace: thopus-system
+  labels:
+    app.kubernetes.io/name: thopus-ui
+rules:
+- apiGroups: [""]
+  resources: [secrets]
+  resourceNames: [claude-credentials]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: thopus-ui-credentials-keeper
+  namespace: thopus-system
+  labels:
+    app.kubernetes.io/name: thopus-ui
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: thopus-ui-credentials-keeper
+subjects:
+- kind: ServiceAccount
+  name: thopus-ui
+  namespace: thopus-ui
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: thopus-ui-credentials
+  namespace: thopus-system
+  labels:
+    app.kubernetes.io/name: thopus-ui
+rules:
+- apiGroups: [""]
+  resources: [secrets]
+  resourceNames: [claude-credentials]
+  verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: thopus-ui-credentials
+  namespace: thopus-system
+  labels:
+    app.kubernetes.io/name: thopus-ui
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: thopus-ui-credentials
+subjects:
+- apiGroup: rbac.authorization.k8s.io
+  kind: User
+  name: "thopus:owner"

@@ -12,12 +12,15 @@ export function SetUp({
   report,
   trouble,
   onNewIdea,
+  onNoLimit,
 }: {
   /** Unset while what it is worked out from is still read. */
   report?: SetupReport
   /** What it is worked out from could not be read. */
   trouble?: boolean
   onNewIdea: () => void
+  /** The person wants no daily budget for this project. */
+  onNoLimit: (project: string) => void
 }) {
   if (!report)
     return (
@@ -45,7 +48,14 @@ export function SetUp({
               {s.state === 'done' ? (
                 <Badge tone="ok">Done</Badge>
               ) : s.go ? (
-                <Go go={s.go} primary={s === report.next} what={s.title} onNewIdea={onNewIdea} />
+                <span className="setup-step-actions">
+                  <Go go={s.go} primary={s === report.next} what={s.title} onNewIdea={onNewIdea} />
+                  {s.noLimit ? (
+                    <Button variant="ghost" size="s" onClick={() => onNoLimit(s.noLimit!)}>
+                      No limit
+                    </Button>
+                  ) : null}
+                </span>
               ) : null}
             </Step>
           ))}
@@ -118,7 +128,7 @@ function Go({
       </Button>
     )
   return (
-    <ButtonLink {...look} href={hrefFor({ area: 'settings', tab: go.section })}>
+    <ButtonLink {...look} href={hrefFor({ area: 'settings', tab: go.section, make: go.make })}>
       {go.label}
       <span className="visually-hidden">: {what}</span>
     </ButtonLink>

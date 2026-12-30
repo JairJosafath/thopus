@@ -30,6 +30,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -395,9 +396,6 @@ type githubErrorBody struct {
 	} `json:"errors"`
 }
 
-// maxFailureMessage bounds GitHub's message in a ReleaseError.
-const maxFailureMessage = 300
-
 // githubFailure maps a response GitHub refused to the reason it failed.
 func githubFailure(resp *http.Response, data []byte, what string) *ports.ReleaseError {
 	body, message := githubMessage(resp, data)
@@ -434,8 +432,8 @@ func githubFailure(resp *http.Response, data []byte, what string) *ports.Release
 	return e
 }
 
-// githubMessage reads GitHub's error body and its message, cut to
-// maxFailureMessage.
+// githubMessage reads GitHub's error body and its message, short and
+// on one line.
 func githubMessage(resp *http.Response, data []byte) (githubErrorBody, string) {
 	var body githubErrorBody
 	_ = json.Unmarshal(data, &body)
@@ -444,10 +442,7 @@ func githubMessage(resp *http.Response, data []byte) (githubErrorBody, string) {
 		// Not GitHub's JSON: an HTML error page, say. Keep the message short.
 		message = http.StatusText(resp.StatusCode)
 	}
-	if r := []rune(message); len(r) > maxFailureMessage {
-		message = string(r[:maxFailureMessage]) + "..."
-	}
-	return body, message
+	return body, model.HostErrorText(message)
 }
 
 // says reports whether the message, or one of the errors', contains text.

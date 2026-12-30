@@ -21,6 +21,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
@@ -47,8 +48,17 @@ func gitHostEnv(gl *gitlabtest.Host) contract.GitHostEnv {
 	nc := newHostEnv(gl)
 	accounts := 0
 	return contract.GitHostEnv{
-		New:       func(t *testing.T) ports.GitHost { return nc.New(t) },
-		Login:     hostLogin,
+		New:   func(t *testing.T) ports.GitHost { return nc.New(t) },
+		Login: hostLogin,
+		Refused: func(t *testing.T) ports.GitHost {
+			t.Helper()
+			h, err := (Client{}).Host(ports.Config{Kind: "gitlab", URL: gl.URL(), Owner: "refused",
+				Credentials: ports.Credentials{Token: rand.Text()}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return h
+		},
 		SetStatus: nc.SetStatus,
 		Release: func(t *testing.T, repo ports.Repository, tag, commit, body, asset, content string) {
 			t.Helper()

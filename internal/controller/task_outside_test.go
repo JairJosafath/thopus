@@ -113,14 +113,14 @@ func expectAccessGiven(ns, account string) {
 
 // expectAccessGone waits for orders-api to take account's access away and
 // drop its record; with none listed, its finalizer goes too.
-func expectAccessGone(ns, agent, account string) {
+func expectAccessGone(ns, account string) {
 	GinkgoHelper()
 	Eventually(func(g Gomega) {
 		g.Expect(gitFake.Granted(ns, "orders-api", account)).To(BeFalse())
 		unit := &factoryv1beta1.Unit{}
 		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 		for _, a := range unit.Status.OutsideAccounts {
-			g.Expect(a.Agent).NotTo(Equal(agent))
+			g.Expect(a.Agent).NotTo(Equal("laptop"))
 		}
 		if len(unit.Status.OutsideAccounts) == 0 {
 			g.Expect(controllerutil.ContainsFinalizer(unit, outsideAccessFinalizer)).To(BeFalse())
@@ -227,7 +227,7 @@ var _ = Describe("A Task outside the cluster", func() {
 
 		By("taking the access away once the Crew is deleted")
 		Expect(k8sClient.Delete(ctx, crew)).To(Succeed())
-		expectAccessGone(ns, "laptop", outsideAccount)
+		expectAccessGone(ns, outsideAccount)
 	})
 
 	It("ends a silent run, offers it twice more, then fails the round", func() {
@@ -327,13 +327,13 @@ var _ = Describe("A Task outside the cluster", func() {
 			crew.Spec.Implementer = factoryv1beta1.LocalRef{Name: "claude"}
 			crew.Spec.SpecWriter = nil
 		})).To(Succeed())
-		expectAccessGone(ns, "laptop", "outside-dev-2")
+		expectAccessGone(ns, "outside-dev-2")
 
 		By("giving it again when the Crew names the Agent, and taking it away when the Agent is deleted")
 		Expect(patch(crew, func() { crew.Spec.Implementer = factoryv1beta1.LocalRef{Name: "laptop"} })).To(Succeed())
 		expectAccessGiven(ns, "outside-dev-2")
 		Expect(k8sClient.Delete(ctx, laptop)).To(Succeed())
-		expectAccessGone(ns, "laptop", "outside-dev-2")
+		expectAccessGone(ns, "outside-dev-2")
 
 		By("taking it away before the deleted Unit goes")
 		again := externalAgentNamed(ns, "laptop", factoryv1beta1.ExternalImplementer)

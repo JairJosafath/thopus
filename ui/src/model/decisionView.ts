@@ -13,7 +13,7 @@
 
 import { signInState, type UiSession } from '../k8s/session'
 import type { Crew, Problem, Project, Task } from '../k8s/types'
-import { DECISION_KINDS, ofCluster, type Decision, type DecisionKind } from './decisions'
+import { DECISION_KINDS, ofCluster, ofProject, type Decision, type DecisionKind } from './decisions'
 import { runningTasks } from './factory'
 import type { Place } from './needs'
 import { DECISION_WORDS, KIND_WORDS } from './words'
@@ -51,7 +51,7 @@ export function actionsOf(d: Decision): DecisionActions {
   const names =
     d.kind === 'deploy'
       ? { primary: d.risk === 'production' ? 'Release to production' : 'Approve deploy', secondary: 'Not yet' }
-      : d.kind === 'trouble'
+      : d.kind === 'trouble' || ofProject(d)
         ? { primary: d.verb }
         : d.kind === 'problemItem' && d.done.inUI
           ? { primary: d.done.inUI.label }
@@ -60,12 +60,13 @@ export function actionsOf(d: Decision): DecisionActions {
 }
 
 /**
- * Where a decision is done today: its page in the UI where the UI does it (a
+ * Where a decision is done today: the place it names (`done.at`), its page in the UI where the UI does it (a
  * prompt on the app's page, a button there with actions on), else the first
  * place outside that its evidence links to (the spec's pull request, the
  * update's), else its page.
  */
 function targetOf(d: Decision): ActionTarget {
+  if (d.done.at) return { place: d.done.at }
   if (d.done.inUI) return { place: d.place.to }
   const link = d.evidence.links[0]
   return link ? { url: link.url } : { place: d.place.to }
@@ -82,6 +83,17 @@ export function inPlaceOf(d: Decision, session: UiSession | undefined): 'decide'
   if ((d.kind !== 'specReview' && d.kind !== 'heldChange') || !d.awaitsAt) return 'link'
   if (!session?.actions) return 'link'
   return ({ in: 'decide', out: 'signIn', none: 'link' } as const)[signInState(session)]
+}
+
+/**
+ * Whether what the UI does about `d` waits for a sign-in: people sign in here
+ * and nobody is. The primary is then "Sign in" (#935). A decision done only
+ * outside the UI, such as a pull request to merge, asks for none.
+ */
+export function needsPerson(d: Decision, session: UiSession | undefined): boolean {
+  return (
+    signInState(session) === 'out' && Boolean(d.done.inUI || d.templateAnswer || inPlaceOf(d, session) === 'signIn')
+  )
 }
 
 /** The word for where the decision is seen in the UI, never a kind name: "Open the app". */
@@ -129,7 +141,7 @@ export interface AppGroup {
   key: string
   namespace: string
   app?: string
-  /** The app's name as a person reads it, "Not in an app", or "Your cluster". */
+  /** The app's name as a person reads it, "Every app" of a project, "Not in an app", or "Your cluster". */
   title: string
   /** The project's name as a person reads it. */
   project: string
@@ -141,7 +153,9 @@ export function byApp(items: Decision[], problems: Problem[], projects: Project[
   const groups = new Map<string, AppGroup>()
   for (const d of items) {
     const cluster = ofCluster(d)
-    const key = cluster ? 'cluster' : `${d.namespace}|${d.app ?? ''}`
+    const whole = ofProject(d)
+    // No app's name has a capital, so the project's own group clashes with none.
+    const key = cluster ? 'cluster' : `${d.namespace}|${whole ? 'Project' : (d.app ?? '')}`
     let group = groups.get(key)
     if (!group) {
       const problem = d.app
@@ -154,9 +168,11 @@ export function byApp(items: Decision[], problems: Problem[], projects: Project[
         app: d.app,
         title: cluster
           ? YOUR_CLUSTER
-          : d.app
-            ? problem?.spec.displayName || d.app
-            : `Not in an ${KIND_WORDS.Problem.one}`,
+          : whole
+            ? `Every ${KIND_WORDS.Problem.one}`
+            : d.app
+              ? problem?.spec.displayName || d.app
+              : `Not in an ${KIND_WORDS.Problem.one}`,
         project: cluster ? YOUR_CLUSTER : project?.spec?.displayName || d.namespace,
         items: [],
       }

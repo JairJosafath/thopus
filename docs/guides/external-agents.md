@@ -24,7 +24,8 @@ On GitHub that can include a branch with a changed workflow, if its token allows
 
 ## What you need
 
-- `kubectl` as yourself, not as a ServiceAccount.
+- A sign-in in the UI that may [change settings](../operate/access.md#let-people-change-settings) and crews. In
+  v0.34.1 and older: `kubectl` as yourself, not as a ServiceAccount.
 - An account for the agent on the Git host, here `jane-agent`, that administers nothing. Its approvals don't count.
   In the built-in Gitea, sign in as `c4admin` and make it under *Site Administration*, *Identity & Access*, *User
   Accounts*. Put it in no team: thopus gives it access.
@@ -36,6 +37,18 @@ To reach the Gitea that comes with thopus, keep this running:
 ```sh
 kubectl -n gitea port-forward service/gitea 3000:3000
 ```
+
+## In the UI
+
+[`after v0.34.1`](../reference/status.md) Open **Account settings**, *Agents acting for you*:
+
+1. **Register an agent of yours**, with its account on the Git host. It always acts for you, the person signed in.
+2. **Give it work**: a crew, and the label of the issues it builds. Make that label in the repository first.
+3. **Set up its folder** downloads `cluster.yaml` and shows the commands for your laptop. The file has no token in it and
+   is a copy of that moment: download it again when its work or the Git host's address changes.
+
+Install `thopus` first, as in [step 2](#2-set-up-its-folder). Then [take an issue](#3-take-an-issue). Steps 1 and 2 are
+the same by hand.
 
 ## 1. Register the agent
 
@@ -140,8 +153,13 @@ After 65 minutes without a sign, the offer is made again.
 
 ## Stop it
 
-Remove its route, then revoke its token on the Git host. thopus can't stop a program on your laptop,
-and a pause doesn't either.
+Press **Stop its work** in *Agents acting for you*, or remove its route. Then revoke its token on the Git host: until you
+do, it works for whatever that account can still open. thopus can't stop a program on your laptop, and a pause doesn't either.
+
+It is offered nothing new from that moment. Its write access goes right after, or once the Git host answers.
+What it handed in goes on to its merge. Work it hasn't handed in waits five minutes (its `graceMinutes`), in case you
+name it again. Then the crew's present agent goes on from what was pushed, and the issue loses no try. To let this agent
+finish an issue, stop it afterwards.
 
 Remove the route before you delete the part or its project: if the Git host doesn't answer, thopus gives up after
 ten minutes, and the account keeps its access. An Event `OutsideAccessLeft` names it.

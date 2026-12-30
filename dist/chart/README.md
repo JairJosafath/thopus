@@ -52,7 +52,8 @@ You run thopus at your own responsibility: [what that means, and what you can do
    ```bash
    printf 'Claude token: '; read -rs T; echo
    printf '%s' "$T" | kubectl -n thopus-system create secret generic claude-credentials \
-     --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin; unset T
+     --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin --dry-run=client -o yaml |
+     kubectl apply --server-side --force-conflicts -f -; unset T
    ```
 
 4. The UI, on <http://localhost:8080>:
@@ -60,6 +61,9 @@ You run thopus at your own responsibility: [what that means, and what you can do
    ```bash
    kubectl -n thopus-system port-forward svc/thopus-ui 8080
    ```
+
+   To change anything there you sign in. `helm install` printed the command that shows the link for
+   the first time, when you choose a password.
 
 To sign in to Gitea on <http://localhost:3000>, take the password of `c4admin`:
 
@@ -80,6 +84,7 @@ These are the ones most installs set. [values.yaml](values.yaml) explains every 
 | `gitea.persistence` | the size and StorageClass of the volume with every repository, image and CI log |
 | `gitea.externalURL`, `gitea.ingress` | [Gitea's address](../../docs/operate/gitea.md) outside the cluster |
 | `ui.ingress`, `ui.auth.oidc`, `ui.actions.enabled` | the UI's address, [sign-in](../../docs/operate/access.md) and more actions |
+| `ui.auth.account.enabled` | the UI's own sign-in on `localhost`, on by default. It isn't there with `ui.auth.oidc` or a host name |
 | `agentSandboxes` | [how many agents](../../docs/operate/cost.md#change-how-much-runs-at-once) work at once, and on which nodes |
 | `agents.<role>.model` | [each Agent's model](../../docs/guides/models.md) |
 | `checkpointStorageClass` | the class of the volumes that let a stopped run go on |

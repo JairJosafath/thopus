@@ -483,8 +483,9 @@ type TaskFacts struct {
 	// dollar, and BudgetMilliUSD its Crew's cap on it; zero means no cap.
 	CostMilliUSD   int64
 	BudgetMilliUSD int64
-	// Daily is the daily budget of the Task's app and what the app's runs
-	// cost today; zero while its Problem sets none.
+	// Daily is the daily budget that holds the Task's runs, its app's or its
+	// project's (HoldingBudget), and what the runs it counts cost today; zero
+	// while neither is set.
 	Daily DailyBudget
 	// FenceHold is why no agent may start in the cluster: the install holds
 	// agents without a proven fence (#778); empty when they may. Outside means
@@ -1316,13 +1317,13 @@ type TaskStep struct {
 	// no event: the Task looks again after a while.
 	Recheck bool
 	// RetryAt is when to try an unavailable agent again, zero meaning the
-	// default delay, or when a wait for the next day's budget
-	// (ReasonOverDailyBudget) ends.
+	// default delay, or when a wait for the next day's budget (WaitsForDay)
+	// ends.
 	RetryAt time.Time
 	// Reason is a failed Task's reason, when not ReasonFailed, or a waiting
 	// one's when it is not a plain wait (ReasonOverBudget,
-	// ReasonOverDailyBudget, ReasonFenceNotEnforced, ReasonBaseRed,
-	// ReasonPaused).
+	// ReasonOverDailyBudget, ReasonOverProjectDailyBudget,
+	// ReasonFenceNotEnforced, ReasonBaseRed, ReasonPaused).
 	Reason string
 	// Pause is where the Task is in a pause of its runs; PauseNone when the
 	// factory doesn't pause them.
@@ -1400,10 +1401,10 @@ func NextTaskStep(f TaskFacts) TaskStep {
 			"The Task's runs cost $%.2f, at its Crew's cap of $%.2f; raise the Crew's taskBudgetUSD to go on",
 			float64(f.CostMilliUSD)/1000, float64(f.BudgetMilliUSD)/1000)}
 	}
-	// So does the app's day (#755). The Task's own cap comes first: the next
+	// So does the day of the app (#755), or of its project (#943). The Task's own cap comes first: the next
 	// day doesn't lift it.
 	if (starts || step.Action == ActionResumeRun) && f.Daily.Spent() {
-		return TaskStep{Action: ActionWait, Reason: ReasonOverDailyBudget, Pause: step.Pause,
+		return TaskStep{Action: ActionWait, Reason: f.Daily.Reason(), Pause: step.Pause,
 			Message: f.Daily.Message(), RetryAt: f.Daily.ResetsAt}
 	}
 	if starts && f.AgentBackIn > 0 {

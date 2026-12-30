@@ -193,9 +193,10 @@ export function useMediaQuery(query: string): boolean {
   )
 }
 
-/** What else the page keeps in this browser: the Needs you groups folded. */
+/** What else the page keeps in this browser: the Needs you groups folded, and the projects without a daily budget by choice. */
 export const STORED_KEYS = {
   needsFolded: 'thopus.needs.folded',
+  noLimit: 'thopus.setup.noLimit',
 }
 
 /**

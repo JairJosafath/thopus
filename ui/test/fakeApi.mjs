@@ -14,6 +14,10 @@
 // changes its spec, as the API server's does for a kind with a status
 // subresource. Secrets are kept apart (one by name, get and merge patch; addSecret() makes
 // an empty one, as the install does), with a uid and the lock on resourceVersion the built-in account needs (#934).
+// Who grantSettings() names may create a Secret too, and change a project's settings, held
+// to the rules of config/policy/settings_*.yaml, chat_people_policy.yaml and external_agent_policy.yaml (#940, #942); a write with dryRun is judged and not kept.
+// They may make a namespace and a Project in it too (#945), held to settings_project_policy.yaml. The
+// operator's part, letting them into the new namespace, is done at once, or by letIn() after holdNamespaces().
 
 import { randomUUID } from 'node:crypto'
 import http from 'node:http'
@@ -36,6 +40,9 @@ const REFUSE = {
     if (obj.spec?.publishReleases && !obj.spec.tagReleases) {
       return `Crew.factory.thopus.io "${obj.metadata.name}" is invalid: spec: Invalid value: "object": publishReleases needs tagReleases: only a release the Crew tagged is published`
     }
+    if (obj.spec?.specApproval && !obj.spec.specWriter) return 'specApproval needs specWriter'
+    if (obj.spec?.routes?.some((r) => !r.implementer && !r.reviewer && !r.verifier))
+      return 'a route names an implementer, a reviewer, a verifier or more of them'
     return undefined
   },
   problems: (obj) => {
@@ -46,10 +53,99 @@ const REFUSE = {
       ? undefined
       : `Problem.factory.thopus.io "${obj.metadata.name}" is invalid: spec.releases[${i}].requests: Invalid value: "object": requests need authors or teams unless mode is Off`
   },
+  agents: (obj) => {
+    const { harness, external, model, approach } = obj.spec ?? {}
+    if ((harness === 'external') !== Boolean(external)) return 'external is set exactly when harness is external'
+    if (harness === 'opencode' && !model) return 'harness opencode needs a model: OpenCode has no default of its own'
+    if (approach === 'lean' && !['claude-code', 'stand-in', undefined].includes(harness))
+      return 'approach lean is for harness claude-code or stand-in'
+    return undefined
+  },
   standards: (obj) =>
     typeof obj.spec?.template?.ref === 'string' && obj.spec.template.ref.length < 1
       ? `Standard.factory.thopus.io "${obj.metadata.name}" is invalid: spec.template.ref: Invalid value: "": spec.template.ref in body should be at least 1 chars long`
       : undefined,
+}
+
+/** The address a settings entry's token goes to, as config/policy/settings_address_policy.yaml reads it. */
+function addressOf(plural, spec) {
+  if (!spec) return ''
+  if (plural === 'gitproviders') return spec.url || 'https://github.com'
+  if (plural === 'chats') return spec.host === 'slack' ? 'https://slack.com' : spec.homeserver || 'default'
+  if (spec.github) return spec.github.url || 'https://github.com'
+  if (spec.gitlab) return spec.gitlab.url || 'https://gitlab.com'
+  return spec.cloudFormation ? 'https://amazonaws.com' : ''
+}
+
+/** What the policies on agents refuse of a person's write, as their message, or undefined. */
+function agentPolicy(obj, old, as) {
+  const [spec, was] = [obj.spec, old?.spec ?? {}]
+  const same = (key) => goJson(spec[key] ?? null) === goJson(was[key] ?? null)
+  if (spec.image && !same('image')) return 'spec.image is set and changed only by others'
+  for (const key of ['env', 'runtimeClassName', 'nodeSelector', 'tolerations', 'affinity'])
+    if (!same(key)) return `spec.${key} is set and changed only by others`
+  if (spec.credentialsSecretRef && !same('credentialsSecretRef') && spec.credentialsSecretRef.name !== SHARED_KEY)
+    return "spec.credentialsSecretRef may name only the factory's shared key"
+  if (spec.external && !same('external') && spec.external.delegateOf !== as)
+    return 'spec.external.delegateOf must name the writer'
+  return undefined
+}
+
+/** The Secret of the model key the agents share. */
+const SHARED_KEY = 'claude-credentials'
+
+/** An agent's managedFields after a write by `manager`: it holds each field of the spec it changed, and nobody else does. */
+function managed(obj, old, manager) {
+  const changed = Object.keys({ ...old?.spec, ...obj.spec }).filter(
+    (key) => goJson(obj.spec[key] ?? null) !== goJson(old?.spec?.[key] ?? null),
+  )
+  const held = new Map((obj.metadata.managedFields ?? []).map((e) => [e.manager, { ...e.fieldsV1?.['f:spec'] }]))
+  for (const fields of held.values()) for (const key of changed) delete fields[`f:${key}`]
+  const mine = held.get(manager) ?? {}
+  for (const key of changed) if (obj.spec[key] !== undefined) mine[`f:${key}`] = {}
+  held.set(manager, mine)
+  return [...held]
+    .filter(([, fields]) => Object.keys(fields).length)
+    .map(([name, fields]) => ({ manager: name, operation: 'Update', fieldsV1: { 'f:spec': fields } }))
+}
+
+/** What the settings' policies refuse of a person's write, as their message, or undefined. */
+function settingsPolicy(plural, obj, old, as) {
+  if (plural === 'agents') return agentPolicy(obj, old, as)
+  if (!['gitproviders', 'deploytargets', 'chats'].includes(plural)) return undefined
+  const [spec, was] = [obj.spec, old?.spec]
+  const same = (key) => goJson(spec[key] ?? null) === goJson(was?.[key] ?? null)
+  if (plural === 'deploytargets' && !same('argoCD')) return 'spec.argoCD is set and changed only by others'
+  if (plural === 'gitproviders' && !(same('ci') && same('packages'))) return 'spec.ci and spec.packages are not yours'
+  const moved = plural === 'gitproviders' && !(same('url') && same('owner') && same('provider'))
+  if (was && moved && (spec.ci || spec.packages))
+    return 'spec.url, provider and owner are not yours beside ci or packages'
+  if (was && plural === 'chats' && !(same('host') && same('homeserver'))) return 'a Chat stays on its host'
+  const [address, secret] = [addressOf(plural, spec), spec.credentialsSecretRef?.name ?? '']
+  const changed =
+    !was ||
+    address !== addressOf(plural, was) ||
+    secret !== (was.credentialsSecretRef?.name ?? '') ||
+    moved ||
+    spec.github?.repository !== was.github?.repository ||
+    spec.gitlab?.project !== was.gitlab?.project
+  if (!spec.argoCD && changed) {
+    const [, scheme, host, port] = address.match(/^(https?):\/\/([^/:]+)(?::(\d+))?/) ?? []
+    const origin = scheme ? `${scheme}.${port ?? (scheme === 'https' ? 443 : 80)}.${host.toLowerCase()}` : address
+    if (
+      secret === was?.credentialsSecretRef?.name ||
+      !/^ui-[a-z0-9]{8,40}[.]/.test(secret) ||
+      secret.slice(secret.indexOf('.') + 1) !== origin
+    )
+      return `a new or changed address or Secret needs a new Secret made for this address, not ${secret || 'none'}`
+  }
+  for (const [now, before] of [
+    [spec.people, was?.people],
+    [spec.slack?.people, was?.slack?.people],
+  ])
+    if ((now ?? []).some((p) => p.user !== as && !(before ?? []).some((o) => goJson(o) === goJson(p))))
+      return 'people may name only the writer'
+  return undefined
 }
 
 function status(res, code, reason, message) {
@@ -210,13 +306,62 @@ export function fakeApi(namespace) {
   let suffix = 0
   // The message the next write is refused with, set by refuseNextWrite().
   let refusal
+  // The message the next write is refused with that this picks, set by refuseWrite().
+  let refusing
+  const refusedNow = (entry) => {
+    if (!refusing?.when(entry)) return undefined
+    const { message } = refusing
+    refusing = undefined
+    return message
+  }
+  // Who may change settings, set by grantSettings().
+  const settlers = new Set()
+  // The namespaces beside the fake's own: name -> { labels, open }, open once who may change settings is let in.
+  const spaces = new Map()
+  let holding = false
+  // The projects kept from who may change the rest, set by keepProject().
+  const others = new Set()
+  /** Whether a person may write in a namespace: it is a project's, or made for one and opened. */
+  const mayIn = (as, ns) =>
+    settlers.has(as) &&
+    !others.has(ns) &&
+    (ns === namespace || spaces.get(ns)?.open === true || store.get('projects').has(`${ns}/${ns}`))
+  const makeSpace = async (req, res) => {
+    const body = await readJson(req)
+    const as = req.headers['impersonate-user']
+    const entry = { method: 'POST', path: '/api/v1/namespaces', body, as }
+    writes.push(entry)
+    const word = refusedNow(entry)
+    if (word) return status(res, 403, 'Forbidden', word)
+    if (!settlers.has(as)) return status(res, 403, 'Forbidden', `User "${as}" cannot create resource "namespaces"`)
+    const { name, labels, ...more } = body.metadata
+    if (
+      /^(kube|openshift)-/.test(name) ||
+      Object.keys(more).length ||
+      labels?.['factory.thopus.io/made-in'] !== 'ui' ||
+      Object.entries(labels).some(
+        ([k, v]) => k !== 'factory.thopus.io/made-in' && !(k === 'factory.thopus.io/shared-secrets' && v === 'true'),
+      )
+    )
+      return status(res, 403, 'Forbidden', 'projects-in-their-own-namespaces refuses it')
+    if (name === namespace || spaces.has(name))
+      return status(res, 409, 'AlreadyExists', `namespaces "${name}" already exists`)
+    spaces.set(name, { labels, open: !holding })
+    res.writeHead(201, { 'content-type': 'application/json' })
+    res.end(JSON.stringify(body))
+  }
   // The object that changes before the next write is judged, set by changeBeforeNextWrite().
   let moving
   const write = async (req, res, plural, ns, name) => {
     const body = await readJson(req)
     const contentType = req.headers['content-type']
     const as = req.headers['impersonate-user']
-    writes.push({ method: req.method, path: new URL(req.url, 'http://x').pathname, contentType, body, as })
+    const { pathname, searchParams } = new URL(req.url, 'http://x')
+    const dryRun = searchParams.get('dryRun') === 'All'
+    const entry = { method: req.method, path: pathname, contentType, body, as, ...(dryRun ? { dryRun } : {}) }
+    writes.push(entry)
+    const word = refusedNow(entry)
+    if (word) return status(res, 403, 'Forbidden', word)
     if (moving) {
       const { plural: kind, name: which } = moving
       moving = undefined
@@ -230,6 +375,7 @@ export function fakeApi(namespace) {
       return status(res, 422, 'Invalid', message)
     }
     let obj
+    const before = store.get(plural).get(`${ns}/${name}`)
     if (req.method === 'POST') {
       if (!body?.metadata) return status(res, 400, 'BadRequest', 'the body is not an object')
       const generated = body.metadata.generateName
@@ -253,12 +399,33 @@ export function fakeApi(namespace) {
       const generation = old.metadata.generation ?? 1
       obj.metadata = { ...obj.metadata, generation: generation + (goJson(obj.spec) === goJson(old.spec) ? 0 : 1) }
     }
+    // A merge patch that says which version it was made from fails on any other.
+    const lock = req.method === 'PATCH' && !Array.isArray(body) ? body?.metadata?.resourceVersion : undefined
+    if (lock !== undefined && lock !== before.metadata.resourceVersion)
+      return status(
+        res,
+        409,
+        'Conflict',
+        `the object has been modified; please apply your changes to the latest version`,
+      )
+    if (plural === 'projects' && as) {
+      const made = spaces.get(ns)?.labels?.['factory.thopus.io/made-in'] === 'ui'
+      if (!mayIn(as, ns)) return status(res, 403, 'Forbidden', `User "${as}" cannot write projects in ${ns}`)
+      if (req.method === 'POST' && (!made || obj.metadata.name !== ns))
+        return status(res, 403, 'Forbidden', `namespace ${ns} was not made for a project`)
+    }
+    if (plural === 'agents') {
+      if (as && !settlers.has(as)) return status(res, 403, 'Forbidden', `User "${as}" cannot change agents`)
+      obj.metadata.managedFields = managed(obj, before, searchParams.get('fieldManager') ?? 'unknown')
+    }
     const refused = REFUSE[plural]?.(obj)
     if (refused) return status(res, 422, 'Invalid', refused)
+    const policy = as && settingsPolicy(plural, obj, before, as)
+    if (policy) return status(res, 403, 'Forbidden', policy)
     const created = req.method === 'POST'
     if (created && store.get(plural).has(`${ns}/${obj.metadata.name}`))
       return status(res, 409, 'AlreadyExists', `${plural} "${obj.metadata.name}" already exists`)
-    send(plural, created ? 'ADDED' : 'MODIFIED', put(plural, obj))
+    if (!dryRun) send(plural, created ? 'ADDED' : 'MODIFIED', put(plural, obj))
     res.writeHead(created ? 201 : 200, { 'content-type': 'application/json' })
     res.end(JSON.stringify(obj))
   }
@@ -269,6 +436,25 @@ export function fakeApi(namespace) {
       res.end(JSON.stringify(value))
     }
     const body = req.method === 'GET' ? undefined : await readJson(req)
+    const as = req.headers['impersonate-user']
+    if (!name && req.method === 'POST' && settlers.has(as)) {
+      const entry = { method: 'POST', path: new URL(req.url, 'http://x').pathname, body, as }
+      writes.push(entry)
+      const word = refusedNow(entry)
+      if (word) return status(res, 403, 'Forbidden', word)
+      const { name: made, labels, annotations } = body.metadata
+      if (
+        body.type !== 'Opaque' ||
+        body.immutable !== true ||
+        !/^ui-[a-z0-9]{8,40}([.][a-z0-9.-]+)?$/.test(made) ||
+        JSON.stringify(labels) !== '{"factory.thopus.io/made-in":"ui"}' ||
+        annotations
+      )
+        return status(res, 403, 'Forbidden', 'settings-secrets-are-write-only refuses it')
+      if (secrets.has(`${ns}/${made}`)) return status(res, 409, 'AlreadyExists', 'the Secret is there')
+      secrets.set(`${ns}/${made}`, body)
+      return answer(201, body)
+    }
     if (!name) return status(res, 403, 'Forbidden', 'nobody may list or make Secrets')
     const old = secrets.get(`${ns}/${name}`)
     if (!old) return status(res, 404, 'NotFound', 'no such Secret')
@@ -279,6 +465,11 @@ export function fakeApi(namespace) {
       return status(res, 409, 'Conflict', 'the Secret has changed')
     const next = mergePatch(old, body)
     next.metadata.resourceVersion = String(++rv)
+    // Which keys it holds shows in its managedFields alone (credentials.mjs).
+    const held = Object.keys(next.data ?? {}).map((k) => [`f:${k}`, {}])
+    next.metadata.managedFields = [
+      { manager: 'thopus-ui', time: new Date().toISOString(), fieldsV1: { 'f:data': Object.fromEntries(held) } },
+    ]
     secrets.set(`${ns}/${name}`, next)
     return answer(200, next)
   }
@@ -288,6 +479,32 @@ export function fakeApi(namespace) {
     if (kept) {
       void secret(req, res, kept[1], kept[2])
       return
+    }
+    if (url.pathname === '/apis/authorization.k8s.io/v1/selfsubjectaccessreviews' && req.method === 'POST') {
+      void readJson(req).then((body) => {
+        const { group, resource, verb, namespace: ns } = body.spec.resourceAttributes
+        const as = req.headers['impersonate-user']
+        const right = `${group}/${resource}/${verb}`
+        const allowed =
+          right === 'ui.thopus.io/projects/use'
+            ? settlers.has(as)
+            : ['ui.thopus.io/settings/use', 'factory.thopus.io/projects/create'].includes(right) && mayIn(as, ns)
+        res.writeHead(201, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ ...body, status: { allowed } }))
+      })
+      return
+    }
+    if (url.pathname === '/api/v1/namespaces' && req.method === 'POST') {
+      void makeSpace(req, res)
+      return
+    }
+    const space = url.pathname.match(/^\/api\/v1\/namespaces\/([^/]+)$/)
+    if (space && req.method === 'GET') {
+      const at = spaces.get(space[1])
+      if (!at?.readers?.includes(req.headers['impersonate-user']))
+        return status(res, 403, 'Forbidden', 'cannot get resource "namespaces"')
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ metadata: { name: space[1], labels: at.labels, ...at.metadata } }))
     }
     const one = url.pathname.match(
       /^\/apis\/factory\.thopus\.io\/v1beta1\/namespaces\/([^/]+)\/([a-z]+)(?:\/([^/]+))?$/,
@@ -352,12 +569,39 @@ export function fakeApi(namespace) {
       secrets.set(`${ns}/${name}`, { apiVersion: 'v1', kind: 'Secret', type: 'Opaque', metadata })
     },
     /** The stored object of a kind, as the API has it now. */
-    get(plural, name) {
-      return store.get(plural).get(`${namespace}/${name}`)
+    get(plural, name, ns = namespace) {
+      return store.get(plural).get(`${ns}/${name}`)
+    },
+    /** The namespaces beside its own: name -> { labels, open }. */
+    spaces,
+    /** Puts a namespace there; `readers` may read it, `open` is whether who may change settings may write in it. */
+    addSpace(name, { labels = {}, open = false, readers, metadata } = {}) {
+      spaces.set(name, { labels, open, readers, metadata })
+    },
+    /** From now on a new namespace stays closed, as while the operator is down, until letIn(). */
+    holdNamespaces(on = true) {
+      holding = on
+    },
+    /** What the operator does for a namespace made for a project: lets who may change settings in. */
+    letIn(name) {
+      spaces.get(name).open = true
+    },
+    /** Makes a project somebody else's: nobody of grantSettings() may change it. */
+    keepProject(ns) {
+      others.add(ns)
     },
     /** Refuses the next write with 422 and `message`, as the API server does when the CRD refuses a value. */
     refuseNextWrite(message) {
       refusal = message
+    },
+    /** Refuses the next write that `when` picks, by its method, path, body and dryRun, with 403 and `message`. */
+    refuseWrite(when, message) {
+      refusing = { when, message }
+    },
+    /** Lets `user` change every project's settings, as the operator's RoleBinding does; or no longer. */
+    grantSettings(user, on = true) {
+      if (on) settlers.add(user)
+      else settlers.delete(user)
     },
     /**
      * Changes the object once, just before the next write of any object is
@@ -377,8 +621,8 @@ export function fakeApi(namespace) {
     modify(plural, obj) {
       send(plural, 'MODIFIED', put(plural, obj))
     },
-    remove(plural, name) {
-      const k = `${namespace}/${name}`
+    remove(plural, name, ns = namespace) {
+      const k = `${ns}/${name}`
       const obj = store.get(plural).get(k)
       store.get(plural).delete(k)
       send(plural, 'DELETED', { ...obj, metadata: { ...obj.metadata, resourceVersion: String(++rv) } })

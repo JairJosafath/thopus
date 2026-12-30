@@ -20,6 +20,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -164,6 +166,17 @@ func (r *TaskReconciler) waitingPull(ctx context.Context, task *factoryv1beta1.T
 			Stale: rv.Stale, Dismissed: rv.Dismissed})
 	}
 	factory := func(user string) bool { return git.factoryAccount(user, unit) }
+	if slices.ContainsFunc(seen, func(rv model.PullReview) bool { return !factory(rv.User) }) {
+		// The work of an outside Agent goes on once its Crew stopped naming
+		// it (#985), and its account stays one of the factory's for it.
+		worked, err := r.workedOutside(ctx, task, git, repo)
+		if err != nil {
+			return err
+		}
+		factory = func(user string) bool {
+			return git.factoryAccount(user, unit) || slices.Contains(worked, strings.ToLower(user))
+		}
+	}
 	chat, ignored := model.ChatSpecVerdict(model.ChatWordOf(task.Annotations, model.ChatAnnotationApproveSpec),
 		model.ChatWordOf(task.Annotations, model.ChatAnnotationSpecChanges), status.Commit)
 	pull.People = model.CombineVerdicts(model.PersonReviews(seen, factory, status.Commit), chat)

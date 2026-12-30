@@ -67,8 +67,8 @@ How does a person set the model key on a fresh install, reached over a port-forw
 
 ### How the chosen design works
 
-1. **The code.** The install makes Secret `thopus-ui-account` in the release's namespace, empty and `Opaque`, a type that
-   can't change. The UI's server fills it while it is empty: a random setup code of 192 bits, when it was made, and a
+1. **The code.** A Job of the install makes Secret `thopus-ui-account` in the release's namespace, empty and `Opaque`, a
+   type that can't change. The UI's server fills it while it is empty: a random setup code of 192 bits, when it was made, and a
    random key that signs sessions. The write is tied to the Secret's `resourceVersion`, so of two servers one fills it.
    No log, page, chart render or Helm value holds either. The code works once and for 24 hours.
    - *Why the server doesn't make the Secret:* that takes `create` on Secrets, which RBAC can't narrow by name or type.
@@ -267,14 +267,14 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 2 | #933 | The two pages, *Set up*, preferences moved (**done**) | – | – |
 | 3 | #934 | The built-in account in the UI's server, and its sign-in page | 2 | – |
 | 4 | #935 | No dead ends: every step has a button | 1, 3 | – |
-| 5 | #936 | The chart turns the account on | 3 | O1, O2 |
+| 5 | #936 | The chart turns the account on (**done**) | 3 | O1, O2 |
 | 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` | 5 | O1, O2 |
-| 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall | 5 | O1 |
+| 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall (**done**, `settingsGroups` waits for 8) | 5 | O1 |
 | 8 | #939 | The settings grant and its policies | 5 | O1, O2 |
-| 9 | #940 | Git hosts, environments and chat in Settings | 4, 8 | – |
+| 9 | #940 | Git hosts, environments and chat in Settings (**done**) | 4, 8 | – |
 | 10 | #941 | Agents: the release's image, and choices that survive an upgrade | 8 | O2 |
-| 11 | #942 | Agents in Settings, and yours in Account settings | 9, 10 | – |
-| 12 | #943 | A project's daily budget | 10 | O2 |
+| 11 | #942 | Agents in Settings, and yours in Account settings (**done**) | 9, 10 | – |
+| 12 | #943 | A project's daily budget (**done**) | 10 | O2 |
 | 13 | #944 | A project's starter | 12 | O1, O2 |
 | 14 | #945 | Projects and budgets in Settings | 11, 13 | – |
 | 15 | #946 | Docs: get started, install and *Where can I run it?* | 1, 6, 7, 9 | – |
@@ -320,6 +320,12 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 
 - **What:** each row of [Every step after setup](#every-step-after-setup) but agents and the download; the
   `templateAnswer` action; the sentence above every line in Advanced.
+- **Built:** the action stands in *What you do now*, the box that names the step, no longer in a panel further down.
+  `ui/src/components/WhoActs.tsx` has what stands in its place: *Sign in*, or, with actions off or nobody to sign in,
+  a link to *Settings*, *Access*. The table said nothing of that last case, and "it shows whenever someone may write"
+  left it a dead end. A setup fault leads to *Set up*, and what is done outside the UI to its guide. The comparison's
+  form links to *Settings*, *Agents* already, since its text named `kubectl` to everyone; step 11 fills that section.
+  `templateAnswer` needs no more rights than the actions have: `patch` on `problems`.
 - **Files:** `ui/server.mjs`, `ui/src/model/{decisions,lifecycle,deploys}.ts`, `ui/src/components/{objects,problems}/`.
 - **Done when:** a test goes through every decision and next step of the demo and finds for each, outside Advanced, an
   action, a link or *Sign in*.
@@ -327,13 +333,22 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 5. The chart turns the account on
 
 - **What:** `ui.auth.account.enabled`; mode `account`; `impersonate` on `thopus:owner` alone; the actions' and
-  credentials' roles bound to it; Secret `thopus-ui-account` and those of `ui.credentials`, empty and `Opaque`, which
-  hold no value in the render; `get`, `patch` on `thopus-ui-account` and nothing broader; none of it with OIDC or a host name; `config/ui` the same; `NOTES.txt`; the changelog.
-- **Files:** `dist/chart/values.yaml`, `dist/chart/templates/{ui/,NOTES.txt}`, `config/ui/`, `test/chart/`.
+  credentials' roles bound to it; Secret `thopus-ui-account` and those of `ui.credentials`, empty and `Opaque`, made by
+  a Job; `get`, `patch` on `thopus-ui-account` and nothing broader; none of it with OIDC or a host name; `config/ui` the
+  same; `NOTES.txt`; the release note.
+- **Why a Job:** the chart renders no Secret, a rule that `make helm-lint` holds. The Job is a hook after each install and
+  upgrade, with a ServiceAccount that may create Secrets, not read them, and that is deleted when the Job is done.
+  Before the install, a failed image pull would have stopped all of it; after it, the account just stays closed. It
+  works with `helm upgrade --install` and with Argo CD (a PostSync hook). `helm template | kubectl apply` keeps the Job
+  and its role: delete the Job before you apply a newer version. `--no-hooks` makes no Secret: the account stays closed.
+- **`config/ui`** has the account's Secret as a manifest without `data`: `kubectl apply` makes it, and never touches what
+  the server put in. It leaves the model key's Secret to `make claude-secret`, as `make ui-undeploy` deletes what the
+  overlay holds.
+- **Files:** `dist/chart/values.yaml`, `dist/chart/templates/{ui/,profile/,NOTES.txt}`, `config/ui/`, `test/chart/`.
 - **Done when:** chart tests show the four modes' RBAC, that an OIDC render differs from main's by nothing, and
   under envtest that `thopus:owner` can approve and set a key, and can't read it. Account mode renders no `create` on
-  Secrets at all, the credentials' keeper role included. An upgrade over filled Secrets leaves what is in them: the
-  manifests name no `data`, and a test applies the chart twice around a claim.
+  Secrets at all, the credentials' keeper role included. An upgrade over filled Secrets leaves what is in them: a
+  test runs the Job twice around a claim, and applies `config/ui` twice around one.
 
 ### 6. The quickstart
 
@@ -348,14 +363,23 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Files:** `deploy/dedicated/{install.sh,uninstall.sh,values.yaml,customer.example.yaml}` and their tests.
 - **Done when:** the shell tests cover a missing answer, a file already complete (no question), `--new-code`, and an
   uninstall refused, then confirmed. No Secret's value is written to the file.
+- **Built:** the questions are the values that the chart's `requiredValues` refuses as empty, so there is no second list,
+  and the chart takes the answers before the file is written. It also asks for the two sign-in clients' secrets, which
+  go to `kubectl` on stdin. Questions and the link need a terminal: any other output may be a log. `uninstall.sh` keeps
+  the data unless `--delete-data` says otherwise, which wants the cluster's name typed. `settingsGroups` goes in the
+  example with step 8.
 
 ### 8. The settings grant
 
-- **What:** ClusterRole `<ui>-settings`; the operator binds its project part in each project, as `ensureUIPodReader`
-  does for pods; `settingsGroups`; the policies of [Credentials in a project](#credentials-in-a-project) and of
+- **What:** ClusterRole `<ui>-settings`; the operator binds it in each project, as `ensureUIPodReader`
+  does for pods, and only while the policies are enforced; ClusterRole `<ui>-settings-projects` for the namespaces;
+  `settingsGroups`; the policies of [Credentials in a project](#credentials-in-a-project) and of
   decisions 2 and 4; the removal of unused Secrets.
-- **Files:** `config/policy/`, `config/ui/`, `config/rbac/`, `internal/controller/project_ui_access.go` and a new file for the removal,
-  `dist/chart/` (the UI's templates and the generated copies).
+- **Stricter than the text above:** a Secret's name says which address it is for, as the rule for a change alone lets a
+  person name a stored Secret in a new entry. An `argoCD` target, a GitProvider's `ci` and `packages` and the address of
+  one that has them, and the host of a Chat that is there stay with who can read Secrets. The names are in [design.md](../design.md).
+- **Files:** `config/policy/settings_*.yaml`, `config/ui/`, `config/rbac/`, `internal/controller/project_ui_settings.go` and
+  `project_ui_secrets.go`, `dist/chart/` (the UI's templates and the generated copies).
 - **Done when:** envtest has each refused case (another type of Secret, a changed address with the old Secret, an image, an environment variable, a
   Project in `kube-system`) and that someone who can read Secrets is not held; the RBAC test finds no `get` on Secrets.
 
@@ -366,6 +390,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Files:** `ui/server.mjs`, `ui/src/components/settings/`, `ui/src/k8s/`, `ui/src/demo/`, `ui/test/`.
 - **Done when:** server tests refuse every other field and path; no answer holds a token; the e2e test connects one of
   each against the fake API.
+- **After it:** a new app chooses its Git host in the form of *New idea* (#982); [design.md](../design.md#settings-and-account-settings)
+  says which is chosen first.
 
 ### 10. Agents that keep their choices
 
@@ -375,6 +401,9 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `dist/chart/`, `test/chart/`.
 - **Done when:** envtest runs an agent without an image; the chart's test applies the catalog twice around a UI edit
   and the edit stays; `test/compat` passes.
+- **Settled:** `status.image` says what the next run gets. The chart's Agents keep naming their image, so a rollback
+  finds it. Each has the release's `spec` in the annotation `factory.thopus.io/release-spec`, and
+  [design.md](../design.md#settings-and-account-settings) says what *Back to the release's choice* sends.
 
 ### 11. Agents in the UI
 
@@ -383,6 +412,9 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Files:** `ui/server.mjs`, `ui/src/components/{settings,account}/`, `ui/src/components/objects/BenchmarkForm.tsx`, `ui/test/`.
 - **Done when:** an outside agent's `delegateOf` is always the signed-in person; `thopus` reads the downloaded file in
   a Go test.
+- **Settled:** the file is made in the browser and holds no token. *Stop its work* takes the agent out of its crews; a
+  Task under way then goes on or ends as [outside-agent-left.md](done/outside-agent-left.md) says (#985), and the form
+  says so first.
 
 ### 12. A project's budget
 
@@ -391,6 +423,10 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `dist/chart/` (copies).
 - **Done when:** table tests cover the app's and the project's budget, each lower than the other and each unset;
   envtest shows a run waiting and going on once the budget is raised.
+- **Settled:** a start sees only what ended runs cost, so the day passes the budget by less than what the runs under way
+  at the last start cost. A cost nobody knows is free and counted apart. With both budgets spent the wait names the
+  project's. [design.md](../design.md#problems-an-idea-in-plain-words) has the rules; until step 14 the item in
+  *Decisions* links to the docs.
 
 ### 13. A project's starter
 
@@ -399,12 +435,19 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `hack/seed/`, `dist/chart/templates/{gitea,catalog}/`, `test/chart/`.
 - **Done when:** envtest shows one Job per project, none for a Project without a starter, and a failed Job named in
   `Started`; `make seed-local` makes a second project; the operator's code names no admin Secret.
+- **Settled:** a name of over 40 characters, with `--`, or of an organization that is there fails in `Started`, so step
+  14's form asks for another. Its namespace needs the labels `made-in=ui` and `shared-secrets=true`. *Try again* sets the
+  annotation `factory.thopus.io/retry`. [design.md](../design.md#settings-and-account-settings) has the rest.
 
 ### 14. Projects and budgets in the UI
 
 - **What:** the section and its form; the wait until `Started`; *Set a daily budget*; the project switcher's *New project*.
 - **Files:** `ui/server.mjs`, `ui/src/components/settings/`, `ui/src/components/Shell.tsx`, `ui/src/App.tsx`, `ui/test/`.
 - **Done when:** the e2e test goes from a fresh install to *New idea* with the fake API and no other write path.
+- **Built:** `ui/settings-projects.mjs` makes the namespace, waits for the operator's grant in it, and makes the Project;
+  the same name goes on after a try cut short. The form's address is `new=1`, so the switcher and *Set up* open it. The
+  causes of a failed setup are recognised by the operator's words, which a unit test holds to `internal/model/starter.go`.
+  Once an app is under way without a budget, the row *Set a daily budget* isn't counted: it would call an old install unfinished.
 
 ### 15 and 16. The docs
 
@@ -420,7 +463,7 @@ Each has the answer I would give. A yes to O1 and O2 frees every step.
 | # | What | My choice, and why |
 | --- | --- | --- |
 | O1 | **Access** (reserved by [GOVERNANCE.md](../../GOVERNANCE.md)): a built-in account on by default where there is no OIDC, `thopus:owner`, that may approve, set keys and change settings; a settings grant, given to no OIDC group by default; the operator may start the seed's Job in Gitea's namespace; thopus-chat, which may impersonate people, runs in both one-command installs | **Yes.** It closes a door that is open today, since every write now needs a sign-in, and an OIDC install gains no way in |
-| O2 | **Reserved paths.** `dist/chart/`: steps 5, 8, 10, 12, 13, as the values, the UI's RBAC and the copies of CRDs, roles and policies are there. `hack/`: `hack/quickstart.sh` in 6, `hack/seed/` in 10 and 13 | **Yes, for these steps and paths.** Step 5 also needs a small change of `Makefile`: `make helm-lint` fails on a rendered Secret, and `HELM_SECRETS_ALLOWED` names none and takes only one, and the empty ones of step 5 hold no value. No step needs `.github/`, `.claude/`, `internal/agentrunner/` or the fence |
+| O2 | **Reserved paths.** `dist/chart/`: steps 5, 8, 10, 12, 13, as the values, the UI's RBAC and the copies of CRDs, roles and policies are there. `hack/`: `hack/quickstart.sh` in 6, `hack/seed/` in 10 and 13 | **Yes, for these steps and paths.** Step 5 needs no change of `Makefile`: its Job makes the Secrets, so the chart still renders none. No step needs `.github/`, `.claude/`, `internal/agentrunner/` or the fence |
 | O3 | **One try on a real cluster**, once steps 5 and 6 are in: run the quickstart, open the link, set a key, enter an idea | **Yes, as a line in [#361](https://github.com/JairJosafath/thopus/issues/361)**, about 30 minutes. It blocks no step and no release. Agents may not touch a cluster, and it costs a little on the owner's key |
 
 Steps 1 to 4 wait for none of these. The steps that follow a chart step wait only through it.

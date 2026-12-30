@@ -314,11 +314,13 @@ On the condition `Progressing`, or `Paused` where said.
 | `BaseRed` | `main`'s checks fail, so no work starts. Repair them. |
 | `OverBudget` | Its runs have cost the Crew's `taskBudgetUSD`. Raise it or delete the Task. |
 | `OverDailyBudget` | The app's runs have cost its [`dailyBudgetUSD`](../operate/cost.md#limit-the-cost-of-a-day) today. Goes on at 00:00 UTC, or once you raise it. |
+| `OverProjectDailyBudget` | The runs of all the project's apps have cost [its `dailyBudgetUSD`](../operate/cost.md#limit-the-day-of-a-whole-project) today. Goes on the same way. |
 | `FenceNotEnforced` | On `Progressing`: you hold agents until [a check](../concepts/fence.md#how-thopus-checks-it) finds that the cluster enforces the fence. On `Fenced` False: an agent of this Task ran in a cluster that ignores it; this stays as a record. |
 | `Paused` | Crew or Problem paused it. On `Paused`: no agent runs. |
 | `Pausing` | On `Paused`: stops at the next step. |
 | `UnitNotProtected` | `main` doesn't require its checks yet. |
 | `UnitNotFound`, `AgentNotFound`, `ProblemNotFound` | The message names what's missing. |
+| `AgentImageUnknown` | The Agent names no image and the operator has none to give it. Set the Agent's `spec.image`, or the operator's `--agent-image`, which the chart sets. |
 | `CredentialsNotFound` | The Agent's Secret is missing, or the namespace isn't [labelled for the shared one](../help/troubleshooting.md#nothing-happens-after-you-describe-an-app). |
 | `NeedsGitHubApp`, `GitHubAppInvalid`, `NeedsProjectAccessTokens`, `CheckFailed` | The [GitProvider](#connections) can't give agents a credential. |
 
@@ -332,6 +334,8 @@ With an [outside agent](../guides/external-agents.md#when-it-doesnt-work):
 | `WaitingForAccess`, `AccountNotInvited` | No access yet, or invitation not accepted. |
 | `AccountNotFound`, `AccountInUse`, `AccountIsOperators`, `AccountAlreadyWrites`, `AccountAdministers` | Unusable account: use another, or remove the extra right. |
 | `ExternalNotAllowed` | Not a job for an outside agent. |
+| `AgentLeftCrew` | No crew names the agent for this job any more. Name it again before the time in the message, or the crew's present agent takes over. On `AgentNamed` False: since when. |
+| `Named` | `AgentNamed` True. A crew names the outside agent for this job. Nothing to do. |
 | `PersonMerges`, `NotBuilt`, `OfferHeld` | The program that runs the Task doesn't do this step itself, or not yet. |
 
 ## A Task that ended
@@ -350,6 +354,7 @@ On the condition `Succeeded`.
 | `SpecDeclined` | False. The spec's pull request was closed. |
 | `GatedMergeRefused` | False. The Git host or thopus refused to merge a change to protected files. The message says why. |
 | `IssueUnseen` | False. The agent didn't get the issue's text; first time is free. |
+| `AgentLeftCrew` | False. Its outside agent was taken out of the crew. The crew starts the issue again from what was pushed; no try is lost. If nobody has the job now, the issue gets `status/needs-human`. |
 
 These are the CI runner's fault and cost no try. Repair it, then set `status/ready`:
 
@@ -371,6 +376,8 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Unsupported` | GitProvider `Events` False. This host sends none usable. |
 | `RegisterFailed` | GitProvider `Events` False. The host refused the webhook. The message has its answer. |
 | `DeliveryRefused` | GitProvider `Events` False. Wrong signature. |
+| `Valid` | GitProvider, TestEnvironment `CredentialsValid` True. The other side takes the token. |
+| `GitHubAppRefused` | GitProvider `CredentialsValid` False. GitHub takes the token and refuses the agents' App. [Fix `appId` and `privateKey`](../guides/github.md#1-the-agents-github-app) in the Secret. |
 | `Available` | GitProvider `AgentAccess` True. Agents can get a credential. |
 | `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../guides/github.md#1-the-agents-github-app), or fix its Secret. No Task starts. |
 | `NeedsProjectAccessTokens` | Task `Progressing` False. GitLab refused the [project access token](../guides/github.md#use-gitlab-as-the-git-host); the message has its answer. Check the plan, and that the account is a maintainer. thopus asks again each minute. |
@@ -379,8 +386,8 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Missing` | GitProvider `Capabilities` False. The message names what's lacking. |
 | `ReceiverOff` | AlertSource `Ready` False. [No alert listener](../guides/alerts.md#where-alerts-are-delivered). |
 | `Ready` | DeployTarget, Chat `Ready` True. Works. |
-| `SecretMissing`, `SecretIncomplete` | DeployTarget, Chat, AlertSource `Ready` False. Make the Secret with the named keys. |
-| `CredentialRefused` | DeployTarget, Chat `Ready` False. The other side refuses it. Make a new one. |
+| `SecretMissing`, `SecretIncomplete` | DeployTarget, Chat, AlertSource `Ready` False, GitProvider `CredentialsValid` False. Make the Secret with the named keys. |
+| `CredentialRefused` | DeployTarget, Chat `Ready` False, GitProvider `CredentialsValid` False. The other side refuses it. Make a new one. |
 | `Unreachable` | DeployTarget, Chat `Ready` False. No answer. Waits. |
 | `HomeserverUnset` | Chat `Ready` False. Set the address. |
 | `ScopeMissing` | Chat `Ready` False. Give the bot the named scope. |
@@ -419,9 +426,21 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `NotEnforced` | Project `FenceEnforced` False: it ignores them. [Change the network plugin](../install/requirements.md#check-the-network-plugin); thopus looks again within minutes. |
 | `CouldNotCheck` | Project `FenceEnforced` Unknown: three checks in a row couldn't tell. The message says what held them. |
 | `Checking`, `CheckOff` | Project `FenceEnforced` Unknown: no answer yet, or `fenceCheck.enabled` is `false`. |
+| `WithinBudget`, `OverProjectDailyBudget` | Project `WithinDailyBudget` True, False: what all its apps cost today. Only with [a `dailyBudgetUSD`](../operate/cost.md#limit-the-day-of-a-whole-project). |
 | `Shared` | Project `SecretsShared` True: it uses the install's model credential. |
 | `NotOptedIn` | Project `SecretsShared` False: no label `factory.thopus.io/shared-secrets=true`; right for its own credential. |
 | `SourceMissing` | Project `SecretsShared` False: `thopus-system` lacks the Secret. [Make it](../getting-started.md#2-the-agents-token). |
+| `Granted` | Project `SettingsGranted` True: the people it names may [change the project's settings](../operate/access.md#let-people-change-settings) in the UI. |
+| `PolicyNotEnforced` | Project `SettingsGranted` False: nobody may, as the cluster lacks the admission policies it names. Apply the chart again. |
+| `RoleNotFound` | Project `SettingsGranted` False: the chart's ClusterRole it names is gone. Apply the chart again. |
+| `Started` | Project `Started` True: the install set it up. |
+| `NeedsGitHost` | Project `Started` True: it has its catalog and still needs a Git host. Connect one. |
+| `UpdateFailed` | Project `Started` True: it works, but an upgrade couldn't update its catalog and agents. The message says what to do. |
+| `NoUpdates` | Project `Started` True: the install no longer updates it. Name [who may change settings](../operate/access.md#let-people-change-settings) again, or add it to `gitea.projects`. |
+| `Starting` | Project `Started` False. It is being set up. Waits. |
+| `StartFailed` | Project `Started` False. The message says why and what to do. |
+| `NotAvailable` | Project `Started` False: this install sets no projects up. Add it to `gitea.projects` or `catalog.projects`. |
+| `NotMadeForIt` | Project `Started` False: a starter is only for a namespace made for the project, with the label `factory.thopus.io/made-in=ui`. |
 | `PoolKept` | Project `CIRunners` True. The runners are there. |
 | `ProviderUnavailable` | Project `CIRunners` False. No answer from the host. Waits. |
 | `UnsupportedCI` | Project `CIRunners` False: none for this host's CI. |

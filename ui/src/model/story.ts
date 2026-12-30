@@ -7,7 +7,7 @@
 // so they agree.
 
 import type { Problem, Task, Unit } from '../k8s/types'
-import { todaySpend } from './dailyBudget'
+import { todaySpend, waitsForProjectBudget } from './dailyBudget'
 import { appDecisions, DECISION_KINDS, type Decision } from './decisions'
 import { plural, titleOf, type Tone } from './describe'
 import { describeProblem, formatCost, SETUP_FIX, type ProblemRoundView } from './problem'
@@ -89,9 +89,13 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
     paused: view.paused,
     setupFault: Boolean(view.setupFault),
   }
+  const asks = view.needsInput || view.setupFault || problem.status?.phase === 'Failed'
+  const day = asks ? undefined : projectDay(problem, input)
   const said = view.wait
     ? waitStory()
-    : phaseStory(problem, view.round, view.needsInput, parts.length, ready, view.waitingPrompts, view.setupFault)
+    : day
+      ? projectDayStory(day)
+      : phaseStory(problem, view.round, view.needsInput, parts.length, ready, view.waitingPrompts, view.setupFault)
   // What waits on the owner comes next, whatever the phase; a paused app waits for them to resume it.
   if (view.paused) {
     return {
@@ -133,6 +137,26 @@ function waitStory(): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'
     next: 'Nothing to do: it goes on by itself.',
     yours: false,
     tone: 'progress',
+  }
+}
+
+/** What the first of the app's work that waits for its project's daily budget says; undefined when none does (#943). */
+function projectDay(problem: Problem, input: StoryInput): string | undefined {
+  for (const t of workOf(problem, input.units, input.tasks)) {
+    const said = waitsForProjectBudget(t)
+    if (said) return said
+  }
+  return undefined
+}
+
+/** The whole project spent its day: its one item is in Decisions, so the app asks nothing of its own. */
+function projectDayStory(said: string): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'> {
+  return {
+    now: 'Waiting: today’s budget of its project is spent.',
+    means: `${said}.`,
+    next: 'Nothing to do: it goes on by itself then.',
+    yours: false,
+    tone: 'waiting',
   }
 }
 
@@ -264,14 +288,19 @@ export function costLine(problem: Problem, units: Unit[], tasks: Task[]): string
 
 /** What planning and the app's work cost, in thousandths of a US dollar. */
 export function appCostMilliUSD(problem: Problem, units: Unit[], tasks: Task[]): number {
+  const work = workOf(problem, units, tasks)
+  const runs = work.flatMap((t) => t.status?.runs ?? []).reduce((sum, r) => sum + (r.costMilliUSD ?? 0), 0)
+  return (problem.status?.costMilliUSD ?? 0) + runs
+}
+
+/** The app's work: what names it, and what names one of its parts. */
+function workOf(problem: Problem, units: Unit[], tasks: Task[]): Task[] {
   const ns = problem.metadata.namespace ?? ''
   const name = problem.metadata.name
   const parts = new Set(unitsOf(problem, units).map((u) => u.metadata.name))
-  const work = tasks.filter(
+  return tasks.filter(
     (t) =>
       (t.metadata.namespace ?? '') === ns &&
       (t.spec.problemRef?.name === name || (t.spec.unitRef?.name !== undefined && parts.has(t.spec.unitRef.name))),
   )
-  const runs = work.flatMap((t) => t.status?.runs ?? []).reduce((sum, r) => sum + (r.costMilliUSD ?? 0), 0)
-  return (problem.status?.costMilliUSD ?? 0) + runs
 }

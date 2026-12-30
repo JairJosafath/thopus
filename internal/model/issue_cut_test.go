@@ -77,6 +77,28 @@ func TestAnIssueCutFromTheContext813(t *testing.T) {
 	}
 }
 
+// #956: an issue's own text says which commit it was cut from.
+func TestTheCommitACutIssueNames956(t *testing.T) {
+	t.Parallel()
+	cut, err := readCutShop(cutShopContext()).CutIssue(PlanIssue{Unit: "api", About: []string{"take-order"}, Check: "x",
+		Body: "Cut from `web`, in `context/` of `problem-shop` at commit 0ff1ce."}, "shop", "abc123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	filed := ProblemIssueBodyFor(cut, "shop", 1, nil, nil, nil)
+	for _, tc := range []struct{ name, body, want string }{
+		{"as filed, after a line its planner wrote", filed, "abc123"},
+		{"with CRLF, as a host may return it", strings.ReplaceAll(filed, "\n", "\r\n"), "abc123"},
+		{"marked since", ChangedIssueBody(filed, []string{"`paid-first` says otherwise at commit fff."}), "abc123"},
+		{"not cut", cutIssueBody, ""},
+		{"edited to name no commit", "Cut from `x`, in `context/` of `problem-shop` at commit main.", ""},
+	} {
+		if got := CutCommit(tc.body); got != tc.want {
+			t.Errorf("%s: CutCommit() = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
 func TestACutIssueNamesTheRulesThatDontFit813(t *testing.T) {
 	t.Parallel()
 	files := cutShopContext()

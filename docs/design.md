@@ -110,7 +110,7 @@ follows the tree. `metadata.name` is the stable id; `displayName` and
 | Framework, Standard, Compute, Deployment, Connector | Project | none | Catalog entries: a pinned template and the Unit types it supports |
 | Domain | Project | none | A catalog entry: a pinned template of what a system is about (a webshop's carts, stock and payments), its practices, common mistakes and choices; a Problem names it in `spec.domainRefs` |
 | Bundle | Project | none | A catalog entry with no template: a Framework and, optionally, a Standard, Compute and Deployment a team picked together; it supports the types all its entries support |
-| Agent | Project | none | Who does Tasks: a harness, a model, a toolchain image, credentials and limits |
+| Agent | Project | none | Who does Tasks: a harness, a model, credentials, limits and, optionally, a toolchain image of its own |
 | DeployTarget | nothing | none | A place releases ship to, with its credential |
 | Scorer | nothing | none | Plain-words criteria a judge Agent checks finished Tasks against; each judge run is a Task of kind `Score` it owns |
 | Benchmark | Unit | `spec.unitRef` | The same goals from one pinned commit under two or more Agent variants, repeated; its Tasks end `Approved` and never merge |
@@ -668,8 +668,10 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `RunnerOutOfMemory`, `RunnerLost` | a job killed for memory, or abandoned by its runner | reruns the jobs twice a round, then fails |
   | `ApprovalRanOut` | CI outlived a Standard change's approval four times | fails |
   | `IssueUnseen` | the agent's blocked note says it can't see the issue | fails; free once per issue |
+  | `AgentLeftCrew` | no Crew names its [outside agent](#agents-outside-the-cluster) any more | waits the Agent's grace, then ends; the Crew's agent goes on |
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
   | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
+  | `OverProjectDailyBudget` | the runs of all the project's apps cost the Project's `dailyBudgetUSD` today | the same, for every app of the project; one item per project |
   | `FenceNotEnforced` | the install holds agents (`--unfenced-agents=hold`) and no check found the cluster's NetworkPolicies enforced | waits for a check that does; one needs-you item per install; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
@@ -733,6 +735,19 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   its step runs again once the agent is back; a waiting run that can't
   resume runs its step again with no rerun spent. A Task still waiting past
   when its agent was due back is a needs-you item, as before.
+- **An Agent without an image runs the release's** (#941). `spec.image` is
+  optional. Without it, each run is made with the image of the operator's own
+  release (`--agent-image`, which the chart sets from `agents.image`), so an
+  Agent made in the UI follows upgrades. `status.image` says which image
+  the next run gets, the Agent's own or the release's; it is empty for an external
+  Agent. The operator never writes the image into `spec`. An upgrade is a change
+  of the Agent's image like any other: a run that is going on keeps its sandbox
+  and the image it began with, and the next run, a review, or an interrupted run
+  that resumes gets the new one. When neither has an image, the
+  Task waits (`Progressing=False`, reason `AgentImageUnknown`) and goes on once
+  the Agent or the operator gets one. The chart's own Agents name
+  their image: a `helm rollback` runs no seed, and an operator from before this
+  needs one.
 - **Roles get their own model and guide.** An Agent has a `harness` and a
   `model`. The harness is `claude-code`, `codex` (OpenAI's Codex CLI),
   `opencode` (OpenCode 2, which needs a `model`), `gemini-cli` (Google's
@@ -2072,6 +2087,10 @@ deleting it deletes them.
   saying how to fetch it (`go get`, `npm install --save-exact`, `uv add`
   pinned to the Git host's index). A settled release that published nothing
   keeps the issue waiting, and the Problem says why.
+- **An outside planner's plan waits for a person,** *planned* (#962): see
+  [Agents outside the cluster](#agents-outside-the-cluster). With no model key, the
+  parts, issues and context are made on that approval, and building waits for a
+  reviewer that has a model.
 - **It asks only for what costs money or touches access.** Agents, models,
   GitProviders and credentials are never the planner's; it says what it needs
   in `NeedsInput`. The Crews' `parallel` (`spec.parallel`, else a prompt's
@@ -2090,6 +2109,25 @@ deleting it deletes them.
   the app is one entry under `status.needsYou` (kind `Problem`), whatever
   the autopilot, also on a Problem written by hand. Unset, nothing is
   recorded.
+- **A project's daily budget** (the Project's `spec.dailyBudgetUSD`, #943).
+  The most all the project's apps may cost in a UTC day, by the same wait. It
+  counts what an app's budget counts, for every Task of the namespace.
+  Either budget holds a run, so the lower one wins; with both spent the Task
+  names the project's (`OverProjectDailyBudget`), since raising the app's
+  alone would start nothing. Unset means no limit.
+  - *What apps that start at the same moment see:* the cost of every run of
+    the project that ended, and none of what the runs under way have cost so
+    far. So the day can pass the budget, by less than what the runs under way
+    at the last start cost: with room for n agents at once, by less than n
+    runs. Nothing is reserved, as no one knows beforehand what a run costs.
+  - *A cost nobody knows* counts as free and is counted apart; the message
+    says how many such runs there were.
+  - *It goes on* at the next UTC day, or once the budget is raised or
+    removed: the change of the Project wakes its Tasks.
+  - The Project's `status.dailySpend` keeps each Task's part, so a deleted
+    Task gives nothing back, and its condition `WithinDailyBudget` says how it
+    stands. While work waits, *Decisions* has one item for the project, and
+    none per app.
 - **Crew defaults** (`spec.crewDefaults`,
   [plans/done/crew-defaults.md](plans/done/crew-defaults.md)). The person sets
   `approval` and `taskBudgetUSD` once, for all the Crews the Problem made, by
@@ -2661,7 +2699,7 @@ other, and adds the rest itself when it files the issue:
 | What was asked and answered, and what to assume where nobody has answered | the `question` files |
 | That what two parts send each other is written nowhere, so the builder says what they assumed | an action or a use that crosses from one Unit to another with no `rule` on it (#805) |
 | Which text wins: the rules, then the acceptance criteria | one line, always the same: a builder that isn't told picks a side and doesn't say so (#804) |
-| The commit of `problem-<name>` it was cut from | the round |
+| The commit of `problem-<name>` it was cut from, the one `status.issues[].cut.context` holds | the round |
 
 - **No facts are added** (#804), so a question that was looked up in the world
   isn't in the issue either. The rule that rests on it is.
@@ -2792,7 +2830,8 @@ yes is for the digest of all the files, so whatever changes asks again.
   `AGENTS.md` or a check that agents work by. The answer is `spec.templateAnswer`: a digest,
   and Yes or No. The admission policy `template-answers-by-a-person` refuses one from any
   ServiceAccount or node: the operator, an agent, and the UI and a GitOps controller too when
-  they write as themselves.
+  they write as themselves. A person signed in to the UI answers there, on the app's page or under
+  *Decisions*, beside a link to what its branch adds.
 - **After a no** nothing is installed, and the same Framework isn't drafted again while that answer
   stands. A later yes to the same digest still counts.
 - **A listed template is a stranger's.** It is proven again here, since the list proved it on
@@ -3106,9 +3145,10 @@ file and Unit and a line for each link.
 ### Settings and Account settings
 
 Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
-The two pages and *What is missing* are there (#933); the forms but the model
-keys', and the built-in account, are *planned*. What stands elsewhere in this
-section holds until its step lands.
+The two pages and *What is missing* are there (#933), and the built-in account
+(#934, #936), with the forms for model keys, Git hosts, environments and chat (#940), agents (#942),
+and projects and budgets (#945); the other forms are *planned*. What stands elsewhere
+in this section holds until its step lands.
 **No user of thopus touches Kubernetes:** from the setup to the last everyday step, what a
 person has to do is done in the UI, and a `kubectl` line stands only under
 Advanced, with a sentence that says it is at the reader's own risk.
@@ -3124,6 +3164,10 @@ Advanced, with a sentence that says it is at the reader's own risk.
   person lands, and a line on each role's home says how many steps are left.
   Reading which keys are set makes a missing Secret, so the page asks for them
   only for a signed-in person, or with Settings open.
+- **An AI instead of a key,** *planned* (#962): *Set up* takes a model key or
+  the person's own AI for a first plan, and says that building needs an inside
+  reviewer, so a key or a model server. What it says of that AI is the last
+  sign the operator saw; it never says that it runs.
 - **The built-in account.** Without OIDC and on `localhost` only, one account,
   the user `thopus:owner`, signs in with a password. Its first sign-in takes a
   setup code that works once, for 24 hours, which the UI's server puts in a Secret
@@ -3134,21 +3178,135 @@ Advanced, with a sentence that says it is at the reader's own risk.
   signed token in a header, never a cookie, that ends after 12 hours, with a new
   password or with the Secret. The Secret is read for every write, and one that can't be
   read signs nobody in. With OIDC, or behind a host name, the account does not exist.
-  `ui/account.mjs` has it (`UI_ACTIONS=account`); the chart doesn't turn it on yet.
+  `ui/account.mjs` has it (`UI_ACTIONS=account`), and the chart turns it on
+  (`ui.auth.account.enabled`). Without it, what *UI actions* below says of a
+  port-forward holds.
+- **Who makes the Secrets.** The chart renders none. A Job after each install and
+  upgrade makes the account's and the model keys' (`ui.credentials`) when they are
+  missing, and never touches one that is there. It has a ServiceAccount of its
+  own that may create Secrets and not read them, and that goes, with its role, once
+  the Job is done. Until it has run, or when it fails, the account is closed.
 - **Settings are a grant of their own,** beside actions and model keys: a
   ClusterRole bound to `thopus:owner`, or to `ui.auth.oidc.settingsGroups`,
-  empty by default. RBAC, the CRDs and the admission policy decide; the forms enforce
-  nothing.
+  empty by default. RBAC, the CRDs and the admission policies decide; the forms enforce
+  nothing. The operator binds ClusterRole `<ui>-settings` in each project's namespace
+  (`--ui-settings-role`), and only while a dry run shows that the API server enforces
+  all four policies of `config/policy/settings_*.yaml`; it asks again every five minutes, and
+  empties the binding when one is missing. The Project's condition `SettingsGranted` says so. The
+  ClusterRole is the install's, so an uninstall or a rollback ends the grant.
 - **A credential is written and never read.** In a project's namespace the
   person may only create a Secret, never read or change one, and a policy refuses a new
-  address for a stored credential unless the same write brings a new one.
+  address for a stored credential unless the same write brings a new one. The Secret is
+  `Opaque` and immutable, has the one label `factory.thopus.io/made-in=ui`, and is named
+  `ui-<random>.<scheme>.<port>.<host>` for the address its token goes to
+  (`ui-k3v9x2qa.https.443.github.com`), so the policy can hold a new entry to it as well: no
+  policy can read the Secret that a resource names. A chat on the install's own homeserver has
+  `.default`, and a cloudFormation target `.https.443.amazonaws.com`. A Chat doesn't change its
+  host, as whoever runs a homeserver says who wrote a message, and neither does a GitProvider with `ci` or
+  `packages`, whose tokens follow its address. Another `owner`, `repository` or `project` on the same host needs a new
+  Secret too, as a stored token may reach further than what it was used for.
+- **Who the policies hold** is who can't `get` the namespace's Secrets. ServiceAccounts
+  and nodes are held only with the grant, as the seed writes the same kinds.
+- **The forms** (#940) go through `/ui/settings` of the UI's server (`ui/settings.mjs`), only where people
+  sign in. It takes a fixed list of paths and fields, and writes as the person. The order is: a dry run
+  of the entry, the annotation on the Project, the Secret, the entry. Cut short, nothing uses the new token and
+  the old entry works on; the page says which step it was, has forgotten the token, and a second try
+  starts over with a new Secret. *Replace the token* names the address the page showed and is refused when it has
+  changed since; a new address always takes its token again, since a stored one goes only to the address it was
+  given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
+  read only; a chat has no form for another server. A person adds
+  or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.
+  With one it asks nothing and uses it, whatever its name. With several it asks, and says which is chosen first: the
+  one named `gitea`, the CRD's default, while it works, else the first that works. One that doesn't work can still be
+  chosen, and the form says what is wrong. The UI's server refuses a name that is none of the project's hosts.
+- **Agents** (#942, `ui/settings-agents.mjs`) go the same way, without a token. *Agents* changes a tool, model,
+  `upstream` and limits, makes one with the project's shared model key, and takes fields back to the release's
+  choice. Only what differs is sent, and a write names the version its form showed, so it never goes over a
+  later one. A new tool takes no model along. Image, environment and place show nowhere in the form.
+- **Agents acting for you** are the person's own. The server sets `delegateOf` from the sign-in and refuses
+  a request that names one; it changes, gives work to and stops only an agent whose `delegateOf` is that person. So
+  another person's name, another project's or another agent's gets a refusal, and the policy
+  `external-agents-by-a-person` says the same to whoever goes around the page. Work is a crew's job or a route
+  for a label, so it takes the right to change that Crew too.
+  - *The file* for its machine is made in the browser (`ui/src/model/agentFile.ts`) and is in no request: the Crews that
+    name the agent, their Units and one GitProvider, with only the fields that `thopus` reads. It has no
+    token and no Secret's name. A Go test gives the same file to `thopus`.
+  - *Stop its work* takes the agent out of every Crew of the project, after a dry run of each. No work is offered from
+    then on, and the operator takes the account's access away when it sees the change, again until the Git host
+    answers. What the agent handed in goes on. A Task it has not handed in waits the agent's grace, then ends, and the
+    Crew's agent goes on with it ([an agent its Crew stops naming](#agents-outside-the-cluster), #985). The form names those Tasks first. The token is its
+    holder's, and ends on the Git host only.
+- **An entry says in words whether it works,** from its conditions (`ui/src/model/settingsState.ts`), and
+  *Being checked* while they are older than its last change. Who may not write sees the same, with *Sign in*, or who
+  may (`SettingsGranted`), where a button would be.
+- **An unused token goes after a day.** The operator can't list Secrets, so the Project
+  does: an annotation `ui-secrets.factory.thopus.io/<ui-random>` each, whose value is the Secret's
+  name, which the writer sets *before* it makes the Secret. The operator adds one for
+  a Secret that a resource names, and the time since nothing does. It deletes only a Secret with the label,
+  a day old, that no object of the factory and no pod in the namespace names at that moment, and says so in an
+  event `UnusedSecretRemoved`.
+- **The form for a project** (#945, `ui/settings-projects.mjs`) makes the namespace, waits until the
+  operator has let the person into it, and makes the Project. Cut short in between, the page says that an empty
+  place is there, and the same name goes on from it: a namespace in which the person may make a Project
+  was made for one. A name is refused in a sentence when it is the cluster's own, a project's of
+  the person or of somebody else, or anything else's on the cluster. The wait for the setup is `Started` in words, so a reload
+  shows the same; *Try again* is there after a failure, and not for a name that the Git host refuses.
+- ***Set a daily budget*** is a row of *Set up*: done with a budget on the Project, or *No limit*, which only the
+  browser remembers. Once an app is under way without one, the row no longer counts as missing.
 - **A project made in the UI** is a namespace and a Project with
-  `spec.starter: Default`; the operator starts the seed for it once.
-- **What a person chose survives an upgrade:** the seed sets no field that the UI wrote.
+  `spec.starter: Default` (#944). The operator makes a Job for it from a suspended CronJob that
+  the chart renders (`--starter-cronjob`), and says in the condition `Started` how far it is.
+  - *Whose rights.* The CronJob holds the Git host's credentials and everything the Job runs. The
+    operator copies it, adds the project's name and UID as two annotations of the pod, which reach the
+    container as environment variables, and reads no Secret. It may read that one CronJob, and make
+    Jobs and read one by name in that namespace. The Job's ServiceAccount has no right in a project: the
+    operator binds it to one ClusterRole there while the Job runs, which is the only one it may `bind`.
+  - *Which projects.* Only one in a namespace labeled `factory.thopus.io/made-in=ui`: whoever may
+    change a Project in another namespace has no such right on its Git organization. An
+    organization that is there already is refused, unless the starter made it for this namespace: people
+    who sign in to Gitea may make organizations, and what is in one, its description and members too, is its
+    owner's word. The Secret `gitea-organization` in the namespace holds Gitea's ID of the one it made, and
+    before that a random mark that went into its description. So a deleted namespace made again is refused as well.
+  - *One Job per run.* A run is a Project's UID, the CronJob's generation and the last
+    `factory.thopus.io/retry`. The Job is named after it and on record in `status.starter` before it
+    is made, and the next waits until the last is over. An upgrade changes the CronJob, so
+    each such project gets the release's catalog, as those of `gitea.projects` do.
+  - *A failure* leaves one word as the pod's termination message. The operator has a sentence for
+    each and shows nothing else of the Job. *Try again* sets the annotation.
+  - *Who has it.* The chart renders all of this only where somebody has the settings grant. Without the
+    chart's Gitea the Job is the catalog's, and `Started` asks for a Git host.
+- **What a person chose survives an upgrade** (#941). The UI writes as field
+  manager `thopus-ui`. `hack/seed/catalog.sh`, which applies the chart's
+  Agents, catalog and GitProviders after every install and upgrade, leaves out
+  each field of `spec` that this manager holds; the rest follows the release. An
+  edit with `kubectl` is no such choice, and the release takes it back.
+  - *Fields that only mean something together stay together.* Once `thopus-ui`
+    holds one, all stay as they are, whoever set the others, and a missing one
+    stays missing. A GitProvider's `provider`, `url`, `owner`,
+    `credentialsSecretRef`, `ci` and `packages`: the release's token never goes to
+    an address that a person set. A TestEnvironment's `local` and `ci`, once it
+    has `aws` or `deviceFarm`. A catalog entry's `template`. An Agent's `harness`,
+    `model`, `upstream` and `approach`, so going back to the release's harness or
+    model takes back every one of the four that `thopus-ui` holds, in one patch.
+  - *What the release would set* is in each of the chart's Agents, the whole
+    `spec` as JSON in the annotation `factory.thopus.io/release-spec`.
+  - *Back to the release's choice* of a field is one merge patch as field manager
+    `thopus-release`. It sets the field to the annotation's value, or to
+    `null` when the release sets none. It takes the field out of the entries of
+    `thopus-ui` in `metadata.managedFields`, and an entry that is left without a
+    field goes: a patch to a value that is there already changes no owner by itself.
+    It names the `metadata.resourceVersion` it was worked out from. The next
+    seed then sets the field again. The UI sends only the fields its form has,
+    never an image or env from the annotation: who may set those is a policy's
+    to say, and the annotation is open to whoever may change the Agent.
+  - *A field that was cleared* has no owner, so the next seed sets it again. A
+    form offers the release's choice there, not an empty field.
 
 ### UI actions
 
-With actions off (the default) the UI server writes three things: create a
+With the built-in account (the default on `localhost`) a signed-in person has every
+action below. With it off and actions off the UI server writes three things: create a
 Problem, append a prompt, pause or resume one, with or without its running
 Tasks (`spec.paused`, `spec.pauseRuns`; see *Pausing runs*). With
 `ui.actions.enabled`, each row below is one allowlisted request in
@@ -3161,6 +3319,7 @@ field, and by RBAC for anything else:
 | Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
 | Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
+| Problem | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account: `spec.templateAnswer`, whole, its `digest` and its `answer`, Yes or No, and nothing else. The server reads the Problem first and refuses as a `409` a digest that isn't `status.draft`'s, or a draft that takes no answer now (it takes one while `Waiting` or `Declined`). It needs the `patch` on `problems` that the actions already have (#935) |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/run-schedule` |
@@ -3169,10 +3328,17 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
 | Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
-| Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and makes or changes none |
+| Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and links to *Settings*, *Agents*, which makes and changes them |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
-Over `kubectl port-forward` the writes are the UI ServiceAccount's. Behind an
+**No step is a dead end** (#935). Whatever the UI shows a person to do has, outside Advanced mode, a button,
+a link or *Sign in*: the action itself for whoever may write, *Sign in* in its place where people sign in and
+nobody is, and else a link to *Settings*, *Access*, which says who may. What is done outside the UI links to the
+place or to its guide. A `kubectl` line stands in Advanced mode alone, under one sentence: *For people who know
+Kubernetes, at your own risk.* `ui/src/components/noDeadEnds.test.ts` goes through every decision and next step.
+
+Over `kubectl port-forward` the writes are `thopus:owner`'s, or without the
+built-in account the UI ServiceAccount's. Behind an
 Ingress a person signs in with OIDC (code flow with PKCE) and every write
 impersonates them, with prefixed names and groups, so the cluster's RBAC
 decides; the chart refuses actions behind an Ingress (`ui.allowedHosts` or
@@ -3186,13 +3352,13 @@ UI's ServiceAccount included; the operator counts it as a word from chat
 request on the Git host. The signed-in person needs `patch` on `tasks`, which the chart's `<ui>-actions` ClusterRole grants.
 
 **Model keys, write-only** (`ui/credentials.mjs`; [plans/hosted-dedicated.md](plans/hosted-dedicated.md), decision 8).
-With OIDC, the Secrets `ui.credentials` names in the release namespace
+With OIDC or the built-in account, the Secrets `ui.credentials` names in the release namespace
 (by default `claude-credentials`) take a model key from *Settings*, section
 *Model keys*: `POST /ui/credentials/<name>` with one key and its
 value, sent as a JSON merge patch of that key alone, impersonating the person,
 so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
 grants `patch` on those names only, bound in the release namespace to
-`ui.auth.oidc.credentialGroups`; never `get`. With OIDC the UI's ServiceAccount makes a
+`ui.auth.oidc.credentialGroups` or to `thopus:owner`; never `get`. With OIDC the UI's ServiceAccount makes a
 missing Secret empty (RBAC can't narrow `create` by name, so the Secret exists
 before a person writes it) and reads only its metadata: which keys are set and
 when come from `managedFields`, who from the annotation
@@ -3202,9 +3368,9 @@ The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
 Out of reach: deletes, Secrets but the model keys above, the Git host and editing
-the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)), Agents
-included: a Benchmark started from the UI compares Agents someone applied
-([plans/done/harness-choice.md](plans/done/harness-choice.md), decision 10).
+the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
+either: they are changed with the settings grant (#942, above), which replaces
+decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).
 
 ## Chat: the factory in chat
 
@@ -3399,7 +3565,12 @@ controllers call, not by one product's API;
   the adapter's reason when agents get no credential there (GitHub with a
   token and no App: `NeedsGitHubApp`), and no Task of its Units
   starts; `Capabilities` names the optional ones it lacks, own runners and
-  PyPI by name (#81).
+  PyPI by name (#81). `CredentialsValid` says whether the host takes the
+  Secret's credential (#981): False with `SecretMissing`, `SecretIncomplete`,
+  `CredentialRefused` (the host answered 401) or `GitHubAppRefused`. A host
+  that is down, slow, limits the rate or answers 403 changes no verdict, and
+  nothing waits for the condition. The operator asks every ten minutes, and
+  within a minute of a change of the Secret, which it reads and never watches.
 - **What a CI system writes is a business rule:** one row per CI system in
   `model.CI` (workflow paths, required checks, protected paths); a
   Unit's is its host's own (`model.HostCI`).
@@ -3738,9 +3909,41 @@ reads, and opening a merge request would take the scope of the whole API,
   an interrupted sandbox again: twice in a round at no cost, then the
   round fails. The branch keeps the commits for the next claim. An offer
   nobody claims waits, and becomes a Needs-you item.
+- **An agent its Crew stops naming leaves its work to the next one** (#985,
+  [plans/done/outside-agent-left.md](plans/done/outside-agent-left.md)).
+  The account loses its access at once. What it handed in before goes on: an open pull
+  request is checked, reviewed and merged, and a `done` posted before the operator saw the drop is
+  taken. Work it has not handed in waits the Agent's grace (5 minutes unless it says
+  otherwise), `AgentLeftCrew`, with the time in the message, as a slip in a form must cost nothing: named again within it,
+  the same claim goes on. Then the Task ends, as a Task
+  keeps its Agent for life, and its issue goes back to the label it came with, so the Crew
+  starts it again with the Agent it names now; with nobody named for the job it goes to a
+  person. The next try goes on from the open pull request, with its feedback, or from the
+  branch, and it costs the issue no try. A round the reviewer sends back after the drop ends the same
+  way. The Task's condition `AgentNamed` says when the drop was seen. A Task made by hand
+  that no Crew ever named the Agent for waits, `ExternalNotAllowed`. The account's
+  review stays no person's for any work it had a part in.
+- **A planner too, *planned* (#962,
+  [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md)).** What
+  the points around this one say holds until its steps land. For each round the Problem opens an
+  issue in its planning repository, and the round's Plan Task is offered there. The operator
+  reads `plan/` alone, at the commit that `done` names, and checks it as an
+  inside plan. No pass follows: what one would look up stays an open
+  question, and an outside plan can call no fact `checked` and have no
+  template drafted. A plan that passes waits, `AwaitingApproval`, for **a
+  person's approval of that commit**, in every round and whatever the autopilot;
+  `Problem.status.proposal` says what it would make, and applying
+  demands the approval once more. Asked changes are the next offer's
+  feedback. A tending round is never offered outside.
+- **Connected by its person, *planned* (#962).** In *Account settings* a person gets a code
+  that works once, for an hour. On the chart's Gitea the operator makes a
+  restricted account with it, and never touches one it didn't make;
+  `thopus connect` turns the code into a token on the person's machine, which
+  thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token.
 - **Implementer, spec writer and triager only.** An external Agent lists
   the roles it may fill, and the CRD's enum holds no other: the reviewer
-  and the verifier decide the merge, a plan has no reviewer, and a judge's
+  and the verifier decide the merge, a plan has no reviewer (a person, once #962 is
+  built), and a judge's
   and a Benchmark's numbers are the measure. The operator runs a role
   outside only for an Agent that lists it; an external Agent named in any
   other spot stops the Crew or the Task, `ExternalNotAllowed`.
@@ -3800,6 +4003,7 @@ its images on GHCR. The release installs:
 | UI | release namespace | `ui.enabled`, on by default; actions off |
 | Gitea and its CI runners `base` and `go` | `gitea.namespace` | `gitea.enabled`, on by default; secrets generated in the cluster, never rendered by Helm |
 | Seed job | Gitea's namespace | after every install and upgrade: templates, a GitProvider and Project per `gitea.projects` entry, the catalog and Agents applied in place |
+| Starter | Gitea's namespace, or the release's without it | where somebody may change settings: a suspended CronJob, from which the operator makes a Job per project made in the UI (`spec.starter`) |
 | Catalog job | the release's namespace | with `catalog.projects`, after every install and upgrade: the catalog applied in place in each, a person's own entries left alone |
 | Gitea's single sign-on | Gitea's namespace | `gitea.auth.oidc`, off by default: Gitea's pod adds or updates its OpenID Connect sign-in on every start, people are signed up on first sign-in and never with a password, and the seed makes the teams `groupTeamMap` names. One issuer for the UI and Gitea, a client each ([operations](getting-started/operations.md#single-sign-on)) |
 | Project namespaces | each of `gitea.projects` | made when missing, labeled `factory.thopus.io/shared-secrets: "true"`, kept on uninstall |

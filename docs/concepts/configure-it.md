@@ -130,7 +130,7 @@ such a crew has none.
 | Who writes and reviews, `routes` | Crew | The first route that matches, for each role | [Models](../guides/models.md#send-some-issues-to-another-agent) |
 | Approval, `approval` | App, in `crewDefaults`, or crew | The crew. Then the first rule that matches each file; then the strictest of all files | [Approvals](../guides/approvals.md#require-approval-for-risky-changes) |
 | Cost limit, `taskBudgetUSD` | App, in `crewDefaults`, or crew | The crew | [Cost](../operate/cost.md#limit-the-cost-of-an-attempt) |
-| Daily budget, `dailyBudgetUSD` | App | | [Cost](../operate/cost.md#limit-the-cost-of-a-day) |
+| Daily budget, `dailyBudgetUSD` | App and project | The lower one, as each stops runs | [Cost](../operate/cost.md#limit-the-cost-of-a-day) |
 | Model, `model` | Agent, or the chart for its own Agents | An upgrade sets the chart's Agents back | [Models](../guides/models.md#set-the-charts-models) |
 | Machines for agents | Agent or chart | The Agent, field by field | [Requirements](../install/requirements.md#what-the-factory-trusts) |
 | Failed issues, `autopilot` | App | | [Autopilot](../guides/steer.md#decide-what-happens-to-failed-issues) |

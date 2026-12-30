@@ -74,16 +74,30 @@ var _ = Describe("Issues cut from a Problem's context", func() {
 			Expect(err).NotTo(HaveOccurred())
 			return found, issue
 		}
+		contextOf := func(commit string) scaffold.Tree {
+			GinkgoHelper()
+			tree, err := gitFake.ReadMainAt(ctx, ports.Repository{Owner: ns, Name: problemRepo}, commit,
+				[]string{model.ContextDir + "/"})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(tree).NotTo(BeEmpty())
+			return tree
+		}
 		first, issue := read(1)
+		// The issue names the commit it was cut from. That is main's as the status
+		// has it, unless the operator had to record the issue in a later reconcile
+		// (#956): the context is the same at both, and the issue was held against
+		// the later one.
 		Expect(first.Cut).To(Equal(&factoryv1beta1.ProblemIssueCut{Unit: "linter", About: []string{"lint"},
-			Context: status.ContextCommit, Compared: status.ContextCommit}))
+			Context: model.CutCommit(issue.Body), Compared: status.ContextCommit}))
+		Expect(contextOf(first.Cut.Context)).To(Equal(contextOf(status.ContextCommit)))
 		Expect(issue.Body).To(And(ContainSubstring("- [ ] Proof: make check passes"),
-			ContainSubstring("  - Wrong: rule.cel is wrong"), ContainSubstring("at commit "+status.ContextCommit)))
+			ContainSubstring("  - Wrong: rule.cel is wrong"), ContainSubstring("at commit "+first.Cut.Context)))
 		plain, untouched := read(3)
 		Expect(plain.Cut).To(BeNil())
 
 		By("a person's change to the rule, with the second issue done")
 		done, _ := read(2)
+		cutFrom := map[int32]string{1: first.Cut.Context, 2: done.Cut.Context}
 		Expect(gitFake.CloseIssueByHand(ns, "linter", int(done.Number))).To(Succeed())
 		Eventually(func() error {
 			problem := getProblem(Default, ns)
@@ -98,7 +112,7 @@ var _ = Describe("Issues cut from a Problem's context", func() {
 				var found factoryv1beta1.ProblemIssue
 				g.Expect(now.Issues).To(ContainElement(HaveField("N", n), &found))
 				g.Expect(found.Cut.Changed).To(ConsistOf(ContainSubstring("line and column")))
-				g.Expect(found.Cut.Context).To(Equal(status.ContextCommit), "the version it was cut from stays")
+				g.Expect(found.Cut.Context).To(Equal(cutFrom[n]), "the version it was cut from stays")
 				g.Expect(found.Cut.Compared).To(And(Equal(now.ContextCommit), Not(Equal(status.ContextCommit))))
 			}).Should(Succeed())
 			_, issue := read(n)

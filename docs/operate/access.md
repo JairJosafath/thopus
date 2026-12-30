@@ -1,7 +1,7 @@
 # Access and single sign-on
 
-After an install, whoever reaches the UI's port-forward can create apps, and nobody signs in.
-Connect your OpenID Connect provider so people act under their own name.
+After an install, one person signs in on `localhost`, with a password. For more people, or a host name,
+connect your OpenID Connect provider so people act under their own name.
 
 ![You sign in at your own sign-in provider. The UI and Gitea each are a client of it, so one account opens both. In the UI your changes are made as you, and your cluster decides what you may do. In Gitea your groups become teams.](../drawings/one-name.svg)
 
@@ -11,16 +11,23 @@ Feature status: [Tested against fakes](../reference/status.md).
 
 | Who | May do |
 | --- | --- |
-| Anyone who reaches the UI, no sign-in | create, add a request, pause; with `ui.actions.enabled`, every action, **also letting a version into production**. Only approving a spec or a held change, and setting a model key, need sign-in |
-| With sign-in on, signed out or in no group | **read** all the UI shows, change nothing: limit who reaches the host |
+| Anyone who reaches the UI on `localhost`, signed out | **read** all the UI shows, change nothing ([`after v0.34.1`](../reference/status.md)) |
+| The one signed in there, `thopus:owner` | every action, every project; set a model key, which nobody reads back |
+| The same, in v0.34.1 or with `ui.auth.account.enabled: false` | create, add a request, pause; with `ui.actions.enabled`, every action, **also letting a version into production**. Only approving a spec or a held change, and setting a model key, need sign-in |
+| With your provider, signed out or in no group | **read** all the UI shows, change nothing: limit who reaches the host |
 | Anyone who reaches Gitea's host, signed out too | **read** every repository the factory made ([limit it](gitea.md#set-the-address)) |
 | `actionGroups` | every action, every project |
 | `credentialGroups` | set a model key; nobody reads one |
+| `settingsGroups` | [change every project's settings](#let-people-change-settings); nobody by default ([`after v0.34.1`](../reference/status.md)) |
 | `groupTeamMap` | file issues, review and approve in that Gitea organization |
 | `adminGroup` | everything in Gitea |
 | `kubectl` | what your cluster's roles allow; editing a Crew or Agent decides what agents do |
 
-For yourself alone, set `ui.actions.enabled: true` and skip sign-in.
+### For yourself alone
+
+[Get the link](../getting-started.md#1-install-the-factory) and choose a password. Whoever claims it
+first is the owner, so do it right after the install. Lost it, or did someone else claim it? The
+notes that Helm printed have the command that ends every session and makes a new code.
 
 > [!IMPORTANT]
 > Turn sign-in on **before** you give the UI a host name, and keep it on while it has one.
@@ -41,7 +48,7 @@ Whoever can label an issue `status/ready` can start an agent:
 ## What the UI may do
 
 > [!WARNING]
-> With sign-in on, the UI's pod may act as **any** user or group of the cluster. Let as few people into that pod as into the operator's.
+> With your provider, the UI's pod may act as **any** user or group of the cluster; with the password on `localhost`, as `thopus:owner` alone. Let as few people into that pod as into the operator's.
 
 ## Let people act in the UI
 
@@ -91,7 +98,8 @@ without the `ui.` entries.
 
 ## Set model keys from the UI
 
-People you name set the key themselves, and nobody can read it back. You need the sign-in above:
+The owner on `localhost` can already. With your provider, people you name set the key themselves,
+and nobody can read it back:
 
 ```yaml {filename="values.yaml"}
 ui:
@@ -103,6 +111,69 @@ ui:
 
 Apply it, then use **Settings**, section **Model keys**. They get `patch` on the listed
 Secrets and no `get`. To undo it, take the group out.
+
+## Let people change settings
+
+[`after v0.34.1`](../reference/status.md) **Settings** has forms for agents, Git hosts, environments and chat. Those for
+projects are still to come.
+The owner on `localhost` has them already. With your provider, nobody does until you name a group:
+
+```yaml {filename="values.yaml"}
+ui:
+  auth:
+    oidc:
+      settingsGroups: [factory-admins]
+```
+
+| They may | They may not |
+| --- | --- |
+| make a project, in a new namespace of its own | make one in a namespace that was there, such as `kube-system` |
+| store a token in a project's namespace | read, change or delete one, or make another kind of Secret |
+| connect a Git host, an environment or a chat with a token stored for that address | send a stored token to another address, set up Argo CD, change a Git host's CI and package registries or move one that has them, or move a chat to another server |
+| change an agent's tool, model and limits, or add one | set its image, its environment variables, or a key of its own |
+| register [an agent of their own](../guides/external-agents.md) in **Account settings** | register or change one that acts for someone else |
+
+To give their own agent work they also need the right to change that crew: `actionsGroups`.
+
+The cluster holds them to the right-hand column with four admission policies. The operator gives the
+rights in a project only while it sees all four enforced, and takes them back within about five
+minutes when one is gone: the Project's condition `SettingsGranted` says which.
+
+> [!IMPORTANT]
+> Three of the policies hold for **everyone** who can't read a namespace's Secrets, however they write: for a Git host, an environment, a chat, an agent or a project. If someone edits these with a role of their own, let them read Secrets there, or leave such changes to someone who can.
+
+A token that nothing uses any more is deleted after a day, with an event on the Project. To undo all
+of it, take the group out.
+
+Each form lists the rights its token needs, with a link to where you make it. Two things to know:
+
+- **A new address asks for the token again.** A stored token only ever goes to the address it was given for. A chat
+  can't move at all: whoever runs the cluster deletes it, then you connect a new one.
+- **If a form stops half way,** nothing uses the new token and what was there works on. The page says where it
+  stopped. Type the token again to try once more.
+
+A Git host whose token is wrong, expired or missing says so there, with what to do, and in the GitProvider's
+[condition `CredentialsValid`](../reference/conditions.md#connections). A new token counts within about a
+minute; one revoked on the host shows within about ten. A host that is down for a moment isn't reported as a
+refused token.
+
+
+### A new project sets itself up
+
+A project made this way, with `spec.starter: Default`, gets what one of `gitea.projects` has: an organization on the
+built-in Gitea, the catalog and the agents. Each upgrade updates them. Without the built-in Gitea it gets the catalog,
+and you [connect a Git host](../guides/github.md#compare-the-three) next. The Project's condition
+[`Started`](../reference/conditions.md#project-benchmark-and-scorer) says how far it is and, when it failed, what to do.
+
+In the UI, *Settings*, *Projects & budgets* has *New project*, and so has the project switcher. The list says how far
+the project is, and offers *Try again* when its setup failed. If the form stops half way, send it again with the same
+name: it goes on from there. A project's daily budget, and an app's own, are set in the same place.
+
+The name is the organization's too, so pick one of at most 40 characters, without `--`, that no organization on Gitea has.
+An organization that is there already is left alone, whoever made it, and the project says so.
+
+Deleting a project's namespace keeps its organization, with the repositories. A new project of that name is refused
+too: give it another name, or have an administrator of Gitea rename or delete the old organization, then try again.
 
 ## Sign in to Gitea with the same account
 

@@ -72,13 +72,14 @@ spec:
 {{- end }}
 {{- if and .Values.gitea.enabled .Values.agents.enabled }}
 {{- $a := .Values.agents }}
-{{- $image := printf "%s:%s" $a.image.repository ($a.image.tag | default .Chart.AppVersion) }}
+{{- $image := include "thopus.agentImage" . }}
 {{- range $project := include "thopus.projectNames" . | fromJsonArray }}
 {{- range $role := list "planner" "implementer" "reviewer" }}
 {{- $agent := get $a $role }}
 {{- if regexMatch "(?i)fable" $agent.model }}
 {{- fail (printf "agents.%s.model: %s is a Fable model, which the factory never uses" $role $agent.model) }}
 {{- end }}
+{{- $spec := include "thopus.roleAgentSpec" (dict "role" $role "agent" $agent "image" $image "credentialsSecret" $a.credentialsSecret) }}
 ---
 # Project {{ $project }}'s {{ $role }}: Claude Code reading Secret
 # {{ $a.credentialsSecret }}, which the person creates.
@@ -90,23 +91,14 @@ metadata:
   labels:
     app.kubernetes.io/managed-by: thopus-chart
     app.kubernetes.io/instance: {{ $.Release.Name }}
+  annotations:
+    {{- include "thopus.releaseSpec" $spec | nindent 4 }}
 spec:
-  displayName: {{ printf "Claude Code, %s (%s)" ($agent.model | trimPrefix "claude-" | splitList "-" | first | title) $role | quote }}
-  description: {{ $agent.description | quote }}
-  image: {{ $image | quote }}
-  harness: claude-code
-  model: {{ $agent.model | quote }}
-  credentialsSecretRef:
-    name: {{ $a.credentialsSecret }}
-  maxRounds: {{ $agent.maxRounds }}
-  timeoutMinutes: {{ $agent.timeoutMinutes }}
-  {{- with $agent.resources }}
-  resources:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- $spec | trim | nindent 2 }}
 {{- end }}
 {{- with $a.standIn }}
 {{- if .enabled }}
+{{- $spec := include "thopus.standInSpec" (dict "agent" . "image" $image) }}
 ---
 # Project {{ $project }}'s stand-in: no model and no token, for trying the loop.
 apiVersion: factory.thopus.io/v1beta1
@@ -117,20 +109,61 @@ metadata:
   labels:
     app.kubernetes.io/managed-by: thopus-chart
     app.kubernetes.io/instance: {{ $.Release.Name }}
+  annotations:
+    {{- include "thopus.releaseSpec" $spec | nindent 4 }}
 spec:
-  displayName: Stand-in
-  description: {{ .description | quote }}
-  image: {{ $image | quote }}
-  harness: stand-in
-  maxRounds: {{ .maxRounds }}
-  timeoutMinutes: {{ .timeoutMinutes }}
-  {{- with .resources }}
-  resources:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+  {{- $spec | trim | nindent 2 }}
 {{- end }}
 {{- end }}
 {{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
+The release's agent image (agents.image): the one the chart's Agents name, and
+the operator's --agent-image, which an Agent without an image runs.
+*/}}
+{{- define "thopus.agentImage" -}}
+{{- printf "%s:%s" .Values.agents.image.repository (.Values.agents.image.tag | default .Chart.AppVersion | toString) }}
+{{- end }}
+
+{{/*
+What the release sets in an Agent's spec, on the Agent, as JSON. The seed leaves out of
+spec what a person chose in the UI (hack/seed/catalog.sh), and never out of
+this: it is what "Back to the release's choice" goes back to.
+*/}}
+{{- define "thopus.releaseSpec" -}}
+factory.thopus.io/release-spec: {{ fromYaml . | toJson | quote }}
+{{- end }}
+
+{{/* The spec of the planner, the implementer and the reviewer. */}}
+{{- define "thopus.roleAgentSpec" -}}
+displayName: {{ printf "Claude Code, %s (%s)" (.agent.model | trimPrefix "claude-" | splitList "-" | first | title) .role | quote }}
+description: {{ .agent.description | quote }}
+image: {{ .image | quote }}
+harness: claude-code
+model: {{ .agent.model | quote }}
+credentialsSecretRef:
+  name: {{ .credentialsSecret }}
+maxRounds: {{ .agent.maxRounds }}
+timeoutMinutes: {{ .agent.timeoutMinutes }}
+{{- with .agent.resources }}
+resources:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end }}
+
+{{/* The spec of the stand-in. */}}
+{{- define "thopus.standInSpec" -}}
+displayName: Stand-in
+description: {{ .agent.description | quote }}
+image: {{ .image | quote }}
+harness: stand-in
+maxRounds: {{ .agent.maxRounds }}
+timeoutMinutes: {{ .agent.timeoutMinutes }}
+{{- with .agent.resources }}
+resources:
+  {{- toYaml . | nindent 2 }}
 {{- end }}
 {{- end }}
 

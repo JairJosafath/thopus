@@ -146,7 +146,11 @@ export type SettingsSection = 'setup' | 'keys' | 'projects' | 'agents' | 'git' |
 export const SETTINGS_SECTIONS: Section<SettingsSection>[] = [
   { key: 'setup', label: 'Set up', about: 'What is still missing for a first real app' },
   { key: 'keys', label: 'Model keys', about: 'The keys the agents reach their models with' },
-  { key: 'projects', label: 'Projects & budgets', about: 'The projects, and what their apps may spend a day' },
+  {
+    key: 'projects',
+    label: 'Projects & budgets',
+    about: 'Make a project, and say what it and its apps may spend a day',
+  },
   { key: 'agents', label: 'Agents', about: 'Each agent: its tool, its model and its limits' },
   { key: 'git', label: 'Git hosts', about: 'Where the code goes, and whether the host answers' },
   { key: 'environments', label: 'Environments', about: 'Where releases go, and whether a person approves' },

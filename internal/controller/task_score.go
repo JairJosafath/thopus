@@ -52,16 +52,14 @@ func (r *TaskReconciler) reconcileScore(ctx context.Context, task *factoryv1beta
 		return ctrl.Result{}, err
 	}
 	ctx = withHostEvents(ctx, r.Client, task.Namespace, unit.Spec.GitProviderRef.Name)
-	var agent factoryv1beta1.Agent
-	err = r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.AgentRef.Name}, &agent)
-	if apierrors.IsNotFound(err) {
-		r.progress(task, status, metav1.ConditionFalse, "AgentNotFound", "Agent "+task.Spec.AgentRef.Name+" not found")
-		return ctrl.Result{}, r.writeStatus(ctx, task, status)
-	}
+	agent, err := r.taskAgent(ctx, task, status, task.Spec.AgentRef.Name)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if stop, _, err := r.stopsOutside(ctx, task, status); stop || err != nil {
+	if agent == nil {
+		return ctrl.Result{}, r.writeStatus(ctx, task, status)
+	}
+	if stop, _, err := r.stopsOutside(ctx, task, status, nil); stop != nil || err != nil {
 		if err != nil {
 			return ctrl.Result{}, err
 		}
@@ -70,7 +68,7 @@ func (r *TaskReconciler) reconcileScore(ctx context.Context, task *factoryv1beta
 
 	// The engine's Task tick reads the facts, decides and carries out the
 	// step; what it says in the status is the reconciler's (task_kinds.go).
-	return r.tickKind(ctx, r.newTaskTurn(task, status, &unit, taskAgents{implementer: &agent, reviewer: &agent}))
+	return r.tickKind(ctx, r.newTaskTurn(task, status, &unit, taskAgents{implementer: agent, reviewer: agent}))
 }
 
 // scoreFacts gathers what a Score Task's next step depends on: its one run,

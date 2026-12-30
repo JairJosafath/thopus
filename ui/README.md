@@ -43,7 +43,8 @@ the explorer is then the plain graph. `THOPUS_UI_SHOTS=<folder>` saves the pictu
 
 - `server.mjs` serves the page, reads the Kubernetes API and holds `ACTIONS`, the table of writes. Beside
   it, `oidc.mjs` and `account.mjs` sign people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
-  sets a model key without ever reading one back.
+  sets a model key without ever reading one back. `settings.mjs` takes the forms of _Settings_
+  (`/ui/settings`), with `settings-agents.mjs` for agents and `settings-projects.mjs` for projects and their budgets.
   `explorer.mjs` asks the ontology engine, a Go program in `bin/` (`cmd/thopus-explorer`), for the explorer.
 - `src/k8s/` has the shapes of the CRDs, the watches and the browser's side of each write.
 - `src/model/` works out what the page says from the resources. No React here, nor in `src/k8s/`.
@@ -75,10 +76,11 @@ entry of it, changed since the page read it.
 
 | Kind      | Request     | What it may set                                                                                                                                                  |
 | --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Problem   | create      | its name and spec, nothing else                                                                                                                                  |
+| Problem   | create      | its name and spec, nothing else; a `gitProviderRef` must name one of the project's Git hosts                                                                     |
 | Problem   | JSON patch  | one prompt, added at the end                                                                                                                                     |
 | Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`; `releases`, which is tested                                                                                      |
 | Problem   | JSON patch  | `accepted` and `declined` of one entry of `requestSources` (tested)                                                                                              |
+| Problem   | merge patch | only as a person signed in, `templateAnswer`: Yes or No to the template it waits with, by the digest of its files as the server reads it                         |
 | Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases`, which is tested and may also be removed                                  |
 | Crew      | JSON patch  | one schedule, added at the end; it changes and removes none                                                                                                      |
 | Crew      | merge patch | the annotation `factory.thopus.io/rerun-release` or `factory.thopus.io/run-schedule`                                                                             |
@@ -101,8 +103,7 @@ With a sign-in and `ui.credentials`, a person can also set a model key in the Se
   decides. Reads stay the ServiceAccount's.
 - **`account`:** you reach the page through a port-forward and sign in with a password; the first time with the
   setup code from Secret `thopus-ui-account`, which the install makes empty and the server fills. Every write is
-  made as `thopus:owner`, by impersonation. The chart doesn't set it yet
-  ([the plan](../docs/plans/settings-in-the-ui.md), step 5). The server doesn't start with `OIDC_ISSUER_URL` or
+  made as `thopus:owner`, by impersonation. The chart's default. The server doesn't start with `OIDC_ISSUER_URL` or
   `UI_ALLOWED_HOSTS` beside it.
 
 The chart refuses actions on a page with an address of its own and no `ui.auth.oidc`. Setting it up is in

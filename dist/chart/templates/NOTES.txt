@@ -15,6 +15,24 @@ Check it:
 Open the UI, where you create an app, on http://localhost:8080:
 
   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "thopus.uiName" . }} 8080
+{{- if include "thopus.uiAccount" . }}
+{{- $account := include "thopus.uiAccountSecret" . }}
+
+To create or change anything there you sign in, with a password you choose the
+first time. This prints the link for that first time. Its code works once, for 24
+hours. A link that ends in "setup=" has no code: a password is set already, or
+the UI's pod has only just started:
+
+  echo "http://localhost:8080/#setup=$(kubectl -n {{ .Release.Namespace }} get secret {{ $account }} -o jsonpath='{.data.setup-code}' | base64 -d)"
+
+Lost the password, or the code is too old? This ends every session, and makes a new
+code within seconds:
+
+  kubectl -n {{ .Release.Namespace }} patch secret {{ $account }} --type=json -p '[{"op":"remove","path":"/data"}]'
+
+ui.auth.account.enabled=false turns the sign-in off: then whoever reaches the port can
+create and change apps.
+{{- end }}
 {{- end }}
 {{- range .Values.gitProviders }}
 

@@ -109,6 +109,13 @@
   color: var(--status-ok-fg);
 }
 
+.setup-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
 .setup-step-title {
   margin: 0;
   font: var(--type-body-s-strong);
@@ -299,4 +306,128 @@
 
 .settings-entry + .settings-entry {
   margin-top: var(--space-24);
+}
+
+/* The sections with forms (#940). */
+.settings-field {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.settings-field .field-hint {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.settings-optional {
+  font-weight: 400;
+}
+
+.settings-needs {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-8) 0;
+  padding: var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.settings-needs p {
+  margin: 0;
+}
+
+.settings-needs a {
+  justify-self: start;
+}
+
+.settings-detail {
+  overflow-wrap: anywhere;
+}
+
+.settings-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+
+.settings-state-detail {
+  display: block;
+  max-width: 44ch;
+  margin-top: var(--space-4);
+  font: var(--type-caption);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.settings-chat-state {
+  margin: var(--space-4) 0 var(--space-8);
+}
+
+.settings-chat-state .settings-state-detail {
+  max-width: none;
+}
+
+.settings-how + .settings-entry {
+  margin-top: var(--space-16);
+}
+
+.settings-facts {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-8) 0;
+  font: var(--type-body-s);
+}
+
+.settings-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-12);
+}
+
+.settings-facts dt {
+  color: var(--text-secondary);
+}
+
+.settings-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-checks {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-checks legend {
+  margin-bottom: var(--space-4);
+}
+
+.settings-checks label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  min-height: 24px;
+  font: var(--type-body-s);
+}
+
+.settings-commands {
+  max-width: 100%;
+  margin: var(--space-8) 0;
+  padding: var(--space-12);
+  overflow-x: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  font: var(--type-mono-s);
+}
+
+.crew-form:focus,
+.form-done:focus {
+  outline: none;
 }

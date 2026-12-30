@@ -1,11 +1,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { UnitWriter } from '../../k8s/units'
 import type { UiSession } from '../../k8s/session'
 import type { Agent, Unit, Crew } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
-import { UnitActions } from './UnitActions'
+import { answerable, UnitActions, UnitNextAction } from './UnitActions'
 
 const unit = (phase: 'Ready' | 'Failed'): Unit => ({
   metadata: { name: 'orders-api', namespace: 'webshop' },
@@ -69,77 +69,88 @@ function render(
   )
 }
 
+// The page's links read the URL they are on.
+beforeAll(() => vi.stubGlobal('window', { location: { pathname: '/', search: '', hash: '' } }))
+
+/** What the page's "What you do now" does (#935). */
+const next = (session: UiSession | undefined, c: Unit, action: 'retry' | 'leftOut'): string =>
+  renderToStaticMarkup(
+    createElement(
+      SessionContext.Provider,
+      { value: session },
+      createElement(UnitNextAction, { unit: c, action, writer }),
+    ),
+  )
+
 describe('UnitActions', () => {
   it('shows nothing with actions off, or before the session is known', () => {
     expect(render({ actions: false, mode: 'off', user: null }, unit('Failed'))).toBe('')
     expect(render(undefined, unit('Failed'))).toBe('')
   })
 
-  it('offers the retry only on a Failed Unit, with a dialog linking the repository', () => {
-    const failed = render(serviceAccount, unit('Failed'))
+  it('offers the retry with a dialog linking the repository', () => {
+    const failed = next(serviceAccount, unit('Failed'), 'retry')
     expect(failed).toContain('Retry the scaffold…')
     expect(failed).toContain('<dialog')
     expect(failed).toContain('Empty the repository first')
     expect(failed).toContain('href="https://gitea.example/webshop/orders-api"')
-    expect(render(serviceAccount, unit('Ready'))).not.toContain('Retry the scaffold')
   })
 
   it('offers a goal box naming the Crew’s implementer and reviewer, never refusing an empty goal itself', () => {
     const html = render(serviceAccount, unit('Ready'))
-    expect(html).toContain('Start the Task')
+    expect(html).toContain('Start the task')
     expect(html).toMatch(/claude<\/span> implements it and <span class="mono">codex<\/span> reviews it/)
     expect(html).not.toMatch(/<button type="submit"[^>]*disabled/)
   })
 
   it('says a Task needs a Crew when the Unit has none', () => {
     const html = render(serviceAccount, unit('Ready'), null)
-    expect(html).toContain('sees no Crew for orders-api')
-    expect(html).not.toContain('Start the Task')
+    expect(html).toContain('sees no crew for orders-api')
+    expect(html).not.toContain('Start the task')
   })
 
-  it('offers to take or keep the Standard’s files left out, naming each with its ref', () => {
-    const html = render(serviceAccount, behind())
-    expect(html).toContain('Quality standard files left out')
-    expect(html).toMatch(/Makefile<\/span> <span class="muted">at v1\.1\.0/)
-    expect(html).toMatch(/\.golangci\.yml<\/span> <span class="muted">at v1\.2\.0/)
+  it('offers to take or keep the Standard’s files left out', () => {
+    const html = next(serviceAccount, behind(), 'leftOut')
     expect(html).toContain('Take the quality standard’s version')
     expect(html).toContain('Keep ours')
-    expect(html).toContain('lists the lines it drops')
-    expect(render(serviceAccount, unit('Ready'))).not.toContain('Quality standard files left out')
   })
 
-  it('shows each file’s change collapsed beside the take and keep buttons', () => {
-    const html = render(serviceAccount, behind())
-    expect(html).toContain('<details class="left-out-change"><summary>What the Standard changed')
-    expect(html).toContain('+lint: fmt')
-    expect(html.match(/<details/g)).toHaveLength(1)
-    expect(html.indexOf('+lint: fmt')).toBeLessThan(html.indexOf('Keep ours'))
-  })
-
-  it('offers no answer while a take runs or stopped, and one after another update stopped', () => {
+  it('takes no answer while a take runs or stopped, and one after another update stopped', () => {
     const take = { ref: 'v1.3.0', take: true, pullRequest: 9 }
-    expect(render(serviceAccount, behind(take))).not.toContain('Keep ours')
-    expect(render(serviceAccount, behind({ ...take, stopped: 'UpdateRefused' }))).not.toContain('Keep ours')
-    expect(render(serviceAccount, behind({ ref: 'v1.4.0' }))).not.toContain('Keep ours')
-    expect(render(serviceAccount, behind({ ref: 'v1.4.0', stopped: 'UpdateRefused' }))).toContain('Keep ours')
+    expect(answerable(behind())).toBe(true)
+    expect(answerable(unit('Ready'))).toBe(false)
+    expect(answerable(behind(take))).toBe(false)
+    expect(answerable(behind({ ...take, stopped: 'UpdateRefused' }))).toBe(false)
+    expect(answerable(behind({ ref: 'v1.4.0' }))).toBe(false)
+    expect(answerable(behind({ ref: 'v1.4.0', stopped: 'UpdateRefused' }))).toBe(true)
   })
 
   it('says to sign in, in place of the buttons, in OIDC mode with nobody signed in', () => {
-    const html = render(signedOut, unit('Failed'))
-    expect(html).toContain('Sign in to retry its scaffold or start a task or an agent comparison on it.')
-    expect(html).toContain('href="/ui/login?return=')
-    expect(html).not.toContain('<button')
-    const signedIn = render({ ...signedOut, user: { name: 'oidc:ada@example.com', groups: [] } }, unit('Failed'))
-    expect(signedIn).toContain('Retry the scaffold…')
-    expect(render(signedOut, behind())).toContain(
-      'Sign in to take or keep its quality standard’s files left out or start a task or an agent comparison on it.',
-    )
+    for (const html of [
+      render(signedOut, unit('Ready')),
+      next(signedOut, unit('Failed'), 'retry'),
+      next(signedOut, behind(), 'leftOut'),
+    ]) {
+      expect(html).toContain('href="/ui/login?return=')
+      expect(html).not.toContain('<button')
+    }
+    expect(render(signedOut, unit('Ready'))).toContain('to start a task or an agent comparison on it.')
+    expect(next(signedOut, unit('Failed'), 'retry')).toContain('to retry its scaffold.')
+    expect(next(signedOut, behind(), 'leftOut')).toContain('to take or keep those files.')
+    const ada = { ...signedOut, user: { name: 'oidc:ada@example.com', groups: [] } }
+    expect(next(ada, unit('Failed'), 'retry')).toContain('Retry the scaffold…')
+  })
+
+  it('says who may, with actions off (#935)', () => {
+    const html = next({ actions: false, mode: 'off', user: null }, unit('Failed'), 'retry')
+    expect(html).toContain('This page can’t retry its scaffold: changes are turned off here.')
+    expect(html).toMatch(/href="[^"]*area=settings&amp;tab=access"/)
   })
 
   describe('Start a Benchmark (#559)', () => {
     it('offers two variants picked from the namespace’s Agents, from main’s head as read', () => {
       const html = render(serviceAccount, unit('Ready'))
-      expect(html).toContain('Start a Benchmark')
+      expect(html).toContain('Start an agent comparison')
       expect(html).toContain('from main at <span class="mono">0123456789ab</span>')
       expect(html.match(/<fieldset/g)).toHaveLength(2)
       expect(html).toContain('Variant <span class="mono">variant-1</span>')
@@ -154,7 +165,7 @@ describe('UnitActions', () => {
       expect(html).toContain('Add a variant')
       expect(html).not.toContain('Remove this variant')
       expect(html).toContain('Budget, US dollars')
-      expect(html).toContain('Start the Benchmark')
+      expect(html).toContain('Start the agent comparison')
       // It judges nothing itself: the submit button is never disabled for what was typed.
       expect(html).not.toMatch(/<button type="submit"[^>]*disabled/)
     })
@@ -162,20 +173,20 @@ describe('UnitActions', () => {
     it('makes and changes no Agent: it only picks them', () => {
       const html = render(serviceAccount, unit('Ready'))
       expect(html).not.toMatch(/name="(image|harness|model)"/)
-      expect(html).toContain('make or change an Agent with kubectl')
+      expect(html).toMatch(/href="[^"]*area=settings&amp;tab=agents">See the agents, change one or add one/)
     })
 
     it('says why it can’t start without main’s commit or any Agent', () => {
       const noChecks = unit('Ready')
       delete noChecks.status!.checks
       expect(render(serviceAccount, noChecks)).toContain('has read no commit for orders-api’s main')
-      expect(render(serviceAccount, noChecks)).not.toContain('Start the Benchmark')
+      expect(render(serviceAccount, noChecks)).not.toContain('Start the agent comparison')
       const branch = unit('Ready')
       branch.status!.checks = { commit: 'main' }
-      expect(render(serviceAccount, branch)).not.toContain('Start the Benchmark')
+      expect(render(serviceAccount, branch)).not.toContain('Start the agent comparison')
       const none = render(serviceAccount, unit('Ready'), crew, [agent('elsewhere', undefined, 'other')])
-      expect(none).toContain('sees none there')
-      expect(none).not.toContain('Start the Benchmark')
+      expect(none).toContain('this page sees none')
+      expect(none).not.toContain('Start the agent comparison')
     })
   })
 })

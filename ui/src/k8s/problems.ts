@@ -1,6 +1,7 @@
 // The UI's writes to a Problem: create one from an idea, add a follow-up prompt
 // to one, pause or resume one or its running Tasks and, with actions on, set its autopilot,
-// parallel and releases, and answer an item of a request source. server.mjs passes exactly these requests on and
+// parallel and releases, answer an item of a request source and, as a person
+// signed in, answer about a template. server.mjs passes exactly these requests on and
 // nothing else; the CRD's rules decide whether they are accepted, so this file
 // copies none of them: a refused write shows the API server's message.
 
@@ -26,17 +27,20 @@ export interface ProblemOptions {
   parallel?: number | string
   /** Whether its Units share a repository; unset is the Project's. It counts from the first plan: a Unit keeps its place. */
   layout?: Layout
+  /** The Git host its repositories go to, one of the project's by name; unset is the CRD's default, `gitea` (#982). */
+  gitHost?: string
 }
 
 /**
  * The Problem to POST: only its name, idea and, when chosen, its autopilot mode,
- * parallel and layout; the factory fills in the rest.
+ * parallel, layout and Git host; the factory fills in the rest.
  */
 export function problemManifest(namespace: string, name: string, idea: string, options: ProblemOptions = {}): Problem {
   const spec: Problem['spec'] = { idea }
   if (options.autopilot) spec.autopilot = options.autopilot
   if (options.parallel !== undefined && options.parallel !== '') spec.parallel = options.parallel as number
   if (options.layout) spec.layout = options.layout
+  if (options.gitHost) spec.gitProviderRef = { name: options.gitHost }
   return {
     apiVersion: `${GROUP}/${VERSION}`,
     kind: 'Problem',
@@ -121,6 +125,18 @@ export function settingsPatch(settings: ProblemSettings): SettingsOp[] {
     ops.push({ op: 'add', path: '/spec/dailyBudgetUSD', value: settings.dailyBudgetUSD })
   if (settings.releases !== undefined) ops.push({ op: 'add', path: '/spec/releases', value: settings.releases })
   return ops
+}
+
+/** A person's answer to a template that waits (spec.templateAnswer). */
+export type TemplateAnswer = 'Yes' | 'No'
+
+/**
+ * The merge patch that answers about the template whose files have `digest`,
+ * as status.draft names them; server.mjs passes on only this, for a person
+ * signed in, while those files wait.
+ */
+export function templateAnswerPatch(digest: string, answer: TemplateAnswer) {
+  return { spec: { templateAnswer: { digest, answer } } }
 }
 
 type SourceOp = { op: 'add' | 'remove' | 'test'; path: string; value?: unknown }
@@ -214,6 +230,8 @@ export interface ProblemWriter {
    * server refuses it with actions off.
    */
   answerSourceRequest(namespace: string, name: string, answer: SourceAnswer): Promise<void>
+  /** Says Yes or No to the template whose files have `digest`; the UI server takes it only from a person signed in. */
+  answerTemplate(namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void>
   /** Asks for a change of the open context (spec.contextChanges); the UI server refuses it with actions off. */
   addContextChange(namespace: string, name: string, change: ProblemContextChange): Promise<void>
 }
@@ -267,11 +285,20 @@ export class LiveProblemWriter implements ProblemWriter {
     await this.patch(namespace, name, contextChangePatch(change))
   }
 
-  private async patch(namespace: string, name: string, ops: unknown[]): Promise<void> {
+  async answerTemplate(namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void> {
+    await this.patch(namespace, name, templateAnswerPatch(digest, answer), 'application/merge-patch+json')
+  }
+
+  private async patch(
+    namespace: string,
+    name: string,
+    ops: unknown,
+    type = 'application/json-patch+json',
+  ): Promise<void> {
     const path = `${resourcePath(RESOURCES.problems, namespace)}/${encodeURIComponent(name)}`
     await this.send(`${this.baseUrl}${path}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
+      headers: { 'Content-Type': type, Accept: 'application/json' },
       body: JSON.stringify(ops),
     })
   }

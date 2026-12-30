@@ -112,6 +112,14 @@ describe('hrefFor', () => {
     )
   })
 
+  it('keeps the form for a new project to its section (#945)', () => {
+    const now = parseUrl('?area=settings&tab=projects&new=1&project=webshop')
+    expect(now.make).toBe(true)
+    expect(mergeUrl(now, { project: 'shop' }).make).toBe(true)
+    expect(mergeUrl(now, { tab: 'git' }).make).toBeUndefined()
+    expect(mergeUrl(now, { area: 'problems' }).make).toBeUndefined()
+  })
+
   it('reads otab=, and mergeUrl drops it with its object', () => {
     expect(parseUrl('?ns=shop&kind=Task&name=api-7&otab=status')).toEqual({
       ...base,

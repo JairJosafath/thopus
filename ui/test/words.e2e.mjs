@@ -84,6 +84,41 @@ function found(text, patterns) {
   return hits
 }
 
+/** Changes the demo's story to the states with words of their own that it has not (#935). */
+function notInTheDemo(data) {
+  const task = data.tasks?.find((t) => t.metadata.name === 'orders-api-13')
+  if (task) {
+    task.status.tokens = { ...task.status.tokens, sessionHandoffs: 2 }
+    delete task.status.runs
+  }
+  for (const project of [data.project, ...(data.projects ?? [])].filter((p) => p?.metadata.name === 'webshop'))
+    project.status = {
+      ...project.status,
+      conditions: [
+        { type: 'FenceEnforced', status: 'Unknown', reason: 'CouldNotCheck', message: 'The check did not run.' },
+      ],
+    }
+  // The comparison form starts from main's commit as the checks read it.
+  const part = data.units?.find((u) => u.metadata.name === 'orders-api')
+  if (part) part.status.checks = { commit: '0a1b2c3d'.repeat(5), state: 'success' }
+  const app = data.problems?.find((p) => p.metadata.name === 'webshop')
+  if (!app) return
+  app.status.draft = {
+    framework: 'godot-web',
+    state: 'Waiting',
+    branch: 'thopus/template-godot-web',
+    digest: `sha256:${'0a1b2c3d'.repeat(8)}`,
+  }
+  app.status.needsYou = [
+    {
+      kind: 'Template',
+      name: 'godot-web',
+      question: 'It needs godot-web, which nothing here has: may it be installed?',
+      recommend: 'Read plan/template-review.txt, then: kubectl -n webshop patch problem webshop --type merge',
+    },
+  ]
+}
+
 const AREAS = ['decisions', 'problems', 'shipped', 'health', 'agents', 'cost', 'about', 'kubernetes', 'account']
 
 describe('Kubernetes only in Advanced mode (#572)', () => {
@@ -96,7 +131,20 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
   let patterns
   const errors = []
 
+  /** The UI's address without demo mode, its actions on, on a factory with what the demo has not (#935). */
+  let live
+  const servers = []
+
   before(async () => {
+    const other = await fixtureApi(NOW, notInTheDemo)
+    const acting = createServer({
+      distDir: dist,
+      upstream: resolveUpstream({ K8S_API: await listen(other.api.server) }),
+      log: () => {},
+      actions: 'service-account',
+    })
+    live = await listen(acting)
+    servers.push(acting, other.api.server)
     const fixture = await fixtureApi(NOW)
     api = fixture.api
     const { demoFactory, SETTINGS_SECTIONS } = await loadFixture()
@@ -131,6 +179,10 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
     await browser?.close()
     ui?.closeAllConnections()
     api?.server.closeAllConnections()
+    for (const server of servers) {
+      server.closeAllConnections()
+      await new Promise((r) => server.close(r))
+    }
     await new Promise((r) => ui.close(r))
     await new Promise((r) => api.server.close(r))
   })
@@ -155,6 +207,11 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
   async function texts(page, query) {
     await page.goto(`${base}/?demo=1&${query}`)
     await page.locator('.status', { hasText: 'Demo data' }).waitFor({ timeout: 10000 })
+    return textsHere(page)
+  }
+
+  /** The text of the page as it stands, then of each of its tabs, with every fold open. */
+  async function textsHere(page) {
     await page.waitForTimeout(150)
     const read = async () => {
       await page.evaluate(() => globalThis.document.querySelectorAll('details').forEach((d) => (d.open = true)))
@@ -194,6 +251,90 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
       ])
     })
 
+  // Each with a sentence only that state shows, so a walk past it can't pass unseen.
+  for (const [what, query, says] of [
+    [
+      'the agent comparison form',
+      'project=webshop&ns=webshop&kind=Unit&name=orders-api',
+      'See the agents, change one or add one',
+    ],
+    ['a crew one may change', 'project=webshop&ns=webshop&kind=Crew&name=orders-api', 'Pause crew'],
+    [
+      'a task whose handoffs no run names',
+      'project=webshop&ns=webshop&kind=Task&name=orders-api-13',
+      'thopus kept no record of which',
+    ],
+    [
+      'a fence nobody could check',
+      'area=decisions&tab=Project|webshop|webshop|FenceEnforced',
+      'by whoever runs it; the guide',
+    ],
+    [
+      'a template that waits',
+      'area=decisions&tab=Problem|webshop|webshop|Template|godot-web',
+      'Only a person signed in',
+    ],
+    [
+      'a template that waits, on its app',
+      'project=webshop&ns=webshop&kind=Problem&name=webshop',
+      'Only a person signed in',
+    ],
+  ])
+    it(`says none about ${what}, which the demo has not (#935)`, async () => {
+      const page = await pageWith('unset', false)
+      await page.goto(`${live}/?${query}`)
+      await page.getByText(says).first().waitFor({ timeout: 10000 })
+      const hits = [...new Set(found(await textsHere(page), patterns))]
+      await page.context().close()
+      assert.deepEqual(hits, [])
+    })
+
+  it('says none in any form of Settings (#940)', async () => {
+    const page = await pageWith('unset', false)
+    const failures = []
+    for (const [tab, forms] of [
+      ['git', ['Connect a Git host']],
+      ['environments', ['Add an environment', 'Change prod', 'Replace the token of prod', 'Change the place of prod']],
+      ['chat', ['Change my entry', 'How often news comes', 'Replace the token of']],
+      ['agents', ['Add an agent', 'Change claude-reviewer']],
+    ])
+      for (const form of forms) {
+        await page.goto(`${base}/?demo=1&area=settings&tab=${tab}`)
+        await page.getByRole('button', { name: form }).first().click()
+        const kinds = page.locator('.settings-body form select').first()
+        const options = form.startsWith('Connect') || form.startsWith('Add') ? await kinds.locator('option').count() : 1
+        for (let i = 0; i < options; i++) {
+          if (options > 1) await kinds.selectOption({ index: i })
+          const hits = found(await page.locator('.settings-body').innerText(), patterns)
+          if (hits.length) failures.push(`${tab}, ${form}, ${i}: ${hits.join('; ')}`)
+        }
+      }
+    // One's own outside agent, whose forms come after it is registered (#942).
+    await page.goto(`${base}/?demo=1&area=account&tab=agents`)
+    const look = async (what) => {
+      const hits = found(await page.locator('.settings-body').innerText(), patterns)
+      if (hits.length) failures.push(`account, ${what}: ${hits.join('; ')}`)
+    }
+    const press = (name) => page.getByRole('button', { name }).last().click()
+    await press('Register an agent of yours')
+    await look('register')
+    await page.getByLabel('Its name here').fill('my-laptop')
+    await page.getByLabel('Its account on the Git host').fill('jane-agent')
+    await press('Register')
+    await press('Give it work')
+    await look('work')
+    await page.getByLabel('Issues with the label').fill('jane')
+    await press('Give it the work')
+    for (const form of ['Set up its folder', 'Change', 'Stop its work']) {
+      await press(form)
+      await page.locator('.settings-body form').waitFor()
+      await look(form)
+      await page.getByRole('button', { name: 'Cancel' }).click()
+    }
+    await page.context().close()
+    assert.deepEqual(failures, [])
+  })
+
   it('opens a kind only Advanced shows as a page that says so, and offers to turn it on', async () => {
     const page = await pageWith('operator', false)
     await page.goto(`${base}/?demo=1&${objects.find((q) => q.includes('kind=Standard&'))}`)
@@ -211,6 +352,15 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
     )
     for (const word of ['Unit orders-api', 'Conditions', 'kubectl', 'spec.deploy', 'WaitingForApproval', 'Standard'])
       assert.ok(unit.includes(word), `With Advanced on, the Unit's page says ${word}`)
+    // A long command scrolls in its own line and never widens the page (#935).
+    await page.goto(`${base}/?demo=1&${objects.find((q) => q.includes('kind=Unit&name=storefront&'))}`)
+    const line = page.locator('.object-next .own-risk .command-line').first()
+    await line.waitFor({ timeout: 10000 })
+    const [right, edge] = await line.evaluate((e) => [
+      e.getBoundingClientRect().right,
+      e.closest('.object-main').getBoundingClientRect().right,
+    ])
+    assert.ok(right <= edge, `the command ends at ${right}, past the page's ${edge}`)
     const crew = await texts(
       page,
       objects.find((q) => q.includes('kind=Crew&name=orders-api&')),
