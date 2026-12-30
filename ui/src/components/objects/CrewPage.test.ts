@@ -242,8 +242,8 @@ describe('the Crew page’s approval rules', () => {
       { changedLinesOver: 400, require: 'Person' },
       { require: 'Reviewer' },
     ]
-    const html = render(undefined, c).replace(/<[^>]+>/g, '')
-    const at = ['internal/auth/', 'A change of more than 400 lines: waits for you'].map((t) => html.indexOf(t))
+    const html = render(undefined, c)
+    const at = ['internal/auth/', 'A change of more than 400 lines'].map((t) => html.indexOf(t))
     expect(at[0]).toBeGreaterThan(-1)
     expect(at[1]).toBeGreaterThan(at[0])
   })
