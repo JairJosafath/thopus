@@ -187,9 +187,13 @@ var _ = Describe("The repositories that count as a project's", func() {
 		pushed := githubCommits(ns, "orders-api")
 
 		By("reading a made Unit's status without the place, as releases before it wrote it")
-		orders.Status.ScaffoldedPlace = nil
-		Expect(madeIn(orders)).To(Equal("orders-api"))
-		Expect(k8sClient.Status().Update(ctx, orders)).To(Succeed())
+		Eventually(func(g Gomega) {
+			// Read again: the operator may write it in between.
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), orders)).To(Succeed())
+			orders.Status.ScaffoldedPlace = nil
+			g.Expect(madeIn(orders)).To(Equal("orders-api"))
+			g.Expect(k8sClient.Status().Update(ctx, orders)).To(Succeed())
+		}).Should(Succeed())
 		Eventually(func(g Gomega) {
 			var unit factoryv1beta1.Unit
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
