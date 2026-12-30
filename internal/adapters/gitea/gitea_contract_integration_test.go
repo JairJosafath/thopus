@@ -54,6 +54,15 @@ func TestGitHostContractIntegration(t *testing.T) {
 			return p
 		},
 		Login: creds.Username,
+		// It names its user, as the seed's Secrets do: Login never asks (#981).
+		Refused: func(t *testing.T) ports.GitHost {
+			p, err := (Client{}).Provider(ports.Config{URL: base, Owner: "refused",
+				Credentials: ports.Credentials{Username: creds.Username, Token: rand.Text()}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return p
+		},
 		SetStatus: func(t *testing.T, repo ports.Repository, commit, context, state string) {
 			giteaJSON(t, base, creds.Token, http.MethodPost,
 				fmt.Sprintf("/api/v1/repos/%s/%s/statuses/%s", repo.Owner, repo.Name, commit),

@@ -120,7 +120,7 @@ var _ = Describe("GitProvider events", func() {
 		Expect(gitFake.EventHooks(ns)).To(Equal([]ports.EventHook{{URL: hookURL, Secret: value}}))
 
 		By("keeping the Secret and the hook on the next reconcile")
-		Expect(reconcileEvents(gp, testGitEventsURL).RequeueAfter).To(Equal(defaultEventsEnsure))
+		Expect(reconcileEvents(gp, testGitEventsURL).RequeueAfter).To(Equal(credentialPoll))
 		kept := eventsSecret(Default, gp)
 		Expect(kept.ResourceVersion).To(Equal(secret.ResourceVersion))
 		Expect(string(kept.Data[model.GitEventsSecretKey])).To(Equal(value))
@@ -145,7 +145,7 @@ var _ = Describe("GitProvider events", func() {
 		Expect(gitFake.EventHooks(ns)).To(BeEmpty())
 
 		gitFake.FailEventHook(ns, nil)
-		Expect(reconcileEvents(gp, testGitEventsURL).RequeueAfter).To(Equal(defaultEventsEnsure))
+		Expect(reconcileEvents(gp, testGitEventsURL).RequeueAfter).To(Equal(credentialPoll))
 		Expect(eventsCondition(Default, gp).Reason).To(Equal(factoryv1beta1.ReasonEventsRegistered))
 		value := string(eventsSecret(Default, gp).Data[model.GitEventsSecretKey])
 		Expect(gitFake.EventHooks(ns)).To(Equal([]ports.EventHook{
@@ -168,7 +168,7 @@ var _ = Describe("GitProvider events", func() {
 		// The suite's operator has a --git-events-url; once it has reported
 		// this GitProvider, one without reconciles it.
 		eventsReason(gp, factoryv1beta1.ReasonEventsUnsupported)
-		Expect(reconcileEvents(gp, "").RequeueAfter).To(BeZero())
+		Expect(reconcileEvents(gp, "").RequeueAfter).To(Equal(credentialPoll))
 		cond := eventsReason(gp, factoryv1beta1.ReasonEventsDisabled)
 		Expect(cond.Message).To(ContainSubstring("--git-events-url"))
 		noEventsSecret(gp)
@@ -188,9 +188,12 @@ var _ = Describe("GitProvider events", func() {
 		var secret corev1.Secret
 		Expect(k8sClient.Get(ctx, key(ns, "git-credentials"), &secret)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, &secret)).To(Succeed())
-		Expect(reconcileEvents(gp, "").RequeueAfter).To(Equal(defaultEventsEnsure))
+		Expect(reconcileEvents(gp, "").RequeueAfter).To(Equal(credentialPoll))
 		var got factoryv1beta1.GitProvider
 		Expect(k8sClient.Get(ctx, key(ns, gp.Name), &got)).To(Succeed())
 		Expect(got.Status.OperatorLogin).To(Equal("thopus-admin"))
+		cond := condition(got.Status.Conditions, factoryv1beta1.ConditionGitProviderCredentialsValid)
+		Expect(cond).NotTo(BeNil())
+		Expect(cond.Reason).To(Equal(model.GitCredentialSecretMissing), "#981: %s", cond.Message)
 	})
 })

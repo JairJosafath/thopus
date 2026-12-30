@@ -141,6 +141,10 @@ minutes when one is gone: the Project's condition `SettingsGranted` says which.
 A token that nothing uses any more is deleted after a day, with an event on the Project. To undo all
 of it, take the group out.
 
+A Git host whose token is wrong, expired or missing says so: `kubectl -n webshop describe gitprovider`
+shows the condition `CredentialsValid`, with what to do. A new token counts within about a minute; one
+revoked on the host shows within ten. A host that is down for a moment isn't reported as a refused token.
+
 ## Sign in to Gitea with the same account
 
 Register a second client, redirect URL `https://git.example.com/user/oauth2/sso/callback`. This

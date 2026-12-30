@@ -371,6 +371,8 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Unsupported` | GitProvider `Events` False. This host sends none usable. |
 | `RegisterFailed` | GitProvider `Events` False. The host refused the webhook. The message has its answer. |
 | `DeliveryRefused` | GitProvider `Events` False. Wrong signature. |
+| `Valid` | GitProvider, TestEnvironment `CredentialsValid` True. The other side takes the token. |
+| `GitHubAppRefused` | GitProvider `CredentialsValid` False. GitHub takes the token and refuses the agents' App. [Fix `appId` and `privateKey`](../guides/github.md#1-the-agents-github-app) in the Secret. |
 | `Available` | GitProvider `AgentAccess` True. Agents can get a credential. |
 | `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../guides/github.md#1-the-agents-github-app), or fix its Secret. No Task starts. |
 | `NeedsProjectAccessTokens` | Task `Progressing` False. GitLab refused the [project access token](../guides/github.md#use-gitlab-as-the-git-host); the message has its answer. Check the plan, and that the account is a maintainer. thopus asks again each minute. |
@@ -379,8 +381,8 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Missing` | GitProvider `Capabilities` False. The message names what's lacking. |
 | `ReceiverOff` | AlertSource `Ready` False. [No alert listener](../guides/alerts.md#where-alerts-are-delivered). |
 | `Ready` | DeployTarget, Chat `Ready` True. Works. |
-| `SecretMissing`, `SecretIncomplete` | DeployTarget, Chat, AlertSource `Ready` False. Make the Secret with the named keys. |
-| `CredentialRefused` | DeployTarget, Chat `Ready` False. The other side refuses it. Make a new one. |
+| `SecretMissing`, `SecretIncomplete` | DeployTarget, Chat, AlertSource `Ready` False, GitProvider `CredentialsValid` False. Make the Secret with the named keys. |
+| `CredentialRefused` | DeployTarget, Chat `Ready` False, GitProvider `CredentialsValid` False. The other side refuses it. Make a new one. |
 | `Unreachable` | DeployTarget, Chat `Ready` False. No answer. Waits. |
 | `HomeserverUnset` | Chat `Ready` False. Set the address. |
 | `ScopeMissing` | Chat `Ready` False. Give the bot the named scope. |

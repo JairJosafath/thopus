@@ -13,7 +13,7 @@ kubebuilder create api --group factory --version v1beta1 --kind <Kind> --resourc
 Catalog kinds (Framework, Standard, Compute, Deployment, Connector, Domain, Agent) have
 no reconciler of their own; create them with `--controller=false`. GitProvider's
 reconciler registers the operator's event hook and reports `Events`,
-`AgentAccess`, `Capabilities` and the operator's login
+`AgentAccess`, `Capabilities`, `CredentialsValid` and the operator's login
 ([plans/done/git-events.md](../plans/done/git-events.md)).
 
 ### Controller for Core Kubernetes Types

@@ -135,18 +135,26 @@ var (
 	accessTokensPath = regexp.MustCompile(`^/api/v3/app/installations/(\d+)/access_tokens$`)
 )
 
+// appPath is the App a JSON Web Token is of.
+const appPath = "/api/v3/app"
+
 const revokePath = "/api/v3/installation/token"
 
 // appsAPI serves the calls an App makes as itself, and says whether r was
 // one.
 func (s *Server) appsAPI(w http.ResponseWriter, r *http.Request) bool {
 	lookup, mint := installationPath.FindStringSubmatch(r.URL.Path), accessTokensPath.FindStringSubmatch(r.URL.Path)
-	if (lookup == nil || r.Method != http.MethodGet) && (mint == nil || r.Method != http.MethodPost) {
+	self := r.Method == http.MethodGet && r.URL.Path == appPath
+	if !self && (lookup == nil || r.Method != http.MethodGet) && (mint == nil || r.Method != http.MethodPost) {
 		return false
 	}
 	a := s.appOf(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
 	if a == nil {
 		reply(w, http.StatusUnauthorized, message("A JSON web token could not be decoded"))
+		return true
+	}
+	if self {
+		reply(w, http.StatusOK, map[string]any{"id": a.id, "slug": a.slug})
 		return true
 	}
 	if lookup != nil {

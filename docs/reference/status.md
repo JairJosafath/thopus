@@ -76,6 +76,7 @@ No factory with real models has been watched from an idea to a release with thes
 | Gitea, installed by the chart | Run for real, 0.3.0 | Also against the real Gitea program |
 | [GitHub](../guides/github.md) | Tested against fakes | No real organization yet |
 | [GitLab](../guides/github.md#use-gitlab-as-the-git-host) | Run with stand-ins, after 0.33.2 | GitLab 19.7 Community Edition on GitHub's Linux runner, weekly. gitlab.com: not tested |
+| A token the host refuses [shows on the GitProvider](conditions.md#connections), after 0.34.1 | Tested against fakes | Also against the real Gitea program. No real GitHub or gitlab.com yet |
 | [Adopting a repository](../guides/adopt.md) | Tested against fakes | Not on a real cluster |
 
 ## Requests, chat and alerts
