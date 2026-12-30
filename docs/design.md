@@ -3961,7 +3961,8 @@ reads, and opening a merge request would take the scope of the whole API,
   `thopus connect` turns the code into a token on the person's machine, which
   thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token.
 - **Implementer, spec writer and triager only.** An external Agent lists
-  the roles it may fill, and the CRD's enum holds no other: the reviewer
+  the roles it may fill, and the CRD's enum holds one other, `planner`, which
+  the operator refuses until #962 is built: the reviewer
   and the verifier decide the merge, a plan has no reviewer (a person, once #962 is
   built), and a judge's
   and a Benchmark's numbers are the measure. The operator runs a role
@@ -3985,7 +3986,9 @@ reads, and opening a merge request would take the scope of the whole API,
 - **A person registers it, as themselves.** The admission policy refuses a
   ServiceAccount's or a node's write that sets or changes an Agent's
   `external` block, and the block names the person whose delegate the
-  Agent is, in the API server's words.
+  Agent is, in the API server's words. One change is open to every person who may
+  change Agents: `stopped` to true, with the rest of the block as it was, since it
+  only takes access away. Only the delegate starts it again.
 - **Where the agent reaches the host.** The chart's Gitea answers in the
   cluster, on a port-forward, which a person runs, and at
   `gitea.externalURL` where one is set (#121), and registration is

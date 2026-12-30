@@ -9,7 +9,12 @@
 #   policy has it: k3s's administrator is system:admin, a person;
 # - on such a write spec.external.delegateOf must be the writer's own name,
 #   request.userInfo.username, which only the API server says, so the Agent
-#   says whose delegate it is.
+#   says whose delegate it is;
+# - one change is open to every person: spec.external.stopped to true, with
+#   every other field of the block as it was (#962,
+#   docs/plans/plan-with-your-own-ai.md, "Trust"). It only takes access away.
+#   Starting it again is its delegate's. The fields are compared by whatever
+#   names the block has, so a field added later is held without a change here.
 # A write that leaves spec.external as it was is anyone's whom RBAC lets:
 # the operator's ownerReference, a label. Which person may write: the
 # cluster's RBAC on Agents in the project's namespace. The chart's copy,
@@ -42,6 +47,15 @@ spec:
       expression: >-
         request.userInfo.username.startsWith('system:serviceaccount:') ||
         request.userInfo.username.startsWith('system:node:')
+    # This write sets spec.external.stopped to true and changes nothing beside it.
+    - name: onlyStops
+      expression: >-
+        variables.hasNew && variables.hasOld &&
+        has(object.spec.external.stopped) && object.spec.external.stopped &&
+        !(has(oldObject.spec.external.stopped) && oldObject.spec.external.stopped) &&
+        object.spec.external.all(k, k == 'stopped' ||
+        (k in oldObject.spec.external && object.spec.external[k] == oldObject.spec.external[k])) &&
+        oldObject.spec.external.all(k, k == 'stopped' || k in object.spec.external)
   validations:
     - expression: "!variables.changed || !variables.machine"
       messageExpression: >-
@@ -49,12 +63,12 @@ spec:
         'a person registers an external Agent, as themselves'
       reason: Forbidden
     - expression: >-
-        !variables.changed || !variables.hasNew ||
+        !variables.changed || !variables.hasNew || variables.onlyStops ||
         object.spec.external.delegateOf == request.userInfo.username
       messageExpression: >-
         'spec.external.delegateOf must name the writer, ' + request.userInfo.username +
         ': a person registers an external Agent as their own delegate, not ' +
-        object.spec.external.delegateOf + "'s"
+        object.spec.external.delegateOf + "'s; anyone else may only stop it"
       reason: Forbidden
 ---
 apiVersion: admissionregistration.k8s.io/v1

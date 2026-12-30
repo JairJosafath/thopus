@@ -21,11 +21,11 @@ spec:
     messageExpression: 'request.userInfo.username + '' may not set or change spec.external:
       '' + ''a person registers an external Agent, as themselves'''
     reason: Forbidden
-  - expression: '!variables.changed || !variables.hasNew || object.spec.external.delegateOf
-      == request.userInfo.username'
+  - expression: '!variables.changed || !variables.hasNew || variables.onlyStops ||
+      object.spec.external.delegateOf == request.userInfo.username'
     messageExpression: '''spec.external.delegateOf must name the writer, '' + request.userInfo.username
       + '': a person registers an external Agent as their own delegate, not '' + object.spec.external.delegateOf
-      + "''s"'
+      + "''s; anyone else may only stop it"'
     reason: Forbidden
   variables:
   - expression: has(object.spec) && has(object.spec.external)
@@ -38,3 +38,9 @@ spec:
   - expression: request.userInfo.username.startsWith('system:serviceaccount:') ||
       request.userInfo.username.startsWith('system:node:')
     name: machine
+  - expression: variables.hasNew && variables.hasOld && has(object.spec.external.stopped)
+      && object.spec.external.stopped && !(has(oldObject.spec.external.stopped) &&
+      oldObject.spec.external.stopped) && object.spec.external.all(k, k == 'stopped'
+      || (k in oldObject.spec.external && object.spec.external[k] == oldObject.spec.external[k]))
+      && oldObject.spec.external.all(k, k == 'stopped' || k in object.spec.external)
+    name: onlyStops
