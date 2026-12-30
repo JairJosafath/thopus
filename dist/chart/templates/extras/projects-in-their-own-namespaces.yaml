@@ -9,7 +9,7 @@ spec:
     resourceRules:
       - apiGroups: [""]
         apiVersions: ["*"]
-        operations: ["CREATE"]
+        operations: ["CREATE", "DELETE"]
         resources: ["namespaces"]
       - apiGroups: ["factory.thopus.io"]
         apiVersions: ["*"]
@@ -19,17 +19,24 @@ spec:
     - name: project-or-settings-grant
       expression: >-
         request.resource.resource == 'projects' ||
-        authorizer.group('ui.thopus.io').resource('projects').check('use').allowed()
+        authorizer.group('ui.thopus.io').resource('projects').check('use').allowed() ||
+        (request.operation == 'DELETE' &&
+        authorizer.group('ui.thopus.io').resource('settings').namespace(request.name).check('use').allowed())
   variables:
     - name: labels
-      expression: "has(object.metadata.labels) ? object.metadata.labels : {}"
+      expression: "object != null && has(object.metadata.labels) ? object.metadata.labels : {}"
     - name: machine
       expression: >-
         request.userInfo.username.startsWith('system:serviceaccount:') ||
         request.userInfo.username.startsWith('system:node:')
+    # A delete has no object.
+    - name: deletes
+      expression: "request.operation == 'DELETE'"
     # A request to make a namespace has no request.namespace.
     - name: where
-      expression: "request.resource.resource == 'namespaces' ? object.metadata.name : request.namespace"
+      expression: >-
+        request.resource.resource != 'namespaces' ? request.namespace :
+        variables.deletes ? request.name : object.metadata.name
     - name: held
       expression: >-
         (request.resource.resource == 'namespaces' || !variables.machine ||
@@ -38,7 +45,7 @@ spec:
         check('update').allowed()
   validations:
     - expression: "!('factory.thopus.io/policy-probe' in variables.labels)"
-      message: "probe of projects-in-their-own-namespaces 1"
+      message: "probe of projects-in-their-own-namespaces 2"
       reason: Forbidden
     - expression: >-
         !(request.resource.resource == 'projects' && variables.held) || ((has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
@@ -48,7 +55,7 @@ spec:
       message: "metadata.ownerReferences and finalizers are set and changed only by someone who can update the namespace: they decide what is deleted, and when"
       reason: Forbidden
     - expression: >-
-        request.resource.resource != 'namespaces' || !variables.held ||
+        request.resource.resource != 'namespaces' || variables.deletes || !variables.held ||
         ('factory.thopus.io/made-in' in variables.labels && variables.labels['factory.thopus.io/made-in'] == 'ui' &&
         variables.labels.all(k, k in ['factory.thopus.io/made-in', 'kubernetes.io/metadata.name'] ||
         (k == 'factory.thopus.io/shared-secrets' && variables.labels[k] == 'true')) &&
@@ -58,7 +65,7 @@ spec:
       message: "a namespace made with the settings grant must have the label factory.thopus.io/made-in=ui and, if wanted, factory.thopus.io/shared-secrets=true, and no other label, annotation, ownerReference or finalizer"
       reason: Forbidden
     - expression: >-
-        request.resource.resource != 'namespaces' || !variables.held ||
+        request.resource.resource != 'namespaces' || variables.deletes || !variables.held ||
         !object.metadata.name.matches('^(kube|openshift)-')
       message: "a namespace made with the settings grant can't be named kube-... or openshift-...: those are the cluster's"
       reason: Forbidden
@@ -69,4 +76,12 @@ spec:
       messageExpression: >-
         'namespace ' + request.namespace + ' was not made for a project: someone who can\'t update it makes a ' +
         'Project only in a namespace with the label factory.thopus.io/made-in=ui'
+      reason: Forbidden
+    - expression: >-
+        !variables.deletes || !variables.held ||
+        (has(oldObject.metadata.labels) && 'factory.thopus.io/made-in' in oldObject.metadata.labels &&
+        oldObject.metadata.labels['factory.thopus.io/made-in'] == 'ui')
+      messageExpression: >-
+        'namespace ' + request.name + ' was not made in the UI: the settings grant deletes only a namespace with ' +
+        'the label factory.thopus.io/made-in=ui'
       reason: Forbidden

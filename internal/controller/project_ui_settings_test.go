@@ -509,6 +509,99 @@ var _ = Describe("A project made with the settings grant (#939)", func() {
 	})
 })
 
+var _ = Describe("Removing with the settings grant (#994)", func() {
+	const refusedDelete = "was not made in the UI"
+	// madeInUI is a namespace that testOwner made, with the grant there.
+	madeInUI := func() *corev1.Namespace {
+		GinkgoHelper()
+		ns := startedNamespace("")
+		may(testOwner, "delete", "", "namespaces", ns)
+		return &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}
+	}
+
+	It("takes what is in a project, and nobody's who only acts", func() {
+		ns := settingsNamespace()
+		actIn(ns, rulesActor)
+		source := &factoryv1beta1.AlertSource{ObjectMeta: objectMeta(ns, "alerts"), Spec: factoryv1beta1.AlertSourceSpec{
+			Type: factoryv1beta1.AlertSourceGeneric, SecretRef: factoryv1beta1.LocalRef{Name: uiSecretName("")}}}
+		noRight(asUser(rulesActor).Create(ctx, source.DeepCopy()))
+		owner := asUser(testOwner)
+		Expect(owner.Create(ctx, source)).To(Succeed())
+		Expect(patchAs(owner, source, func() { source.Spec.DailyLimit = 3 })).To(Succeed())
+		chat := newChat(ns, "team", "matrix-bot")
+		environment := &factoryv1beta1.TestEnvironment{ObjectMeta: objectMeta(ns, "browser"),
+			Spec: factoryv1beta1.TestEnvironmentSpec{Local: &factoryv1beta1.TestEnvironmentLocal{Image: "env-browser:1"}}}
+		objs := []client.Object{newAgent(ns, 1), chat, newDeployTarget(ns, "prod", "token"),
+			settingsProvider(ns, "github", "", "token"), newProblem(ns, "webshop"),
+			newUnit(ns, "orders-api", "webshop", factoryv1beta1.UnitTypeService), environment}
+		mustCreate(objs...)
+		for _, obj := range append(objs, source) {
+			noRight(asUser(rulesActor).Delete(ctx, obj))
+			Expect(owner.Delete(ctx, obj)).To(Succeed(), "%T", obj)
+		}
+
+		By("not what the grant doesn't name")
+		crew := newCrew(ns)
+		mustCreate(crew)
+		noRight(owner.Delete(ctx, crew))
+		project := &factoryv1beta1.Project{}
+		Expect(k8sClient.Get(ctx, key(ns, ns), project)).To(Succeed())
+		noRight(owner.Delete(ctx, project))
+	})
+
+	It("takes a project's namespace that the UI made, and no other", func() {
+		owner := asUser(testOwner)
+		ns, other := madeInUI(), madeInUI()
+		actIn(ns.Name, rulesActor)
+		noRight(asUser(rulesActor).Delete(ctx, ns.DeepCopy()))
+		Expect(owner.Delete(ctx, ns)).To(Succeed())
+		Eventually(func(g Gomega) {
+			var got corev1.Namespace
+			err := k8sClient.Get(ctx, client.ObjectKeyFromObject(ns), &got)
+			g.Expect(apierrors.IsNotFound(err) || err == nil && !got.DeletionTimestamp.IsZero()).To(BeTrue(), "%v", err)
+		}).Should(Succeed())
+		var kept corev1.Namespace
+		Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(other), &kept)).To(Succeed())
+		Expect(kept.DeletionTimestamp.IsZero()).To(BeTrue())
+
+		By("one that the grant isn't bound in")
+		plain := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{GenerateName: "plain-"}}
+		mustCreate(plain)
+		noRight(owner.Delete(ctx, plain))
+		for _, name := range []string{"kube-system", operatorNamespace} {
+			noRight(owner.Delete(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: name}}))
+		}
+	})
+
+	It("doesn't take a namespace that a project was put in by hand or by the install", func() {
+		ns := settingsNamespace()
+		may(testOwner, "delete", "", "namespaces", ns)
+		at := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}
+		refused(asUser(testOwner).Delete(ctx, at), refusedDelete)
+
+		By("nor for someone who was bound to the ClusterRole there alone, with Secrets to read")
+		bindIn(ns, settingsReader)
+		bindIn(ns, settingsReader, rbacv1.PolicyRule{APIGroups: []string{""}, Resources: []string{"secrets"},
+			Verbs: []string{"get"}})
+		refused(asUser(settingsReader).Delete(ctx, at), refusedDelete)
+
+		By("the owner may not give it the label either")
+		noRight(patchAs(asUser(testOwner), at.DeepCopy(), func() {}))
+
+		By("an administrator may")
+		Expect(k8sClient.Delete(ctx, at, client.DryRunAll)).To(Succeed())
+	})
+
+	It("is a right that the operator gives and doesn't hold", func() {
+		ns := settingsNamespace()
+		for _, r := range []string{"agents", "chats", "gitproviders", "alertsources"} {
+			Expect(allowed(Default, managerUser, "delete", factoryv1beta1.GroupVersion.Group, r, ns)).To(BeFalse(), r)
+		}
+		Expect(allowed(Default, managerUser, "delete", "", "namespaces", ns)).To(BeFalse())
+		noRight(asUser(managerUser).Delete(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}))
+	})
+})
+
 // Serial: it takes a policy away from the whole API server for a while.
 var _ = Describe("The settings grant without its policies (#939)", Serial, func() {
 	touch := func(ns string) {
@@ -567,7 +660,58 @@ var _ = Describe("The settings grant without its policies (#939)", Serial, func(
 		Entry("the addresses'", "stored-tokens-keep-their-address"),
 		Entry("the Agents'", "agents-keep-image-and-secrets"),
 		Entry("the projects'", "projects-in-their-own-namespaces"),
+		Entry("the approval rules'", "approval-rules-by-settings"),
 	)
+
+	It("is taken back by an operator that finds the policy of an older release, and not given (#994)", func() {
+		ns := settingsNamespace()
+		settingsRecheck.Store(int64(time.Second))
+		DeferCleanup(func() { settingsRecheck.Store(int64(DefaultSettingsRecheck)) })
+		// revision sets the number that the policy's refusal of a probe says.
+		revision := func(from, to string) {
+			GinkgoHelper()
+			const probe = "probe of projects-in-their-own-namespaces "
+			var policy admissionregistrationv1.ValidatingAdmissionPolicy
+			Expect(k8sClient.Get(ctx, client.ObjectKey{Name: "projects-in-their-own-namespaces"}, &policy)).To(Succeed())
+			Expect(policy.Spec.Validations[0].Message).To(Equal(probe + from))
+			policy.Spec.Validations[0].Message = probe + to
+			Expect(k8sClient.Update(ctx, &policy)).To(Succeed())
+		}
+		revision("2", "1")
+		restored := false
+		restore := func() {
+			GinkgoHelper()
+			if !restored {
+				revision("1", "2")
+				restored = true
+				waitForAdmissionPolicies()
+			}
+		}
+		DeferCleanup(restore)
+		touch(ns)
+		noGrant := func(g Gomega, ns string) {
+			c := granted(g, ns)
+			g.Expect(c.Status).To(Equal(metav1.ConditionFalse))
+			g.Expect(c.Reason).To(Equal(reasonSettingsPolicyMissing))
+			g.Expect(c.Message).To(HaveSuffix("the admission policies projects-in-their-own-namespaces"))
+			g.Expect(allowed(g, testOwner, "delete", "", "namespaces", ns)).To(BeFalse())
+			g.Expect(allowed(g, testOwner, "create", "", "secrets", ns)).To(BeFalse())
+		}
+		Eventually(noGrant).WithArguments(ns).Should(Succeed())
+
+		By("a project that comes now")
+		later := newProjectNamespace()
+		Eventually(noGrant).WithArguments(later).Should(Succeed())
+		var binding rbacv1.RoleBinding
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(later, testSettingsRole), &binding))).To(BeTrue(),
+			"no binding without the new policy")
+
+		restore()
+		touch(ns)
+		Eventually(func(g Gomega) {
+			g.Expect(allowed(g, testOwner, "delete", "", "namespaces", ns)).To(BeTrue())
+		}).Should(Succeed())
+	})
 
 	It("is taken back also where the Project can't adopt an Agent", func() {
 		ns := settingsNamespace()

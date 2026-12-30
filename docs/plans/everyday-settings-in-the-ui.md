@@ -278,7 +278,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | --- | --- | --- | --- |
 | 1 | Where an app goes (**done**) | – | – |
 | 2 | Go back | 1, 3 | – |
-| 3 | The rights, the policies and what ran before | – | `dist/chart/` |
+| 3 | The rights, the policies and what ran before (**done**) | – | `dist/chart/` |
 | 4 | What waits for you, on the app | 2, 3 | – |
 | 5 | Remove a chat, an environment, a Git host, an agent (closes #983) | 3 | – |
 | 6 | Remove an app, a project | 4, 5 | – |
@@ -320,6 +320,8 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 3. The rights, the policies and what ran before
 
+**Done.**
+
 - **What:** `<ui>-settings` gets `delete` on agents, chats, deploytargets, gitproviders, problems, units,
   testenvironments and its own namespace, and `create`, `patch`, `delete` on alertsources; `<ui>-reader` reads
   alertsources; `bind` for the operator; policy `approval-rules-by-settings`; `DELETE` in
@@ -331,6 +333,13 @@ and its step 1 the CRDs: each goes in where the chain is free.
 - **Done when:** the rows on rights of [the tests](#tests-without-a-cluster) pass, an operator with the old policy gives
   no grant, and `before` has a version once it ran and was replaced. The release note says that with OIDC changing a
   rule now takes `settingsGroups`.
+- **Chosen while building:**
+  - The policy also holds what loosens a rule without touching it: a Crew's label `problem` and annotation
+    `problem-crew-defaults`, a Task's label `crew`, and the ownerReferences of a Problem and a Crew. A missing owner
+    makes the cluster delete the Crew, and a Task without one has no rules.
+  - It excepts no ServiceAccount, unlike the other settings policies: nothing thopus installs writes rules.
+  - `bind` is a ClusterRole of its own next to `<ui>-settings`, on that one name.
+  - `before` keeps ten versions, the latest first.
 
 ### 4. What waits for you
 

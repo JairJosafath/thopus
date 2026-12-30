@@ -118,6 +118,7 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 			}},
 			// The settings grant (#939), which ui_settings_test.go looks at.
 			settingsRole: settingsRules, settingsProjectsRole: settingsProjectsRules,
+			settingsOperatorRole: settingsOperatorRules,
 		},
 		bound:     oidcBound,
 		users:     map[string][]string{uiName + "-actions": {uiOwner}, settingsProjectsRole: {uiOwner}},
