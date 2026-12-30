@@ -18,6 +18,7 @@ package model
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -105,6 +106,75 @@ func OutsideLeftovers(plan Plan, current CurrentModel) []ContextFile {
 		return nil
 	}
 	return s.Leftovers(Reading{}, current.Round)
+}
+
+// OutsidePlanFiles are the files of plan/ that main gets for an approved outside
+// plan: the plan's, with OutsideLeftovers over them. files are the plan's as they
+// were approved, read as plan, and main main's. merged says that main holds them
+// already, from an earlier try: they are then main's, as the leftovers can't be
+// worked out again once the round's changes are in the context.
+func OutsidePlanFiles(files, main map[string]string, plan Plan, current CurrentModel) (out map[string]string, merged bool) {
+	if holdsOutsidePlan(files, main, plan) {
+		return planDir(main), true
+	}
+	out = maps.Clone(files)
+	for _, f := range OutsideLeftovers(plan, current) {
+		out[PlanContextDir+"/"+f.Name+".md"] = f.Text
+	}
+	return out, false
+}
+
+// holdsOutsidePlan reports whether main's plan is files but for what
+// OutsideLeftovers adds: a mark in a question, and the question for the country.
+func holdsOutsidePlan(files, main map[string]string, plan Plan) bool {
+	onMain := planDir(main)
+	for p, text := range files {
+		got, ok := onMain[p]
+		if !ok {
+			return false
+		}
+		if got == text {
+			continue
+		}
+		i := slices.IndexFunc(plan.Context, func(f ContextFile) bool { return PlanContextDir+"/"+f.Name+".md" == p })
+		if i < 0 {
+			return false
+		}
+		if marked, ok := markNotLookedUp(plan.Context, i); !ok || marked.Text != got {
+			return false
+		}
+	}
+	for p := range onMain {
+		if _, ok := files[p]; !ok && p != PlanContextDir+"/"+countryQuestion+".md" {
+			return false
+		}
+	}
+	return true
+}
+
+// planDir are the files of plan/.
+func planDir(files map[string]string) map[string]string {
+	out := map[string]string{}
+	for p, text := range files {
+		if strings.HasPrefix(p, PlanDir+"/") {
+			out[p] = text
+		}
+	}
+	return out
+}
+
+// PlanWaitMessage is the status of a plan that waits for a person's approval.
+func PlanWaitMessage(problem string, round int, commit string) string {
+	return fmt.Sprintf("The plan of round %d of Problem %s waits for a person, as an agent outside the cluster wrote it: read what it "+
+		"would do in the Problem's status.proposal, then approve commit %s, or ask for changes for another try; nothing is made before",
+		round, problem, orUnknown(short(commit)))
+}
+
+// PlanUnchanged is the refusal of a plan at the very commit a person asked
+// changes of. It costs a try, or an agent that hands in the same again would go
+// round forever, as the request starts the count of tries again.
+func PlanUnchanged(by string) string {
+	return "the plan is the same as when " + by + " asked for changes; change it as they asked, commit and push it"
 }
 
 // outsideState is the plan as a pass would see it, over current's context.

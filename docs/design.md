@@ -613,7 +613,7 @@ squash-merges on approval. Failed checks, requested changes or a failed run
 start the next round with that feedback, up to the Agent's `maxRounds`.
 Phases: `Pending`, `Implementing`, `Checking`, `Reviewing`, `Verifying` (a
 verifier runs the approved change), `Blocked` (waiting on a Standard change),
-`AwaitingApproval` (a spec, or a change its Crew's approval rules hold,
+`AwaitingApproval` (a spec, an outside agent's plan, or a change its Crew's approval rules hold,
 waiting for a person), then `Merged` or `Failed`. A
 Triage Task (`kind: Triage`) runs one triager on an issue instead and applies
 its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
@@ -4141,10 +4141,15 @@ reads, and opening a merge request would take the scope of the whole API,
   inside plan. No pass follows: what one would look up stays an open
   question, and an outside plan can call no fact `checked` and have no
   template drafted. A plan that passes waits, `AwaitingApproval`, for **a
-  person's approval of that commit**, in every round and whatever the autopilot;
-  `Problem.status.proposal` says what it would make, and applying
-  demands the approval once more. Asked changes are the next offer's
-  feedback. A tending round is never offered outside.
+  person's approval of that commit**, in every round and whatever the autopilot.
+  This part is built, and the offer isn't yet: the Task's record of its runs holds
+  the plan, never what its Agent says now. The person answers with the same two
+  words as for a spec. `Problem.status.proposal` says what the plan would make, and applying
+  demands the approval once more, before anything is written; a branch that
+  moved on ends the round with nothing made. Asked changes are the next offer's
+  feedback, and the count of tries starts again. A plan that only asks
+  something builds nothing, so it needs no approval: its question is shown. A
+  tending round is never offered outside.
 - **Connected by its person, *planned* (#962).** In *Account settings* a person gets a code
   that works once, for an hour. On the chart's Gitea the operator makes a
   restricted account with it, and never touches one it didn't make;

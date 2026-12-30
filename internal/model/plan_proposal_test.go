@@ -322,3 +322,21 @@ func TestProposePlanQuestions962(t *testing.T) {
 		t.Errorf("#962 the operator adds %+v", left)
 	}
 }
+
+// #962: the link goes to the commit that was checked, never to the branch, which
+// the agent can still move.
+func TestPlanURL962(t *testing.T) {
+	t.Parallel()
+	for host, want := range map[string]string{
+		"":       "https://git.example/o/problem-shop/src/commit/abc/plan",
+		"github": "https://git.example/o/problem-shop/tree/abc/plan",
+		"gitlab": "https://git.example/o/problem-shop/-/tree/abc/plan",
+	} {
+		if got := PlanURL(host, "https://git.example/o/problem-shop/", "abc"); got != want {
+			t.Errorf("#962 %q: %q, want %q", host, got, want)
+		}
+	}
+	if got := PlanURL("", "", "abc"); got != "" {
+		t.Errorf("#962 without a page: %q", got)
+	}
+}

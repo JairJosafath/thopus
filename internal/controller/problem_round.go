@@ -108,6 +108,7 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 	if err != nil {
 		return ctrl.Result{}, err
 	}
+	dropProposal(&problem.Status, task)
 	facts := roundFacts(problem, task)
 	if model.StartsRound(facts) {
 		return ctrl.Result{}, r.startPlanning(ctx, problem, orig)
@@ -149,6 +150,10 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 	}
 	var result ctrl.Result
 	switch task.Status.Phase {
+	case factoryv1beta1.TaskAwaitingApproval:
+		// Read again while it waits: what would keep building from starting, or
+		// the plan's branch, can change with no event.
+		return ctrl.Result{RequeueAfter: r.needsInputRecheck()}, r.showProposal(ctx, problem, task)
 	case factoryv1beta1.TaskMerged:
 		if problem.Spec.Paused && tending(&problem.Status) {
 			// A paused Problem tends no failed issue: its tending round's
@@ -164,6 +169,7 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 	if !roundOver(&problem.Status) {
 		return result, nil
 	}
+	dropProposal(&problem.Status, task)
 	// The round just ended: the workspace shows it before anyone reads it, and
 	// a prompt appended during the round starts the next one.
 	if _, err := r.prepareWorkspace(ctx, problem); err != nil {
@@ -529,6 +535,9 @@ func (r *ProblemReconciler) checkPlan(ctx context.Context, problem *factoryv1bet
 	if err != nil || !ok {
 		return r.awaitPlan(ctx, problem, task, err)
 	}
+	if plannedOutside(task) {
+		return r.checkOutsidePlan(ctx, problem, task, tree)
+	}
 	var refusals string
 	if tending(&problem.Status) {
 		refusals, err = r.checkTendPlan(ctx, problem, tree)
@@ -576,23 +585,33 @@ func (r *ProblemReconciler) refusePlan(ctx context.Context, problem *factoryv1be
 			return "", err
 		}
 		current.Confirmed, current.InPasses = confirmed, roundPasses(&problem.Status) != nil
-		failed, err := r.failedToCheck(ctx, problem, plan.FailedAnswers)
+		answers, err := r.refuseAnswers(ctx, problem, plan)
 		if err != nil {
 			return "", err
 		}
-		suggestions, err := r.suggestionsToCheck(ctx, problem, plan.Answers)
-		if err != nil {
-			return "", err
-		}
-		took, open := roundRequests(&problem.Status)
-		return model.RefusalText(slices.Concat(model.CheckPlan(plan, current),
-			model.CheckAnswers(plan.Answers, suggestions),
-			model.CheckFailedAnswers(plan.FailedAnswers, failed),
-			model.CheckRequestAnswers(plan.Requests, took, open, plan.Issues))), nil
+		return model.RefusalText(append(model.CheckPlan(plan, current), answers...)), nil
 	case plan.NeedsTemplate != nil:
 		return r.refuseNeed(ctx, problem, plan)
 	}
 	return "", nil
+}
+
+// refuseAnswers says what is wrong with a planning round's plan's answers: to the
+// reviewers' suggestions, the failed issues and the round's requests.
+func (r *ProblemReconciler) refuseAnswers(ctx context.Context, problem *factoryv1beta1.Problem, plan model.Plan) (
+	[]model.Refusal, error) {
+	failed, err := r.failedToCheck(ctx, problem, plan.FailedAnswers)
+	if err != nil {
+		return nil, err
+	}
+	suggestions, err := r.suggestionsToCheck(ctx, problem, plan.Answers)
+	if err != nil {
+		return nil, err
+	}
+	took, open := roundRequests(&problem.Status)
+	return slices.Concat(model.CheckAnswers(plan.Answers, suggestions),
+		model.CheckFailedAnswers(plan.FailedAnswers, failed),
+		model.CheckRequestAnswers(plan.Requests, took, open, plan.Issues)), nil
 }
 
 // checkTendPlan checks a tending round's plan: only answers to the failed
@@ -622,7 +641,7 @@ func (r *ProblemReconciler) checkTendPlan(ctx context.Context, problem *factoryv
 // says a refusal in an Event.
 func (r *ProblemReconciler) verdict(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task, commit,
 	refusals string) (ctrl.Result, error) {
-	if err := r.writeVerdict(ctx, task, commit, refusals); err != nil {
+	if err := r.writeVerdict(ctx, task, commit, refusals, false); err != nil {
 		return ctrl.Result{}, err
 	}
 	log := logf.FromContext(ctx)
@@ -658,7 +677,7 @@ func (r *ProblemReconciler) awaitPlan(ctx context.Context, problem *factoryv1bet
 		return ctrl.Result{RequeueAfter: min(planPushRecheck, left+time.Second)}, nil
 	}
 	refusal := fmt.Sprintf("The plan isn't on %s at %s; push it again", branch, commit)
-	if err := r.writeVerdict(ctx, task, commit, refusal); err != nil {
+	if err := r.writeVerdict(ctx, task, commit, refusal, false); err != nil {
 		return ctrl.Result{}, err
 	}
 	log.Info("Refused Problem plan", "round", problem.Status.Round, "commit", commit, "reasons", refusal)
@@ -668,8 +687,9 @@ func (r *ProblemReconciler) awaitPlan(ctx context.Context, problem *factoryv1bet
 }
 
 // writeVerdict records the Problem's verdict on commit as the Task's
-// annotations; no refusals accepts it.
-func (r *ProblemReconciler) writeVerdict(ctx context.Context, task *factoryv1beta1.Task, commit, refusals string) error {
+// annotations; no refusals accepts it. asks says that an outside agent's plan
+// only asks the person something.
+func (r *ProblemReconciler) writeVerdict(ctx context.Context, task *factoryv1beta1.Task, commit, refusals string, asks bool) error {
 	orig := task.DeepCopy()
 	if task.Annotations == nil {
 		task.Annotations = map[string]string{}
@@ -679,6 +699,11 @@ func (r *ProblemReconciler) writeVerdict(ctx context.Context, task *factoryv1bet
 		delete(task.Annotations, factoryv1beta1.AnnotationPlanRefusals)
 	} else {
 		task.Annotations[factoryv1beta1.AnnotationPlanRefusals] = refusals
+	}
+	if asks {
+		task.Annotations[factoryv1beta1.AnnotationPlanAsks] = commit
+	} else {
+		delete(task.Annotations, factoryv1beta1.AnnotationPlanAsks)
 	}
 	return r.Patch(ctx, task, client.MergeFrom(orig))
 }

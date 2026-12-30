@@ -41,6 +41,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ontology"
 	"github.com/JairJosafath/thopus/internal/ports"
+	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
 // roundApply is one reconcile's work on applying a round.
@@ -107,21 +108,14 @@ func (run *roundApply) issueRequests(n int) []model.Request {
 // round's issues for it, and last the plan merged into the problem repository's main.
 func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *factoryv1beta1.Problem, task *factoryv1beta1.Task) (
 	ctrl.Result, error) {
-	if tending(&problem.Status) {
+	if tending(&problem.Status) && !plannedOutside(task) {
 		return r.applyTend(ctx, problem, orig, task)
 	}
-	branch, commit := roundPlan(&problem.Status, task)
-	tree, ok, err := r.readPlan(ctx, problem, branch, commit)
-	if err != nil {
+	accepted, err := r.acceptedPlan(ctx, problem, task) // before anything is written
+	if err != nil || accepted == nil {
 		return ctrl.Result{}, err
 	}
-	if !ok {
-		return ctrl.Result{}, fmt.Errorf("branch %s moved past the accepted plan %s", branch, commit)
-	}
-	plan, err := model.ParsePlan(planFiles(tree))
-	if err != nil {
-		return ctrl.Result{}, fmt.Errorf("reading the accepted plan: %w", err)
-	}
+	commit, tree, plan := accepted.commit, accepted.tree, accepted.plan
 	if err := r.recordParts(ctx, problem, plan); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -160,7 +154,7 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	// A spec.parallel set since the plan was checked wins over its
 	// parallel.yaml anyway, so it doesn't fail the round.
 	current.SpecParallel = 0
-	if refusals := model.CheckPlan(plan, current); len(refusals) > 0 {
+	if refusals := accepted.check(plan, current); len(refusals) > 0 {
 		r.endRoundFailed(ctx, problem, task,
 			"the plan no longer fits the namespace: "+model.RefusalText(refusals))
 		return ctrl.Result{}, nil
@@ -199,7 +193,7 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	// filed: a Unit's first Task reads its status.context once, when it
 	// makes its sandbox (#502, the flaky #501 spec). Merging again on a
 	// later reconcile changes nothing.
-	if run.context, err = r.mergePlan(ctx, problem, branch, commit, model.PlanContextUnits(plan, current)); err != nil {
+	if run.context, err = r.mergePlan(ctx, problem, tree, commit, model.PlanContextUnits(plan, current)); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
 	}
 	waiting, err := r.finishUnits(ctx, run, model.RoundUnits(created, plan.Issues), created, plan.Issues)
@@ -751,14 +745,55 @@ func (r *ProblemReconciler) recordIssue(ctx context.Context, run *roundApply, re
 	return nil
 }
 
+// planToApply is a round's accepted plan: its plan/ at commit, and the check it
+// has to pass once more.
+type planToApply struct {
+	commit string
+	tree   scaffold.Tree
+	plan   model.Plan
+	check  func(model.Plan, model.CurrentModel) []model.Refusal
+}
+
+// acceptedPlan reads the round's plan to apply, or nil when the round of an
+// outside agent's ended instead (approvedPlan): nothing of that one is made without
+// a person's recorded approval of exactly its commit (#962).
+func (r *ProblemReconciler) acceptedPlan(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task) (
+	*planToApply, error) {
+	branch, commit := roundPlan(&problem.Status, task)
+	out := &planToApply{commit: commit, check: model.CheckPlan}
+	if plannedOutside(task) {
+		out.check = model.CheckOutsidePlan
+		tree, err := r.approvedPlan(ctx, problem, task, branch, commit)
+		if err != nil || tree == nil {
+			return nil, err
+		}
+		out.tree = tree
+	} else {
+		tree, ok, err := r.readPlan(ctx, problem, branch, commit)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return nil, fmt.Errorf("branch %s moved past the accepted plan %s", branch, commit)
+		}
+		out.tree = tree
+	}
+	var err error
+	if out.plan, err = model.ParsePlan(planFiles(out.tree)); err != nil {
+		return nil, fmt.Errorf("reading the accepted plan: %w", err)
+	}
+	return out, nil
+}
+
 // mergePlan puts the round's plan on the problem repository's main, in place of
 // the earlier round's, with the open context the round writes and every
 // Unit's slice of it: one commit by the operator, pushed without force. A
 // plan main already holds is merged. Then each of the Problem's Units names
 // its slice in its status, and the Problem's status holds the context's
 // form for the UI. The units are those the context may name. It returns the
-// context as main has it then.
-func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, branch, commit string,
+// context as main has it then. plan is the accepted one's plan/, as read at
+// commit.
+func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, plan scaffold.Tree, commit string,
 	units []ontology.Unit) (model.ContextReading, error) {
 	var none model.ContextReading
 	provider, err := r.problemGit(ctx, problem)
@@ -768,14 +803,6 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	repo := provider.Repository(problemRepository(problem))
-	dir := []string{model.PlanDir + "/"}
-	plan, sha, err := provider.ReadFiles(gitCtx, repo, branch, dir)
-	if err != nil {
-		return none, err
-	}
-	if sha != commit {
-		return none, fmt.Errorf("branch %s is at %s, not the accepted plan %s", branch, sha, commit)
-	}
 	onMain, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
 		[]string{model.PlanDir + "/", model.ContextDir + "/", model.SlicesDir + "/", model.SeenDir + "/", model.ContextGapsFile})
 	if err != nil {
@@ -823,6 +850,9 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 		problem.Status.ContextCommit = pushed
 		logf.FromContext(ctx).Info("Merged Problem plan", "round", problem.Status.Round, "commit", commit,
 			"slices", len(unitSlices))
+	}
+	if p := problem.Status.Proposal; p != nil && p.Commit == commit {
+		p.MergedAs = problem.Status.ContextCommit
 	}
 	return reading, r.recordContexts(ctx, problem, unitSlices)
 }

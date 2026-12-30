@@ -190,13 +190,16 @@ func (r *TaskReconciler) waitingPull(ctx context.Context, task *factoryv1beta1.T
 
 // syncNeedsYou sets the Task's NeedsYou condition while its spec, or its
 // change its Crew's approval rules hold, waits for a person to approve its
-// pull request, and takes it away once it doesn't.
+// pull request, or its plan of an outside agent for their word, and takes it away once it doesn't.
 func syncNeedsYou(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) {
 	waiting := status.Phase == factoryv1beta1.TaskAwaitingApproval
 	message := model.SpecWaitMessage(int(task.Spec.Issue), status.PullRequestURL)
-	if isSpec(task) {
+	switch {
+	case isSpec(task):
 		waiting = waiting && (status.Spec == nil || status.Spec.Approval != factoryv1beta1.SpecApprovalReviewer)
-	} else {
+	case task.Spec.Kind == factoryv1beta1.TaskPlan:
+		message = planWaitMessage(task, status)
+	default:
 		waiting = waiting && status.Approval != nil && status.Approval.Require == factoryv1beta1.ApprovalPerson
 		message = changeWaitMessage(task, status)
 	}

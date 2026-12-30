@@ -335,6 +335,25 @@ at an `OutsideAccountRefused`. It gives and takes access with `GiveWriteAccess` 
 - **Files:** `internal/controller/{task_plan,task_approval,problem_round,problem_passes,problem_apply}.go`, new `problem_proposal.go`, `internal/engine/task.go`.
 - **Done when:** envtest, with the run's record written by the test, shows every row on approval above, and an inside round is as before.
 
+Built. What the step settled, for steps 6 and 9:
+
+| Question | Choice | Why |
+| --- | --- | --- |
+| What says that a plan is an outside one? | The Task's record alone: an outside run in `status.runs`, or `status.approval.require: Person`. Never the Agent | An edit of the Agent would free the plan. `runs` keeps the newest 64, so the approval, once needed, stays needed |
+| Where is the approval kept? | In `Task.status.approval`, made anew for each commit that waits | The operator writes the approver in the same write as the step it decides, so applying never finds an accepted plan with no record of it |
+| Where is a request for changes kept? | `Task.status.changesAsked`: the round, the commit, who | The count of tries starts again after that round. The same commit handed in again is refused, and costs a try: the person has said no to it |
+| How does a plan that only asks end? | The Problem marks its commit, annotation `factory.thopus.io/plan-asks`, and the Task ends with no approval. The Problem then shows the question and writes nothing: no part, no context, no file on `main` | There is nothing to approve. The mark frees no other plan, as applying reads the plan again and demands the approval of anything that builds |
+| What if the branch moves? | While the plan waits, `proposal.waits` says that it can't be made any more. An approval then ends the round as failed, with nothing made | The approval is of a commit. The operator takes nothing it can't read at that commit |
+| And while it is applied? | `Problem.status.proposal.mergedAs`: the commit of `main` that holds the plan. The round goes on from there | A round waits for its parts between two steps, and the agent could push meanwhile |
+| Which files get onto `main`? | The plan's at the approved commit, and over them the questions that nobody looked up, marked so | They are what the proposal showed |
+| When does `proposal` go? | With the wait: asked changes, the end of the round, a deleted Task. While the round is applied it stays | Its page shows what is being made |
+| What does `waits` say? | The first thing that keeps building from starting: an Agent that is missing, without its Secret, or whose Secret is empty | An empty Secret is what *Add a key later* leaves. It is read again while the plan waits |
+
+**For step 6.** Set `status.approval` with `require: Person` when the plan is offered, not when it comes back: a run that ends without
+a trace then still holds the plan of an inside planner that goes on from its branch. An Agent that is stopped or gone must not end a
+Task that waits for a person, as nothing of the Agent is needed any more. A deleted Plan Task takes its record with it while the
+branch stays, so the next Task's branch must not start from it unseen.
+
 ### 6. Offer
 
 - **What:** the round's issue and branch, the access, the work order, the end, a changed planner, tending rounds.

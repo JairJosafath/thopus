@@ -426,7 +426,8 @@ spec:
                 description: |-
                   approval is what the Crew's approval rules ask of the Task's change,
                   once its checks passed, and who approved it when they ask for a
-                  person. Unset for a Task whose Crew has no rules.
+                  person. Unset for a Task whose Crew has no rules. A Plan Task with a run
+                  outside the cluster has the person's approval of its plan here.
                 properties:
                   approvedBy:
                     description: |-
@@ -493,6 +494,31 @@ spec:
                   criteria the approved review left open, which need a person. A rerun of
                   the merge step that finds it set files none again.
                 type: string
+              changesAsked:
+                description: |-
+                  changesAsked is a person's last request for changes to a Plan Task's plan
+                  that waited for their approval; unset when nobody asked any.
+                properties:
+                  by:
+                    description: by is the Kubernetes user who asked.
+                    maxLength: 256
+                    type: string
+                  commit:
+                    description: commit is the plan's they read. The same commit handed
+                      in again is refused.
+                    maxLength: 64
+                    type: string
+                  round:
+                    description: |-
+                      round is the Task's round whose plan it was. The count of tries starts
+                      again after it.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                required:
+                - commit
+                - round
+                type: object
               checks:
                 description: checks is the CI result on commit.
                 properties:
@@ -535,8 +561,8 @@ spec:
                 type: string
               conditions:
                 description: |-
-                  conditions: Progressing and Succeeded, and NeedsYou while a Spec Task's
-                  spec waits for a person's approval.
+                  conditions: Progressing and Succeeded, and NeedsYou while a spec, a change
+                  or an outside agent's plan waits for a person's approval.
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
