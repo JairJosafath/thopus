@@ -28,6 +28,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
@@ -189,6 +190,23 @@ var _ = Describe("Problem", func() {
 					To(HaveField("Message", HavePrefix("Unit "+repo+" has the repository the Problem needs")))
 			}).Should(Succeed())
 			Expect(gitFake.AgentUser(ns, repo)).To(BeEmpty())
+
+			By("asking nobody once the Unit is being deleted (#922)")
+			unit := &factoryv1beta1.Unit{}
+			Expect(k8sClient.Get(ctx, key(ns, repo), unit)).To(Succeed())
+			Expect(patch(unit, func() { controllerutil.AddFinalizer(unit, "example.com/held") })).To(Succeed())
+			Expect(k8sClient.Delete(ctx, unit)).To(Succeed())
+			Eventually(func(g Gomega) {
+				g.Expect(k8sClient.Get(ctx, key(ns, "cel-lens"), problem)).To(Succeed())
+				g.Expect(problem.Status.Phase).NotTo(Equal(factoryv1beta1.ProblemNeedsInput))
+				g.Expect(condition(problem.Status.Conditions, factoryv1beta1.ConditionNeedsInput)).To(And(
+					HaveField("Status", metav1.ConditionFalse), HaveField("Reason", model.ReasonWaitsForRemoval)))
+			}).Should(Succeed())
+
+			By("going on by itself once it is gone")
+			Expect(k8sClient.Get(ctx, key(ns, repo), unit)).To(Succeed())
+			Expect(patch(unit, func() { controllerutil.RemoveFinalizer(unit, "example.com/held") })).To(Succeed())
+			Eventually(func() string { return gitFake.AgentUser(ns, repo) }).ShouldNot(BeEmpty())
 		})
 
 		It("deletes its bot when deleted, and keeps its repository (B16)", func() {

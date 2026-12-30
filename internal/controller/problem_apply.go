@@ -277,7 +277,8 @@ func (r *ProblemReconciler) answerFailedAndRequests(ctx context.Context, run *ro
 // NeedsInput and a stale Problem are left to finishReconcile. A tending
 // round says it in the Event alone and leaves Planned as it is.
 func (r *ProblemReconciler) applyFailed(ctx context.Context, problem *factoryv1beta1.Problem, where string, err error) error {
-	if _, needsInput := needsInputSentence(err); needsInput || errors.Is(err, errStaleProblem) {
+	_, needsInput := needsInputSentence(err)
+	if _, waits := errors.AsType[errWaitsForRemoval](err); waits || needsInput || errors.Is(err, errStaleProblem) {
 		return err
 	}
 	message := model.Clip(fmt.Sprintf("Round %d could not be applied %s: %v. The operator tries again.",

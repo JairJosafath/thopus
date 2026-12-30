@@ -1,9 +1,12 @@
+// @vitest-environment happy-dom
+
 import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { UiSession } from '../k8s/session'
 import { SessionContext } from '../lib/hooks'
 import { Account } from './Account'
+import { Profile } from './account/Profile'
 import { FormError } from './problems/PromptForm'
 
 const OIDC: UiSession = { actions: true, mode: 'oidc', user: null, login: '/ui/login', logout: '/ui/logout' }
@@ -14,26 +17,50 @@ function render(session: UiSession | undefined, node: ReactNode): string {
   return renderToStaticMarkup(createElement(SessionContext.Provider, { value: session }, node))
 }
 
-const account = createElement(Account, { onSignOut: async () => {} })
+const account = createElement(Account)
 const SIGN_IN = '<a class="account-signin" href="/ui/login?return=%2F">Sign in</a>'
 
-describe('the account corner', () => {
-  it('links to sign-in when OIDC is on and nobody is signed in', () => {
-    expect(render(OIDC, account)).toBe(SIGN_IN)
+describe('the account corner (#933)', () => {
+  it('links to sign-in, and to the account, when OIDC is on and nobody is signed in', () => {
+    const html = render(OIDC, account)
+    expect(html).toContain(SIGN_IN)
+    expect(html).toContain('href="/?area=account"')
   })
 
-  it('names the person it acts as, with a sign-out', () => {
-    const html = render(SIGNED_IN, account)
-    expect(html).toContain('Acting as <strong>ada@example.com</strong>')
-    expect(html).toContain('title="Groups: factory-admins"')
-    expect(html).toContain('>Sign out</button>')
+  it('shows a short name, the whole one in its title, and leads to Account settings', () => {
+    const html = render({ ...SIGNED_IN, user: { name: 'oidc:ada@example.com', groups: [] } }, account)
+    expect(html).toContain('<span class="account-name">ada</span>')
+    expect(html).toContain('title="oidc:ada@example.com: Account settings"')
+    expect(html).toContain('href="/?area=account"')
     expect(html).not.toContain('Sign in<')
   })
 
-  it('shows nothing without OIDC, before the answer comes, and in demo mode', () => {
-    expect(render({ actions: false, mode: 'off', user: null }, account)).toBe('')
-    expect(render({ actions: true, mode: 'service-account', user: null }, account)).toBe('')
-    expect(render(undefined, account)).toBe('')
+  it.each([
+    ['actions are off', { actions: false, mode: 'off', user: null }],
+    ['the UI acts as itself', { actions: true, mode: 'service-account', user: null }],
+    ['the answer has not come', undefined],
+  ] as [string, UiSession | undefined][])('still leads to the preferences when %s', (_, session) => {
+    const html = render(session, account)
+    expect(html).toContain('>Account</span>')
+    expect(html).not.toContain('Sign in<')
+  })
+})
+
+describe('Profile & sign-in (#933)', () => {
+  const profile = createElement(Profile, { id: 'account-profile', onSignOut: async () => {} })
+
+  it('says who the person is, in which groups, and signs out', () => {
+    const html = render(SIGNED_IN, profile)
+    expect(html).toContain('ada@example.com')
+    expect(html).toContain('factory-admins')
+    expect(html).toContain('>Sign out</button>')
+  })
+
+  it('offers Sign in while nobody is, and says so where nobody can', () => {
+    expect(render(OIDC, profile)).toContain('href="/ui/login?return=%2F"')
+    const none = render({ actions: true, mode: 'service-account', user: null }, profile)
+    expect(none).toContain('signs nobody in')
+    expect(none).not.toMatch(/<(button|a) /)
   })
 })
 

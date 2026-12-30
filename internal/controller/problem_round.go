@@ -194,11 +194,20 @@ func (r *ProblemReconciler) roundTask(ctx context.Context, problem *factoryv1bet
 	if err != nil {
 		return nil, err
 	}
-	if !metav1.IsControlledBy(&task, problem) {
-		return nil, errNeedsInput{fmt.Sprintf("Task %s has the name of the Problem's Plan Task: delete or rename it, "+
-			"so the Problem can plan round %d", name, problem.Status.Round)}
+	if err := r.planTaskInTheWay(problem, &task); err != nil {
+		return nil, err
 	}
 	return &task, nil
+}
+
+// planTaskInTheWay returns the error for a Task that has the name of the
+// round's Plan Task and isn't the Problem's, and nil for the Problem's own.
+func (r *ProblemReconciler) planTaskInTheWay(problem *factoryv1beta1.Problem, task *factoryv1beta1.Task) error {
+	if metav1.IsControlledBy(task, problem) {
+		return nil
+	}
+	return r.inTheWay(problem, task, "Task "+task.Name, fmt.Sprintf("Task %s has the name of the Problem's Plan "+
+		"Task: delete or rename it, so the Problem can plan round %d", task.Name, problem.Status.Round))
 }
 
 // needAgents returns errNeedsInput naming the first of the roles' Agents that
@@ -244,51 +253,32 @@ func (r *ProblemReconciler) needAgents(ctx context.Context, problem *factoryv1be
 }
 
 // missingAgentSecret returns errNeedsInput saying where to give Agent name's
-// token Secret, when the project namespace lacks it: in the project namespace,
-// or, when the operator shares a Secret of that name, once in its own
-// namespace for every project, naming the label the project namespace needs
-// when it hasn't opted in. When the source is there, it says the copy is on
-// its way; with the model proxy, the source alone is enough, and it returns
-// nil: the sandbox holds no token, and the label lets it reach the proxy.
+// token Secret: in the project namespace, or, for an Agent on the shared token,
+// once in the operator's own namespace, where the model proxy reads it for
+// every project, naming the label the project namespace needs when it hasn't
+// opted in. It returns nil when both are there: the sandbox holds no token, and
+// the label lets it reach the proxy. The token is never copied (#1137), so no
+// message says that a copy comes (#922).
 func (r *ProblemReconciler) missingAgentSecret(ctx context.Context, namespace, secret, name, role string) error {
-	if r.SourceNamespace == "" || !slices.Contains(r.SharedSecrets, secret) {
+	if r.ModelProxyURL == "" || r.SourceNamespace == "" || !slices.Contains(r.SharedSecrets, secret) {
 		return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is missing: make it in namespace %s with the "+
 			"Agents' token, so the Problem's %s can start", secret, name, namespace, role)}
 	}
-	proxied := r.ModelProxyURL != ""
 	var ns corev1.Namespace
 	if err := r.APIReader.Get(ctx, client.ObjectKey{Name: namespace}, &ns); err != nil {
 		return err
 	}
 	if ns.Labels[factoryv1beta1.LabelSharedSecrets] != sharedSecretsOptIn {
-		if proxied {
-			return errNeedsInput{fmt.Sprintf("Agent %s is on the factory's shared Secret %s: label namespace %s "+
-				"%s=%s, so its agents reach the factory's model proxy", name, secret, namespace,
-				factoryv1beta1.LabelSharedSecrets, sharedSecretsOptIn)}
-		}
-		return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is missing: label namespace %s %s=%s, so the "+
-			"factory shares it from namespace %s, or make it in %s for this project only",
-			secret, name, namespace, factoryv1beta1.LabelSharedSecrets, sharedSecretsOptIn, r.SourceNamespace, namespace)}
+		return errNeedsInput{fmt.Sprintf("Agent %s is on the factory's shared Secret %s: label namespace %s "+
+			"%s=%s, so its agents reach the factory's model proxy", name, secret, namespace,
+			factoryv1beta1.LabelSharedSecrets, sharedSecretsOptIn)}
 	}
 	err := r.APIReader.Get(ctx, client.ObjectKey{Namespace: r.SourceNamespace, Name: secret}, &corev1.Secret{})
-	if err == nil {
-		if proxied {
-			return nil
-		}
-		// The Project reconciler copies it in, Project or not; a source that
-		// is there is a copy on its way.
-		return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is not in namespace %s yet: the factory is "+
-			"copying it from namespace %s, so the Problem's %s can start", secret, name, namespace, r.SourceNamespace, role)}
-	}
-	if !apierrors.IsNotFound(err) {
-		return err
-	}
-	if proxied {
+	if apierrors.IsNotFound(err) {
 		return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is missing: make it in namespace %s with the "+
 			"Agents' token, which the factory's model proxy uses for every project", secret, name, r.SourceNamespace)}
 	}
-	return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is missing: make it in namespace %s, which the "+
-		"factory shares with every project, or in %s for this project only", secret, name, r.SourceNamespace, namespace)}
+	return err
 }
 
 // startPlanning starts a round that plans, whose planner reads what the
@@ -387,8 +377,19 @@ func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factor
 	if err := controllerutil.SetControllerReference(problem, task, r.Scheme); err != nil {
 		return err
 	}
-	if err := r.Create(ctx, task); err != nil {
-		return client.IgnoreAlreadyExists(err)
+	err := r.Create(ctx, task)
+	if apierrors.IsAlreadyExists(err) {
+		// The cache didn't have it yet. It is the Problem's own, or one in the
+		// way: only the API server says which now, and nothing else would wake
+		// the Problem to look again (#922).
+		var there factoryv1beta1.Task
+		if err := r.APIReader.Get(ctx, client.ObjectKeyFromObject(task), &there); err != nil {
+			return fmt.Errorf("reading Task %s, which is there already: %w", task.Name, err)
+		}
+		return r.planTaskInTheWay(problem, &there)
+	}
+	if err != nil {
+		return err
 	}
 	logf.FromContext(ctx).Info("Created Plan Task", "task", task.Name, "round", round)
 	return nil
@@ -743,6 +744,17 @@ func recordRound(status *factoryv1beta1.ProblemStatus, task *factoryv1beta1.Task
 func operatorNeedsInput(problem *factoryv1beta1.Problem, sentence string) {
 	setCondition(&problem.Status.Conditions, problem.Generation, factoryv1beta1.ConditionNeedsInput,
 		metav1.ConditionTrue, factoryv1beta1.ReasonNotFound, sentence)
+}
+
+// waitForRemoval says the Problem waits for an object to go, which nobody has to
+// do anything for: NeedsInput stays False, with a reason of its own (#922). The
+// planner's question stays open meanwhile, as a person can answer it.
+func waitForRemoval(problem *factoryv1beta1.Problem, sentence string) {
+	clearOperatorNeedsInput(problem)
+	if !meta.IsStatusConditionTrue(problem.Status.Conditions, factoryv1beta1.ConditionNeedsInput) {
+		setCondition(&problem.Status.Conditions, problem.Generation, factoryv1beta1.ConditionNeedsInput,
+			metav1.ConditionFalse, model.ReasonWaitsForRemoval, sentence)
+	}
 }
 
 // clearOperatorNeedsInput ends the operator's own NeedsInput. The planner's

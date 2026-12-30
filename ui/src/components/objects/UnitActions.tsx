@@ -8,7 +8,7 @@
 
 import { useContext, useId, useRef, useState, type FormEvent } from 'react'
 import type { UnitWriter, StandardAnswer } from '../../k8s/units'
-import type { UiSession } from '../../k8s/session'
+import { signInState, type UiSession } from '../../k8s/session'
 import type { Agent, Unit, Crew } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { SignInLink } from '../Account'
@@ -46,7 +46,7 @@ export function UnitActions({
       <h2 className="panel-title small-title" id="unit-actions">
         Act on it
       </h2>
-      {session.mode === 'oidc' && !session.user ? (
+      {signInState(session) === 'out' ? (
         <p className="panel-text">
           Sign in to {[asks.slice(0, -1).join(', '), asks.at(-1)].filter(Boolean).join(' or ')}. <SignInLink />
         </p>
@@ -140,7 +140,7 @@ function RetryScaffold({ unit, writer }: { unit: Unit; writer: UnitWriter }) {
  * answerable. Otherwise the Unit page lists them itself.
  */
 export function answersLeftOut(session: UiSession | undefined, unit: Unit): boolean {
-  return !!session?.actions && !(session.mode === 'oidc' && !session.user) && answerable(unit)
+  return !!session?.actions && signInState(session) !== 'out' && answerable(unit)
 }
 
 /**

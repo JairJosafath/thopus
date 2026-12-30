@@ -99,7 +99,9 @@ type Input struct {
 	Unit string
 	// Path is the folder of the repository the Unit's code is in, "" for
 	// its root: every Unit sits at a repository's root for now.
-	Path        string
+	Path string
+	// DisplayName is the Unit's spec.displayName. A template of a Unit that
+	// gives none renders with the Unit's name (renderFile, #920).
 	DisplayName string
 	// Description is the Unit's spec.description: what the application
 	// does, for a README to say. Empty when the Unit gives none.
@@ -522,6 +524,8 @@ func renderFile(in Input, p string, data []byte) (target string, out []byte, kee
 		return p, data, true, nil
 	}
 	target = strings.TrimSuffix(p, templateSuffix)
+	// Every template renders here, so none needs a fallback of its own (#920).
+	in.DisplayName = displayName(in)
 	tmpl, err := template.New(p).Funcs(funcs).Option("missingkey=error").Parse(string(data))
 	if err != nil {
 		return "", nil, false, err

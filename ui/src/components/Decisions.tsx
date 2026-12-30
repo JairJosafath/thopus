@@ -36,6 +36,7 @@ import type { TaskWord, TaskWriter } from '../k8s/tasks'
 import type { UnitWriter, StandardAnswer } from '../k8s/units'
 import type { Trouble } from '../k8s/sources'
 import type { Crew, Problem, Project, Task } from '../k8s/types'
+import { signInState } from '../k8s/session'
 import { hrefFor, SessionContext, type UrlState } from '../lib/hooks'
 import { STORED_KEYS, useAdvanced, useStoredSet } from '../lib/prefs'
 import { waitingLine, type Decision, type DecisionKind } from '../model/decisions'
@@ -825,7 +826,7 @@ function Answers({
   const [sending, setSending] = useState<StandardAnswer>()
   const [sent, setSent] = useState<StandardAnswer>()
   const [error, setError] = useState<WriteError>()
-  const signedOut = session?.mode === 'oidc' && !session.user
+  const signedOut = signInState(session) === 'out'
 
   const files = answer.files.length ? <LeftOutFiles files={answer.files} className="decision-why" /> : null
 

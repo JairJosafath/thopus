@@ -562,8 +562,22 @@ var _ = Describe("Problem rounds", func() {
 			g.Expect(condition(b.Status.Conditions, factoryv1beta1.ConditionNeedsInput)).To(HaveField("Message",
 				Equal("Secret claude-credentials of Agent planner is missing: make it in namespace "+ns+
 					" with the Agents' token, so the Problem's planner can start")))
+			// The UI tells the operator's wait from the planner's question by the reason (#919).
+			g.Expect(condition(b.Status.Conditions, factoryv1beta1.ConditionNeedsInput)).
+				To(HaveField("Reason", factoryv1beta1.ReasonNotFound))
 			g.Expect(b.Status.Round).To(BeZero())
 		}).Should(Succeed())
+
+		By("keeping a prompt written meanwhile, which starts no round and ends no wait (#919)")
+		problem := getProblem(Default, ns)
+		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Make the key yourself."} })).To(Succeed())
+		Eventually(func(g Gomega) {
+			g.Expect(getProblem(g, ns).Status.ObservedGeneration).To(Equal(problem.Generation))
+		}).Should(Succeed())
+		b := getProblem(Default, ns)
+		Expect(b.Status.Round).To(BeZero())
+		Expect(condition(b.Status.Conditions, factoryv1beta1.ConditionNeedsInput)).To(And(
+			HaveField("Status", metav1.ConditionTrue), HaveField("Reason", factoryv1beta1.ReasonNotFound)))
 
 		By("starting round 1 once the Secret is there")
 		mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, "claude-credentials"),
@@ -571,9 +585,43 @@ var _ = Describe("Problem rounds", func() {
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Round).To(Equal(int32(1)))
+			g.Expect(b.Status.RoundPrompts).To(Equal(int32(1)), "the round takes the prompt written meanwhile (#919)")
 			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanning))
 			g.Expect(condition(b.Status.Conditions, factoryv1beta1.ConditionNeedsInput)).
 				To(HaveField("Status", metav1.ConditionFalse))
+		}).Should(Succeed())
+	})
+
+	It("waits by itself for the Plan Task of an earlier Problem of its name to go (#922)", func() {
+		// envtest runs no garbage collector, so the spec deletes the Task as it would.
+		createFactory(ns)
+		problemAgents(ns, 3)
+		old := &factoryv1beta1.Task{ObjectMeta: objectMeta(ns, "cel-lens-plan-1"), Spec: factoryv1beta1.TaskSpec{
+			Kind: factoryv1beta1.TaskPlan, ProblemRef: &factoryv1beta1.LocalRef{Name: "cel-lens"},
+			AgentRef: factoryv1beta1.LocalRef{Name: "planner"}}}
+		old.OwnerReferences = []metav1.OwnerReference{{APIVersion: factoryv1beta1.GroupVersion.String(), Kind: "Problem",
+			Name: "cel-lens", UID: "deleted-and-made-again", Controller: new(true)}}
+		mustCreate(old)
+		mustCreate(newProblem(ns, "cel-lens"))
+
+		By("asking nobody while it is there")
+		Eventually(func(g Gomega) {
+			b := getProblem(g, ns)
+			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanning))
+			g.Expect(condition(b.Status.Conditions, factoryv1beta1.ConditionNeedsInput)).To(And(
+				HaveField("Status", metav1.ConditionFalse), HaveField("Reason", "WaitsForRemoval"),
+				HaveField("Message", HavePrefix("Task cel-lens-plan-1"))))
+			g.Expect(problemEvents(g, ns)).NotTo(ContainElement("NeedsInput"))
+		}).Should(Succeed())
+
+		By("making its own once it is gone")
+		Expect(k8sClient.Delete(ctx, old)).To(Succeed())
+		Eventually(func(g Gomega) {
+			b := getProblem(g, ns)
+			task := getTask(g, ns, "cel-lens-plan-1")
+			g.Expect(metav1.IsControlledBy(task, b)).To(BeTrue())
+			g.Expect(condition(b.Status.Conditions, factoryv1beta1.ConditionNeedsInput)).To(And(
+				HaveField("Status", metav1.ConditionFalse), HaveField("Reason", factoryv1beta1.ReasonResolved)))
 		}).Should(Succeed())
 	})
 

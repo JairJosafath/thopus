@@ -82,6 +82,12 @@ kubectl delete namespace fence-check
 | `reached` twice | policies are ignored: don't run agents here |
 | `refused` twice | this proves nothing: the web server didn't answer without a policy either. Run it again |
 
+On Amazon EKS the VPC CNI ignores policies until you set `enableNetworkPolicy` to `"true"` on its
+add-on ([AWS's steps](https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy-configure.html)).
+Leave its enforcing mode at `standard`: `strict` also blocks each pod that no policy selects, thopus's
+own among them. This is from AWS's documentation; [no install on EKS is on
+record](../reference/status.md#installing-and-operating).
+
 #### Close another range
 
 Agents, CI jobs and test environments never reach `10.0.0.0/8`, `172.16.0.0/12`,

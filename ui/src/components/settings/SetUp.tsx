@@ -1,0 +1,142 @@
+// Set up: what is missing before a first real app, and what can wait
+// (model/setup.ts works it out). SetupLine says the same on each home.
+
+import { hrefFor } from '../../lib/hooks'
+import { setupTitle, type SetupGo, type SetupReport } from '../../model/setup'
+import { SignInButton } from '../Account'
+import { CheckIcon } from '../icons'
+import { Badge, Button, ButtonLink } from '../ui/kit'
+import { SettingsCard } from './layout'
+
+export function SetUp({
+  report,
+  trouble,
+  onNewIdea,
+}: {
+  /** Unset while what it is worked out from is still read. */
+  report?: SetupReport
+  /** What it is worked out from could not be read. */
+  trouble?: boolean
+  onNewIdea: () => void
+}) {
+  if (!report)
+    return (
+      <SettingsCard title="Set up">
+        <p className="panel-text" role="status">
+          {trouble
+            ? 'thopus could not read everything it needs to say what is missing. It tries again by itself.'
+            : 'Looking at what is there…'}
+        </p>
+      </SettingsCard>
+    )
+  return (
+    <>
+      <SettingsCard
+        title={setupTitle(report.left)}
+        about={
+          report.left
+            ? 'thopus is running. Until these are done, it can only show you the demo with scripted agents.'
+            : 'Everything a first app needs is there.'
+        }
+      >
+        <ol className="setup-steps">
+          {report.steps.map((s) => (
+            <Step key={s.key} title={s.title} detail={s.detail} done={s.state === 'done'}>
+              {s.state === 'done' ? (
+                <Badge tone="ok">Done</Badge>
+              ) : s.go ? (
+                <Go go={s.go} primary={s === report.next} what={s.title} onNewIdea={onNewIdea} />
+              ) : null}
+            </Step>
+          ))}
+        </ol>
+      </SettingsCard>
+      <SettingsCard small title="When you need it">
+        <ul className="setup-steps">
+          {report.extras.map((e) => (
+            <Step key={e.key} title={e.title} detail={e.detail} done={e.done}>
+              {e.done ? (
+                <Badge tone="ok">Done</Badge>
+              ) : (
+                <Go
+                  go={{ to: 'section', section: e.section, label: 'What it takes' }}
+                  what={e.title}
+                  onNewIdea={onNewIdea}
+                />
+              )}
+            </Step>
+          ))}
+        </ul>
+      </SettingsCard>
+    </>
+  )
+}
+
+function Step({
+  title,
+  detail,
+  done,
+  children,
+}: {
+  title: string
+  detail: string
+  done: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <li className="setup-step">
+      <span className={`setup-mark${done ? ' setup-mark-done' : ''}`} aria-hidden="true">
+        {done ? <CheckIcon size={12} /> : null}
+      </span>
+      <div>
+        <h3 className="setup-step-title">{title}</h3>
+        <p className="setup-step-detail">{detail}</p>
+      </div>
+      <div>{children}</div>
+    </li>
+  )
+}
+
+function Go({
+  go,
+  primary,
+  what,
+  onNewIdea,
+}: {
+  go: SetupGo
+  primary?: boolean
+  /** The step, so two buttons with the same words have names of their own. */
+  what: string
+  onNewIdea: () => void
+}) {
+  const look = { variant: primary ? 'primary' : 'secondary', size: 's' } as const
+  if (go.to === 'signIn') return <SignInButton {...look} />
+  if (go.to === 'idea')
+    return (
+      <Button {...look} onClick={onNewIdea}>
+        {go.label}
+      </Button>
+    )
+  return (
+    <ButtonLink {...look} href={hrefFor({ area: 'settings', tab: go.section })}>
+      {go.label}
+      <span className="visually-hidden">: {what}</span>
+    </ButtonLink>
+  )
+}
+
+/** On each home while steps are left: how many, which one is next, and the way there. */
+export function SetupLine({ report }: { report?: SetupReport }) {
+  if (!report?.left) return null
+  return (
+    <section className="setup-line" aria-label="Set up">
+      <span>
+        <strong>{setupTitle(report.left)}.</strong>
+        {report.next ? ` Next: ${report.next.title}.` : ''}
+      </span>
+      <ButtonLink variant="secondary" size="s" href={hrefFor({ area: 'settings', tab: 'setup' })}>
+        See what is missing
+      </ButtonLink>
+    </section>
+  )
+}

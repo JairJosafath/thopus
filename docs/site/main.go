@@ -37,10 +37,12 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/drawings"
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
 	"github.com/JairJosafath/thopus/docs/site/internal/index"
+	"github.com/JairJosafath/thopus/docs/site/internal/kubernetes"
 	"github.com/JairJosafath/thopus/docs/site/internal/logo"
 	"github.com/JairJosafath/thopus/docs/site/internal/manifests"
 	notes "github.com/JairJosafath/thopus/docs/site/internal/releases"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
+	"github.com/JairJosafath/thopus/docs/site/internal/settings"
 	"github.com/JairJosafath/thopus/docs/site/internal/shape"
 	"github.com/JairJosafath/thopus/docs/site/internal/site"
 	"github.com/JairJosafath/thopus/docs/site/internal/templates"
@@ -63,9 +65,9 @@ const usage = `The docs site of thopus.
   go run . check    build this checkout's docs, and fail on a broken link,
                     a bad anchor, raw HTML, a diagram without a title, a
                     manifest that no schema takes, a guide without a place
-                    a page without the parts that each one has or a drawing
-                    that is not what its source says. It prints warnings too,
-                    and passes with them
+                    a page without the parts that each one has, a drawing
+                    that is not what its source says or kubectl on a page for
+                    users. It prints warnings too, and passes with them
   go run . build    build every published version, next and the root's files
   go run . draw     draw docs/drawings/NAME.yaml, or all of them, and fail on
                     a bad drawing. It needs Node
@@ -95,7 +97,7 @@ func run(args []string) error {
 	}
 	dir := filepath.Dir(self)
 	o := site.Options{Repo: filepath.Join(dir, "..", ".."), Dir: dir,
-		Generators: generators, Checks: checks, Shape: shapes(filepath.Join(dir, "..", "..")), Log: os.Stderr}
+		Generators: generators, Checks: checks, Shape: shapes(dir, filepath.Join(dir, "..", "..")), Log: os.Stderr}
 
 	flags := flag.NewFlagSet(args[0], flag.ExitOnError)
 	switch args[0] {
@@ -143,14 +145,20 @@ func run(args []string) error {
 	return fmt.Errorf("no command %q\n\n%s", args[0], usage)
 }
 
-// shapes looks at the pages, and at the drawings on them.
-func shapes(repository string) func([]*content.Page) []content.Problem {
+// shapes looks at the pages, at the drawings on them, and at what takes
+// Kubernetes: last, because the check prints many warnings about length.
+func shapes(dir, repository string) func([]*content.Page) []content.Problem {
 	return func(pages []*content.Page) []content.Problem {
 		problems, err := drawings.Check(repository)
 		if err != nil {
 			problems = append(problems, content.Problem{Where: drawings.Dir, What: err.Error()})
 		}
-		return append(shape.Check(pages), problems...)
+		problems = append(shape.Check(pages), problems...)
+		s, err := settings.Read(filepath.Join(dir, "site.yaml"))
+		if err != nil {
+			return append(problems, content.Problem{Where: kubernetes.File, What: err.Error()})
+		}
+		return append(problems, kubernetes.Check(pages, s.Kubernetes)...)
 	}
 }
 

@@ -344,7 +344,7 @@ this page. It compares all but the last digits of a coordinate, which differ
 between browsers.
 
 After a change to the kit, in `docs/site/browser/draw/`, or a new version of
-Excalidraw, run `go run . draw` without a name: it draws all.
+Excalidraw or Inter, run `go run . draw` without a name: it draws all.
 
 ## Where logos stand
 

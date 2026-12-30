@@ -119,6 +119,24 @@ describe('lifecycleOf', () => {
     expect(lifecycleOf('Unit', 'Failed').current).toMatchObject({ label: 'Failed', tone: 'error' })
   })
 
+  it('asks nobody to answer a setup fault in a prompt (#919)', () => {
+    const v = lifecycleOf('Problem', 'NeedsInput', [
+      { type: 'NeedsInput', status: 'True', reason: 'NotFound', message: 'Agent planner is missing' },
+    ])
+    expect(v.current).toMatchObject({ label: 'Needs a setup fix', tone: 'waiting' })
+    expect(v.path.find((s) => s.side)?.side?.label).toBe('Needs a setup fix')
+    expect(v.person).toMatch(/Whoever runs thopus/)
+    expect(v.person).not.toMatch(/question|prompt/)
+  })
+
+  it('asks nobody for anything while a wait ends by itself (#922)', () => {
+    const v = lifecycleOf('Problem', 'Planning', [
+      { type: 'NeedsInput', status: 'False', reason: 'WaitsForRemoval', message: 'Task shop-plan-1 is being removed' },
+    ])
+    expect(v.current).toMatchObject({ label: 'Planning', tone: 'progress' })
+    expect(v.person).toBe('Nothing: it waits for something to be removed, and goes on by itself.')
+  })
+
   it('treats a phase it does not know as no phase', () => {
     expect(states('Unit', 'Exploded')).toEqual(states('Unit', undefined))
   })

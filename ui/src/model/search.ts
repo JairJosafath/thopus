@@ -11,9 +11,9 @@
 // Advanced's areas are not found at all (D1).
 
 import type { FactoryData, StoryData } from '../k8s/sources'
-import type { K8sObject, Project } from '../k8s/types'
+import type { Condition, K8sObject, Project } from '../k8s/types'
 import type { UrlState } from '../lib/hooks'
-import { AREAS, inNamespace, isAdvanced, type Area } from './areas'
+import { ACCOUNT_SECTIONS, AREAS, areaLabel, inNamespace, isAdvanced, SETTINGS_SECTIONS, type Area } from './areas'
 import { titleOf, type Tone } from './describe'
 import { hasPage, hasPhases, lifecycleOf } from './lifecycle'
 import type { Decision } from './decisions'
@@ -53,6 +53,8 @@ export interface PaletteItem {
   namespace?: string
   /** An object's phase, as its page's badge says it. */
   status?: { label: string; tone: Tone }
+  /** Found by a query only: an empty one, the start of every search, doesn't list it. */
+  onQuery?: boolean
   /** An action that opens a form of the page instead of a place. */
   command?: PaletteCommand
 }
@@ -180,6 +182,21 @@ export function paletteItems(input: {
       rank: role ? 1 : 0,
     })
   }
+  // Each section of the two settings pages (#933), found once something is typed.
+  for (const [area, sections] of [
+    ['settings', SETTINGS_SECTIONS],
+    ['account', ACCOUNT_SECTIONS],
+  ] as const)
+    for (const s of sections)
+      items.push({
+        key: `section/${area}/${s.key}`,
+        type: 'area',
+        label: s.label,
+        hint: `${areaLabel(area)} · ${s.about}`,
+        target: { ...NO_OBJECT, area, tab: s.key },
+        rank: 1,
+        onQuery: true,
+      })
   const projectArea: Area = inNamespace(input.area) ? input.area : 'problems'
   for (const p of input.projects) {
     const ns = p.metadata.namespace ?? p.metadata.name
@@ -238,8 +255,8 @@ export function paletteItems(input: {
 /** An object's phase as its page's badge says it; none for a kind without phases or before it reports one. */
 export function statusOf(kind: string, obj: K8sObject): PaletteItem['status'] {
   if (!hasPage(kind) || !hasPhases(kind)) return undefined
-  const phase = (obj as { status?: { phase?: string } }).status?.phase
-  const current = phase ? lifecycleOf(kind, phase).current : undefined
+  const status = (obj as { status?: { phase?: string; conditions?: Condition[] } }).status
+  const current = status?.phase ? lifecycleOf(kind, status.phase, status.conditions).current : undefined
   return current?.label ? { label: current.label, tone: current.tone } : undefined
 }
 
@@ -345,7 +362,10 @@ export const OTHER_ROLE = 0.5
  */
 export function matchPalette(query: string, items: PaletteItem[], limit = 50): PaletteItem[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  if (!words.length) return [...items.filter((i) => !i.rank), ...items.filter((i) => i.rank)].slice(0, limit)
+  if (!words.length) {
+    const listed = items.filter((i) => !i.onQuery)
+    return [...listed.filter((i) => !i.rank), ...listed.filter((i) => i.rank)].slice(0, limit)
+  }
   const scored: { item: PaletteItem; score: number; name: string }[] = []
   for (const item of items) {
     const label = item.label.toLowerCase()

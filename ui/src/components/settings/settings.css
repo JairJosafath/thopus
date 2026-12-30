@@ -1,0 +1,247 @@
+/* Settings and Account settings (#933): the list of sections beside the
+   section, above it on a phone, where the list scrolls sideways. */
+
+.settings-page {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-24);
+  padding: 0 var(--gutter) var(--space-32);
+}
+
+.settings-nav {
+  position: sticky;
+  top: calc(var(--topbar-h, 56px) + var(--space-16));
+  min-width: 0;
+}
+
+.settings-nav ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-height: 32px;
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font: var(--type-body-s);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.settings-nav a:hover {
+  background: var(--bg-hover);
+}
+
+.settings-nav a:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
+
+.settings-nav a[aria-current] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+
+.settings-nav-note {
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.settings-body {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+/* A link to a section stops under the top bar. */
+.settings-card {
+  scroll-margin-top: calc(var(--topbar-h, 56px) + var(--space-16));
+}
+
+.settings-how {
+  margin-top: var(--space-16);
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+/* The steps, and the rows of Account settings. */
+.setup-steps,
+.setting-rows {
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-step {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-16);
+  padding: var(--space-12) 0;
+}
+
+.setup-step + .setup-step,
+.setting-row + .setting-row {
+  border-top: 1px solid var(--border-default);
+}
+
+.setup-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--border-input);
+  border-radius: 50%;
+}
+
+.setup-mark-done {
+  border-color: var(--status-ok-fg);
+  background: var(--status-ok-bg);
+  color: var(--status-ok-fg);
+}
+
+.setup-step-title {
+  margin: 0;
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
+}
+
+.setup-step-detail {
+  margin: var(--space-2) 0 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.setting-row {
+  padding: var(--space-8);
+}
+
+.setting-row-line {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  min-height: 32px;
+  font: var(--type-body-s);
+}
+
+.setting-row-label {
+  font: var(--type-body-s-strong);
+}
+
+.setting-row-value {
+  overflow-wrap: anywhere;
+}
+
+.setting-row .setting {
+  margin: var(--space-8) 0 var(--space-4);
+}
+
+.settings-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin: var(--space-12) 0;
+}
+
+.settings-person-name {
+  margin: 0;
+  font: var(--type-body-s-strong);
+  overflow-wrap: anywhere;
+}
+
+.settings-table-action {
+  text-align: right !important;
+}
+
+.settings-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  margin-top: var(--space-12);
+}
+
+.settings-form-actions .muted {
+  font: var(--type-caption);
+}
+
+/* The line on each home. */
+.setup-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+  margin: var(--space-16) var(--gutter) 0;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.setup-line strong {
+  color: var(--text-primary);
+}
+
+@media (max-width: 767px) {
+  .settings-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-16);
+  }
+
+  .settings-nav {
+    position: static;
+    overflow-x: auto;
+  }
+
+  .settings-nav ul {
+    display: flex;
+    width: max-content;
+  }
+
+  .settings-nav a {
+    min-height: 36px;
+  }
+
+  .setup-step {
+    gap: var(--space-4) var(--space-12);
+  }
+
+  .setting-row-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .setting-row-label {
+    grid-column: 1 / -1;
+  }
+
+  .settings-table-action {
+    text-align: left !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .op-agents .settings-table-action::before {
+    content: none;
+  }
+
+  .op-agents .settings-table-action:empty {
+    display: none;
+  }
+}
+
+.settings-entry + .settings-entry {
+  margin-top: var(--space-24);
+}

@@ -14,6 +14,7 @@ import type { UrlState } from '../lib/hooks'
 import { PREF_KEYS, resetPrefsForTest } from '../lib/prefs'
 import { redirectArea } from '../model/areas'
 import { paletteActions, paletteItems } from '../model/search'
+import { Preferences } from './account/Preferences'
 import { Shell, type ShellProps } from './Shell'
 
 declare global {
@@ -56,7 +57,6 @@ function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellPro
     connection: live,
     namespace: 'webshop',
     versions: { ui: '1.4.0', operator: '1.4.0', chart: '1.4.0', api: 'factory.thopus.io/v1beta1' },
-    onSignOut: async () => undefined,
     projects: [{ namespace: 'webshop', title: 'Webshop' }],
     needsCount: 3,
     banners: null,
@@ -66,6 +66,8 @@ function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellPro
       health: createElement('h1', null, 'Health'),
       agents: createElement('h1', null, 'Agents & models'),
       cost: createElement('h1', null, 'Cost & performance'),
+      settings: createElement('h1', null, 'Settings'),
+      account: createElement(Preferences, { id: 'account-preferences' }),
     },
     paletteItems: paletteItems({
       projects: [project] as never,
@@ -104,10 +106,19 @@ describe('the sidebar', () => {
     const html = await render(props({ area: 'agents' }))
     const nav = html.querySelector('nav[aria-label="Areas"]')!
     const links = [...nav.querySelectorAll('a')].map((a) => a.textContent)
-    expect(links).toEqual(['Decisions, 3 waiting', 'Apps', 'Health', 'Agents & models', 'Cost & performance', 'About'])
+    expect(links).toEqual([
+      'Decisions, 3 waiting',
+      'Apps',
+      'Health',
+      'Agents & models',
+      'Cost & performance',
+      'About',
+      'Settings',
+    ])
     expect([...nav.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).toEqual(['Build', 'Operate'])
     expect(nav.querySelector('[aria-current="page"]')!.textContent).toBe('Agents & models')
-    expect(button('Settings')).toBeDefined()
+    const settings = [...nav.querySelectorAll('a')].at(-1)!
+    expect(settings.getAttribute('href')).toContain('area=settings')
     expect(html.querySelector('.sidebar-foot')!.textContent).toContain('UI 1.4.0 · operator 1.4.0')
     // Figma's foot: a dot and the short line; the whole line stays for screen readers.
     expect(html.querySelector('.sidebar-foot .versions-short')!.textContent).toBe('1.4.0 · in sync')
@@ -162,19 +173,32 @@ describe('the sidebar', () => {
     })
   })
 
-  it('opens Settings with the theme, the density, the sidebar and Advanced mode', async () => {
-    await render(props({}))
-    await act(async () => button('Settings')!.click())
-    const dialog = document.querySelector('[role="dialog"]')!
-    expect(dialog.textContent).toContain('Settings')
-    expect([...dialog.querySelectorAll('legend')].map((l) => l.textContent)).toEqual([
+  it('marks Settings while it is on screen, and leads to the account from the top bar (#933)', async () => {
+    const html = await render(props({ area: 'settings' }))
+    expect(html.querySelector('nav[aria-label="Areas"] [aria-current="page"]')!.textContent).toBe('Settings')
+    expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('Settings')
+    const account = html.querySelector('.topbar .account-button')!
+    expect(account.getAttribute('href')).toContain('area=account')
+    expect(account.getAttribute('aria-current')).toBeNull()
+    await rerender(props({ area: 'account' }))
+    expect(html.querySelector('.topbar .account-button')!.getAttribute('aria-current')).toBe('page')
+    expect(html.querySelector('nav[aria-label="Areas"] [aria-current]')).toBeNull()
+  })
+})
+
+describe('Preferences (#933)', () => {
+  it('says each choice, and Change opens it: kept in this browser', async () => {
+    const html = await render(props({ area: 'account' }))
+    expect([...html.querySelectorAll('.setting-row-label')].map((l) => l.textContent)).toEqual([
+      'Role',
       'Appearance',
       'Density',
       'Sidebar',
       'Advanced mode',
     ])
-    const compact = dialog.querySelector<HTMLInputElement>('input[name="density"][value="compact"]')!
-    await act(async () => compact.click())
+    expect(html.querySelector('main input')).toBeNull()
+    await act(async () => button('Change Density')!.click())
+    await act(async () => html.querySelector<HTMLInputElement>('input[name="density"][value="compact"]')!.click())
     expect(document.documentElement.getAttribute('data-density')).toBe('compact')
     expect(localStorage.getItem(PREF_KEYS.density)).toBe('compact')
   })
@@ -188,7 +212,7 @@ describe('the roles (#567)', () => {
   it("lists each role's own places, marks the one on screen and names it in the breadcrumb", async () => {
     localStorage.setItem(PREF_KEYS.role, 'approver')
     const html = await render(props({ area: 'decisions' }))
-    expect(navLinks(html)).toEqual(['Decisions', 'About'])
+    expect(navLinks(html)).toEqual(['Decisions', 'About', 'Settings'])
     expect(html.querySelector('nav[aria-label="Areas"] [aria-current="page"]')!.textContent).toBe(
       'Decisions, 3 waiting',
     )
@@ -198,7 +222,7 @@ describe('the roles (#567)', () => {
     resetPrefsForTest()
     localStorage.setItem(PREF_KEYS.role, 'operator')
     const operator = await render(props({ area: 'cost' }))
-    expect(navLinks(operator)).toEqual(['Health', 'Agents & models', 'Cost & performance', 'About'])
+    expect(navLinks(operator)).toEqual(['Health', 'Agents & models', 'Cost & performance', 'About', 'Settings'])
     expect(operator.querySelector('nav[aria-label="Areas"] [aria-current="page"]')!.textContent).toBe(
       'Cost & performance',
     )
@@ -213,7 +237,7 @@ describe('the roles (#567)', () => {
     resetPrefsForTest()
     localStorage.setItem(PREF_KEYS.role, 'owner')
     const owner = await render(props({ area: 'problems' }))
-    expect(navLinks(owner)).toEqual(['My apps', 'Shipped', 'About'])
+    expect(navLinks(owner)).toEqual(['My apps', 'Shipped', 'About', 'Settings'])
     expect(crumb(owner)).toBe('My apps')
   })
 
@@ -235,7 +259,7 @@ describe('the roles (#567)', () => {
     expect(localStorage.getItem(PREF_KEYS.role)).toBe('operator')
     expect(document.documentElement.getAttribute('data-role')).toBe('operator')
     expect(p.setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'health', tab: undefined }))
-    expect(navLinks(html)).toEqual(['Health', 'Agents & models', 'Cost & performance', 'About'])
+    expect(navLinks(html)).toEqual(['Health', 'Agents & models', 'Cost & performance', 'About', 'Settings'])
   })
 
   it("asks the first visit which role, once; until then the sidebar lists today's areas", async () => {
@@ -243,7 +267,15 @@ describe('the roles (#567)', () => {
     const html = await render(p)
     const question = () => html.querySelector('.role-question')
     expect(question()).not.toBeNull()
-    expect(navLinks(html)).toEqual(['Decisions', 'Apps', 'Health', 'Agents & models', 'Cost & performance', 'About'])
+    expect(navLinks(html)).toEqual([
+      'Decisions',
+      'Apps',
+      'Health',
+      'Agents & models',
+      'Cost & performance',
+      'About',
+      'Settings',
+    ])
     expect([...question()!.querySelectorAll('.role-choice-name')].map((n) => n.textContent)).toEqual([
       'Idea owner',
       'Approver',
@@ -278,12 +310,18 @@ describe('the roles (#567)', () => {
     expect(navLinks(html)).not.toContain('Kubernetes')
     expect([...html.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).not.toContain('Advanced')
 
-    await act(async () => button('Settings')!.click())
-    const on = document.querySelector<HTMLInputElement>('input[name="advanced"][value="on"]')!
-    await act(async () => on.click())
+    await rerender(props({ area: 'account' }))
+    await act(async () => button('Turn on Advanced mode')!.click())
     expect(localStorage.getItem(PREF_KEYS.advanced)).toBe('on')
     expect(document.documentElement.getAttribute('data-advanced')).toBe('on')
-    expect(navLinks(html)).toEqual(['Health', 'Agents & models', 'Cost & performance', 'Kubernetes', 'About'])
+    expect(navLinks(html)).toEqual([
+      'Health',
+      'Agents & models',
+      'Cost & performance',
+      'Kubernetes',
+      'About',
+      'Settings',
+    ])
     expect([...html.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).toEqual(['Advanced'])
   })
 
@@ -517,7 +555,7 @@ describe('Search or jump', () => {
     const onPaletteCommand = vi.fn()
     const p = twoProjects('problems', { onPaletteCommand })
     await render(p)
-    const opener = button('Settings') ?? document.querySelector<HTMLButtonElement>('button')!
+    const opener = document.querySelector<HTMLButtonElement>('button')!
     opener.focus()
     await key('k', { ctrlKey: true }, opener)
     const input = await type('new prob')
@@ -608,14 +646,5 @@ describe('About', () => {
       panel.querySelector('a[href="https://matrix.to/#/%23thopus-webshop-general%3Athopus.internal"]'),
     ).not.toBeNull()
     expect(panel.querySelectorAll('button, input')).toHaveLength(0)
-  })
-})
-
-describe('Settings', () => {
-  it("shows the project's Chat below the preferences", async () => {
-    await render(props({}, { chat }))
-    await act(async () => button('Settings')!.click())
-    const panel = document.querySelector('[role="dialog"] .chat-panel')!
-    expect(panel.textContent).toContain('Yes: The Space and its 6 rooms are there')
   })
 })

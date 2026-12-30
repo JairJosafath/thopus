@@ -10,7 +10,7 @@ import type { Problem, Task, Unit } from '../k8s/types'
 import { todaySpend } from './dailyBudget'
 import { appDecisions, DECISION_KINDS, type Decision } from './decisions'
 import { plural, titleOf, type Tone } from './describe'
-import { describeProblem, formatCost, type ProblemRoundView } from './problem'
+import { describeProblem, formatCost, SETUP_FIX, type ProblemRoundView } from './problem'
 import { unitsOf } from './units'
 import { KIND_WORDS } from './words'
 
@@ -29,7 +29,7 @@ export interface AppStory {
   /** Whether what comes next waits on the owner. */
   yours: boolean
   tone: Tone
-  /** The decision pinned on top of the app page: the planner's question first, else the oldest. */
+  /** The decision pinned on top of the app page: a setup fault first, then the planner's question, else the oldest. */
   pinned?: Decision
   /** How many decisions of the app wait on a person: the count Decisions gives it. */
   waiting: number
@@ -44,6 +44,8 @@ export interface AppStory {
   /** Whether a prompt reaches a planner: a hand-written app has none. */
   steerable: boolean
   paused: boolean
+  /** The setup stops it, and no prompt helps: whoever runs thopus fixes that (#919). */
+  setupFault: boolean
 }
 
 export interface StoryRound {
@@ -67,9 +69,12 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
   const view = describeProblem(problem)
   const ns = problem.metadata.namespace ?? ''
   const mine = appDecisions(input.decisions, ns, problem.metadata.name)
-  // The planner's question leads, as answering it lets the app go on; then the
+  // A setup fault leads, as nothing goes on before it is fixed (#919). Then the
+  // planner's question, as answering it lets the app go on; then the
   // kinds in Decisions' order, the daily ones first, each oldest first.
-  const pinned = [...mine].sort((a, b) => DECISION_KINDS.indexOf(a.kind) - DECISION_KINDS.indexOf(b.kind))[0]
+  const pinned =
+    mine.find((d) => d.setup) ??
+    [...mine].sort((a, b) => DECISION_KINDS.indexOf(a.kind) - DECISION_KINDS.indexOf(b.kind))[0]
   const parts = unitsOf(problem, input.units)
   const ready = parts.filter((u) => u.status?.phase === 'Ready').length
   const base = {
@@ -82,8 +87,11 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
     parts: { all: parts.length, ready },
     steerable: !view.handWritten,
     paused: view.paused,
+    setupFault: Boolean(view.setupFault),
   }
-  const said = phaseStory(problem, view.round, view.needsInput, parts.length, ready, view.waitingPrompts)
+  const said = view.wait
+    ? waitStory()
+    : phaseStory(problem, view.round, view.needsInput, parts.length, ready, view.waitingPrompts, view.setupFault)
   // What waits on the owner comes next, whatever the phase; a paused app waits for them to resume it.
   if (view.paused) {
     return {
@@ -97,7 +105,7 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
       tone: 'waiting',
     }
   }
-  if (pinned && pinned.kind !== 'question') {
+  if (pinned && pinned.kind !== 'question' && !pinned.setup) {
     return {
       ...base,
       ...said,
@@ -114,6 +122,20 @@ function lower(s: string): string {
   return s.charAt(0).toLowerCase() + s.slice(1)
 }
 
+/**
+ * The three sentences of a wait that ends by itself, whatever the phase (#922).
+ * What is being removed is for the Problem's page: its owner has nothing to do with it.
+ */
+function waitStory(): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'> {
+  return {
+    now: 'Waiting for thopus to finish removing something.',
+    means: 'What had a name this app needs is still going away, which mostly takes seconds.',
+    next: 'Nothing to do: it goes on by itself.',
+    yours: false,
+    tone: 'progress',
+  }
+}
+
 /** The three sentences of a phase, before what waits on the owner. */
 function phaseStory(
   problem: Problem,
@@ -122,6 +144,7 @@ function phaseStory(
   parts: number,
   ready: number,
   waitingPrompts: number,
+  setupFault: string | undefined,
 ): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'> {
   const next = round + 1
   switch (problem.status?.phase) {
@@ -158,6 +181,14 @@ function phaseStory(
         tone: 'progress',
       }
     case 'NeedsInput':
+      if (setupFault)
+        return {
+          now: 'It can’t go on: its setup needs a fix.',
+          means: setupFault,
+          next: SETUP_FIX,
+          yours: true,
+          tone: 'waiting',
+        }
       return {
         now: 'The planner has a question for you.',
         means: question ?? 'It can’t go on until you answer.',
