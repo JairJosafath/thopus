@@ -18,12 +18,9 @@ import {
   usePrefersDark,
   usePrefs,
   useMediaQuery,
-  type Density,
-  type SidebarState,
   type ThemeChoice,
-  type AdvancedState,
 } from '../lib/prefs'
-import { AREAS, crumbScope, inNamespace, type Area } from '../model/areas'
+import { AREAS, crumbScope, hasNoScope, inNamespace, type Area } from '../model/areas'
 import {
   currentPlace,
   homeOf,
@@ -70,7 +67,6 @@ import { CommandPalette } from './ui/CommandPalette'
 import { Drawer } from './ui/Drawer'
 import { useLayer } from './ui/layer'
 import { Menu } from './ui/Menu'
-import { Modal } from './ui/Modal'
 import { usePopover } from './ui/popover'
 import { usePaletteShortcut } from './ui/shortcuts'
 import './factory.css'
@@ -85,7 +81,6 @@ export interface ShellProps {
   /** The project's namespace the Apps area shows. */
   namespace?: string
   versions: Versions
-  onSignOut: () => Promise<void>
   /** The projects to switch between, oldest first. */
   projects: { namespace: string; title: string }[]
   /** How many things wait on a person, once known: the count beside Decisions. */
@@ -93,7 +88,7 @@ export interface ShellProps {
   /** The trouble and warning banners. */
   banners: ReactNode
   /** What each area but About shows; Kubernetes, for Advanced mode, may be left out. */
-  areas: Record<'decisions' | 'problems' | 'health' | 'agents' | 'cost', ReactNode> & {
+  areas: Record<'decisions' | 'problems' | 'health' | 'agents' | 'cost' | 'settings' | 'account', ReactNode> & {
     kubernetes?: ReactNode
   }
   /** The object page the URL names, for kinds that have one. */
@@ -106,7 +101,7 @@ export interface ShellProps {
   paletteLoading?: boolean
   /** Opens what a Search or jump action names, such as the New problem form. */
   onPaletteCommand?: (command: PaletteCommand) => void
-  /** The project's Chat, on About and in Settings; unset when its namespace has none. */
+  /** The project's Chat, on About; unset when its namespace has none. */
   chat?: Chat
   /** The failed read of the Chats, if it failed. */
   chatTroubles?: Trouble[]
@@ -131,6 +126,8 @@ const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
   cost: CoinsIcon,
   kubernetes: CodeIcon,
   about: InfoIcon,
+  settings: SettingsIcon,
+  account: HumanIcon,
 }
 
 /** The icons of the roles' places that are not one of today's areas. */
@@ -158,7 +155,6 @@ export function Shell({
   connection,
   namespace,
   versions,
-  onSignOut,
   projects,
   needsCount,
   banners,
@@ -177,7 +173,6 @@ export function Shell({
   const here = currentPlace(groups, area, url.tab)
   const phone = useMediaQuery(PHONE)
   const [navOpen, setNavOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const sidebar = useRef<HTMLDivElement>(null)
   const navShown = phone && navOpen
@@ -192,7 +187,7 @@ export function Shell({
   const objectLabel = object ? `${objectKind} ${object.name}` : ''
   const fullPage = Boolean(object && url.full)
   const collapsed = !phone && prefs.sidebar === 'collapsed'
-  const scope = fullPage ? object!.ns : inNamespace(area) ? namespace : area === 'about' ? undefined : ''
+  const scope = fullPage ? object!.ns : inNamespace(area) ? namespace : hasNoScope(area) ? undefined : ''
   const projectTitle = projects.find((p) => p.namespace === namespace)?.title ?? namespace
 
   const go = (next: Partial<UrlState>) => {
@@ -293,20 +288,6 @@ export function Shell({
                 same={a.key === area && !object}
               />
             ))}
-            <li>
-              <button
-                type="button"
-                className="nav-link"
-                title={collapsed ? 'Settings' : undefined}
-                onClick={() => {
-                  setNavOpen(false)
-                  setSettingsOpen(true)
-                }}
-              >
-                <SettingsIcon size={16} />
-                <span className="nav-label">Settings</span>
-              </button>
-            </li>
           </ul>
         </nav>
         <footer className="sidebar-foot">
@@ -352,11 +333,14 @@ export function Shell({
             <SearchButton className="topbar-search" compact onOpen={() => setPaletteOpen(true)} />
             {fullPage ? null : primaryAction}
             <ThemeToggle />
-            <Account onSignOut={onSignOut} />
+            <Account current={area === 'account'} />
           </div>
         </header>
         {banners}
-        {prefs.role === 'unset' ? <RoleQuestion onPick={pickRole} onLater={() => setPref('role', 'later')} /> : null}
+        {/* The settings pages have the role among the preferences: the question would only push them down. */}
+        {prefs.role === 'unset' && area !== 'settings' && area !== 'account' ? (
+          <RoleQuestion onPick={pickRole} onLater={() => setPref('role', 'later')} />
+        ) : null}
         <main id="content" className={`content${fullPage ? ' content-object' : ''}`} tabIndex={-1}>
           {body}
         </main>
@@ -383,12 +367,6 @@ export function Shell({
           {objectPage ?? <ObjectPlaceholder {...object} />}
         </Drawer>
       ) : null}
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        chat={chat}
-        chatTroubles={chatTroubles}
-      />
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -545,7 +523,7 @@ function AdvancedOff({ onTurnOn }: { onTurnOn: () => void }) {
         <h1 className="panel-title">{WORDS.kubernetes}</h1>
         <p className="panel-text">
           This page shows the factory&apos;s Kubernetes objects. It is part of {WORDS.advancedMode}, which is off in
-          this browser. Anyone can turn it on, here or in Settings.
+          this browser. Anyone can turn it on, here or in {WORDS.accountSettings}.
         </p>
         <Button variant="secondary" size="s" onClick={onTurnOn}>
           Turn on {WORDS.advancedMode}
@@ -602,7 +580,7 @@ function ProjectSwitcher({
  * Where you are, as the top bar's breadcrumb (Figma's Top bar, the UX review's
  * R-013 and R-025): the scope, then the area, then an object's full page. The
  * scope is the project for an area of one project, All projects for one that
- * shows every project, and nothing for About. Every segment but the last is a
+ * shows every project, and nothing for About and the settings. Every segment but the last is a
  * link where it leads somewhere; the last is where you are.
  */
 function Crumbs({
@@ -797,118 +775,6 @@ export function ThemeToggle() {
     >
       <Icon size={16} />
     </button>
-  )
-}
-
-function Segmented<T extends string>({
-  legend,
-  hint,
-  name,
-  value,
-  options,
-  onChange,
-  autoFocus,
-}: {
-  legend: string
-  hint: string
-  name: string
-  value: T
-  options: { value: T; label: string; icon?: ReactNode }[]
-  onChange: (value: T) => void
-  autoFocus?: boolean
-}) {
-  return (
-    <fieldset className="setting">
-      <legend className="setting-legend">{legend}</legend>
-      <p className="setting-hint">{hint}</p>
-      <div className="segmented">
-        {options.map((o) => (
-          <label key={o.value} className="segment">
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              checked={o.value === value}
-              onChange={() => onChange(o.value)}
-              data-autofocus={autoFocus && o.value === value ? true : undefined}
-            />
-            <span className="segment-face">
-              {o.icon}
-              {o.label}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
-
-/**
- * Settings: the theme, the density, how the sidebar opens and Advanced mode,
- * kept in this browser; and the project's Chat, read only.
- */
-export function SettingsModal({
-  open,
-  onClose,
-  chat,
-  chatTroubles,
-}: {
-  open: boolean
-  onClose: () => void
-  chat?: Chat
-  chatTroubles?: Trouble[]
-}) {
-  const prefs = usePrefs()
-  return (
-    <Modal open={open} onClose={onClose} title="Settings" description="Kept in this browser only." size="narrow">
-      <Segmented<ThemeChoice>
-        legend="Appearance"
-        hint="System follows your device's light or dark setting."
-        name="theme"
-        value={prefs.theme}
-        autoFocus
-        options={[
-          { value: 'system', label: 'System', icon: <MonitorIcon size={15} /> },
-          { value: 'light', label: 'Light', icon: <SunIcon size={15} /> },
-          { value: 'dark', label: 'Dark', icon: <MoonIcon size={15} /> },
-        ]}
-        onChange={(v) => setPref('theme', v)}
-      />
-      <Segmented<Density>
-        legend="Density"
-        hint="Compact fits more on the screen."
-        name="density"
-        value={prefs.density}
-        options={[
-          { value: 'comfortable', label: 'Comfortable' },
-          { value: 'compact', label: 'Compact' },
-        ]}
-        onChange={(v) => setPref('density', v)}
-      />
-      <Segmented<SidebarState>
-        legend="Sidebar"
-        hint="How the sidebar opens on a wide screen; its button changes it too."
-        name="sidebar"
-        value={prefs.sidebar}
-        options={[
-          { value: 'expanded', label: 'Expanded' },
-          { value: 'collapsed', label: 'Icons only' },
-        ]}
-        onChange={(v) => setPref('sidebar', v)}
-      />
-      <Segmented<AdvancedState>
-        legend={WORDS.advancedMode}
-        hint="Shows Kubernetes: the Operator's navigation gains Advanced ▸ Kubernetes. Open to anyone."
-        name="advanced"
-        value={prefs.advanced}
-        options={[
-          { value: 'off', label: 'Off' },
-          { value: 'on', label: 'On' },
-        ]}
-        onChange={(v) => setPref('advanced', v)}
-      />
-      <ChatPanel chat={chat} troubles={chatTroubles} />
-    </Modal>
   )
 }
 

@@ -129,6 +129,9 @@ export const WORDS = {
   advanced: 'Advanced',
   kubernetes: 'Kubernetes',
   advancedMode: 'Advanced mode',
+  // The factory's page and the person's (#933).
+  settings: 'Settings',
+  accountSettings: 'Account settings',
   role: 'Role',
   roles: {
     owner: 'Idea owner',

@@ -13,7 +13,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { launchChromium } from '../scripts/browser.mjs'
 import { createServer, resolveUpstream } from '../server.mjs'
 import { listen } from './fakeApi.mjs'
-import { fixtureApi } from './fixture.mjs'
+import { fixtureApi, loadFixture } from './fixture.mjs'
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
 const NOW = Date.parse('2026-06-01T12:00:00Z')
@@ -171,7 +171,8 @@ describe('accessibility of the UI', () => {
               // The retired Overview's address lands on the role's home.
               await page.goto(`${base}/?area=overview`)
               await page.getByRole('heading', { name, exact: true }).first().waitFor({ timeout: 10000 })
-              assert.equal(new URL(page.url()).searchParams.get('area'), area)
+              // The page asks who is signed in before it picks the area (#933).
+              await page.waitForURL((url) => url.searchParams.get('area') === area, { timeout: 10000 })
               const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze()
               if (violations.length)
                 found.push(`${theme} ${density} ${viewport.width}px ${role}:\n${describeViolations(violations)}`)
@@ -179,6 +180,39 @@ describe('accessibility of the UI', () => {
               await context.close()
             }
           }
+    assert.equal(found.length, 0, `axe found violations:\n${found.join('\n\n')}`)
+  })
+
+  it('has no WCAG 2.1 AA violation in any section of Settings and Account settings, in either theme, on a phone too (#933)', async () => {
+    const { SETTINGS_SECTIONS } = await loadFixture()
+    const found = []
+    for (const theme of ['light', 'dark'])
+      for (const width of [1440, 390]) {
+        const context = await browser.newContext({
+          viewport: { width, height: 900 },
+          reducedMotion: 'reduce',
+          colorScheme: theme,
+        })
+        const page = await context.newPage()
+        await page.clock.setFixedTime(NOW)
+        try {
+          for (const [area, tab, title] of [
+            ...SETTINGS_SECTIONS.map((s) => ['settings', s.key, 'Settings']),
+            ['account', 'profile', 'Account settings'],
+          ]) {
+            // The demo, where somebody is signed in, so the buttons and forms show.
+            await page.goto(`${base}/?demo=1&area=${area}&tab=${tab}`)
+            await page.getByRole('heading', { name: title, exact: true, level: 1 }).waitFor({ timeout: 10000 })
+            await page.locator('.settings-body [role="status"]').first().waitFor({ state: 'detached', timeout: 10000 })
+            if (tab === 'keys') await page.getByRole('button', { name: 'Replace the Claude subscription key' }).click()
+            if (area === 'account') await page.getByRole('button', { name: 'Change Appearance' }).click()
+            const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze()
+            if (violations.length) found.push(`${theme} ${width}px ${area} ${tab}:\n${describeViolations(violations)}`)
+          }
+        } finally {
+          await context.close()
+        }
+      }
     assert.equal(found.length, 0, `axe found violations:\n${found.join('\n\n')}`)
   })
 
