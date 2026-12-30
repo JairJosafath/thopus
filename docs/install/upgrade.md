@@ -91,6 +91,7 @@ Every Deployment is ready, and every GitProvider has a login and `ACCESS` `True`
 | A running Task | carries on; a sandbox waits about five minutes for a restarting Gitea, and a rerun uses no round |
 | A new Agent image or model | from each Task's next run. [`after v0.34.1`](../reference/status.md), an Agent without an image gets the new release's |
 | A lower `maxRounds` | running Tasks too |
+| The agents' accounts in Gitea | stay in use, with nothing to do. One that thopus didn't make [waits for you](../help/troubleshooting.md#an-agents-name-is-taken-in-gitea), [`after v0.34.1`](../reference/status.md) |
 | New Standard versions | a pull request per part, which thopus merges |
 | Your own objects | keep working |
 | The UI on `localhost`, from v0.34.1 or older | [asks for a sign-in](../operate/access.md#for-yourself-alone) before it changes anything. `ui.auth.account.enabled: false` keeps the old way |

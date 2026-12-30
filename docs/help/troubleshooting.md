@@ -179,8 +179,29 @@ kubectl -n webshop annotate unit orders-api factory.thopus.io/retry=$(date +%s) 
 | CI can't fetch after giving Gitea an address | It isn't public ([what you need](../operate/gitea.md#what-you-need)) |
 | An app's pod can't pull its image from Gitea | The DeployTarget lacks [`imageRegistry`](../operate/gitea.md#deploy-to-this-cluster-from-giteas-registry), or the node doesn't trust the address |
 | GitProvider `Events` stays `Registered` after a push | Messages don't arrive; polling still works. `kubectl -n gitea get configmap gitea-env -o jsonpath='{.data.GITEA__webhook__ALLOWED_HOST_LIST}'` must print the host of the operator's `--git-events-url`. Own Gitea: [`gitEvents.url` and `gitEvents.from`](../../dist/chart/README.md#git-events) |
+| `AgentAccountNotOurs`, or an app that `NeedsInput` over an account in Gitea | [An agent's name is taken](#an-agents-name-is-taken-in-gitea) |
 | Gitea's pod `Pending`, all stopped | [Its node or volume is gone](../getting-started/operations.md#when-a-node-goes-away) |
 | Gitea's pod `ContainerCreating`, `Multi-Attach error` | The volume still hangs on the old node. Wait some minutes; if the node is gone for good, `kubectl delete node NODE` |
+
+## An agent's name is taken in Gitea
+
+Each part's agents work as an account of their own, such as `webshop-orders-api-agent`. thopus uses
+only the accounts it made, which nobody signs in to ([`after v0.34.1`](../reference/status.md)). With
+another one of that name, that part's work waits and the rest goes on.
+
+Sign in to Gitea as the admin, and open the account under *Site administration*, *User accounts*:
+
+| The account is | Do |
+| --- | --- |
+| a person's | give it another username |
+| nobody's | delete it |
+| an organization | rename it in its own settings, or delete it |
+
+Does a person's account have the agent's email address? Then also give it its own back, clear
+*Restricted*, delete its tokens whose name starts with `thopus-agent`, and take it out of the
+repository's collaborators.
+
+thopus then makes its own account, within about a minute.
 
 ## A release has no files
 

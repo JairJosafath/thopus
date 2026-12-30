@@ -59,6 +59,23 @@ type agentGitea struct {
 	botToken string
 	// botTokens are the names of the bot account's tokens.
 	botTokens map[string]bool
+	// account overrides what Gitea says of the account photo-editor-agent,
+	// which is as every release's operator made it (botAccount).
+	account map[string]any
+	// botKeys are the SSH keys of that account.
+	botKeys []map[string]any
+}
+
+// neverSignedIn is what Gitea says of an account nobody has signed in to.
+const neverSignedIn = "1970-01-01T00:00:00Z"
+
+// botAccount is the account photo-editor-agent as Gitea shows it to an
+// administrator.
+func (g *agentGitea) botAccount() map[string]any {
+	out := map[string]any{"login": "photo-editor-agent", "login_name": "photo-editor-agent", "source_id": 0,
+		"restricted": true, "last_login": neverSignedIn}
+	maps.Copy(out, g.account)
+	return out
 }
 
 func newAgentGitea(t *testing.T) (*agentGitea, ports.Provider) {
@@ -83,7 +100,7 @@ func (g *agentGitea) serveBotUser(method string, reply func(int, any)) {
 		delete(g.users, "photo-editor-agent")
 		reply(http.StatusNoContent, nil)
 	default:
-		reply(http.StatusOK, map[string]string{"login": "photo-editor-agent"})
+		reply(http.StatusOK, g.botAccount())
 	}
 }
 
@@ -188,6 +205,8 @@ func (g *agentGitea) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, g.statuses)
 	case call == "GET /api/v1/users/photo-editor-agent", call == "DELETE /api/v1/admin/users/photo-editor-agent":
 		g.serveBotUser(r.Method, reply)
+	case call == "GET /api/v1/users/photo-editor-agent/keys":
+		reply(http.StatusOK, g.botKeys)
 	case call == "POST /api/v1/admin/users":
 		g.users[body["username"].(string)] = true
 		reply(http.StatusCreated, map[string]string{})
@@ -470,6 +489,116 @@ func TestRemoveAgentAccess(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(g.calls, "\n"), "DELETE /api/v1/admin/users/photo-editor-agent") {
 		t.Error("the bot user was not deleted")
+	}
+}
+
+// notMade are the accounts named photo-editor-agent that the operator didn't
+// make, or that aren't its alone any more, by what Gitea says of them.
+func notMade() map[string]func(*agentGitea) {
+	return map[string]func(*agentGitea){
+		"a person's, who signed in through OpenID Connect": func(g *agentGitea) {
+			g.account = map[string]any{"login_name": "ada", "source_id": 3, "restricted": false,
+				"last_login": "2026-12-01T09:00:00Z"}
+		},
+		"one made by hand": func(g *agentGitea) {
+			g.account = map[string]any{"login_name": "", "restricted": false}
+		},
+		"one of a sign-in source, not signed in to yet": func(g *agentGitea) {
+			g.account = map[string]any{"source_id": 3}
+		},
+		"an organization": func(g *agentGitea) {
+			g.account = map[string]any{"login_name": "", "restricted": false}
+		},
+		"one with an agent's settings that somebody signs in to": func(g *agentGitea) {
+			g.account = map[string]any{"last_login": "2026-12-01T09:00:00+01:00"}
+		},
+		"one with an SSH key": func(g *agentGitea) {
+			g.botKeys = []map[string]any{{"id": 1, "title": "laptop"}}
+		},
+	}
+}
+
+// hasAgentAccount is p's HasAgentAccount.
+func hasAgentAccount(ctx context.Context, p ports.Provider, user string) (bool, error) {
+	accounts, ok := p.(ports.AgentAccounts)
+	if !ok {
+		return false, errors.New("the adapter is no ports.AgentAccounts")
+	}
+	return accounts.HasAgentAccount(ctx, user)
+}
+
+// The operator uses only the accounts it made: any other stops it, with what
+// to do, and nothing of the account or its access changes.
+func TestAgentAccessUsesOnlyAccountsTheOperatorMade(t *testing.T) {
+	t.Parallel()
+	const user = "photo-editor-agent"
+	calls := map[string]func(context.Context, ports.Provider) error{
+		"EnsureAgentAccess": func(ctx context.Context, p ports.Provider) error {
+			_, err := p.EnsureAgentAccess(ctx, p.Repository("photo-editor"), user)
+			return err
+		},
+		"RevokeOldAgentTokens": func(ctx context.Context, p ports.Provider) error {
+			return p.RevokeOldAgentTokens(ctx, user)
+		},
+		"RemoveAgentAccess": func(ctx context.Context, p ports.Provider) error {
+			return p.RemoveAgentAccess(ctx, p.Repository("photo-editor"), user)
+		},
+		"HasAgentAccount": func(ctx context.Context, p ports.Provider) error {
+			_, err := hasAgentAccount(ctx, p, user)
+			return err
+		},
+	}
+	for name, set := range notMade() {
+		for method, call := range calls {
+			t.Run(method+" of "+name, func(t *testing.T) {
+				t.Parallel()
+				g, p := newAgentGitea(t)
+				g.users[user] = true
+				set(g)
+				err := call(context.Background(), p)
+				refused, ok := errors.AsType[*ports.AgentAccessUnavailable](err)
+				if !ok || refused.Reason != ReasonAgentAccountNotOurs || !strings.Contains(refused.Message, user) ||
+					!strings.Contains(refused.Message, "rename") {
+					t.Errorf("error = %v, want an AgentAccessUnavailable that names %s and says what to do", err, user)
+				}
+				for _, c := range g.calls {
+					if !strings.HasPrefix(c, "GET ") {
+						t.Errorf("the operator called %s", c)
+					}
+				}
+			})
+		}
+	}
+}
+
+// Gitea leads from a renamed account's old name to the account. The name is
+// free then, and the account is not the operator's to touch.
+func TestAgentAccessLeavesARenamedAccountAlone(t *testing.T) {
+	t.Parallel()
+	g, p := newAgentGitea(t)
+	ctx := context.Background()
+	g.users["photo-editor-agent"] = true
+	g.account = map[string]any{"login": "ada"}
+	if there, err := hasAgentAccount(ctx, p, "photo-editor-agent"); there || err != nil {
+		t.Errorf("HasAgentAccount() = %v, %v; want false", there, err)
+	}
+	if err := p.RevokeOldAgentTokens(ctx, "photo-editor-agent"); err != nil {
+		t.Errorf("RevokeOldAgentTokens() = %v", err)
+	}
+	if err := p.RemoveAgentAccess(ctx, p.Repository("photo-editor"), "photo-editor-agent"); err != nil {
+		t.Errorf("RemoveAgentAccess() = %v", err)
+	}
+	for _, c := range g.calls {
+		if !strings.HasPrefix(c, "GET ") {
+			t.Errorf("the operator called %s", c)
+		}
+	}
+	if _, err := p.EnsureAgentAccess(ctx, p.Repository("photo-editor"), "photo-editor-agent"); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(g.calls, "POST /api/v1/admin/users") ||
+		slices.Contains(g.calls, "PATCH /api/v1/admin/users/photo-editor-agent") {
+		t.Errorf("calls = %v, want a new account", g.calls)
 	}
 }
 
