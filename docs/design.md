@@ -1488,6 +1488,14 @@ A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
 - **Bundles.** Once B's release is built (and published, if B publishes),
   each Unit A whose `spec.uses` names B with `bundles: true` gets a ready
   `Bump B to vX` issue, `kind/bump`, in A's next unprepared release.
+  Where B was scaffolded with the Deployment `gitea-release`, whose workflow
+  always makes a release, no bump is filed until the Git host has it (#923):
+  runs that made none, or a tag that started none, shipped no files to bump
+  to. `PackagesPublished` then says which Units' bumps wait, and they are
+  filed once the release is there. For any other B a missing release says
+  nothing, so its bumps go out once its runs succeed, or an hour after a tag
+  that starts none: no Deployment starts no run, `k8s-manifests` makes no
+  release without a Dockerfile, and an adopted B's workflows are its own.
 
 ### Publishing a release
 

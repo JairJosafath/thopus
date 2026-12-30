@@ -1,0 +1,11 @@
+#923, 2026-12-30: the controller specs under envtest, before and after the fix.
+
+== before, both cases: the bump is filed though the host has no release
+  [FAILED] Failed after 0.000s.
+  The function passed to Consistently failed at /home/user/thopus/internal/controller/crew_bump_test.go:362 with:
+  a bump waits for the release
+  Expected
+      <[]fake.Issue | len:1, cap:1>: [
+          {
+              Issue: {
+                  Number: 1,

@@ -20,9 +20,11 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
@@ -37,10 +39,12 @@ const reasonBumpFiled = "BumpFiled"
 // fileBumps files a bump issue for the Crew's last release in each Unit
 // that bundles its Unit and has none yet, once the release's runs have
 // built its files and, when the Crew publishes its releases, the release is
-// published (model.ReleaseBumpable). A failure is logged and tried again on the
-// next poll.
-func (r *CrewReconciler) fileBumps(ctx context.Context, crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus,
-	repo ports.Repository) {
+// published (model.ReleaseBumpable). Where the release's workflow always makes
+// a release (model.ShipsRelease), the bumps also wait until the Git host has it
+// (#923), and PackagesPublished says so. A failure is logged and tried again on
+// the next poll. It runs after publishPackages, which sets that condition anew.
+func (r *CrewReconciler) fileBumps(ctx context.Context, crew *factoryv1beta1.Crew, unit *factoryv1beta1.Unit,
+	status *factoryv1beta1.CrewStatus, provider ports.GitHost, repo ports.Repository) {
 	release := status.LastRelease
 	if release == nil {
 		return
@@ -59,7 +63,24 @@ func (r *CrewReconciler) fileBumps(ctx context.Context, crew *factoryv1beta1.Cre
 	for _, b := range release.Bumps {
 		filed = append(filed, b.Unit)
 	}
-	for _, b := range model.BundlersToBump(release.Time.Time, bundlers, filed) {
+	toBump := model.BundlersToBump(release.Time.Time, bundlers, filed)
+	if len(toBump) == 0 {
+		return
+	}
+	if model.ShipsRelease(unit.Spec.Adopt, unit.Status.ScaffoldedFrom) {
+		gitCtx, cancel := context.WithTimeout(ctx, time.Minute)
+		made, err := provider.GetRelease(gitCtx, repo, repo.ReleaseTag(release.Tag))
+		cancel()
+		if err != nil {
+			log.Error(err, "Failed to read the release its bumps wait for", "tag", release.Tag)
+			return
+		}
+		if made == nil {
+			r.noteBumpsHeld(ctx, crew, status, model.BumpsHeldNote(release.Tag, toBump))
+			return
+		}
+	}
+	for _, b := range toBump {
 		bump := model.Bump{Bundled: crew.Spec.UnitRef.Name, Tag: release.Tag, Commit: release.Commit,
 			TagURL: repo.WebURL + "/src/tag/" + release.Tag, Bundler: b}
 		issue, isNew, err := r.fileBump(ctx, crew.Namespace, bump)
@@ -76,6 +97,26 @@ func (r *CrewReconciler) fileBumps(ctx context.Context, crew *factoryv1beta1.Cre
 			}
 		}
 	}
+}
+
+// noteBumpsHeld adds note, that bumps wait for the release, to the message of
+// PackagesPublished, which says why there is no release, and logs it once.
+func (r *CrewReconciler) noteBumpsHeld(ctx context.Context, crew *factoryv1beta1.Crew,
+	status *factoryv1beta1.CrewStatus, note string) {
+	cond := apimeta.FindStatusCondition(status.Conditions, ConditionPackagesPublished)
+	if cond == nil {
+		return
+	}
+	// publishPackages leaves the last poll's message where the cached Crew
+	// predates a newer release.
+	message := strings.TrimSuffix(cond.Message, note) + note
+	// The Crew as read says whether an earlier poll logged it already.
+	if read := apimeta.FindStatusCondition(crew.Status.Conditions, ConditionPackagesPublished); read == nil ||
+		read.Message != message {
+		logf.FromContext(ctx).Info("Release bumps wait for the release", "tag", status.LastRelease.Tag,
+			"message", message)
+	}
+	setCondition(&status.Conditions, crew.Generation, ConditionPackagesPublished, cond.Status, cond.Reason, message)
 }
 
 // bundlers are the Units that bundle the named one: their spec.uses names
