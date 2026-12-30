@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -448,7 +449,9 @@ func (g *gitea) takeAccount(ctx context.Context, repo ports.Repository, holder p
 
 // noteHolder writes in user's description whose agents work as it.
 func (g *gitea) noteHolder(ctx context.Context, user, holder string) error {
-	body, _ := json.Marshal(map[string]any{"login_name": user, "source_id": 0, "description": agentHolderNote + holder})
+	account := localAccount(user)
+	account["description"] = agentHolderNote + holder
+	body, _ := json.Marshal(account)
 	status, data, err := g.do(ctx, http.MethodPatch, "/api/v1/admin/users/"+url.PathEscape(user), body)
 	if err != nil {
 		return err
@@ -563,18 +566,23 @@ func (g *gitea) EnsureAgentAccess(ctx context.Context, repo ports.Repository, us
 	return ports.Credentials{Username: user, Token: token.SHA1}, nil
 }
 
+// localAccount are the settings Gitea wants in every change of user, by which
+// it is a local account (HasAgentAccount).
+func localAccount(user string) map[string]any {
+	return map[string]any{"login_name": user, "source_id": 0}
+}
+
 // writeAgentAccount makes the bot account user, or sets its settings again on
 // one that is there.
 func (g *gitea) writeAgentAccount(ctx context.Context, user, password string, there bool) error {
-	account := map[string]any{
-		"login_name":           user,
-		"source_id":            0,
+	account := localAccount(user)
+	maps.Copy(account, map[string]any{
 		"email":                model.AgentEmail(user),
 		"password":             password,
 		"must_change_password": false,
 		"restricted":           true,
 		"visibility":           "private",
-	}
+	})
 	method, path, want, doing := http.MethodPatch, "/api/v1/admin/users/"+url.PathEscape(user), http.StatusOK, "updating"
 	if !there {
 		// A name taken since is refused here: Gitea makes no account over another.
@@ -606,8 +614,9 @@ func (g *gitea) RevokeOldAgentTokens(ctx context.Context, user string) error {
 	}
 	// Tokens are listed and deleted by the user itself, with basic auth: set a
 	// password we know.
-	body, _ := json.Marshal(map[string]any{"login_name": user, "source_id": 0, "password": password,
-		"must_change_password": false})
+	account := localAccount(user)
+	account["password"], account["must_change_password"] = password, false
+	body, _ := json.Marshal(account)
 	status, data, err := g.do(ctx, http.MethodPatch, "/api/v1/admin/users/"+url.PathEscape(user), body)
 	if err != nil {
 		return err

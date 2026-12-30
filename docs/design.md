@@ -942,7 +942,7 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   renamed.
 - *An account of a release until v0.34.1* has no such note. It is the Unit's on whose repository it works, and
   gets the note at that Unit's next run, with its token as it is. Where two worked as one, the first to run
-  keeps the account; the other gets its own, and the first's loses its right to the other's repository. The
+  keeps the account; the other gets its own, and the shared one loses its right to the other's repository. The
   operator tries a Unit's token before each run and mints another when Gitea no longer takes it.
 - *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
   no account whose name somebody else could have.
