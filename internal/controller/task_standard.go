@@ -407,7 +407,7 @@ func (r *TaskReconciler) gatedMerge(ctx context.Context, provider ports.GitHost,
 	}
 	r.approve(ctx, task, status, unit, reviewer)
 	if err := provider.ForceMergePullRequest(gitCtx, repo, n, status.Commit, pullTitle(task, status),
-		mergeMessage(task, status, unit)); err != nil {
+		mergeMessage(task, status, r.agentUser(ctx, unit))); err != nil {
 		return "", err
 	}
 	logf.FromContext(ctx).Info("Merged a Standard change with the admin override", "url", status.PullRequestURL,

@@ -127,8 +127,11 @@ func (r *ProblemReconciler) leaveRepository(ctx, gitCtx context.Context, provide
 	if problem.Status.RepositoryURL == "" || old.WebURL != problem.Status.RepositoryURL || old.WebURL == repo.WebURL {
 		return nil
 	}
-	user := model.AgentUsername(problem.Namespace, model.ProblemRepository(problem.Name))
-	err := provider.RemoveAgentAccess(gitCtx, old, user)
+	// Only the Problem's own account, as deleteBot has it.
+	user, err := findAgentAccount(gitCtx, provider, old, problem.Namespace, model.ProblemRepository(problem.Name))
+	if err == nil && user != "" {
+		err = provider.RemoveAgentAccess(gitCtx, old, user)
+	}
 	if _, refused := errors.AsType[*ports.AgentAccessUnavailable](err); err != nil && !refused {
 		return fmt.Errorf("taking the bot's access to %s away: %w", old.WebURL, err)
 	}

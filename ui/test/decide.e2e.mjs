@@ -9,16 +9,15 @@
 // THOPUS_UI_SHOTS=DIR also saves pictures of the pane in DIR.
 
 import assert from 'node:assert/strict'
-import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto'
-import http from 'node:http'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { after, before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { launchChromium } from '../scripts/browser.mjs'
-import { oidcFromEnv } from '../oidc.mjs'
 import { createServer, resolveUpstream } from '../server.mjs'
 import { listen } from './fakeApi.mjs'
 import { fixtureApi } from './fixture.mjs'
+import { fakeIssuer, signIn } from './issuer.mjs'
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
 const NOW = Date.parse('2026-06-01T12:00:00Z')
@@ -26,7 +25,6 @@ const SPEC = 'orders-api-21-spec'
 const HELD = 'orders-api-23'
 const HELD_AT = '5d8e2a7c1b0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d'
 const PERSON = 'oidc:ada@example.com'
-const CLIENT = { id: 'thopus-ui', secret: randomBytes(18).toString('base64url') }
 
 /** The digest of the files of a template that waits for a person's yes (#935). */
 const TEMPLATE = `sha256:${createHash('sha256').update('godot-web').digest('hex')}`
@@ -55,80 +53,6 @@ function heldChange(data) {
   ]
 }
 
-/** A fake issuer: discovery, its key and the token endpoint, for codes the test mints. */
-async function fakeIssuer() {
-  const key = generateKeyPairSync('rsa', { modulusLength: 2048 })
-  const codes = new Map()
-  let issuer
-  const server = http.createServer(async (req, res) => {
-    let text = ''
-    for await (const chunk of req) text += chunk
-    const json = (status, value) => {
-      res.writeHead(status, { 'content-type': 'application/json' })
-      res.end(JSON.stringify(value))
-    }
-    if (req.url === '/.well-known/openid-configuration') {
-      return json(200, {
-        issuer,
-        authorization_endpoint: `${issuer}/authorize`,
-        token_endpoint: `${issuer}/token`,
-        jwks_uri: `${issuer}/keys`,
-      })
-    }
-    if (req.url === '/keys') {
-      return json(200, { keys: [{ ...key.publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' }] })
-    }
-    if (req.url === '/token' && req.method === 'POST') {
-      const form = new URLSearchParams(text)
-      const grant = codes.get(form.get('code'))
-      codes.delete(form.get('code'))
-      const challenge = createHash('sha256')
-        .update(form.get('code_verifier') ?? '')
-        .digest('base64url')
-      if (!grant || grant.challenge !== challenge) return json(400, { error: 'invalid_grant' })
-      return json(200, { access_token: 'opaque', token_type: 'Bearer', id_token: grant.idToken })
-    }
-    json(404, { error: 'not_found' })
-  })
-  issuer = await listen(server)
-  /** A code for an ID token naming ada, for the sign-in whose query is `q`. */
-  const mint = (q) => {
-    const now = Math.floor(Date.now() / 1000)
-    const claims = {
-      iss: issuer,
-      aud: CLIENT.id,
-      sub: 'ada-1',
-      email: 'ada@example.com',
-      email_verified: true,
-      groups: ['approvers'],
-      nonce: q.get('nonce'),
-      iat: now,
-      exp: now + 3600,
-    }
-    const part = (v) => Buffer.from(JSON.stringify(v)).toString('base64url')
-    const data = `${part({ alg: 'RS256', kid: 'k1', typ: 'JWT' })}.${part(claims)}`
-    const idToken = `${data}.${sign('sha256', Buffer.from(data), key.privateKey).toString('base64url')}`
-    const code = randomBytes(9).toString('base64url')
-    codes.set(code, { challenge: q.get('code_challenge'), idToken })
-    return code
-  }
-  return { issuer, server, mint }
-}
-
-/** Signs ada in at the UI at `base` through the issuer; resolves to the session cookie. */
-async function signIn(base, issuer) {
-  const start = await fetch(`${base}/ui/login?return=/`, { redirect: 'manual' })
-  const q = new URL(start.headers.get('location')).searchParams
-  const login = start.headers.getSetCookie()[0].split(';')[0]
-  const back = await fetch(`${base}/ui/callback?code=${issuer.mint(q)}&state=${q.get('state')}`, {
-    redirect: 'manual',
-    headers: { cookie: login },
-  })
-  const session = back.headers.getSetCookie().find((c) => c.startsWith('__Host-c4ui_session='))
-  assert.ok(session, `signed in: ${back.status}`)
-  return session.split(';')[0]
-}
-
 describe('Deciding in place with OIDC (#574)', () => {
   let api
   let issuer
@@ -145,11 +69,7 @@ describe('Deciding in place with OIDC (#574)', () => {
       upstream: resolveUpstream({ K8S_API: await listen(api.server) }),
       log: () => {},
       actions: 'oidc',
-      oidc: oidcFromEnv({
-        OIDC_ISSUER_URL: issuer.issuer,
-        OIDC_CLIENT_ID: CLIENT.id,
-        OIDC_CLIENT_SECRET: CLIENT.secret,
-      }),
+      oidc: issuer.oidc,
     })
     base = await listen(ui)
     browser = await launchChromium()

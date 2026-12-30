@@ -153,6 +153,30 @@ var _ = Describe("Crew approval rules", func() {
 		return runs
 	}
 
+	It("counts no approval by an agent whose name has the project's cut", func() {
+		ns = newProjectNamespaceNamed("customer-service-web-portal-orders")
+		name := start(personForMigrations, nil)
+		head := push(name, 1, "migrations/001.sql")
+		approve(name, 1, agentrunner.Result{Summary: "The migration is safe."})
+		awaiting(name, whyMigrations)
+		pr := gitFake.PullRequests(ns, "orders-api")[0]
+		for _, agent := range append(model.AgentUsernames(ns, "orders-api"), model.AgentUsernames(ns, "web")...) {
+			Expect(agent).NotTo(HavePrefix(ns), "the project's name is cut")
+			gitFake.AddReview(ns, "orders-api", pr.Number, fake.Review{User: agent, Event: ports.ReviewApprove, Commit: head})
+		}
+		Consistently(func(g Gomega) {
+			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskAwaitingApproval))
+			g.Expect(gitFake.PullRequests(ns, "orders-api")[0].Merged).To(BeFalse())
+		}, "3s").Should(Succeed())
+
+		gitFake.AddReview(ns, "orders-api", pr.Number, fake.Review{User: "ada", Event: ports.ReviewApprove, Commit: head})
+		Eventually(func(g Gomega) {
+			task := getTask(g, ns, name)
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
+			g.Expect(task.Status.Approval).To(HaveField("ApprovedBy", "ada"))
+		}).Should(Succeed())
+	})
+
 	It("holds a change under a Person path until a person approves it, not an agent", func() {
 		name := start(personForMigrations, nil)
 		head := push(name, 1, "migrations/001.sql", "app.py")

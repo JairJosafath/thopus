@@ -251,6 +251,23 @@ var _ = Describe("Crew spec", func() {
 		}).Should(Succeed())
 	})
 
+	It("counts no approval of a spec by an agent whose name has the project's cut", func() {
+		ns = newProjectNamespaceNamed("customer-service-web-portal-specs")
+		_, name := specOne("")
+		head := pushSpec(name, 1, scaffold.Tree{"docs/specs/1.md": {Data: []byte(testSpec)}})
+		reviewed(name, head)
+		awaiting(name)
+		pr := gitFake.PullRequests(ns, "orders-api")[0]
+		for _, agent := range model.AgentUsernames(ns, "orders-api") {
+			Expect(agent).NotTo(HavePrefix(ns), "the project's name is cut")
+			gitFake.AddReview(ns, "orders-api", pr.Number, fake.Review{User: agent, Event: ports.ReviewApprove, Commit: head})
+		}
+		Consistently(func(g Gomega) {
+			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskAwaitingApproval))
+			g.Expect(gitFake.PullRequests(ns, "orders-api")[0].Merged).To(BeFalse())
+		}, "3s").Should(Succeed())
+	})
+
 	It("merges a spec a person approved from chat, and counts no approval of another commit", func() {
 		n, name := specOne("")
 		head := pushSpec(name, 1, scaffold.Tree{"docs/specs/1.md": {Data: []byte(testSpec)}})

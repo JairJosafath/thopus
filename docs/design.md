@@ -951,6 +951,18 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   deletion. No run of that Unit starts, and its Task says `AgentAccountNotOurs` with what to do; a Problem is
   `NeedsInput`. Other Units go on. Once the account has another name or is gone, the
   operator makes its own, with a new token. A deleted Problem leaves such an account behind.
+- *One account, one holder.* Two projects can give their agents one name: unit `c` of project `a-b`
+  and unit `b-c` of project `a` both read `a-b-c-agent`. The account's description on Gitea says
+  whose it is, by project and unit, which only an administrator writes: an agent's token can't. Who comes
+  second, a Unit or a Problem's planner, gets a name that ends in a hash of its own, and keeps it when the
+  first name gets free. A Unit is never told to be named otherwise, as neither a Unit nor a project can be
+  renamed.
+- *A name is at most 40 characters*, as Gitea wants, so a long project's name is shortened in it. The factory
+  knows its agents by either form.
+- *An account of a release until v0.34.1* has no such note. It is the Unit's on whose repository it works, and
+  gets the note at that Unit's next run, with its token as it is. Where two worked as one, the first to run
+  keeps the account; the other gets its own, and the shared one loses its right to the other's repository. The
+  operator tries a Unit's token before each run and mints another when Gitea no longer takes it.
 - *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
   no account whose name somebody else could have.
 
@@ -3450,6 +3462,7 @@ field, and by RBAC for anything else:
 | Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
 | Problem | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account: `spec.templateAnswer`, whole, its `digest` and its `answer`, Yes or No, and nothing else. The server reads the Problem first and refuses as a `409` a digest that isn't `status.draft`'s, or a draft that takes no answer now (it takes one while `Waiting` or `Declined`). It needs the `patch` on `problems` that the actions already have (#935) |
+| Problem | `PATCH`, JSON patch | **Only as a person signed in**, with OIDC or the built-in account: the whole `spec.crewDefaults.approval`, after a `test` of the list as the page read it. The server asks the API server as that person whether they may `use` `settings` of `ui.thopus.io` and `patch` the Problem, and refuses who may not in words; the policy `approval-rules-by-settings` decides again. It refuses a list that isn't the stored one any more as a `409`, writes after a `test` of the `generation` it just read, and looks again when another field moved that. An empty list takes the field away (#994) |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/run-schedule` |

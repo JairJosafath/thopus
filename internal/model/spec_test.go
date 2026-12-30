@@ -118,6 +118,34 @@ func TestFactoryAccount(t *testing.T) {
 	}
 }
 
+// A project's name of over 25 characters is cut in its agents' names. Only a
+// name of that very shape is the factory's.
+func TestFactoryAccountLongProject(t *testing.T) {
+	t.Parallel()
+	const project = "customer-service-web-portal"
+	for user, want := range map[string]bool{
+		"customer-service-web-port-c8b4bebb-agent":  true,
+		"Customer-Service-Web-Port-c8b4bebb-Agent":  true,
+		"customer-service-web-portal-api-agent":     true,
+		"customer-service-web-port-agent":           false, // no hash
+		"customer-service-web-port-ada-agent":       false,
+		"customer-service-web-port-c8b4bebg-agent":  false, // no hex
+		"customer-service-web-port-xc8b4bebb-agent": false,
+		"customer-service-web-port-c8b4bebb":        false,
+		"customer-service-c8b4bebb-agent":           false, // cut elsewhere
+		"c8b4bebb-agent":                            false,
+		"-c8b4bebb-agent":                           false,
+		"ada":                                       false,
+	} {
+		if got := FactoryAccount(user, "", project); got != want {
+			t.Errorf("FactoryAccount(%q) = %v, want %v", user, got, want)
+		}
+	}
+	if FactoryAccount("webs-c8b4bebb-agent", "", "webshop") {
+		t.Error("a short project's name is never cut, and FactoryAccount says it is")
+	}
+}
+
 // Only a person's approval of the reviewed commit counts: never the
 // factory's own, a stale, dismissed or older one; a person's later request
 // for changes takes their approval back and outweighs another's.
@@ -136,6 +164,9 @@ func TestPersonReviews(t *testing.T) {
 		want    PersonVerdict
 	}{
 		{"none", nil, PersonVerdict{}},
+		{"a deleted account's approval", []PullReview{approve("Ghost", "c2"), approve("ghost1", "c2")}, PersonVerdict{}},
+		{"a deleted account's request for changes", []PullReview{approve("ada", "c2"), changes("ghost", "c2", "No.")},
+			PersonVerdict{ApprovedBy: "ada"}},
 		{"the factory's own approvals", []PullReview{approve("thopus", "c2"), approve("webshop-orders-api-agent", "c2")},
 			PersonVerdict{}},
 		{"a person's", []PullReview{approve("thopus", "c2"), approve("ada", "c2")}, PersonVerdict{ApprovedBy: "ada"}},

@@ -279,7 +279,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 1 | Where an app goes (**done**) | – | – |
 | 2 | Go back (**done**) | 1, 3 | – |
 | 3 | The rights, the policies and what ran before (**done**) | – | `dist/chart/` |
-| 4 | What waits for you, on the app | 2, 3 | – |
+| 4 | What waits for you, on the app (**done**) | 2, 3 | – |
 | 5 | Remove a chat, an environment, a Git host, an agent (closes #983) (**done**) | 3 | – |
 | 6 | Remove an app, a project | 4, 5 | – |
 | 7 | A crew's own rules, who helps, who takes which label, cost | 4 | – |
@@ -355,11 +355,28 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 4. What waits for you
 
+**Done.**
+
 - **What:** the switches, own rules, the count of changes that would merge, who may.
-- **Files:** `ui/server.mjs`, new `ui/src/model/approvalRules.ts` and `ui/src/components/problems/WhatWaits.tsx`,
-  `ui/src/k8s/problems.ts`, `ui/test/`. [approvals]
+- **Files:** `ui/server.mjs`, new `ui/src/model/{approvalRules,approvalOutlook}.ts` and
+  `ui/src/components/problems/{ApprovalRules,WhatWaits}.tsx`, `ui/src/k8s/problems.ts`, `ui/test/`, `docs/design.md`.
+  [approvals]
 - **Done when:** the four rules of the guide come out of four clicks, rules written by hand come back unchanged after a
   save, and who may only act sees them read only, with why.
+- **Chosen while building:**
+  - The page sends the list it read, not the `resourceVersion`: a prompt or a status written meanwhile is no reason to
+    refuse a person. The server compares the whole list, then writes after a test of the `generation` it just read, and
+    looks again when that moved. So nobody's rule is undone, and no rule is lost to a prompt.
+  - A list that lets a waiting change merge takes a second click, which names the changes. What the page can't work
+    out from what a change keeps in its status, it calls *may be merged*, and asks as well. The page's answers and the
+    operator's are held together by one table that both test, `ui/src/model/testdata/approval/answers.json`.
+  - A crew with rules of its own is named, with a link, and its changes aren't counted: the app's rules don't hold there.
+  - A new rule that asks for a person goes before those that ask for less, as the first that fits a file counts. A rule
+    hidden by an earlier one says so, with *Put this first*.
+  - Where nobody signs in, the rules are read only: the server can't tell who may change what guards the app.
+  - The form, `ApprovalRules.tsx`, takes any list of rules and what it does to waiting changes, for step 7.
+- **Left:** the button that gives a crew a triager is step 7's; until then the form says that nobody but you puts the
+  label on.
 
 ### 5. Remove an entry of Settings
 
