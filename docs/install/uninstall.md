@@ -70,11 +70,11 @@ Do this for **each** project, here `webshop`:
 
 ```bash
 kubectl -n webshop delete --all \
-  problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io &&
+  problems.factory.thopus.io,units.factory.thopus.io,testenvironments.factory.thopus.io,agents.factory.thopus.io &&
   kubectl delete namespace webshop
 ```
 
-The operator cleans up outside: planners' accounts, outside agents' access and rented machines.
+The operator cleans up outside: planners' accounts, outside agents' access and accounts, and rented machines.
 That takes up to 15 minutes, a day for a rented Mac. Go on only when
 `kubectl get projects.factory.thopus.io -A` lists nothing.
 
@@ -143,7 +143,7 @@ The operator went before the project. If it is only stopped, start it.
 
 ```bash
 NS=webshop
-for kind in pods problems.factory.thopus.io units.factory.thopus.io testenvironments.factory.thopus.io; do
+for kind in pods problems.factory.thopus.io units.factory.thopus.io testenvironments.factory.thopus.io agents.factory.thopus.io; do
   for object in $(kubectl -n "$NS" get "$kind" -o name); do
     kubectl -n "$NS" patch "$object" --type merge -p '{"metadata":{"finalizers":null}}'
   done
@@ -152,4 +152,4 @@ done
 
 An error that a kind doesn't exist is harmless. A CRD stuck in `Terminating` waits for its objects
 in another namespace: `kubectl get units.factory.thopus.io -A` shows where, and the same for
-`problems` and `testenvironments`. Run the loop for each.
+`problems`, `testenvironments` and `agents`. Run the loop for each.
