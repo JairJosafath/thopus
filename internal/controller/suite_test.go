@@ -768,9 +768,9 @@ func copySuiteImage(ctx context.Context, repo ports.Repository, digest string, t
 // duration: then the operator's cache gets each object of the catalog that
 // much late. A spec that doesn't wait for what it made fails each time then,
 // and not now and then (#875). A GitProvider and an Agent come in time: a
-// round starts after them, so their lag would hide the others'. So does a
-// DeployTarget: its own reconciler writes it, and a late read of its own status
-// makes that check the target once more than its spec counts.
+// round starts after them, so their lag would hide the others'. A DeployTarget
+// comes late too: its reconciler reads its own status live until the cache has
+// it, so it checks the target no more often than its spec counts (#969).
 func cacheOptions() cache.Options {
 	lag := os.Getenv("THOPUS_TEST_CACHE_LAG")
 	if lag == "" {
@@ -781,7 +781,7 @@ func cacheOptions() cache.Options {
 	late := map[client.Object]cache.ByObject{}
 	for _, kind := range catalogKinds() {
 		switch kind.(type) {
-		case *factoryv1beta1.GitProvider, *factoryv1beta1.Agent, *factoryv1beta1.DeployTarget:
+		case *factoryv1beta1.GitProvider, *factoryv1beta1.Agent:
 		default:
 			// A list read again after a broken watch holds old objects too,
 			// which must not all be late once more. One goroutine per kind

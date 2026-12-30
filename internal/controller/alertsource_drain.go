@@ -76,6 +76,7 @@ func (r *AlertSourceReconciler) drain(ctx context.Context, key types.NamespacedN
 		}
 		return 0, fmt.Errorf("reading AlertSource %s: %w", key, err)
 	}
+	defer r.newest.saw(&src)
 	p, err := r.newAlertPass(ctx, &src)
 	if err != nil {
 		return 0, err
