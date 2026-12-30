@@ -197,9 +197,9 @@ operator ends the outside run and starts the round again with the other one. A p
 
 ## 6. The changes
 
-**The API.** `planner` in `spec.external.roles`; `spec.external.codeSecretRef` and `stopped`; `Agent.status` with the account's state and the last sign,
-the first status an Agent has; `Problem.status.proposal` and `outsideAccounts`; a Plan Task may name an issue. All optional, so
-`test/compat` holds.
+**The API.** `planner` in `spec.external.roles`; `spec.external.codeSecretRef` and `stopped`; `Agent.status` with the account's state and the last sign;
+`Problem.status.proposal` and `outsideAccounts`; a Plan Task may name an issue. All optional, so
+`test/compat` holds. The names are [below](#1-the-api-the-policy-the-role).
 
 **The offer.** Each round the Problem opens one issue in its planning repository, *Plan round 2*, makes the branch `plan/2` at `main`, and
 the Task names that issue. From there the outside path is the one that exists: `OutsideTurnMarker`, the markers, the leases. *One
@@ -255,9 +255,25 @@ through #942 and the quickstart. #936 brings the empty Secret of [4](#4-review-a
 
 ### 1. The API, the policy, the role
 
-- **What:** the fields of [6](#6-the-changes) with their CEL rules; the policy's exception for `stopped`; the RBAC markers for `agents/status`.
-- **Files:** `api/v1beta1/{agent,problem,task}_types.go`, `config/{crd,rbac,policy}/`, `internal/controller/agent_connect.go` (the markers), `dist/chart/templates/` (copies), `config/samples/`.
+- **What:** the fields of [6](#6-the-changes) with their CEL rules; the policy's exception for `stopped`; the operator's rights.
+- **Files:** `api/v1beta1/{agent,problem,task}_types.go`, `config/{crd,policy}/`, `dist/chart/templates/` (copies), `config/samples/`.
 - **Done when:** the failing case of each rule is in envtest, and an Agent of today validates unchanged.
+
+What the step settled, for the steps after it:
+
+| Name | What it is, and why so |
+| --- | --- |
+| `Agent.spec.external.codeSecretRef.name` | Only `ui-<8 to 40 small letters and digits>`. The operator deletes that Secret, so the name must not be able to point at another. Every Secret with a token has its address after a dot. Step 7 still takes a Secret only if it is `Opaque` with the key `code` alone |
+| `Agent.spec.external.stopped` | Its delegate may take it away again, with a new code. For anyone else it goes one way, and a machine can't set it |
+| `Agent.status.external` | `account`, `accountMade`, `codeSecret`, `codeExpiresAt`, `connectedAt`, `lastSignAt`. `codeSecret` is the code last taken up: `spec` keeps the name after the Secret is gone, so only another name is a new code |
+| `Agent.status.conditions`, `Connected` | The state is a condition, not a word of its own. Reasons: `Connected`, `WaitingForCode`, `CodeExpired`, `WaitingForSign` (an account that thopus didn't make), `AccountRefused`, `Stopped` |
+| `Problem.status.proposal` | `round`, `task` (it takes the person's word), `commit`, `url`, `agent`, `account`, `since`, `summary`, `removes`, `parts`, `issues`, `effects`, `choices`, `questions`, `context`, `waits`, `leftOut`. `effects` is new: a plan also closes issues and turns requests down, and the person must see that before they approve |
+| `Problem.status.outsideAccounts` | The entries of a Unit's `outsideAccounts` |
+| `Task.spec.issue` of a Plan Task | At most one of `goal` and `issue`; neither, as today, is fine |
+| `Task.status.approval` | The record of the approval, which exists: `require: Person`, `commit`, `approvedBy`. Step 5 applies a plan with an outside run only when `commit` is the plan's and `approvedBy` is set |
+
+**The role needs nothing.** `agents/status` came with `status.image` (#941). Changing an Agent for the finalizer, and reading and
+deleting a Secret, are in it too. So there is no `agent_connect.go` before step 7.
 
 ### 2. The rules
 

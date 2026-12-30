@@ -317,6 +317,8 @@ export interface UnitDeployStatus {
   target: string
   /** The version running there, as its tool last reported. */
   version?: string
+  /** The versions that ran there before this one, the last to run first; at most ten. */
+  before?: string[]
   /** The version the entry should run: its pin, else the newest release. */
   wantedVersion?: string
   phase: DeployPhase
