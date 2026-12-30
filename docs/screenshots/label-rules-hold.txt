@@ -1,0 +1,41 @@
+$ go test ./internal/model -run "HeldLabels|PersonLabels|LabelledWhile" -v
+--- PASS: TestHeldLabelsKey (0.00s)
+--- PASS: TestPersonLabels (0.00s)
+--- PASS: TestPersonLabelsMessage (0.00s)
+--- PASS: TestLabelledWhileMainMergedIn (0.00s)
+    --- PASS: TestLabelledWhileMainMergedIn/no_rules (0.00s)
+    --- PASS: TestLabelledWhileMainMergedIn/no_person_approved (0.00s)
+    --- PASS: TestLabelledWhileMainMergedIn/left_to_the_reviewer (0.00s)
+    --- PASS: TestLabelledWhileMainMergedIn/a_person_approved (0.00s)
+--- PASS: TestApprovalForHeldLabels (0.00s)
+    --- PASS: TestApprovalForHeldLabels/on_the_issue (0.00s)
+    --- PASS: TestApprovalForHeldLabels/no_longer_on_it,_with_too_many_files (0.00s)
+    --- PASS: TestApprovalForHeldLabels/no_longer_on_it (0.00s)
+    --- PASS: TestApprovalForHeldLabels/a_docs_label_beside_it (0.00s)
+--- PASS: TestHeldLabels (0.00s)
+    --- PASS: TestHeldLabels/no_label,_none_seen (0.00s)
+    --- PASS: TestHeldLabels/a_label_never_seen,_that_an_agent_took_off (0.00s)
+    --- PASS: TestHeldLabels/a_label_no_rule_asks_a_person_for (0.00s)
+    --- PASS: TestHeldLabels/a_label_gone_from_the_repository (0.00s)
+    --- PASS: TestHeldLabels/a_label_seen,_that_a_person_took_off (0.00s)
+    --- PASS: TestHeldLabels/a_label_gone_with_its_changes (0.00s)
+    --- PASS: TestHeldLabels/a_label_seen,_that_an_agent_took_off (0.00s)
+    --- PASS: TestHeldLabels/the_last_change_of_the_label_decides:_the_person's (0.00s)
+    --- PASS: TestHeldLabels/another_label's_removal_says_nothing_of_it (0.00s)
+    --- PASS: TestHeldLabels/a_label_taken_off_by_nobody_the_host_names (0.00s)
+    --- PASS: TestHeldLabels/a_label_on_the_issue (0.00s)
+    --- PASS: TestHeldLabels/the_last_change_of_the_label_decides:_the_agent's (0.00s)
+    --- PASS: TestHeldLabels/a_label_put_back_is_on_the_issue (0.00s)
+    --- PASS: TestHeldLabels/a_label_seen,_with_no_changes_read (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/model	0.018s
+
+$ go test ./internal/ports/fake ./internal/adapters/{github,gitlab} -run Contract -v | grep who_put_a_label
+    --- PASS: TestIssueCommentsContract/lists_who_put_a_label_on_and_who_took_it_off (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/ports/fake	0.030s
+    --- PASS: TestIssueCommentsContract/lists_who_put_a_label_on_and_who_took_it_off (0.01s)
+ok  	github.com/JairJosafath/thopus/internal/adapters/github	3.577s
+    --- PASS: TestIssuesContract296/lists_who_put_a_label_on_and_who_took_it_off (0.04s)
+ok  	github.com/JairJosafath/thopus/internal/adapters/gitlab	3.348s
+
+$ go test ./internal/controller -run TestControllers -ginkgo.focus "Crew approval rules by label"
+ok  	github.com/JairJosafath/thopus/internal/controller	20.649s

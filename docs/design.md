@@ -1386,6 +1386,26 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   Tasks: a spec has `specApproval`, a Standard change always has its lasting
   review run, and a Crew without rules reviews and merges everything, as
   before them.
+  A label that asks for a person holds: a `Person` rule's label goes on
+  holding a change once it was seen on the issue. The Task reads the labels
+  on every pass, an issue event's included, and keeps those that hold in its
+  `LabelsAskForPerson` condition, which names them. Before it acts on what
+  the rules ask, it reads the Git host's record of the issue's labels too
+  (`ports.IssueLabelHistory`), so a label counts whenever it was on the
+  issue. The last change of a label decides: it stops holding when a person
+  with write access to the repository took it off, by the host's record. No
+  other removal counts: not one by the operator, by an agent of the factory
+  or an external Agent's account, nor by an app or a bot, and a label deleted
+  from the repository goes on holding. Taken off by such a person, it lets a
+  waiting Task merge if no other rule holds it. The reason in
+  `status.approval` says when the label that holds the change is no longer on
+  the issue. A label that comes while the change is judged or waits counts
+  as well; one that comes after its agents accepted it, while its branch
+  takes in main, sends it back to checks and review, and then it waits for
+  the person. A change a person approved stays approved. A new Task for the
+  issue starts from the labels its earlier Tasks kept and the host's record.
+  The `status/` labels, which the operator moves itself, count only while
+  they are on the issue.
 
 A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
 
