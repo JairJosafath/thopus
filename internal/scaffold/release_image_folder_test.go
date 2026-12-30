@@ -266,7 +266,8 @@ type jobNeed struct{ result, image string }
 func jobRuns(t *testing.T, condition string, needs map[string]jobNeed) bool {
 	t.Helper()
 	expr := strings.TrimSuffix(strings.TrimPrefix(condition, "${{"), "}}")
-	pairs := []string{"always()", "true", "'", `"`}
+	pairs := make([]string, 0, 4+4*len(needs))
+	pairs = append(pairs, "always()", "true", "'", `"`)
 	for name, need := range needs {
 		pairs = append(pairs, "needs."+name+".result", strconv.Quote(need.result),
 			"needs."+name+".outputs.image", strconv.Quote(need.image))
@@ -278,11 +279,11 @@ func jobRuns(t *testing.T, condition string, needs map[string]jobNeed) bool {
 	return constant.BoolVal(value.Value)
 }
 
-// TestReleaseRunsWithoutAnImage904 covers #904: Gitea 1.27 evaluates a job's
-// if on the server, and in the pass that skips the image job it still reads
-// that job's result as blocked. gitea-release v1.18.0 and v1.19.0 asked for
-// skipped, so a Unit without an image released nothing, in a run that ended
-// in success. The release job runs whichever of the two the host says, waits
+// TestReleaseRunsWithoutAnImage904 covers #904: the built-in Git host 1.27
+// evaluates a job's if on the server, and in the pass that skips the image job
+// it still reads that job's result as blocked. The release Deployment's
+// v1.18.0 and v1.19.0 asked for skipped, so a Unit without an image released
+// nothing, in a run that ended in success. The release job runs whichever of the two the host says, waits
 // for an image the plan asks for, and never runs after a plan or an image
 // that failed.
 func TestReleaseRunsWithoutAnImage904(t *testing.T) {
@@ -320,26 +321,25 @@ func TestReleaseRunsWithoutAnImage904(t *testing.T) {
 }
 
 // TestNoWorkflowAsksWhetherAJobWasSkipped904 keeps #904's fault out of every
-// template's workflow for Gitea and GitHub Actions: Gitea may answer an if on
-// a skipped need with blocked, so a job asks why the need was skipped instead.
+// template's workflow for the built-in Git host and GitHub Actions: the first
+// may answer an if on a skipped need with blocked, so a job asks why the need
+// was skipped instead.
 func TestNoWorkflowAsksWhetherAJobWasSkipped904(t *testing.T) {
 	t.Parallel()
 	read := 0
-	for _, ci := range []string{"giteaActions/.gitea", "githubActions/.github"} {
-		found, err := filepath.Glob(filepath.Join(templatesDir, "*", ".thopus", "ci", ci, "workflows", "*"))
+	found, err := filepath.Glob(filepath.Join(templatesDir, "*", ".thopus", "ci", "*Actions", ".*", "workflows", "*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range found {
+		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, path := range found {
-			data, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			read++
-			for line := range strings.Lines(string(data)) {
-				if strings.Contains(line, ".result") && strings.Contains(line, "'skipped'") {
-					t.Errorf("%s asks whether a need was skipped: %s", path, strings.TrimSpace(line))
-				}
+		read++
+		for line := range strings.Lines(string(data)) {
+			if strings.Contains(line, ".result") && strings.Contains(line, "'skipped'") {
+				t.Errorf("%s asks whether a need was skipped: %s", path, strings.TrimSpace(line))
 			}
 		}
 	}
