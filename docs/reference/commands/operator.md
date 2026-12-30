@@ -306,6 +306,24 @@ string
 
 The UI's ServiceAccount, as namespace/name, let read the pods and their metrics in every project namespace for the Factory view's health. None: the UI sees no agent sandboxes.
 
+### `-ui-settings-group`
+
+value
+
+A group whose members may do the same as a `--ui-settings-user`; repeatable. None: no group may.
+
+### `-ui-settings-role`
+
+string
+
+The ClusterRole that `--ui-settings-user` and `--ui-settings-group` get in each project namespace.
+
+### `-ui-settings-user`
+
+value
+
+A user who may change every project's settings from the UI: the operator binds them to `--ui-settings-role` in each project namespace, while the cluster enforces the admission policies that bound it; repeatable. None: no user may.
+
 ### `-unfenced-agents`
 
 string, default `run`

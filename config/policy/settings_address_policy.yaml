@@ -11,6 +11,10 @@
 # - what else would get a token or run code stays as it was: a GitProvider's ci
 #   (its images run beside the runner's token) and packages (registries), and a
 #   target's argoCD, whose Applications the operator makes with its own account.
+#   With ci or packages set, url, provider and owner stay too: a registry that
+#   packages leaves out is the Git host's own, and the runners register there.
+# - a Chat stays on its host: whoever runs a homeserver says who wrote a message, and
+#   the people in spec.people act by theirs.
 #
 # Held are people, not ServiceAccounts and nodes: the chart's own Jobs write
 # GitProviders and can't read Secrets. A ServiceAccount with the settings grant
@@ -107,6 +111,24 @@ spec:
         (oldObject != null && has(oldObject.spec.packages) && object.spec.packages == oldObject.spec.packages) :
         (oldObject == null || !has(oldObject.spec.packages))))
       message: "spec.ci and spec.packages are set and changed only by someone who can read the namespace's Secrets: they say where its tokens go"
+      reason: Forbidden
+    - expression: >-
+        variables.kind != 'gitproviders' || oldObject == null || !variables.held ||
+        (!has(object.spec.ci) && !has(object.spec.packages)) ||
+        (variables.address == variables.oldAddress && object.spec.owner == oldObject.spec.owner &&
+        (has(object.spec.provider) ? object.spec.provider : '') == (has(oldObject.spec.provider) ? oldObject.spec.provider : ''))
+      message: "spec.url, provider and owner of a GitProvider with spec.ci or spec.packages are changed only by someone who can read the namespace's Secrets: the tokens those name follow them"
+      reason: Forbidden
+    - expression: >-
+        variables.kind != 'chats' || oldObject == null || !variables.held || variables.address == variables.oldAddress
+      message: "spec.host and homeserver of a Chat are changed only by someone who can read the namespace's Secrets: the people in it trust who runs the server. Make another Chat"
+      reason: Forbidden
+    - expression: >-
+        !variables.held || ((has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
+        (oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []) &&
+        (has(object.metadata.finalizers) ? object.metadata.finalizers : []) ==
+        (oldObject != null && has(oldObject.metadata.finalizers) ? oldObject.metadata.finalizers : []))
+      message: "metadata.ownerReferences and finalizers are set and changed only by someone who can read the namespace's Secrets: they decide what is deleted, and when"
       reason: Forbidden
     - expression: >-
         (variables.kind == 'deploytargets' && has(object.spec.argoCD)) || !variables.changed || !variables.held ||

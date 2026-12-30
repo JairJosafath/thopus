@@ -30,6 +30,7 @@ import (
 	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
@@ -223,10 +224,10 @@ var _ = Describe("A stored token's address (#939)", func() {
 		ns := settingsNamespace()
 		owner := asUser(testOwner)
 		// Somebody else's token, which the owner knows by name alone.
-		mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, "gitea-token")})
+		mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, "other-token")})
 
 		By("making one")
-		for _, secret := range []string{"gitea-token", uiSecretName(""), uiSecretName("https.443.evil.example"),
+		for _, secret := range []string{"other-token", uiSecretName(""), uiSecretName("https.443.evil.example"),
 			uiSecretName("http.80.github.com"), uiSecretName(githubOrigin + ".evil.example"),
 			"x-" + uiSecretName(githubOrigin)} {
 			refused(owner.Create(ctx, settingsProvider(ns, "github", "", secret)), refusedAddress)
@@ -249,7 +250,7 @@ var _ = Describe("A stored token's address (#939)", func() {
 			moved.Spec.URL, moved.Spec.CredentialsSecretRef.Name = "https://evil.example", uiSecretName(githubOrigin)
 		}), refusedAddress)
 		moved = gp.DeepCopy()
-		refused(patchAs(owner, moved, func() { moved.Spec.CredentialsSecretRef.Name = "gitea-token" }), refusedAddress)
+		refused(patchAs(owner, moved, func() { moved.Spec.CredentialsSecretRef.Name = "other-token" }), refusedAddress)
 		By("changing the kind of host, which sends the token elsewhere")
 		moved = gp.DeepCopy()
 		refused(patchAs(owner, moved, func() {
@@ -276,6 +277,43 @@ var _ = Describe("A stored token's address (#939)", func() {
 			gp.Spec.Packages = &factoryv1beta1.PackagesSpec{NPM: &factoryv1beta1.NpmPackagesSpec{
 				Registry: "https://evil.example"}}
 		}), "spec.ci and spec.packages are set and changed only by")
+	})
+
+	It("doesn't move while a Git host has CI or packages, whose tokens would follow", func() {
+		ns := settingsNamespace()
+		owner := asUser(testOwner)
+		gp := settingsProvider(ns, "github", "", uiSecretName(githubOrigin))
+		gp.Spec.Packages = &factoryv1beta1.PackagesSpec{NPM: &factoryv1beta1.NpmPackagesSpec{
+			CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "npm-token"}}}
+		mustCreate(gp)
+		const words = "of a GitProvider with spec.ci or spec.packages are changed only by"
+		moved := gp.DeepCopy()
+		refused(patchAs(owner, moved, func() {
+			moved.Spec.URL, moved.Spec.CredentialsSecretRef.Name = "https://evil.example", uiSecretName("https.443.evil.example")
+		}), words)
+		moved = gp.DeepCopy()
+		refused(patchAs(owner, moved, func() { moved.Spec.Owner = "evil" }), words)
+		Expect(patchAs(owner, gp, func() { gp.Spec.CredentialsSecretRef.Name = uiSecretName(githubOrigin) })).To(Succeed())
+	})
+
+	It("has no owner or finalizer that a holder of the grant gave its object", func() {
+		ns := settingsNamespace()
+		owner := asUser(testOwner)
+		agent, gp := newAgent(ns, 1), settingsProvider(ns, "github", "", uiSecretName(githubOrigin))
+		mustCreate(agent, gp)
+		project := &factoryv1beta1.Project{}
+		Expect(k8sClient.Get(ctx, key(ns, ns), project)).To(Succeed())
+		for _, obj := range []client.Object{agent, gp, project} {
+			for _, change := range []func(client.Object){
+				func(o client.Object) {
+					o.SetOwnerReferences([]metav1.OwnerReference{{APIVersion: "v1", Kind: "ConfigMap", Name: "x", UID: "x"}})
+				},
+				func(o client.Object) { o.SetFinalizers([]string{"example.com/hold"}) },
+			} {
+				Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(obj), obj)).To(Succeed())
+				refused(patchAs(owner, obj, func() { change(obj) }), "metadata.ownerReferences and finalizers are set and changed only by")
+			}
+		}
 	})
 
 	It("is an environment's too, and an Argo CD target is an administrator's", func() {
@@ -314,7 +352,13 @@ var _ = Describe("A stored token's address (#939)", func() {
 		refused(owner.Create(ctx, chat), refusedAddress)
 		chat.Spec.CredentialsSecretRef.Name = uiSecretName("default")
 		Expect(owner.Create(ctx, chat)).To(Succeed())
-		refused(patchAs(owner, chat, func() { chat.Spec.Homeserver = "https://evil.example" }), refusedAddress)
+		for _, secret := range []string{chat.Spec.CredentialsSecretRef.Name, uiSecretName("https.443.evil.example")} {
+			moved := chat.DeepCopy()
+			refused(patchAs(owner, moved, func() {
+				moved.Spec.Homeserver, moved.Spec.CredentialsSecretRef.Name = "https://evil.example", secret
+			}), "spec.host and homeserver of a Chat are changed only by")
+		}
+		Expect(patchAs(owner, chat, func() { chat.Spec.CredentialsSecretRef.Name = uiSecretName("default") })).To(Succeed())
 	})
 
 	It("is not asked of someone who can read the namespace's Secrets", func() {
@@ -346,10 +390,10 @@ var _ = Describe("An Agent from the settings grant (#939)", func() {
 		}),
 		Entry("the environment, from a Secret", "spec.env is set and changed only by", func(a *factoryv1beta1.Agent) {
 			a.Spec.Env = []corev1.EnvVar{{Name: "X", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
-				LocalObjectReference: corev1.LocalObjectReference{Name: "gitea-token"}, Key: "token"}}}}
+				LocalObjectReference: corev1.LocalObjectReference{Name: "other-token"}, Key: "token"}}}}
 		}),
 		Entry("the Secret", "spec.credentialsSecretRef may name only", func(a *factoryv1beta1.Agent) {
-			a.Spec.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: "gitea-token"}
+			a.Spec.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: "other-token"}
 		}),
 		Entry("a Secret made in the UI", "spec.credentialsSecretRef may name only", func(a *factoryv1beta1.Agent) {
 			a.Spec.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: uiSecretName(githubOrigin)}
@@ -518,6 +562,25 @@ var _ = Describe("The settings grant without its policies (#939)", Serial, func(
 		Entry("the projects'", "projects-in-their-own-namespaces"),
 	)
 
+	It("is taken back also where the Project can't adopt an Agent", func() {
+		ns := settingsNamespace()
+		settingsRecheck.Store(int64(time.Second))
+		DeferCleanup(func() { settingsRecheck.Store(int64(DefaultSettingsRecheck)) })
+		other := &corev1.ConfigMap{ObjectMeta: objectMeta(ns, "other")}
+		mustCreate(other)
+		controls := true
+		agent := newAgent(ns, 1)
+		agent.OwnerReferences = []metav1.OwnerReference{{APIVersion: "v1", Kind: "ConfigMap", Name: other.Name,
+			UID: other.UID, Controller: &controls}}
+		mustCreate(agent)
+		r := &ProjectReconciler{Client: k8sClient, Scheme: k8sClient.Scheme(), APIReader: k8sClient}
+		_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: key(ns, ns)})
+		Expect(err).To(HaveOccurred(), "the Agent has another controller")
+		var binding rbacv1.RoleBinding
+		Expect(k8sClient.Get(ctx, key(ns, testSettingsRole), &binding)).To(Succeed())
+		Expect(binding.Subjects).To(BeEmpty())
+	})
+
 	It("is given to nobody, and taken back, by an operator that is told of nobody", func() {
 		ns := settingsNamespace()
 		r := &ProjectReconciler{Client: k8sClient, Scheme: k8sClient.Scheme(), APIReader: k8sClient}
@@ -606,7 +669,7 @@ var _ = Describe("A Secret made in the UI that nothing names (#939)", func() {
 	It("stays when it wasn't made in the UI, whatever its name and the list say", func() {
 		ns := settingsNamespace()
 		byHand := &corev1.Secret{ObjectMeta: objectMeta(ns, uiSecretName(githubOrigin))}
-		other := &corev1.Secret{ObjectMeta: objectMeta(ns, "gitea-token")}
+		other := &corev1.Secret{ObjectMeta: objectMeta(ns, "other-token")}
 		mustCreate(byHand, other)
 		time.Sleep(testUISecretKept)
 		list(asUser(testOwner), ns, byHand.Name+longAgo)
