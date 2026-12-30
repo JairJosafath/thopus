@@ -35,7 +35,7 @@ func TestErrorsAreShort(t *testing.T) {
 			t.Parallel()
 			hosttest.ShortErrors(t, func(m string) string { return `{"` + field + `":` + m + `}` },
 				func(t *testing.T, address string) error {
-					p := Publisher{Name: "gitea", HTTP: http.DefaultClient, Sign: func(*http.Request, *url.URL, string) {}}
+					p := Publisher{Name: "registry", HTTP: http.DefaultClient, Sign: func(*http.Request, *url.URL, string) {}}
 					return p.upload(t.Context(), http.MethodPut, address+"/npm/app", ports.EcosystemNpm, "application/json",
 						strings.NewReader("{}"), 2, &ports.Package{Name: "app", Version: "1.0.0", File: "app-1.0.0.tgz"})
 				})
