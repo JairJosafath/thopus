@@ -220,7 +220,8 @@ name its namespace too, and use an address it reaches.
 
 | What you see | What to do |
 | --- | --- |
-| `operatorLogin` is empty | The Secret is missing or the token was refused. Read the operator's log. |
+| `CredentialsValid` is False | The message says what is wrong with the Secret. thopus sees a new token within about a minute. |
+| `operatorLogin` is empty | Read `CredentialsValid`. If it isn't there, the host has not answered yet: read the operator's log. |
 | `AgentAccess` is `NeedsGitHubApp` or `GitHubAppInvalid` | Repair `appId` and `privateKey` in the Secret. |
 | No Task gets a token, though `AgentAccess` is `Available` | Install the App on *All repositories*. |
 | `Events` is `DeliveryRefused` | The webhook was changed. thopus sets it again within ten minutes. |

@@ -639,7 +639,7 @@ export interface GitProvider extends K8sObject {
   status?: {
     /** The login the operator acts as there; empty until the host has answered it. */
     operatorLogin?: string
-    /** AgentAccess: whether agents can get a credential there; Events; Capabilities. The host has no Ready. */
+    /** CredentialsValid: whether the host takes the token; AgentAccess: whether agents can get a credential there; Events; Capabilities. The host has no Ready. */
     conditions?: Condition[]
   }
 }

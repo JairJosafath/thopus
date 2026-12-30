@@ -17,12 +17,16 @@ limitations under the License.
 package controller
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
+	"unicode"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
@@ -40,6 +44,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -66,12 +71,19 @@ type GitProviderReconciler struct {
 	// off: it remembers each GitProvider's last verified and last refused
 	// delivery and enqueues the GitProvider when either should move Events.
 	GitEvents *GitEventsReceiver
+
+	// looked holds, by namespace/name, a gitProviderLook: what the last whole
+	// look saw; after a restart each GitProvider is looked at again.
+	looked sync.Map
 }
 
 // defaultEventsEnsure is how often a GitProvider's hook is ensured again: the
 // host never returns a hook's secret to compare, so the operator sets it each
 // time (decision 4), and a hook removed on the host comes back.
 const defaultEventsEnsure = 10 * time.Minute
+
+// credentialPoll is how often a GitProvider's Secret is read for a new token.
+const credentialPoll = time.Minute
 
 // eventsHostTimeout bounds the calls to the host, so the status write after
 // them still lands.
@@ -83,64 +95,164 @@ const eventsHostTimeout = time.Minute
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;create
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=problems;units,verbs=get;list;watch
 
-// Reconcile records the operator's login on the host in
+// Reconcile asks the host whether it takes the GitProvider's credential and
+// says so in CredentialsValid (#981), records the operator's login there in
 // status.operatorLogin (#306), and ensures the GitProvider's event hook:
 // with no --git-events-url Events is Disabled, with an adapter that has no events Unsupported;
 // otherwise the delivery Secret is made when missing, the hook is set to the
 // receiver's URL with its value, and Events is Registered, or RegisterFailed
 // with why; once registered, Receiving after a verified delivery and
-// DeliveryRefused after a refused one, whichever came last. It runs again
-// every EnsureInterval, and after a failed read of the login.
+// DeliveryRefused after a refused one, whichever came last. It looks again
+// every EnsureInterval, and, reading the credential's Secret each minute, once
+// that Secret changed.
 //
 // It reads the GitProvider live, not from the cache: two deliveries can flip
 // Events faster than the cache sees the status the first one wrote. Compared
 // with that stale status the second flip changes nothing and isn't written,
 // and since a status change starts no reconcile, Events stays wrong until the
 // next ensure (#963). The read is one a reconcile, which runs on a flip, a
-// spec change and every EnsureInterval, never on a short poll.
+// spec change and once a minute.
 func (r *GitProviderReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	var gp factoryv1beta1.GitProvider
 	if err := r.APIReader.Get(ctx, req.NamespacedName, &gp); err != nil {
+		if apierrors.IsNotFound(err) {
+			r.looked.Delete(req.NamespacedName)
+		}
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
-	status := gp.Status.DeepCopy()
-	loginRead := r.setOperatorLogin(ctx, &gp, status)
-	r.setHostConditions(ctx, &gp, status)
-	res, err := r.ensureEvents(ctx, &gp, status)
-	if !loginRead && res.RequeueAfter == 0 {
-		res.RequeueAfter = r.ensureInterval()
+	secret := &corev1.Secret{}
+	err := r.APIReader.Get(ctx, client.ObjectKey{Namespace: gp.Namespace, Name: gp.Spec.CredentialsSecretRef.Name}, secret)
+	switch {
+	case apierrors.IsNotFound(err):
+		secret = nil
+	case err != nil:
+		return ctrl.Result{}, fmt.Errorf("reading Secret %s: %w", gp.Spec.CredentialsSecretRef.Name, err)
 	}
-	return res, err
+	deliveries, known := r.GitEvents.deliveries(req.NamespacedName)
+	seen := gitProviderSeen{uid: gp.UID, generation: gp.Generation, known: known, receiving: deliveries.receiving()}
+	if secret != nil {
+		seen.secret = secret.ResourceVersion
+	}
+	if v, ok := r.looked.Load(req.NamespacedName); ok {
+		if last := v.(gitProviderLook); last.seen == seen {
+			if wait := r.ensureInterval() - time.Since(last.at); wait > 0 {
+				return r.nextLook(wait), nil
+			}
+		}
+	}
+
+	status := gp.Status.DeepCopy()
+	r.setCredential(ctx, &gp, secret, status)
+	r.setHostConditions(ctx, &gp, status)
+	if err := r.ensureEvents(ctx, &gp, status); err != nil {
+		// What was found before it failed is written all the same.
+		return ctrl.Result{}, errors.Join(err, r.writeStatus(ctx, &gp, status))
+	}
+	// A delivery that came during the look may not be in the status it wrote.
+	if after, _ := r.GitEvents.deliveries(req.NamespacedName); after == deliveries {
+		r.looked.Store(req.NamespacedName, gitProviderLook{seen: seen, at: time.Now()})
+	} else {
+		r.looked.Delete(req.NamespacedName)
+	}
+	return r.nextLook(r.ensureInterval()), nil
 }
 
-// setOperatorLogin sets status.operatorLogin to the login of the account the
-// GitProvider's credential is of, as the host reports it (#306), and says
-// whether it could read it; a failed read keeps the last one and is logged.
-func (r *GitProviderReconciler) setOperatorLogin(ctx context.Context, gp *factoryv1beta1.GitProvider,
-	status *factoryv1beta1.GitProviderStatus) bool {
+// gitProviderSeen is what a GitProvider's last whole look saw: the object, its
+// Secret's resourceVersion ("" without one) and what the receiver remembered
+// of its deliveries.
+type gitProviderSeen struct {
+	uid              types.UID
+	generation       int64
+	secret           string
+	known, receiving bool
+}
+
+// gitProviderLook is a look that ended, and when.
+type gitProviderLook struct {
+	seen gitProviderSeen
+	at   time.Time
+}
+
+// nextLook is when to reconcile again, wait being the time to the next whole
+// look: the Secret is read each minute, since the operator watches none, so a
+// replaced token is noticed (#981).
+func (r *GitProviderReconciler) nextLook(wait time.Duration) ctrl.Result {
+	return ctrl.Result{RequeueAfter: min(wait, credentialPoll)}
+}
+
+// setCredential sets CredentialsValid from what the host says of the
+// credential in secret, nil when it is missing, and status.operatorLogin to
+// the login of the account it is of (#306, #981). A host that says neither
+// yes nor no, being down, slow or limiting the rate, changes no verdict and is
+// logged; so is a login that can't be read, and the last one stays, as it
+// does while the credential is missing or refused.
+func (r *GitProviderReconciler) setCredential(ctx context.Context, gp *factoryv1beta1.GitProvider,
+	secret *corev1.Secret, status *factoryv1beta1.GitProviderStatus) {
+	set := func(cond metav1.ConditionStatus, reason, message string) {
+		if message == "" {
+			message = model.GitCredentialMessage(reason, gp.Spec.CredentialsSecretRef.Name, modelfacts.URL(gp))
+		}
+		r.setCondition(ctx, gp, status, factoryv1beta1.ConditionGitProviderCredentialsValid, cond, reason, message)
+	}
+	if secret == nil {
+		set(metav1.ConditionFalse, model.GitCredentialSecretMissing, "")
+		return
+	}
+	creds, extra := providerSecret(secret)
+	if strings.TrimSpace(creds.Token) == "" {
+		set(metav1.ConditionFalse, model.GitCredentialSecretIncomplete, "")
+		return
+	}
+	if strings.ContainsFunc(creds.Token, unicode.IsControl) {
+		// No HTTP header takes it, so the host is never asked.
+		set(metav1.ConditionFalse, model.GitCredentialSecretIncomplete,
+			model.GitCredentialUnsendable(secret.Name, modelfacts.URL(gp)))
+		return
+	}
+	log := func(err error, msg string) {
+		text := model.HostErrorText(err.Error(), creds.Token, string(extra[model.GitHubSecretPrivateKey]))
+		logf.FromContext(ctx).Error(errors.New(text), msg)
+	}
+	cfg := modelfacts.Config(gp, creds)
+	cfg.Secret = extra
+	p, err := r.Git.Provider(cfg)
+	if err != nil {
+		log(err, "Could not use the GitProvider's settings")
+		return
+	}
 	hostCtx, cancel := context.WithTimeout(ctx, eventsHostTimeout)
 	defer cancel()
-	p, err := providerOf(hostCtx, r.APIReader, r.Git, gp)
-	login := ""
-	if err == nil {
-		login, err = p.Login(hostCtx)
+	err = p.CheckCredential(hostCtx)
+	refused, isRefused := errors.AsType[*ports.CredentialRefusedError](err)
+	switch {
+	case err == nil:
+		set(metav1.ConditionTrue, model.GitCredentialValid, "")
+	case isRefused:
+		set(metav1.ConditionFalse, cmp.Or(refused.Reason, model.GitCredentialRefused), refused.Message)
+		if refused.Reason == "" {
+			return
+		}
+	default:
+		log(err, "Could not check the credential on the host")
 	}
-	if err != nil {
-		logf.FromContext(ctx).Error(err, "Could not read the operator's login on the host")
-		return false
+	login, loginErr := p.Login(hostCtx)
+	if loginErr != nil {
+		if err == nil || isRefused {
+			log(loginErr, "Could not read the operator's login on the host")
+		}
+		return
 	}
 	if login != status.OperatorLogin {
 		logf.FromContext(ctx).Info("Set the operator's login", "login", login)
 		status.OperatorLogin = login
 	}
-	return true
 }
 
 // setHostConditions sets AgentAccess and Capabilities from what the
 // GitProvider's adapter says of itself, without calling the host (#81):
 // whether it mints the agents' credentials (ports.AgentAccessState), and
 // which optional capabilities it lacks. A provider that can't be built
-// leaves both as they were; setOperatorLogin logs why.
+// leaves both as they were; setCredential says or logs why.
 func (r *GitProviderReconciler) setHostConditions(ctx context.Context, gp *factoryv1beta1.GitProvider,
 	status *factoryv1beta1.GitProviderStatus) {
 	p, err := providerOf(ctx, r.APIReader, r.Git, gp)
@@ -211,33 +323,31 @@ func (r *GitProviderReconciler) hookRepositories(ctx context.Context, gp *factor
 
 // ensureEvents is Reconcile's work on the event hook, which writes status.
 func (r *GitProviderReconciler) ensureEvents(ctx context.Context, gp *factoryv1beta1.GitProvider,
-	status *factoryv1beta1.GitProviderStatus) (ctrl.Result, error) {
+	status *factoryv1beta1.GitProviderStatus) error {
 	if r.GitEventsURL == "" {
 		r.setEvents(ctx, gp, status, metav1.ConditionFalse, factoryv1beta1.ReasonEventsDisabled,
 			"The operator has no --git-events-url, so no hook is registered; the operator polls the host")
-		return ctrl.Result{}, r.writeStatus(ctx, gp, status)
+		return r.writeStatus(ctx, gp, status)
 	}
-	ensure := ctrl.Result{RequeueAfter: r.ensureInterval()}
-
 	events, err := providerEvents(ctx, r.APIReader, r.Git, gp)
 	if err != nil {
 		r.setEvents(ctx, gp, status, metav1.ConditionFalse, factoryv1beta1.ReasonEventsRegisterFailed, err.Error())
-		return ensure, r.writeStatus(ctx, gp, status)
+		return r.writeStatus(ctx, gp, status)
 	}
 	if events == nil {
 		r.setEvents(ctx, gp, status, metav1.ConditionFalse, factoryv1beta1.ReasonEventsUnsupported,
 			fmt.Sprintf("The %s adapter has no event hooks; the operator polls the host", gp.Spec.Provider))
-		return ctrl.Result{}, r.writeStatus(ctx, gp, status)
+		return r.writeStatus(ctx, gp, status)
 	}
 
 	secret, err := r.eventsSecret(ctx, gp)
 	if err != nil {
-		return ctrl.Result{}, err
+		return err
 	}
 	hookURL := model.GitEventsURL(r.GitEventsURL, gp.Namespace, gp.Name)
 	repos, err := r.hookRepositories(ctx, gp)
 	if err != nil {
-		return ctrl.Result{}, err
+		return err
 	}
 	hostCtx, cancel := context.WithTimeout(ctx, eventsHostTimeout)
 	defer cancel()
@@ -245,13 +355,13 @@ func (r *GitProviderReconciler) ensureEvents(ctx context.Context, gp *factoryv1b
 	if err != nil {
 		r.setEvents(ctx, gp, status, metav1.ConditionFalse, factoryv1beta1.ReasonEventsRegisterFailed,
 			fmt.Sprintf("Could not register the hook to %s on %s: %v", hookURL, gp.Spec.Owner, err))
-		return ensure, r.writeStatus(ctx, gp, status)
+		return r.writeStatus(ctx, gp, status)
 	}
 	if changed {
 		logf.FromContext(ctx).Info("Registered the event hook", "owner", gp.Spec.Owner, "url", hookURL)
 	}
 	r.setDeliveries(ctx, gp, status, changed, hookURL)
-	return ensure, r.writeStatus(ctx, gp, status)
+	return r.writeStatus(ctx, gp, status)
 }
 
 // setDeliveries sets Events once the hook is registered: Registered when it
@@ -360,8 +470,8 @@ func (r *GitProviderReconciler) ensureInterval() time.Duration {
 // SetupWithManager sets up the controller with the Manager. A status write
 // starts no reconcile; a spec change does. The delivery Secret is not
 // watched, since the operator caches no Secrets: one deleted is made again
-// at the next ensure. The receiver enqueues a GitProvider whose deliveries
-// should move Events.
+// at the next ensure; the credential's is read each minute. The receiver
+// enqueues a GitProvider whose deliveries should move Events.
 func (r *GitProviderReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&factoryv1beta1.GitProvider{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
