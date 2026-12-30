@@ -1779,6 +1779,7 @@ type ProblemProposalIssue struct {
 }
 
 // ProblemProposalLeftOut counts what a proposal has and doesn't list, per list.
+// Removals and effects have no count: a proposal lists all of them.
 type ProblemProposalLeftOut struct {
 	// +kubebuilder:validation:Minimum=0
 	// +optional
@@ -1787,10 +1788,6 @@ type ProblemProposalLeftOut struct {
 	// +kubebuilder:validation:Minimum=0
 	// +optional
 	Issues int32 `json:"issues,omitempty"`
-
-	// +kubebuilder:validation:Minimum=0
-	// +optional
-	Effects int32 `json:"effects,omitempty"`
 
 	// +kubebuilder:validation:Minimum=0
 	// +optional
