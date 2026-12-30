@@ -306,6 +306,15 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
     )
     for (const word of ['Unit orders-api', 'Conditions', 'kubectl', 'spec.deploy', 'WaitingForApproval', 'Standard'])
       assert.ok(unit.includes(word), `With Advanced on, the Unit's page says ${word}`)
+    // A long command scrolls in its own line and never widens the page (#935).
+    await page.goto(`${base}/?demo=1&${objects.find((q) => q.includes('kind=Unit&name=storefront&'))}`)
+    const line = page.locator('.object-next .own-risk .command-line').first()
+    await line.waitFor({ timeout: 10000 })
+    const [right, edge] = await line.evaluate((e) => [
+      e.getBoundingClientRect().right,
+      e.closest('.object-main').getBoundingClientRect().right,
+    ])
+    assert.ok(right <= edge, `the command ends at ${right}, past the page's ${edge}`)
     const crew = await texts(
       page,
       objects.find((q) => q.includes('kind=Crew&name=orders-api&')),

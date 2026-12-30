@@ -479,7 +479,7 @@ export function RerunButton({ crew, writer }: { crew: Crew; writer: CrewWriter }
     <div className="crew-rerun">
       <div className="form-row">
         <Button
-          variant="secondary"
+          size="s"
           // Asked once; CrewPage gives a new button when the release's re-run time changes.
           disabled={sending || Boolean(done)}
           onClick={() =>

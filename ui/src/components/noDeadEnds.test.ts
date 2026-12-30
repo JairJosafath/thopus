@@ -402,24 +402,27 @@ describe('what the way is (#935)', () => {
 })
 
 describe('a kubectl line in Advanced (#935)', () => {
-  it('stands under the sentence that says whose risk it is, on every decision and page', () => {
+  /** The lines `d` shows signed out, each with whose risk it says it is. */
+  function lines(d: StoryData): (string | undefined)[] {
     setPrefsForTest({ advanced: 'on' })
-    let lines = 0
-    for (const change of [() => undefined, ...STATES.map(([, c]) => c)]) {
-      const d = changed(change)
-      const session = SESSIONS['signed out']
-      const shown = [
-        ...whatIsNew(d).items.map((i) => pane(d, i.key, session)),
-        ...whatIsNew(d).pages.map(([kind, o]) => page(d, kind, o.metadata.name, session)),
-      ]
-      for (const host of shown) {
-        for (const code of host.querySelectorAll('code')) {
-          if (!/^kubectl /.test(code.textContent ?? '')) continue
-          lines++
-          expect(code.closest('.own-risk')?.textContent).toContain(RISK)
-        }
-      }
-    }
-    expect(lines).toBeGreaterThan(10)
+    const session = SESSIONS['signed out']
+    const { items, pages } = whatIsNew(d)
+    return [
+      ...items.map((i) => pane(d, i.key, session)),
+      ...pages.map(([kind, o]) => page(d, kind, o.metadata.name, session)),
+    ]
+      .flatMap((host) => [...host.querySelectorAll('code')])
+      .filter((code) => /^kubectl /.test(code.textContent ?? ''))
+      .map((code) => code.closest('.own-risk')?.querySelector('.own-risk-note')?.textContent)
+  }
+
+  it('stands under the sentence that says whose risk it is, on every decision and page of the demo', () => {
+    const said = lines(demoStory(NOW))
+    expect(said.length).toBeGreaterThan(5)
+    expect(new Set(said)).toEqual(new Set([RISK]))
+  })
+
+  it.each(STATES)('stands under it with %s', (_, change) => {
+    expect(lines(changed(change)).filter((said) => said !== RISK)).toEqual([])
   })
 })
