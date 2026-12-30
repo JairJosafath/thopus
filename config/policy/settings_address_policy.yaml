@@ -2,8 +2,9 @@
 # "Credentials in a project"). Whoever may write a GitProvider, a DeployTarget or
 # a Chat but can't read Secrets could otherwise read any token of the namespace, by
 # naming it beside the address of a server of their own. So, for such a person:
-# - a write that sets or changes the address or the Secret names another Secret
-#   than before, and
+# - a write that sets or changes the address, the Secret, a GitProvider's owner or a
+#   target's repository or project names another Secret than before, as a stored
+#   token may reach further than what it was used for, and
 # - that Secret was made for this address. Its name says so, as nothing else of
 #   it can be seen from here: ui-<random>.<scheme>.<port>.<host>, such as
 #   ui-k3v9x2qa.https.443.github.com. It holds on create too, and keeps an old
@@ -11,6 +12,10 @@
 # - what else would get a token or run code stays as it was: a GitProvider's ci
 #   (its images run beside the runner's token) and packages (registries), and a
 #   target's argoCD, whose Applications the operator makes with its own account.
+#   With ci or packages set, url, provider and owner stay too: a registry that
+#   packages leaves out is the Git host's own, and the runners register there.
+# - a Chat stays on its host: whoever runs a homeserver says who wrote a message, and
+#   the people in spec.people act by theirs.
 #
 # Held are people, not ServiceAccounts and nodes: the chart's own Jobs write
 # GitProviders and can't read Secrets. A ServiceAccount with the settings grant
@@ -77,8 +82,11 @@ spec:
     - name: changed
       expression: >-
         oldObject == null || variables.address != variables.oldAddress || variables.secret != variables.oldSecret ||
-        (variables.kind == 'gitproviders' &&
-        (has(object.spec.provider) ? object.spec.provider : '') != (has(oldObject.spec.provider) ? oldObject.spec.provider : ''))
+        (variables.kind == 'gitproviders' && (object.spec.owner != oldObject.spec.owner ||
+        (has(object.spec.provider) ? object.spec.provider : '') != (has(oldObject.spec.provider) ? oldObject.spec.provider : ''))) ||
+        (variables.kind == 'deploytargets' &&
+        ((has(object.spec.github) && has(oldObject.spec.github) && object.spec.github.repository != oldObject.spec.github.repository) ||
+        (has(object.spec.gitlab) && has(oldObject.spec.gitlab) && object.spec.gitlab.project != oldObject.spec.gitlab.project)))
     # <scheme>.<port>.<host>, or '' for an address that has none.
     - name: origin
       expression: >-
@@ -109,12 +117,30 @@ spec:
       message: "spec.ci and spec.packages are set and changed only by someone who can read the namespace's Secrets: they say where its tokens go"
       reason: Forbidden
     - expression: >-
+        variables.kind != 'gitproviders' || oldObject == null || !variables.held ||
+        (!has(object.spec.ci) && !has(object.spec.packages)) ||
+        (variables.address == variables.oldAddress && object.spec.owner == oldObject.spec.owner &&
+        (has(object.spec.provider) ? object.spec.provider : '') == (has(oldObject.spec.provider) ? oldObject.spec.provider : ''))
+      message: "spec.url, provider and owner of a GitProvider with spec.ci or spec.packages are changed only by someone who can read the namespace's Secrets: the tokens those name follow them"
+      reason: Forbidden
+    - expression: >-
+        variables.kind != 'chats' || oldObject == null || !variables.held || variables.address == variables.oldAddress
+      message: "spec.host and homeserver of a Chat are changed only by someone who can read the namespace's Secrets: the people in it trust who runs the server. Make another Chat"
+      reason: Forbidden
+    - expression: >-
+        !variables.held || ((has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
+        (oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []) &&
+        (has(object.metadata.finalizers) ? object.metadata.finalizers : []) ==
+        (oldObject != null && has(oldObject.metadata.finalizers) ? oldObject.metadata.finalizers : []))
+      message: "metadata.ownerReferences and finalizers are set and changed only by someone who can read the namespace's Secrets: they decide what is deleted, and when"
+      reason: Forbidden
+    - expression: >-
         (variables.kind == 'deploytargets' && has(object.spec.argoCD)) || !variables.changed || !variables.held ||
         (variables.origin != '' && variables.secret != variables.oldSecret &&
         variables.secret.matches('^ui-[a-z0-9]{8,40}[.]') &&
         variables.secret.substring(variables.secret.indexOf('.') + 1) == variables.origin)
       messageExpression: >-
-        'a new or changed address or Secret needs a new Secret made for this address, named ui-<random>.' +
+        'a new or changed address, owner, repository or Secret needs a new Secret made for this address, named ui-<random>.' +
         (variables.origin != '' ? variables.origin : '<scheme>.<port>.<host>') + ', not ' +
         (variables.secret != '' ? variables.secret : 'none') + ': a stored token never goes to a new address'
       reason: Forbidden

@@ -5,7 +5,8 @@
 #   operator knows it, and, if wanted, shared-secrets=true. No Pod Security label, no
 #   annotation, no name that belongs to Kubernetes;
 # - a person who can't update their namespace makes a Project only in one with
-#   made-in=ui. ServiceAccounts are not held: the seed makes the chart's projects.
+#   made-in=ui, and gives none an owner or a finalizer. ServiceAccounts are not held:
+#   the seed makes the chart's projects.
 #
 # The grant is known by use on projects.ui.thopus.io, a resource that exists in RBAC
 # only and stands beside create on namespaces in ClusterRole <ui>-settings-projects.
@@ -26,7 +27,7 @@ spec:
         resources: ["namespaces"]
       - apiGroups: ["factory.thopus.io"]
         apiVersions: ["*"]
-        operations: ["CREATE"]
+        operations: ["CREATE", "UPDATE"]
         resources: ["projects"]
   matchConditions:
     - name: project-or-settings-grant
@@ -54,6 +55,13 @@ spec:
       message: "probe of projects-in-their-own-namespaces 1"
       reason: Forbidden
     - expression: >-
+        !(request.resource.resource == 'projects' && variables.held) || ((has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
+        (oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []) &&
+        (has(object.metadata.finalizers) ? object.metadata.finalizers : []) ==
+        (oldObject != null && has(oldObject.metadata.finalizers) ? oldObject.metadata.finalizers : []))
+      message: "metadata.ownerReferences and finalizers are set and changed only by someone who can update the namespace: they decide what is deleted, and when"
+      reason: Forbidden
+    - expression: >-
         request.resource.resource != 'namespaces' || !variables.held ||
         ('factory.thopus.io/made-in' in variables.labels && variables.labels['factory.thopus.io/made-in'] == 'ui' &&
         variables.labels.all(k, k in ['factory.thopus.io/made-in', 'kubernetes.io/metadata.name'] ||
@@ -69,7 +77,7 @@ spec:
       message: "a namespace made with the settings grant can't be named kube-... or openshift-...: those are the cluster's"
       reason: Forbidden
     - expression: >-
-        request.resource.resource != 'projects' || !variables.held ||
+        request.resource.resource != 'projects' || request.operation != 'CREATE' || !variables.held ||
         (has(namespaceObject.metadata.labels) && 'factory.thopus.io/made-in' in namespaceObject.metadata.labels &&
         namespaceObject.metadata.labels['factory.thopus.io/made-in'] == 'ui')
       messageExpression: >-

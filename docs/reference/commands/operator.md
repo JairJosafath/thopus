@@ -316,7 +316,7 @@ The UI's ServiceAccount, as namespace/name, let read the pods and their metrics 
 
 value
 
-The same for a group; repeatable. None: no group may.
+A group whose members may do the same as a `--ui-settings-user`; repeatable. None: no group may.
 
 ### `-ui-settings-role`
 

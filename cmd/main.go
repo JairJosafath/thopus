@@ -268,7 +268,7 @@ func main() {
 			"each project namespace, while the cluster enforces the admission policies that bound it; repeatable. "+
 			"None: no user may.")
 	flag.Var(&settingsGroups, "ui-settings-group",
-		"The same for a group; repeatable. None: no group may.")
+		"A group whose members may do the same as a --ui-settings-user; repeatable. None: no group may.")
 	flag.StringVar(&settingsRole, "ui-settings-role", "",
 		"The ClusterRole that --ui-settings-user and --ui-settings-group get in each project namespace.")
 	flag.StringVar(&chatHomeserver, "chat-homeserver", "",
