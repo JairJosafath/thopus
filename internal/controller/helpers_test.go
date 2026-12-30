@@ -40,6 +40,17 @@ func newProjectNamespace() string {
 	return projectIn(&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{GenerateName: "story-"}})
 }
 
+// newNamespace creates a uniquely named namespace with no Project, for a spec
+// that only asks whether the API server takes an object: a Project there would
+// be work for the operator that no spec looks at, and that later ones wait
+// behind (#992).
+func newNamespace() string {
+	GinkgoHelper()
+	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{GenerateName: "story-"}}
+	Expect(k8sClient.Create(ctx, ns)).To(Succeed())
+	return ns.Name
+}
+
 // newProjectNamespaceNamed is newProjectNamespace with the namespace named
 // name, for a spec whose Unit's name must join with it to a given one.
 func newProjectNamespaceNamed(name string) string {
@@ -61,7 +72,7 @@ func projectIn(ns *corev1.Namespace) string {
 
 // stopPolling deletes the kinds that requeue on a timer once a test is done.
 // Envtest never deletes a namespace's objects, and each one left behind would
-// keep polling on its controller's single worker, every second, for the rest
+// keep polling on its controller's few workers, every second, for the rest
 // of the suite; on a loaded machine they crowd out the running test's reconciles.
 // Problems go first, so none makes a Crew or a Plan Task again, then Crews, so
 // none makes a Task again after its Tasks are gone.

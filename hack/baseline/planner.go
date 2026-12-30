@@ -98,6 +98,7 @@ func readChart(path string) (setup, error) {
 					WiredBy             []string `yaml:"wiredBy"`
 					ChecksBeforeRelease bool     `yaml:"checksBeforeRelease"`
 					DeploysItself       bool     `yaml:"deploysItself"`
+					ReleasesFiles       bool     `yaml:"releasesFiles"`
 					ReadsOperations     bool     `yaml:"readsOperations"`
 				}
 			}
@@ -124,6 +125,7 @@ func readChart(path string) (setup, error) {
 			Description: e.Spec.Description, SupportedTypes: e.Spec.SupportedTypes,
 			SupportedFrameworks: e.Spec.SupportedFrameworks, WiredBy: e.Spec.WiredBy,
 			ChecksBeforeRelease: e.Spec.ChecksBeforeRelease, DeploysItself: e.Spec.DeploysItself,
+			ReleasesFiles:   e.Spec.ReleasesFiles,
 			ReadsOperations: e.Spec.ReadsOperations})
 	}
 	if b := v.TestEnvironments.Browser; b.Enabled {

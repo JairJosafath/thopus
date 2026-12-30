@@ -95,6 +95,12 @@ const CONTEXT_CHANGES = ['ch-1', 'ch-2'].map((id) => ({
   text: '- {remove: gift-wrap, why: "no longer offered"}',
 }))
 
+/** Where the fake's Units ship: one entry pinned, one approved (#994). */
+const SHIPS = [
+  { target: 'staging', version: 'v1.2.0' },
+  { target: 'prod', after: 'staging', approved: 'v1.1.0' },
+]
+
 describe('server.mjs', () => {
   /** Requests the fake API server has seen. */
   const seen = []
@@ -123,6 +129,13 @@ describe('server.mjs', () => {
       const json = (status, value) => {
         res.writeHead(status, { 'content-type': 'application/json' })
         res.end(JSON.stringify(value))
+      }
+      const units = '/apis/factory.thopus.io/v1beta1/namespaces/webshop/units/'
+      if (req.method === 'GET' && ['shipping', 'moving', 'denied'].some((n) => url.pathname === units + n)) {
+        // Units that ship (#994); "moving" gets a new spec between the page's read and its patch.
+        const name = url.pathname.slice(units.length)
+        const generation = name === 'moving' && seen.some((r) => r.method === 'PATCH') ? 8 : 7
+        return json(200, { kind: 'Unit', metadata: { name, generation }, spec: { deploy: SHIPS } })
       }
       if ((req.method === 'POST' || req.method === 'PATCH') && url.pathname.endsWith('/denied')) {
         return json(422, { kind: 'Status', code: 422, reason: 'Invalid', message: 'spec.parallel: must be at least 1' })
@@ -833,7 +846,7 @@ describe('server.mjs', () => {
     it('says on /ui/session that actions are on, made as the ServiceAccount, with every write', async () => {
       const answer = await (await fetch(`${actionBase}/ui/session`)).json()
       assert.deepEqual([answer.actions, answer.mode, answer.user], [true, 'service-account', null])
-      assert.equal(answer.writes.length, 17)
+      assert.equal(answer.writes.length, 18)
       assert.ok(!JSON.stringify(answer).includes(browserToken))
     })
 
@@ -984,6 +997,103 @@ describe('server.mjs', () => {
         assert.deepEqual(seen[0].body, sent)
       })
     }
+
+    describe('where a Unit ships (#994)', () => {
+      const goes = (value, generation = 7) => [
+        { op: 'test', path: '/metadata/generation', value: generation },
+        add('/spec/deploy', value),
+      ]
+      const both = [{ target: 'staging' }, { target: 'prod', after: 'staging' }]
+
+      it('writes the whole list after a test of the generation, with each entry’s pin and approval kept', async () => {
+        seen.length = 0
+        const res = await write(
+          'PATCH',
+          '/units/shipping',
+          goes([{ target: 'prod' }, { target: 'eu', after: 'prod' }]),
+          JP,
+        )
+        assert.equal(res.status, 200)
+        assert.deepEqual(
+          seen.map((r) => [r.method, r.url]),
+          [
+            ['GET', `${api}/units/shipping`],
+            ['PATCH', `${api}/units/shipping?fieldManager=thopus-ui`],
+          ],
+        )
+        assert.deepEqual(
+          seen[1].body,
+          goes([
+            { target: 'prod', approved: 'v1.1.0' },
+            { target: 'eu', after: 'prod' },
+          ]),
+        )
+      })
+
+      it('asks the API server for a dry run, which keeps nothing', async () => {
+        seen.length = 0
+        assert.equal((await write('PATCH', '/units/shipping?dryRun=All', goes(both), JP)).status, 200)
+        assert.equal(seen[1].url, `${api}/units/shipping?fieldManager=thopus-ui&dryRun=All`)
+      })
+
+      it('refuses a dry run no write takes, rather than write', async () => {
+        for (const [p, body] of [
+          ['/units/shipping?dryRun=Some', goes(both)],
+          ['/units/shipping?dryRun', goes(both)],
+          ['/units/shipping?dryRun=All', [add('/spec/checks', 'BeforeRelease')]],
+          ['/crews/orders-api?dryRun=All', [add('/spec/paused', true)]],
+        ]) {
+          seen.length = 0
+          assert.equal((await write('PATCH', p, body, JP)).status, 400, p)
+          assert.equal(seen.length, 0)
+        }
+      })
+
+      it('says the Unit changed: before the write, and when the API server’s test fails', async () => {
+        for (const [p, body, methods] of [
+          ['/units/shipping', goes(both, 6), ['GET']],
+          ['/units/moving', goes(both), ['GET', 'PATCH', 'GET']],
+        ]) {
+          seen.length = 0
+          const res = await write('PATCH', p, body, JP)
+          assert.equal(res.status, 409)
+          assert.match((await res.json()).message, /changed since this page showed it, so nothing was saved/)
+          assert.deepEqual(
+            seen.map((r) => r.method),
+            methods,
+          )
+        }
+      })
+
+      it('passes on the CRD’s refusal', async () => {
+        const res = await write('PATCH', '/units/denied', goes(both), JP)
+        assert.equal(res.status, 422)
+        assert.match((await res.json()).message, /must be at least 1/)
+      })
+
+      it('refuses anything but a target and an after, unread', async () => {
+        const [first, second] = goes(both)
+        for (const [what, body] of [
+          ['an approval', goes([{ target: 'prod', approved: 'v9' }])],
+          ['a pin', goes([{ target: 'prod', version: 'v9' }])],
+          ['an entry without a target', goes([{ after: 'staging' }])],
+          ['an entry that is no object', goes(['prod'])],
+          ['a target that is no string', goes([{ target: 1 }])],
+          ['six entries', goes(['a', 'b', 'c', 'd', 'e', 'f'].map((target) => ({ target })))],
+          ['no test', [second]],
+          ['the test last', [second, first]],
+          ['a test of the resourceVersion', [{ ...first, path: '/metadata/resourceVersion', value: '7' }, second]],
+          ['a generation as text', goes(both, '7')],
+          ['a third operation', [first, second, add('/spec/checks', 'BeforeRelease')]],
+          ['an extra key', [first, { ...second, from: '/x' }]],
+          ['a remove', [first, { op: 'remove', path: '/spec/deploy' }]],
+        ]) {
+          seen.length = 0
+          assert.equal((await write('PATCH', '/units/shipping', body, JP)).status, 403, what)
+          assert.equal(seen.length, 0, what)
+        }
+      })
+    })
 
     it('still creates a Problem and adds a prompt as with actions off', async () => {
       seen.length = 0

@@ -231,7 +231,7 @@ var _ = Describe("TestEnvironment that runs test packages", func() {
 
 	DescribeTable("refuses a deviceFarm spec its CEL rules reject",
 		func(mutate func(*factoryv1beta1.TestEnvironment), message string) {
-			env := newDevicesEnvironment(newProjectNamespace())
+			env := newDevicesEnvironment(newNamespace())
 			mutate(env)
 			Expect(k8sClient.Create(ctx, env)).To(MatchError(ContainSubstring(message)))
 		},

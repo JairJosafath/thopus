@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"strings"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
@@ -103,7 +104,7 @@ func (r *ProjectReconciler) ensurePackagesActions(ctx context.Context, project *
 		if last, ok := r.packagesApplied.Load(memoKey); ok && last.(packagesActions).equal(want) {
 			continue
 		}
-		if err := applyPackagesActions(ctx, actions, want); errors.Is(err, ports.ErrNoOwnerActions) {
+		if err := r.applyInTurn(ctx, provider, actions, want); errors.Is(err, ports.ErrNoOwnerActions) {
 			// A personal account: its repositories' workflows read their
 			// defaults, and nothing is sent again until the spec changes.
 			r.packagesApplied.Store(memoKey, want)
@@ -118,6 +119,35 @@ func (r *ProjectReconciler) ensurePackagesActions(ctx context.Context, project *
 			"gitProvider", gp.Name, "variables", len(want.variables), "secrets", len(want.secrets))
 	}
 	return nil
+}
+
+// lockOwner waits for the turn to write on the owner of provider's Git host,
+// and returns what ends it. Projects reconcile side by side (projectWorkers)
+// and two may name one owner; projects of other owners never wait for it. The
+// address is the adapter's, so an unset url and the host's default are one.
+func (r *ProjectReconciler) lockOwner(ctx context.Context, provider ports.GitHost) (unlock func(), err error) {
+	held, _ := r.ownerLocks.LoadOrStore(strings.ToLower(provider.Repository("").CloneURL), make(chan struct{}, 1))
+	lock := held.(chan struct{})
+	select {
+	case lock <- struct{}{}:
+		return func() { <-lock }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// applyInTurn is applyPackagesActions with the owner to itself: two projects
+// that name other registries for one owner would else leave it some values of
+// each, one's token beside the other's registry, and neither would send its
+// own again (#992). In turn, the last one's stand whole.
+func (r *ProjectReconciler) applyInTurn(ctx context.Context, provider ports.GitHost, actions ports.OwnerActions,
+	want packagesActions) error {
+	unlock, err := r.lockOwner(ctx, provider)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	return applyPackagesActions(ctx, actions, want)
 }
 
 // packagesActionsOf is what gp's owner Actions should hold: nothing for the

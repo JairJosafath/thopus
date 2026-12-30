@@ -1,0 +1,19 @@
+#958, 2026-12-30: the tests of both parts, before and after the change.
+
+== a game with gitea-release, on the chart's own catalog: before its entry says releasesFiles
+--- FAIL: TestBrowserGameIsReleasedAsAnArchive958 (0.00s)
+    browser_game_test.go:45: released as files: [], refused: [react-vite godot-web]; want godot-web alone released, and react-vite refused
+
+== the spec "asks for nothing where the Unit's workflow had no release to make (#923, #958)", before
+  Expected
+      <string>: Failed
+  to equal
+      <string>: NoPackage
+Ran 1 of 1059 Specs in 37.034 seconds
+FAIL! -- 0 Passed | 1 Failed | 0 Pending | 1058 Skipped
+
+== after, with the owner's lines in dist/chart/ applied: every spec of releases' packages and bumps, and the model's tests
+ok  	github.com/JairJosafath/thopus/internal/controller	84.164s
+ok  	github.com/JairJosafath/thopus/internal/model	1.007s
+ok  	github.com/JairJosafath/thopus/shared-templates	0.054s
+ok  	github.com/JairJosafath/thopus/test/chart	0.308s

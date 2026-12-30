@@ -379,6 +379,37 @@ var _ = Describe("Problem rounds", func() {
 		}).Should(Succeed())
 	})
 
+	It("leaves where a part ships, its pin and its approval as a person set them, through a round that changes the part (#994)", func() {
+		createFactory(ns)
+		problemAgents(ns, 2)
+		mustCreate(newProblem(ns, "cel-lens"))
+		planRound(ns, 1, 1, linterPlan(1))
+		unit := &factoryv1beta1.Unit{}
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "linter"), unit)).To(Succeed())
+			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
+		}).Should(Succeed())
+		ships := []factoryv1beta1.UnitDeploy{
+			{Target: "staging", Version: "v0.1.0"},
+			{Target: "production", After: "staging", Approved: "v0.1.0"},
+		}
+		Expect(patch(unit, func() { unit.Spec.Deploy = ships })).To(Succeed())
+
+		By("planning a round that gives the part another description")
+		problem := getProblem(Default, ns)
+		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Say what the linter is for."} })).To(Succeed())
+		plan := quietPlan()
+		plan[model.PlanModelFile] = scaffold.File{Data: []byte(strings.Replace(linterDocs, "displayName: Linter",
+			"displayName: Linter\n  description: Lints every rule", 1))}
+		planRound(ns, 2, 1, plan)
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "linter"), unit)).To(Succeed())
+			g.Expect(unit.Spec.Description).To(Equal("Lints every rule"))
+			g.Expect(getProblem(g, ns).Status.History).To(HaveLen(2))
+		}).Should(Succeed())
+		Expect(unit.Spec.Deploy).To(Equal(ships))
+	})
+
 	It("refuses a plan with the reasons, and fails the round after the planner's rounds", func() {
 		createFactory(ns)
 		problemAgents(ns, 2)

@@ -64,7 +64,8 @@ const packagesTimeout = 5 * time.Minute
 // a log line, with the ecosystem as its action (PublishNpmPackage,
 // PublishPyPIPackage); a file left unpublished is a Warning Event, once per
 // release, and so is a release whose runs succeeded and made none (#904),
-// where they should have made one (model.ShipsRelease, #923).
+// where they should have made one (model.ShipsRelease, #923). Runs that had none
+// to make settle it too (model.NoReleaseDue, #958).
 func (r *CrewReconciler) publishPackages(ctx context.Context, crew *factoryv1beta1.Crew, unit *factoryv1beta1.Unit,
 	status *factoryv1beta1.CrewStatus, provider ports.Registry, repo ports.Repository) {
 	release := status.LastRelease
@@ -88,7 +89,8 @@ func (r *CrewReconciler) publishPackages(ctx context.Context, crew *factoryv1bet
 		setCondition(&status.Conditions, crew.Generation, ConditionPackagesPublished, value, reason, prev.Message)
 		return
 	}
-	facts := model.PackagesFacts{Tag: release.Tag, Run: release.Run, RunURL: release.RunURL}
+	facts := model.PackagesFacts{Tag: release.Tag, Run: release.Run, RunURL: release.RunURL,
+		NoneDue: model.NoReleaseDue(unit.Spec.Adopt, unit.Status.ScaffoldedFrom)}
 	var uploaded []model.ReleasePackage
 	if release.Run == model.RunSucceeded {
 		gitCtx, cancel := context.WithTimeout(ctx, packagesTimeout)

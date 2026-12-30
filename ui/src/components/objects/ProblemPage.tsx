@@ -13,7 +13,7 @@
 // (docs/plans/done/ontology.md, "The UI"). The Rounds tab holds its whole
 // history, Related its children.
 
-import { useContext, useMemo, useState } from 'react'
+import { useContext, useMemo, useState, type ReactNode } from 'react'
 import type { ProblemWriter } from '../../k8s/problems'
 import type { Agent, Problem, Session, Unit } from '../../k8s/types'
 import type { Trouble } from '../../k8s/sources'
@@ -55,6 +55,7 @@ export function ProblemPage({
   units = [],
   sessions = [],
   sessionTroubles = [],
+  goes,
   writer,
 }: {
   problem: Problem
@@ -65,6 +66,8 @@ export function ProblemPage({
   sessions?: Session[]
   /** Why the Sessions can't be read, if they can't: its Units then say nothing of who works on them. */
   sessionTroubles?: Trouble[]
+  /** Where it goes (#994, WhereItGoes), above its settings. */
+  goes?: ReactNode
   writer: ProblemWriter
 }) {
   const ns = problem.metadata.namespace ?? ''
@@ -198,6 +201,7 @@ export function ProblemPage({
                     ) : null}
                   </dl>
                 </section>
+                {goes}
                 <ProblemSettings problem={problem} writer={writer} />
               </div>
               <ProblemAside view={view} problem={problem} made={made} namespace={ns} />
