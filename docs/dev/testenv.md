@@ -496,7 +496,7 @@ reaches no network. Install the version `hack/agent/harnesses/package.json` pins
 own, and name it:
 
 ```sh
-npm install --prefix ~/codex-cli @openai/codex@0.179.0
+npm install --prefix ~/codex-cli @openai/codex@0.180.0
 THOPUS_TEST_CODEX_CLI="$HOME/codex-cli/node_modules/.bin/codex" \
   go test -count=1 -v ./internal/agentrunner/ -run TestCodexCLIThroughTheModelProxy
 ```
