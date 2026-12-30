@@ -202,6 +202,7 @@ function Place({ place: p }: { place: LivePlace }) {
         </span>
       ) : null}
       {p.next ? <span className={`shipped-next tone-text-${p.nextTone ?? 'unknown'}`}>{p.next}</span> : null}
+      {p.kept ? <span className="field-hint">Kept on {p.kept}: newer versions wait</span> : null}
       {p.url ? (
         <a className="shipped-open" href={p.url} target="_blank" rel="noreferrer">
           {p.open}
@@ -249,6 +250,14 @@ export function LiveNow({ problem, ...input }: ShippedInput & { problem: Problem
                   <span key={p.target} className="field-hint">
                     {' '}
                     On {p.target}, {p.next}.
+                  </span>
+                ))}
+              {r.places
+                .filter((p) => p.kept)
+                .map((p) => (
+                  <span key={p.target} className="field-hint">
+                    {' '}
+                    On {p.target} it is kept on {p.kept}: newer versions wait.
                   </span>
                 ))}
             </li>
