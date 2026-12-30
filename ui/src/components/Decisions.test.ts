@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoFactory } from '../demo/factoryFixture'
 import { demoStory } from '../demo/fixture'
 import type { StoryData } from '../k8s/sources'
+import type { ProblemWriter } from '../k8s/problems'
 import type { UiSession } from '../k8s/session'
 import type { TaskWriter } from '../k8s/tasks'
 import type { UnitWriter } from '../k8s/units'
@@ -106,6 +107,7 @@ function Harness(props: {
       if ('tab' in next) setTab(next.tab)
     },
     writer,
+    problemWriter: {} as ProblemWriter,
     taskWriter: props.taskWriter,
     tasks: props.tasks,
     crews: props.crews,
@@ -161,10 +163,11 @@ describe('Decisions: every kind opens with its evidence and one primary action (
     failedIssue: { primary: 'Retry', secondary: 'Close', target: 'ui' },
     preference: { primary: 'Yes', secondary: 'Not yet', target: 'ui' },
     reshape: { primary: 'Yes', secondary: 'Not yet', target: 'ui' },
-    template: { primary: 'Read it', target: 'ui' },
+    template: { primary: 'Read it', target: 'git' },
     request: { primary: 'Accept', secondary: 'Decline', target: 'ui' },
     problemItem: { primary: 'Raise the budget', target: 'ui' },
-    trouble: { primary: 'Fix', target: 'ui' },
+    // Done outside the UI: its guide says how (#935).
+    trouble: { primary: 'Fix', target: 'git' },
   }
 
   it('has a decision of every kind to show', () => {
@@ -194,7 +197,7 @@ describe('Decisions: every kind opens with its evidence and one primary action (
       expect(actions.filter((a) => !primaries.includes(a)).map((a) => a.textContent)).toEqual(
         secondary ? [secondary] : [],
       )
-      // It links where it is done: the Git host's pull request, or its page in the UI.
+      // It links where it is done: outside the UI at its first link, or its page in the UI.
       const href = primaries[0].getAttribute('href')!
       if (target === 'git') {
         expect(href).toBe(d.evidence.links[0].url)
@@ -394,7 +397,7 @@ describe('Decisions: the Standard’s files left out', () => {
 
   it('offers the take and keep buttons with actions on', async () => {
     await render(createElement(Harness, { items: [filesBehind] }), serviceAccount)
-    expect(pane().textContent).toContain('Take the Standard’s version')
+    expect(pane().textContent).toContain('Take the quality standard’s version')
     expect(pane().textContent).toContain('Keep ours')
     expect(pane().textContent).not.toContain(take)
   })
@@ -414,7 +417,7 @@ describe('Decisions: the Standard’s files left out', () => {
 
   it('says to sign in, in OIDC mode with nobody signed in', async () => {
     await render(createElement(Harness, { items: [filesBehind] }), signedOut)
-    expect(pane().textContent).toContain('Sign in to take or keep them.')
+    expect(pane().textContent).toContain('Sign in to decide it here, in your own name.')
     expect(pane().querySelector('a[href^="/ui/login?return="]')).not.toBeNull()
     expect(pane().textContent).not.toContain('Keep ours')
   })
@@ -461,7 +464,9 @@ describe('Decisions: a spec or a held change decided in place with OIDC (#574)',
 
   it('links to the Git host and asks to sign in, with OIDC and nobody signed in', async () => {
     await open(signedOut)
-    expect(link('Approve spec')?.getAttribute('href')).toBe(pr)
+    // Sign in is what to press; the pull request is there to read (#935).
+    expect(pane().querySelector('.decisions-actions a')!.textContent).toBe('Sign in')
+    expect(link('Read it')?.getAttribute('href')).toBe(pr)
     expect(button('Approve spec')).toBeUndefined()
     expect(pane().textContent).toContain('Sign in to decide it here, in your own name.')
     expect(pane().querySelector('a[href^="/ui/login?return="]')).not.toBeNull()

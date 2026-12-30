@@ -262,8 +262,9 @@ describe('a Crew page’s actions', () => {
 
   it('says to sign in, instead of offering the buttons, when nobody is signed in with OIDC', async () => {
     await page.goto(crewPage(oidcBase))
-    await page.getByText('Sign in to pause this Crew or change its settings.').waitFor()
-    const link = page.locator('.crew-sign-in').getByRole('link', { name: 'Sign in' })
+    const asks = page.locator('.cant-act', { hasText: 'to pause this crew or change its settings.' })
+    await asks.waitFor()
+    const link = asks.getByRole('link', { name: 'Sign in' })
     assert.match(await link.getAttribute('href'), /^\/ui\/login\?return=/)
     for (const name of ['Pause crew', 'Resume crew', 'Save', 'Save release settings']) {
       assert.equal(await button(name).count(), 0, `no ${name} button`)

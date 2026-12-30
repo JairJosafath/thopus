@@ -10,5 +10,6 @@ export function placeUrl(p: Place): Partial<UrlState> {
   return {
     area: p.area,
     ...(p.project ? { project: p.project } : {}),
+    ...(p.tab ? { tab: p.tab } : {}),
   }
 }

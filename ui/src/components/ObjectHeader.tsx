@@ -22,7 +22,12 @@ import { Tabs, type TabItem } from './ui/Tabs'
 import './objects.css'
 import { Badge, Button } from './ui/kit'
 import { useAdvanced } from '../lib/prefs'
+import { hrefFor } from '../lib/hooks'
+import { OwnRisk } from './WhoActs'
 import { capitalized, hasPage, plain, plainKind } from '../model/words'
+
+/** Leaves the object's page for an area. */
+const OFF_THE_PAGE = { ns: undefined, kind: undefined, name: undefined, full: undefined, otab: undefined }
 
 /** An object page's tabs, in their order. */
 export type ObjectTab = 'overview' | 'units' | 'context' | 'status' | 'activity' | 'related'
@@ -287,10 +292,10 @@ export function ObjectHeader(props: ObjectHeaderProps) {
           <p className="object-moves">{plain(life.current.explanation)}</p>
         ) : null}
 
-        <div className={`object-next object-next-${next ? 'person' : 'none'}`}>
+        <div className={`object-next object-next-${next && !next.rest ? 'person' : 'none'}`}>
           <h2 className="object-section">What you do now</h2>
           <p>{say(next?.text ?? life.person)}</p>
-          {advanced && next?.command ? <CommandLine command={next.command} /> : null}
+          {actions ? <div className="object-actions">{actions}</div> : null}
           {next?.link ? (
             <p>
               <a href={next.link.href} target="_blank" rel="noreferrer">
@@ -298,12 +303,23 @@ export function ObjectHeader(props: ObjectHeaderProps) {
               </a>
             </p>
           ) : null}
-          {next?.page && (advanced || hasPage(next.page.kind)) ? (
+          {next?.page ? (
             <p>
-              <a href={pageHref(namespace, next.page.kind, next.page.name)}>{say(next.page.label)}</a>
+              <a href={pageHref(namespace, next.page.kind, next.page.name, next.page.tab)}>{say(next.page.label)}</a>
             </p>
           ) : null}
-          {actions ? <div className="object-actions">{actions}</div> : null}
+          {next?.area ? (
+            <p>
+              <a href={hrefFor({ area: next.area.area, tab: next.area.tab, ...OFF_THE_PAGE })}>{next.area.label}</a>
+            </p>
+          ) : null}
+          {advanced && next?.commands?.length ? (
+            <OwnRisk>
+              {next.commands.map((c) => (
+                <CommandLine key={c} command={c} />
+              ))}
+            </OwnRisk>
+          ) : null}
         </div>
       </div>
       <Tabs className="object-tabs" label={`${word} ${name}`} tabs={tabs} syncUrl urlKey="otab" keepMounted />

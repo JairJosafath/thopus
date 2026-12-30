@@ -421,6 +421,9 @@ export interface ProblemNeedsYouView {
   unit?: string
   /** The answer the Problem would give the issue, from the tending round that asked. */
   recommended?: 'retry' | 'close' | 'wait'
+  /** A template that waits: where its files are read, and which files a yes is to. */
+  read?: string
+  digest?: string
   question: string
   /** What the Problem would do. */
   recommend?: string
@@ -428,9 +431,26 @@ export interface ProblemNeedsYouView {
   since?: string
 }
 
+/**
+ * The template a Problem waits with: where a person reads what its branch
+ * adds, on a page every Git host has at this address, and the digest of the
+ * files an answer is to, while the operator takes one (takeTemplateAnswer).
+ */
+export function templateToRead(status: Pick<NonNullable<Problem['status']>, 'draft' | 'repositoryURL'>): {
+  read?: string
+  digest?: string
+} {
+  const { draft } = status
+  const repo = httpUrl(status.repositoryURL)?.replace(/\/$/, '')
+  return {
+    read: repo && draft?.branch ? `${repo}/compare/main...${encodeURI(draft.branch)}` : repo,
+    digest: draft && ['Waiting', 'Declined'].includes(draft.state) ? draft.digest : undefined,
+  }
+}
+
 export function describeNeedsYou(
   entry: ProblemNeedsYou,
-  status: Pick<NonNullable<Problem['status']>, 'failed' | 'issues' | 'tended' | 'requests'>,
+  status: Pick<NonNullable<Problem['status']>, 'failed' | 'issues' | 'tended' | 'requests' | 'draft' | 'repositoryURL'>,
 ): ProblemNeedsYouView {
   const issue = entry.kind === 'Issue' ? splitIssue(entry.name) : undefined
   const request = entry.kind === 'Request' ? requestOfName(entry.name, status.requests) : undefined
@@ -459,7 +479,9 @@ export function describeNeedsYou(
     unit: entry.kind === 'Unit' ? entry.name : undefined,
     recommended: tended?.recommend?.answer,
     question: entry.question.trim(),
-    recommend: entry.recommend?.trim() || undefined,
+    // A template's is the kubectl line that says yes; the page has the buttons (#935).
+    recommend: entry.kind === 'Template' ? undefined : entry.recommend?.trim() || undefined,
+    ...(entry.kind === 'Template' ? templateToRead(status) : {}),
     why: entry.why?.trim() || undefined,
     since: entry.since,
   }

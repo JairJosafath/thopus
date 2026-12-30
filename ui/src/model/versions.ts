@@ -59,6 +59,9 @@ export function versionSummary(v: Pick<Versions, 'ui' | 'operator'>): {
 /** Where the factory's code, docs and releases live. */
 export const REPO_URL = 'https://github.com/JairJosafath/thopus'
 
+/** A page of the docs, by its path under docs/. */
+export const docs = (path: string) => `${REPO_URL}/blob/main/docs/${path}`
+
 /** The docs site's first page, which opens the docs of the newest release. */
 export const DOCS_URL = 'https://jairjosafath.github.io/thopus/'
 

@@ -12,7 +12,7 @@ import { useContext, useRef, useState, type ReactNode } from 'react'
 import type { UnitWriter } from '../../k8s/units'
 import { unreadOf, type Connection, type StoryData } from '../../k8s/sources'
 import { RESOURCES, type Unit, type UnitDeploy, type DeployTarget } from '../../k8s/types'
-import { signInState } from '../../k8s/session'
+import { canWrite } from '../../k8s/session'
 import { SessionContext } from '../../lib/hooks'
 import {
   approveCommand,
@@ -34,12 +34,12 @@ import {
   type DeployRow,
 } from '../../model/deploys'
 import type { Tone } from '../../model/describe'
-import { SignInLink } from '../Account'
 import { When } from '../bits'
 import { writeError, type WriteError } from '../problems/errors'
 import { FormError } from '../problems/PromptForm'
 import { ExternalLinkIcon } from '../icons'
 import { CommandLine, ObjectHeader } from '../ObjectHeader'
+import { CantAct, OwnRisk } from '../WhoActs'
 import { pageHref, projectCrumb } from './links'
 import { ReadTrouble } from './ReadTrouble'
 import { compareText } from '../../model/order'
@@ -467,7 +467,7 @@ function DeployItem({
   )
 }
 
-/** The approval of the version waiting: a button with actions on, else the kubectl line. */
+/** The approval of the version waiting: a button for whoever may write, else what stands in its place, with the kubectl line in Advanced. */
 function Approve({
   unit,
   index,
@@ -488,39 +488,21 @@ function Approve({
   const [error, setError] = useState<WriteError>()
   const ns = unit.metadata.namespace ?? ''
   const name = unit.metadata.name
-  const canWrite = Boolean(session?.actions) && signInState(session) !== 'out'
+  const can = canWrite(session, 'setting')
   const [advanced] = useAdvanced()
 
-  // Outside Advanced (#572, D1): who approves it, never the kubectl line.
-  if (!canWrite && !advanced)
+  if (can !== 'act')
     return (
       <div className="unit-action">
         <p className="panel-text">
-          {version} waits for a person’s approval to ship to {entry.target}.{' '}
-          {session?.actions ? (
-            <>
-              <SignInLink /> to approve it here.
-            </>
-          ) : (
-            'This page approves it once whoever runs thopus turns its actions on; until then, ask them to.'
-          )}
+          {version} waits for a person’s approval to ship to {entry.target}.
         </p>
-      </div>
-    )
-  if (!canWrite)
-    return (
-      <div className="unit-action">
-        <p className="panel-text">
-          {version} waits for a person’s approval to ship to {entry.target}.{' '}
-          {session?.actions ? (
-            <>
-              <SignInLink /> to approve it here, or run:
-            </>
-          ) : (
-            'To approve it, run:'
-          )}
-        </p>
-        <CommandLine command={approveCommand(unit, index, entry, version)} />
+        <CantAct can={can} what="approve it" />
+        {advanced ? (
+          <OwnRisk>
+            <CommandLine command={approveCommand(unit, index, entry, version)} />
+          </OwnRisk>
+        ) : null}
       </div>
     )
 

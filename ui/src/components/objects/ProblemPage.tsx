@@ -22,6 +22,7 @@ import { repositoryGroups, unitsOf } from '../../model/units'
 import { ProblemUnits } from '../problems/ProblemUnits'
 import { ContextTab } from '../problems/ContextTab'
 import { describeProblem, type ProblemView } from '../../model/problem'
+import { problemNextStep } from '../../model/lifecycle'
 import { ProblemBody, PauseMenu, PausedBanner } from '../Problems'
 import { plannerLimit } from './rows'
 import { FormError } from '../problems/PromptForm'
@@ -90,6 +91,7 @@ export function ProblemPage({
         title={spec.displayName}
         breadcrumb={[projectCrumb(ns), { label: 'Problems', href: problemsHref(ns) }]}
         phase={problem.status?.phase}
+        next={problemNextStep(problem, units)}
         conditions={problem.status?.conditions ?? []}
         timeline={problemTimeline(problem)}
         childrenTitle="Its units, and what else it made"

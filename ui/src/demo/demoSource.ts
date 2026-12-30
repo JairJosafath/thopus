@@ -3,7 +3,13 @@
 // project: the webshop. The story source also takes the UI's three writes in
 // memory, so the Problem box and its Pause button work without a cluster.
 
-import { problemManifest, type ProblemOptions, type ProblemSettings, type ProblemWriter } from '../k8s/problems'
+import {
+  problemManifest,
+  type ProblemOptions,
+  type ProblemSettings,
+  type ProblemWriter,
+  type TemplateAnswer,
+} from '../k8s/problems'
 import type { Credentials, CredentialSecret } from '../k8s/credentials'
 import type { FactoryHealth } from '../k8s/health'
 import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8s/sources'
@@ -151,6 +157,15 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
     const contextChanges = [...(problem.spec.contextChanges ?? []), change]
     const changed = { ...problem, spec: { ...problem.spec, contextChanges } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
+  }
+
+  /** Sets the answer; the demo has no operator to install the template. */
+  async answerTemplate(_namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void> {
+    const data = this.snapshot.data
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const changed = { ...problem, spec: { ...problem.spec, templateAnswer: { digest, answer } } }
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
