@@ -39,7 +39,8 @@ kubectl -n webshop get tasks \
 ## Add or remove a project
 
 To add one, add its name to `gitea.projects` and
-[apply it](../install/upgrade.md#change-a-setting).
+[apply it](../install/upgrade.md#change-a-setting). Does
+[Gitea have an organization of that name](../operate/gitea.md#an-organization-has-the-name-already)?
 
 > [!CAUTION]
 > To remove one, take it out of `gitea.projects` and apply **first**, or the next upgrade makes it again. [Delete its work](../install/uninstall.md#2-delete-the-projects-while-the-operator-runs) after. Its repositories stay in Gitea.

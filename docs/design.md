@@ -3270,6 +3270,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
     each and shows nothing else of the Job. *Try again* sets the annotation.
   - *Who has it.* The chart renders all of this only where somebody has the settings grant. Without the
     chart's Gitea the Job is the catalog's, and `Started` asks for a Git host.
+- **The seed uses only the organizations it made**, for the templates and for each of `gitea.projects`.
+  - *How it knows them.* By Gitea's ID, which it notes in a variable of the admin's own account in Gitea,
+    `THOPUS_ORG_<NAME>`, with a random mark before the organization is there. Owners, members and description don't
+    count, since an owner writes them. The note is in Gitea because the ID is: a backup holds both.
+  - *Those of a release that noted nothing* are taken by what no owner can write. Either every lower ID in Gitea is an
+    organization's or an administrator's, so nobody else had an account yet; or the admin's token for the project is no older than
+    the organization, and the admin is one of its owners.
+  - *Any other* stops its project alone: no token, Project, label, team or catalog. The seed does the rest,
+    then fails with what to do. Whoever runs the install adopts one by writing the variable, which takes the admin's sign-in.
 - **What a person chose survives an upgrade** (#941). The UI writes as field
   manager `thopus-ui`. `hack/seed/catalog.sh`, which applies the chart's
   Agents, catalog and GitProviders after every install and upgrade, leaves out
