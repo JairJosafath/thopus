@@ -601,6 +601,9 @@ type agentStore struct {
 	// removeErrs are what RemoveAgentAccess returns for a bot user, as a host
 	// that refuses or doesn't answer would.
 	removeErrs map[string]error
+	// accountErrs are what every call about the account of an agent's name
+	// returns, for one the operator didn't make.
+	accountErrs map[string]error
 	// deleteErrs are what DeleteBranch returns for a repository, by owner/name.
 	deleteErrs map[string]error
 	// revoked counts the RevokeOldAgentTokens calls, by bot user.
@@ -627,7 +630,7 @@ func (s *state) agentState() *agentStore {
 			texts: map[string][2]string{},
 			files: map[string][]string{}, commits: map[string][]ports.PullCommit{}, forced: map[string][]int{}, gone: map[string]bool{}, conflicts: map[string]bool{},
 			readErrs: map[string]int{}, unnamed: map[string]bool{},
-			edits: map[string]map[string]*scaffold.File{}, bases: map[string]string{}, removeErrs: map[string]error{}, deleteErrs: map[string]error{}, revoked: map[string]int{},
+			edits: map[string]map[string]*scaffold.File{}, bases: map[string]string{}, removeErrs: map[string]error{}, accountErrs: map[string]error{}, deleteErrs: map[string]error{}, revoked: map[string]int{},
 			tokens: map[string]string{}, noLogs: map[string]bool{},
 			trees: map[string]string{}, written: map[string][]ports.CommitStatus{},
 		}

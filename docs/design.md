@@ -933,6 +933,27 @@ agents' code too and is fenced the same way (*Test environments*); the
 sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
 
+**The operator uses only the accounts it made** on Gitea, for a Unit's agents and for a
+Problem's planner. A person who signs in to that Gitea keeps their account, whatever its name.
+
+- *How it knows them.* By what only a site administrator or Gitea itself writes of an account,
+  never its holder: it is a local one (`source_id` 0), restricted, with its own name as
+  `login_name`; nobody ever signed in to it (`last_login`, which Gitea sets at each sign-in and
+  never clears); and it has no SSH key. Every release since v0.32.0 made its accounts so and kept
+  their passwords nowhere, so an upgrade asks nothing. An account that somebody signs in to
+  is never an agent's, whatever else Gitea says of it.
+- *Where that is kept.* In Gitea's own row of the account, and nowhere else. A backup of Gitea
+  holds the account and the proof together, so whichever is restored, they agree. A note in the cluster,
+  such as Gitea's ID of the account, could outlive the account it was about: a Gitea restored from an
+  older backup gives the same IDs again. The Secret with the bot's token is no proof either, so
+  the operator asks Gitea before each run.
+- *Any other account* of that name stays as it is: no password, right, token or
+  deletion. No run of that Unit starts, and its Task says `AgentAccountNotOurs` with what to do; a Problem is
+  `NeedsInput`. Other Units go on. Once the account has another name or is gone, the
+  operator makes its own, with a new token. A deleted Problem leaves such an account behind.
+- *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
+  no account whose name somebody else could have.
+
 A cluster can take a NetworkPolicy and ignore it, so the operator looks (#778,
 [plans/done/fence-noticed.md](plans/done/fence-noticed.md)): at its start, each hour
 (`--fence-check-interval`) and when the nodes change, three short-lived pods of
@@ -3286,8 +3307,23 @@ Advanced, with a sentence that says it is at the reader's own risk.
   starts over with a new Secret. *Replace the token* names the address the page showed and is refused when it has
   changed since; a new address always takes its token again, since a stored one goes only to the address it was
   given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
-  read only; a chat has no form for another server. A person adds
+  read only; a chat has no form for another server: it is disconnected, and another connected. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **Removing an entry** (#983, `ui/settings-remove.mjs`) can't be undone, so the page first says what stops, what is
+  lost, what stays and what becomes of the token, and the button is a second click. A chat, an environment, a Git host
+  and an agent go this way, and one's own outside agent in *Account settings*.
+  - *One in use is refused, with the names of what uses it*: a part that ships to the environment, an app or part on the
+    Git host, an app, crew, comparison or task that names the agent. A comparison or task that is over doesn't count.
+    The page and the server read the same rule (`ui/settings-uses.mjs`); the server lists afresh, and refuses when it
+    can't. This is a help and no guard, as no policy can look at other objects.
+  - *Only what the person read about goes*: the request names the `uid` and `generation` the page showed, and the delete
+    the `uid` and `resourceVersion` the server just read. The operator writes a status at any time, so a conflict is
+    looked at again, uses included, a few times.
+  - *Not offered* is what the next upgrade makes again (the install's agents and Git host), and what the page couldn't
+    bring back: a Git host with `ci` or `packages`, and an Argo CD environment.
+  - A chat that is connected next is a new Chat, so `thopus-chat` starts clean: it asks in the new rooms what still
+    waits for a person, and tells no history. No resource is changed by a removal but the one that goes, and its token
+    follows the rule for unused ones below.
 - **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.
   With one it asks nothing and uses it, whatever its name. With several it asks, and says which is chosen first: the
   one named `gitea`, the CRD's default, while it works, else the first that works. One that doesn't work can still be
@@ -3449,7 +3485,7 @@ carries a Secret's data, and an API message that echoes the patch is replaced.
 The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
-Out of reach of an action: deletes, Secrets but the model keys above, the Git host and editing
+Out of reach of an action: deletes (an entry of *Settings* goes with the settings grant, #983, above), Secrets but the model keys above, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
 either: they are changed with the settings grant (#942, above), as approval rules are, which replaces
 decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).

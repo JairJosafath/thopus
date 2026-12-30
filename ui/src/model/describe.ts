@@ -244,6 +244,7 @@ const REASON_WORDING: Record<string, string> = {
   NoDockerfile: 'No container image is built, because its repository has no Dockerfile',
   ImagePoolRefused: 'A project gets no pool of runners that build container images; register a runner of your own',
   NeedsProjectAccessTokens: 'GitLab refused the project access token its agents work with',
+  AgentAccountNotOurs: 'Gitea has an account with its agents’ name that thopus didn’t make',
   UnitNotProtected: 'Its unit’s main isn’t protected yet, and agents work only on protected repositories',
   UnsupportedCI: 'A template has CI files, but none for the Git host’s CI system',
   GuidesNotAccepted: 'Nobody said yes to what a shared template tells agents at this version',

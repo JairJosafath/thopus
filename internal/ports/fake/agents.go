@@ -44,9 +44,28 @@ func (g *Git) FailAgentRemoval(user string, err error) {
 	g.s.agentState().removeErrs[user] = err
 }
 
+// RefuseAgentAccount makes every call about the account user fail with err from
+// now on, as for an account the operator didn't make; nil ends it.
+func (g *Git) RefuseAgentAccount(user string, err error) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	g.s.agentState().accountErrs[user] = err
+}
+
+// HasAgentAccount reports whether user is a bot user EnsureAgentAccess made.
+func (g *Git) HasAgentAccount(_ context.Context, user string) (bool, error) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	_, there := g.s.agentState().tokens[user]
+	return there, g.s.agentState().accountErrs[user]
+}
+
 func (g *Git) EnsureAgentAccess(_ context.Context, repo ports.Repository, user string) (ports.Credentials, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	if err := g.s.agentState().accountErrs[user]; err != nil {
+		return ports.Credentials{}, err
+	}
 	token := rand.Text()
 	g.s.agentState().agents[repo.Owner+"/"+repo.Name] = user
 	g.s.agentState().tokens[user] = token
@@ -56,6 +75,9 @@ func (g *Git) EnsureAgentAccess(_ context.Context, repo ports.Repository, user s
 func (g *Git) RemoveAgentAccess(_ context.Context, _ ports.Repository, user string) error {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	if err := g.s.agentState().accountErrs[user]; err != nil {
+		return err
+	}
 	if err := g.s.agentState().removeErrs[user]; err != nil {
 		return err
 	}
@@ -68,6 +90,9 @@ func (g *Git) RemoveAgentAccess(_ context.Context, _ ports.Repository, user stri
 func (g *Git) RevokeOldAgentTokens(_ context.Context, user string) error {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	if err := g.s.agentState().accountErrs[user]; err != nil {
+		return err
+	}
 	g.s.agentState().revoked[user]++
 	return nil
 }

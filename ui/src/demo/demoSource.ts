@@ -22,6 +22,7 @@ import {
   type SettingsWriter,
   type Work,
 } from '../k8s/settings'
+import { usesOf } from '../../settings-uses.mjs'
 import { releaseOf } from '../model/agentSettings'
 import type { Chat, Condition, Crew, ExternalRole, K8sObject, ProblemContextChange, Project } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
@@ -367,6 +368,15 @@ export class DemoSettings implements SettingsWriter {
     } as K8sObject
     this.factory.change((data) => ({ ...data, [DEMO_LISTS[kind]]: [...data[DEMO_LISTS[kind]], made] }))
     if (typeof me === 'string') await this.setMe(project, String(name), me)
+  }
+
+  async remove(kind: EntryKind, { metadata: { namespace, name } }: K8sObject): Promise<void> {
+    const { data } = this.factory.getSnapshot()
+    if (usesOf(kind === 'outside-agents' ? 'agents' : kind, namespace, name, data).length)
+      throw new SettingsError(409, `Nothing was removed: ${name} is still used`, 'form')
+    const list = DEMO_LISTS[kind]
+    const stays = (o: K8sObject) => o.metadata.namespace !== namespace || o.metadata.name !== name
+    this.factory.change((d) => ({ ...d, [list]: (d[list] as K8sObject[]).filter(stays) }))
   }
 
   async replaceToken(project: string, kind: SettingsKind, name: string): Promise<void> {

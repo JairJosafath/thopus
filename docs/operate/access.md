@@ -153,7 +153,7 @@ Each form lists the rights its token needs, with a link to where you make it. Go
 
 | When | What happens |
 | --- | --- |
-| You give a new address | It asks for the token again: a stored token only goes to the address it was given for. A chat can't move at all |
+| You give a new address | It asks for the token again: a stored token only goes to the address it was given for. A chat can't move at all: disconnect it, then connect another |
 | A form stops half way | Nothing uses the new token, and what was there works on. The page says where it stopped. Type the token again to try once more |
 | Nothing uses a token any more | It is deleted after a day |
 | A Git host's token is wrong, expired or missing | **Git hosts** says so within about ten minutes, with what to do. A new token counts within about a minute |
