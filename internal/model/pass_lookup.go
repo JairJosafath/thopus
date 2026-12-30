@@ -42,6 +42,8 @@ type Lookup struct {
 	Question, Text string
 	// Assume is what the plan goes on until there is an answer.
 	Assume string
+	// Whole says it is on software that may do most of what the person wants.
+	Whole bool
 	// About is what the question is on, each in one line, as the engine says it.
 	About []string
 	// Files are those things' own files, for an answer that changes one.
@@ -77,7 +79,7 @@ func PlanLookups(context []ContextFile, units []ontology.Unit, changed []string)
 		if !q.World || !slices.Contains(changed, q.ID) {
 			continue
 		}
-		one := Lookup{Question: q.ID, Text: q.Text, Assume: q.Assume}
+		one := Lookup{Question: q.ID, Text: q.Text, Assume: q.Assume, Whole: q.Whole}
 		for _, id := range q.About {
 			one.About = append(one.About, graph.Line(id))
 			name, _, _ := strings.Cut(id, "/")
@@ -88,7 +90,16 @@ func PlanLookups(context []ContextFile, units []ontology.Unit, changed []string)
 		}
 		out = append(out, one)
 	}
-	slices.SortStableFunc(out, func(a, b Lookup) int { return cmp.Compare(len(b.About), len(a.About)) })
+	slices.SortStableFunc(out, func(a, b Lookup) int {
+		if a.Whole != b.Whole {
+			// Whether there is anything to build goes first (#925).
+			if a.Whole {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(len(b.About), len(a.About))
+	})
 	return out[:min(len(out), MaxLookups)]
 }
 
@@ -224,7 +235,7 @@ func unnamedCountry(where string) bool {
 // (#820), so it isn't looked up until where: names one. Only law, medicine and
 // money differ by country: what a tomato needs doesn't, whatever where: says.
 func waitsForCountry(text string) bool {
-	return ontology.Key(text, "ask") == "world" && ontology.Key(text, "field") != "" && unnamedCountry(flat(ontology.Key(text, "where")))
+	return asksWorld(text) && ontology.Key(text, "field") != "" && unnamedCountry(flat(ontology.Key(text, "where")))
 }
 
 // askCountry is one question for the country, for all the look-ups that wait

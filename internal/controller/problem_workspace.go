@@ -339,17 +339,14 @@ func (r *ProblemReconciler) problemPersonPaths(ctx context.Context, problem *fac
 // story, its catalog and its Units' open issues.
 func (r *ProblemReconciler) gatherWorkspace(ctx context.Context, problem *factoryv1beta1.Problem) (model.ProblemWorkspace, error) {
 	status := &problem.Status
-	outcomes := make([]string, 0, len(status.History))
-	for _, h := range status.History {
-		outcomes = append(outcomes, h.Outcome)
-	}
 	roundRuns := status.Round > 0 && !roundOver(status)
 	ws := model.ProblemWorkspace{
 		Problem:             problem.Name,
 		Idea:                problem.Spec.Idea,
 		Prompts:             model.WorkspacePrompts(problemPrompts(problem), int(status.RoundPrompts), roundRuns),
 		PromptsPlanned:      int(status.PromptsPlanned),
-		IdeaPlanned:         model.IdeaPlanned(outcomes, int(status.PromptsPlanned)),
+		IdeaPlanned:         ideaPlanned(status),
+		WholeAsked:          model.WholeAskedBefore(roundsAsked(status)),
 		Namespace:           problem.Namespace,
 		GitProvider:         problem.Spec.GitProviderRef.Name,
 		Tended:              modelTended(status.Tended),

@@ -19,6 +19,7 @@ package ontology
 import (
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -153,6 +154,7 @@ func TestWrongChoices(t *testing.T) {
 		"answer as question": {"game-route", "because: [ten-best]", "assumes: [ten-best]", "which is no question"},
 		"sure on a guess":    {"scores-route", "assumes: [players]", "assumes: [players]\nstanding: stated", "its standing isn't stated"},
 		"a circle":           {"scores-route", "because: [ten-best]", "because: [scores-data]", "rests on itself"},
+		"no word for it":     {"game-route", "[route game]", "[software game]", "start with one of: used <its name>, built on <its name>, built anew"},
 		"not a choice":       {"ten-best", "ok: ten rows", "ok: ten rows\npicks: ten", "only a choice"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -167,6 +169,49 @@ func TestWrongChoices(t *testing.T) {
 				t.Errorf("got %q, want it to say %q", wrong.Error(), c.want)
 			}
 		})
+	}
+}
+
+// #925: a choice says of software that exists that it is used, built on or
+// that the part is built anew, and names what it uses.
+func TestAChoiceAboutSoftware(t *testing.T) {
+	t.Parallel()
+	for picks, right := range map[string]bool{
+		"used DefectDojo": true,
+		"built on DefectDojo: it imports the scans": true,
+		"built anew":                           true,
+		"built anew. nothing keeps ten scores": true,
+		"used":                                 false,
+		"built on :":                           false,
+		"built anewish":                        false,
+		"DefectDojo":                           false,
+	} {
+		files := choices()
+		files["scores-software.md"] = file("scores-software", "Who keeps the scores.", "core: rule",
+			"decides: [software scores, software game]", "picks: "+strconv.Quote(picks), `over: ["a list we write: more to keep"]`,
+			"assumes: [is-there-one]", "units: [scores, game]")
+		files["is-there-one.md"] = file("is-there-one", "Which software keeps scores?", "core: question", "ask: world",
+			"about: [scores]", "whole: true", "assume: there is none")
+		g, wrong := OpenTexts(files, twoParts...)
+		if (len(wrong) == 0) != right {
+			t.Errorf("picks %q: wrong is %q", picks, wrong.Error())
+			continue
+		}
+		if !right {
+			continue
+		}
+		if one, ok := g.Chosen(DecidesSoftware, "game"); !ok || one.ID != "scores-software" || one.Picks != picks {
+			t.Errorf("the software of game is %+v", one)
+		}
+		i := slices.IndexFunc(g.Questions(), func(q Question) bool { return q.ID == "is-there-one" })
+		if i < 0 || !g.Questions()[i].Whole || g.Modelled() != 0 {
+			t.Errorf("the questions are %+v, and Modelled() is %d", g.Questions(), g.Modelled())
+		}
+	}
+	modelled := choices()
+	modelled["score.md"] = file("score", "A name and points.", "core: thing")
+	if g, _ := OpenTexts(modelled, twoParts...); g.Modelled() != 1 {
+		t.Errorf("a thing is written, and Modelled() is %d", g.Modelled())
 	}
 }
 

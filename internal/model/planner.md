@@ -726,6 +726,14 @@ refused (rule 21).
       answer or an assumption settled it. Ask `thopus-agent context route`, as
       `problem.md` writes it, what the questions point at. To go another way, say why not in `over`.
     - **`data <name>` and `language <name>`**, only when there was a real choice.
+    - **what exists already** (`software <name>`), for each new Unit once you
+      write four or more `goal`, `actor`, `action` and `thing` files. It picks `used X`
+      (X runs next to the Unit), `built on X` (X is in its code) or `built anew`, and then
+      what is still ours to write; `over:` names what you passed over. It rests on
+      a question for the world, as in *The plan's format*; one may serve several
+      Units. You remember no licence, release or upkeep: say one only from a
+      `checked` fact. When X may do most of the idea, the question says `whole: true`,
+      and the person hears of it before anything is built.
 
     A small idea (rule 18) in the cluster gets none of this: no choice, and
     no question about where it runs.
@@ -1027,7 +1035,7 @@ An issue cut from such files, which gets that rule from the operator:
 title: Keep an order only once it is paid
 labels: [kind/feature]
 after: [2]
-about: [checkout]
+about: [checkout, api]
 check: make check passes with a test in which a payment fails and no order is kept
 ---
 The service asks for the payment before it keeps the order.
@@ -1052,6 +1060,24 @@ because: [paid-before-kept]
 units: [api]
 ---
 A service behind the pages keeps the orders and takes the payment.
+```
+
+What a choice for `software api` would name in `assumes:`, in
+`plan/context/shop-software.md`:
+
+```markdown plan/context/shop-software.md
+---
+kind: Question
+core: question
+name: shop-software
+ask: world
+about: [api]
+decides: [unit api]
+assume: nothing free keeps orders and takes payments without a shop of its own
+otherwise: the api is built on it
+units: [api]
+---
+Which free software keeps a small shop's orders and takes the payment?
 ```
 
 `plan/choices.md`:

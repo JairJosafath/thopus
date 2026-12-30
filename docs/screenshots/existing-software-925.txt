@@ -1,0 +1,39 @@
+# Software that exists (#925), 2026-12-30
+
+No model ran: this is the operator's side. The paid run that shows whether plans get better is in docs/plans/existing-software.md.
+
+The plans recorded on 2026-12-25 (hack/baseline/results/2026-12-25-1b64ab47f.json), through CheckPlan as it is now. The number is how
+many of the plan's new Units would now have to say what is done with software that exists. The countdown and the bill splitter, which are
+small, have none.
+
+bill-splitter        0
+blood-bank           1
+clean-batch          1
+countdown            0
+countdown            0
+dig-recorder         1
+fact-checker         2
+flood-game           2
+greenhouse           2
+live-sports          2
+restaurant-payroll   1
+vuln-response        2
+    Unit/vuln-api: is new, and nothing says whether software that exists does its work: write a file with core: rule and decides: [software
+vuln-api] that picks used <its name>, built on <its name> or built anew, and rests on a question with ask: world
+
+What the expert, the last pass and the person get, for a made-up game with a made-up product (Leaderkeep), from
+internal/model/software_test.go:
+
+- EXPERT: Which free software keeps the best scores of a game? Of the one that fits best, say also under which licence it is and when its
+latest release was, each from its maker's own pages.
+- ITEM: choice scores-software: it picks "built on Leaderkeep", and since then `which-software` was looked up: read `which-software-fact-2`
+and `which-software-fact`. Choose again, or keep it. Move `which-software` from `assumes` to `because`, and say in it and in
+`plan/choices.md` what was considered, its licence, its latest release and where that was read, only as the facts say it.
+- PERSON (read): Software that exists may do most of this already, so nothing is built yet. Add a prompt that says to use it, to build on
+it or to build anew. What was read: Its latest release is 4.2, of 1 December 2026. (https://leaderkeep.example/which-software-fact-2, read
+on 2026-12-30) Leaderkeep is under the MIT licence. (https://leaderkeep.example/which-software-fact, read on 2026-12-30) The plan so far:
+scores: built on Leaderkeep.
+- PERSON (not read): Software that exists may do most of this already, so nothing is built yet. Add a prompt that says to use it, to build
+on it or to build anew. Nobody could check it. The planner believes: Leaderkeep does it. The plan so far: scores: built on Leaderkeep.
+
+The planner's guide, internal/model/planner.md, by wc -w: 9,594 words before, 9,772 after.

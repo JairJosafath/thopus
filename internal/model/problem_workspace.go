@@ -68,6 +68,9 @@ type ProblemWorkspace struct {
 	// IdeaPlanned says an earlier round planned the idea; when it hasn't, the
 	// round plans the idea too.
 	IdeaPlanned bool
+	// WholeAsked is what an earlier round asked about software that may do most
+	// of the idea, "" when none did (WholeAskedBefore).
+	WholeAsked string
 	// TemplateDrafts says the project has a missing Framework drafted (#814).
 	TemplateDrafts bool
 	// Namespace is the Problem's.
@@ -265,6 +268,9 @@ func renderProblem(ws ProblemWorkspace) string {
 			}
 			fmt.Fprintf(&b, "%d. (%s) %s\n", i+1, mark, oneParagraph(p))
 		}
+	}
+	if !ws.IdeaPlanned {
+		b.WriteString(renderWholeAsked(ws.WholeAsked))
 	}
 	if len(ws.Requests) > 0 {
 		writeRequests(&b, ws.Requests)
