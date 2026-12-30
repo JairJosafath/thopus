@@ -182,13 +182,8 @@ kubectl -n webshop annotate unit orders-api factory.thopus.io/retry=$(date +%s) 
 
 ## A release has no files
 
-The run of the version tag passed, and the repository has no release of it. The crew says
-`NoRelease`:
-
-```bash
-kubectl -n webshop get crew orders-api \
-  -o jsonpath='{.status.conditions[?(@.type=="PackagesPublished")].message}{"\n"}'
-```
+The run of the version tag passed, and the repository has no release of it. The crew's
+condition `PackagesPublished` gives the reason `NoRelease`, and links the run.
 
 A part made by v0.34.0 or v0.34.1 on Gitea does this when it builds no image: Gitea skips
 its job `release`. An upgrade mends new parts only. In the repository of each older part, in
