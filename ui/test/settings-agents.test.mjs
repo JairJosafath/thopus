@@ -151,11 +151,21 @@ describe('agents in Settings (#942)', () => {
     assert.equal(agent('builder').spec.maxRounds, 3)
   })
 
+  it('lets go of all that goes with the tool, though the tool is the release’s (#941)', async () => {
+    // An upgrade leaves the four alone while the UI holds one, so none may be left behind.
+    await patch('agents/builder', { version: version('builder'), model: 'claude-opus-5-5', upstream: 'local' })
+    const got = await post('agents/builder/release', { version: version('builder'), fields: ['model'] })
+    assert.equal(got.status, 200)
+    const { spec, metadata } = api.get('agents', 'builder')
+    assert.equal(spec.upstream, undefined)
+    assert.ok(!JSON.stringify(metadata.managedFields.filter((m) => m.manager === 'thopus-ui')).includes('f:upstream'))
+  })
+
   it('goes back to the release’s choice, and lets go of the fields', async () => {
     await patch('agents/builder', { version: version('builder'), harness: 'codex', model: 'gpt-6', maxRounds: 5 })
     const held = () => agent('builder').metadata.managedFields.find((e) => e.manager === 'thopus-ui')
     assert.ok(held().fieldsV1['f:spec']['f:model'])
-    // The tool differs from the release's, so what goes with it goes back with it.
+    // What goes with the tool goes back with it.
     const got = await post('agents/builder/release', { version: version('builder'), fields: ['model'] })
     assert.equal(got.status, 200, got.text)
     const { spec } = agent('builder')

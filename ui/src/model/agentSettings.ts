@@ -75,25 +75,23 @@ const USUAL: Partial<Record<AgentField, unknown>> = {
   sessionTokenLimit: 130_000,
 }
 
-/** The fields that differ from the release's choice. With another tool, what goes with it is one row. */
+/** The fields that differ from the release's choice. The tool and what goes with it are one row: an upgrade
+ * leaves all four alone while a person holds one, so they go back together. */
 export function changedFrom(agent: Agent): Changed[] {
   const release = releaseOf(agent)
   if (!release || agent.spec.harness === 'external') return []
   const value = (spec: Spec, field: AgentField) => spec[field] || USUAL[field]
-  const moved = toolIn(agent.spec) !== toolIn(release)
-  return (Object.keys(SAYS) as AgentField[])
-    .filter((f) => value(agent.spec, f) !== value(release, f))
-    .filter((f) => !moved || f === 'harness' || !WITH_TOOL.includes(f))
-    .map((field) => {
-      const both = moved && field === 'harness'
-      const say = (spec: Spec) => said(spec, field) + (both && spec.model ? `, ${spec.model}` : '')
-      return {
-        field,
-        label: both ? 'Tool and model' : SAYS[field].label,
-        now: say(agent.spec),
-        release: say(release),
-      }
-    })
+  const differs = (Object.keys(SAYS) as AgentField[]).filter((f) => value(agent.spec, f) !== value(release, f))
+  const row = (field: AgentField, fields: AgentField[]): Changed => {
+    const say = (spec: Spec) => fields.map((f) => said(spec, f)).join(', ')
+    const label = fields.map((f, i) => (i ? SAYS[f].label.toLowerCase() : SAYS[f].label)).join(' and ')
+    return { field, label, now: say(agent.spec), release: say(release) }
+  }
+  const tool = differs.filter((f) => WITH_TOOL.includes(f))
+  return [
+    ...(tool.length ? [row('harness', tool)] : []),
+    ...differs.filter((f) => !WITH_TOOL.includes(f)).map((f) => row(f, [f])),
+  ]
 }
 
 /** The release's value of a field the form may not leave empty: the next upgrade would fill it in again. */

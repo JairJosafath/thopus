@@ -9,8 +9,11 @@
 # A field of spec that a person chose in the UI, so that field manager
 # thopus-ui holds it, stays: it is left out of what is applied, and the rest
 # of the object follows the release (docs/design.md, "What a person chose
-# survives an upgrade"). An Agent's model, upstream and approach go with its
-# harness: under a harness chosen in the UI they stay too, a missing one also.
+# survives an upgrade"). Fields that only mean something together stay
+# together, whoever set the others, and a missing one stays missing: a Git
+# host's address and its credential, so the release's token never goes to an
+# address a person set; what a TestEnvironment runs on; a template's address and
+# ref; an Agent's harness and model.
 #
 #   catalog.sh FILE
 set -euo pipefail
@@ -36,7 +39,6 @@ kubectl create --dry-run=client --validate=false -o json -f "$file" |
 # shellcheck disable=SC2016 # jq's variables, not the shell's
 merge='
 def id: "\(.kind) \(.metadata.name) in \(.metadata.namespace)";
-def login: .spec | {provider, url, owner, credentialsSecretRef};
 def without($held):
   reduce ($held | keys_unsorted[]) as $k (.;
     if type == "object" and ($k | startswith("f:")) and has($k[2:]) then
@@ -53,25 +55,29 @@ def without($held):
     elif type == "array" and ($k | startswith("v:")) then
       ($k[2:] | fromjson) as $value | map(select(. != $value))
     else . end);
+# Once thopus-ui holds one of "chosen", every field of "together" stays as it is.
+def groups:
+  if .kind == "GitProvider" then
+    {chosen: ["provider", "url", "owner", "credentialsSecretRef"],
+     together: ["provider", "url", "owner", "credentialsSecretRef", "ci", "packages"]}
+  elif .kind == "TestEnvironment" then
+    {chosen: ["aws", "deviceFarm"], together: ["local", "aws", "deviceFarm", "ci"]}
+  elif .kind == "Agent" then
+    {chosen: ["harness", "model", "upstream"], together: ["harness", "model", "upstream", "approach"]}
+  else {chosen: ["template"], together: ["template"]} end;
 ([$get[] | if .kind == "List" then .items[] else . end | {key: id, value: .}] | from_entries) as $live
 | [.[]
   | id as $id | $live[$id] as $now | . as $chart
   | if $now == null then {object: ., kept: []}
     else
-      reduce ($now.metadata.managedFields[]?
+      [$now.metadata.managedFields[]?
         | select(.manager == "thopus-ui" and (.subresource // "") == "")
-        | .fieldsV1["f:spec"] // empty) as $held (.; .spec |= without($held))
-      | if .kind == "Agent" and .spec.harness == null and $chart.spec.harness != null then
-          reduce ("model", "upstream", "approach") as $f (.;
-            if .spec[$f] == null then .
-            elif $now.spec[$f] == null then del(.spec[$f])
-            else .spec[$f] = $now.spec[$f] end)
-        # A Git host too: its Secret is for its address and no other, so once one of these
-        # is set in the UI, all stay as they are. On another kind of host the
-        # rest of what the release sets fits no more.
-        elif .kind == "GitProvider" and login != ($chart | login) then
-          if $now.spec.provider != $chart.spec.provider then .spec = $now.spec
-          else .spec = (.spec + ($now | login) | with_entries(select(.value != null))) end
+        | .fieldsV1["f:spec"] // empty] as $held
+      | reduce $held[] as $fields (.; .spec |= without($fields))
+      | groups as $group
+      | if any($held[] | keys_unsorted[]; .[2:] | IN($group.chosen[])) then
+          reduce $group.together[] as $f (.;
+            if $now.spec[$f] == null then del(.spec[$f]) else .spec[$f] = $now.spec[$f] end)
         else . end
       # Whoever writes the object after it was read makes this apply fail, so a
       # choice made in between is read again and not overwritten.

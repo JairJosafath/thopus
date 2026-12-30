@@ -266,8 +266,8 @@ export function createAgentRoutes({ request, write, answer, fail, log, credentia
     unchanged(agent, version)
     const release = releaseOf(agent)
     if (!release) throw new Refused(409, 'The release didn’t make this agent, so it has no choice to go back to')
-    const together =
-      harnessOf(release) !== harnessOf(agent.spec) && fields.some((f) => WITH_TOOL.includes(f)) ? WITH_TOOL : []
+    // While the UI holds one of these, an upgrade leaves all of them as they are (hack/seed/catalog.sh).
+    const together = fields.some((f) => WITH_TOOL.includes(f)) ? WITH_TOOL : []
     const all = [...new Set([...fields, ...together])]
     const { resourceVersion, managedFields } = agent.metadata
     await send(

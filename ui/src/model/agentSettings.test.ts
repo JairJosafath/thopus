@@ -17,7 +17,7 @@ describe('an agent beside the release’s choice (#942)', () => {
 
   it('names each field that differs', () =>
     expect(changedFrom(agent({ model: undefined, maxRounds: 5 }))).toEqual([
-      { field: 'model', label: 'Model', now: 'the tool’s own choice', release: 'claude-sonnet-5-5' },
+      { field: 'harness', label: 'Model', now: 'the tool’s own choice', release: 'claude-sonnet-5-5' },
       { field: 'maxRounds', label: 'Rounds', now: '5', release: 'the usual' },
     ]))
 

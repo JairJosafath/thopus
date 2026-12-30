@@ -75,14 +75,18 @@ export function clusterFile(agent: Agent, from: FileSource, host: GitProvider, a
 /** A word for a shell: the Git host says its login, and it is text there, whatever it holds. */
 const quoted = (word: string) => (/^[\w.:/@-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`)
 
-/** What to run on the agent's machine once the file is there. The token is typed there and never here. */
-export function folderCommands(host: GitProvider, address: URL): string {
+/** What to run on the agent's machine once the file is there. The token is typed there and never here; git's
+ * own settings keep the name of the variable alone. */
+export function folderCommands(host: GitProvider, address: URL, account: string): string {
+  const git = (key: string) => `git config --global ${quoted(`credential.${address.origin}.${key}`)}`
   return [
     'mkdir -p shop && mv ~/Downloads/cluster.yaml shop/',
     `export THOPUS_OPERATOR=${quoted(host.status?.operatorLogin ?? '')}`,
     `export THOPUS_GIT_HOST=${quoted(address.origin)}`,
     "printf 'Token of the agent account: '; read -rs THOPUS_GIT_TOKEN; echo",
     'export THOPUS_GIT_TOKEN',
+    `${git('username')} ${quoted(account)}`,
+    `${git('helper')} '!f() { echo "password=$THOPUS_GIT_TOKEN"; }; f'`,
     'thopus next -C shop',
   ].join('\n')
 }

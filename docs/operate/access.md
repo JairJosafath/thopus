@@ -114,8 +114,8 @@ Secrets and no `get`. To undo it, take the group out.
 
 ## Let people change settings
 
-[`after v0.34.1`](../reference/status.md) **Settings** has forms for Git hosts, environments and chat. Those for
-agents and projects are still to come.
+[`after v0.34.1`](../reference/status.md) **Settings** has forms for agents, Git hosts, environments and chat. Those for
+projects are still to come.
 The owner on `localhost` has them already. With your provider, nobody does until you name a group:
 
 ```yaml {filename="values.yaml"}
@@ -130,7 +130,10 @@ ui:
 | make a project, in a new namespace of its own | make one in a namespace that was there, such as `kube-system` |
 | store a token in a project's namespace | read, change or delete one, or make another kind of Secret |
 | connect a Git host, an environment or a chat with a token stored for that address | send a stored token to another address, set up Argo CD, change a Git host's CI and package registries or move one that has them, or move a chat to another server |
-| change an agent's tool, model and limits | set its image, its environment variables, or a key of its own |
+| change an agent's tool, model and limits, or add one | set its image, its environment variables, or a key of its own |
+| register [an agent of their own](../guides/external-agents.md) in **Account settings** | register or change one that acts for someone else |
+
+To give their own agent work they also need the right to change that crew: `actionsGroups`.
 
 The cluster holds them to the right-hand column with four admission policies. The operator gives the
 rights in a project only while it sees all four enforced, and takes them back within about five

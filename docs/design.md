@@ -3189,6 +3189,23 @@ Advanced, with a sentence that says it is at the reader's own risk.
   given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
   read only; a chat has no form for another server. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **Agents** (#942, `ui/settings-agents.mjs`) go the same way, without a token. *Agents* changes a tool, model,
+  `upstream` and limits, makes one with the project's shared model key, and takes fields back to the release's
+  choice. Only what differs is sent, and a write names the version its form showed, so it never goes over a
+  later one. A new tool takes no model along. Image, environment and place show nowhere in the form.
+- **Agents acting for you** are the person's own. The server sets `delegateOf` from the sign-in and refuses
+  a request that names one; it changes, gives work to and stops only an agent whose `delegateOf` is that person. So
+  another person's name, another project's or another agent's gets a refusal, and the policy
+  `external-agents-by-a-person` says the same to whoever goes around the page. Work is a crew's job or a route
+  for a label, so it takes the right to change that Crew too.
+  - *The file* for its machine is made in the browser (`ui/src/model/agentFile.ts`) and is in no request: the Crews that
+    name the agent, their Units and one GitProvider, with only the fields that `thopus` reads. It has no
+    token and no Secret's name. A Go test gives the same file to `thopus`.
+  - *Stop its work* takes the agent out of every Crew of the project, after a dry run of each. No work is offered from
+    then on, and the operator takes the account's access away when it sees the change, again until the Git host
+    answers. A Task under way stops with `ExternalNotAllowed`, within the operator's recheck: it stays open and keeps its
+    place in the Crew until the agent has work there again, and the form names those Tasks first. The token is its
+    holder's, and ends on the Git host only.
 - **An entry says in words whether it works,** from its conditions (`ui/src/model/settingsState.ts`), and
   *Being checked* while they are older than its last change. Who may not write sees the same, with *Sign in*, or who
   may (`SettingsGranted`), where a button would be.
@@ -3229,10 +3246,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
   manager `thopus-ui`. `hack/seed/catalog.sh`, which applies the chart's
   Agents, catalog and GitProviders after every install and upgrade, leaves out
   each field of `spec` that this manager holds; the rest follows the release. An
-  edit with `kubectl` is no such choice, and the release takes it back. An
-  Agent's `model`, `upstream` and `approach` go with its harness: under a harness
-  chosen in the UI they stay as well, a missing one too. A GitProvider's `provider`, `url`, `owner`
-  and `credentialsSecretRef` go together: the release's Secret never lands beside a person's address.
+  edit with `kubectl` is no such choice, and the release takes it back.
+  - *Fields that only mean something together stay together.* Once `thopus-ui`
+    holds one, all stay as they are, whoever set the others, and a missing one
+    stays missing. A GitProvider's `provider`, `url`, `owner`,
+    `credentialsSecretRef`, `ci` and `packages`: the release's token never goes to
+    an address that a person set. A TestEnvironment's `local` and `ci`, once it
+    has `aws` or `deviceFarm`. A catalog entry's `template`. An Agent's `harness`,
+    `model`, `upstream` and `approach`, so going back to the release's harness or
+    model takes back every one of the four that `thopus-ui` holds, in one patch.
   - *What the release would set* is in each of the chart's Agents, the whole
     `spec` as JSON in the annotation `factory.thopus.io/release-spec`.
   - *Back to the release's choice* of a field is one merge patch as field manager
@@ -3272,7 +3294,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
 | Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
-| Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and makes or changes none |
+| Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and links to *Settings*, *Agents*, which makes and changes them |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
 **No step is a dead end** (#935). Whatever the UI shows a person to do has, outside Advanced mode, a button,
@@ -3312,9 +3334,9 @@ The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
 Out of reach: deletes, Secrets but the model keys above, the Git host and editing
-the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)), Agents
-included: a Benchmark started from the UI compares Agents someone applied
-([plans/done/harness-choice.md](plans/done/harness-choice.md), decision 10).
+the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
+either: they are changed with the settings grant (#942, above), which replaces
+decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).
 
 ## Chat: the factory in chat
 

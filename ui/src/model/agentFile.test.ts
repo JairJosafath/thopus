@@ -1,10 +1,10 @@
-// The file for an outside agent's machine (#942), held to testdata/outside/cluster.yaml, which
+// The file for an outside agent's machine (#942), held to cmd/thopus/testdata/cluster.yaml, which
 // TestTheUIsFileIsRead942 (cmd/thopus) gives to the real client.
 
 import { describe, expect, it } from 'vitest'
 import type { Agent, Crew, GitProvider, Unit } from '../k8s/types'
 import { clusterFile, folderCommands, hostAddress, hostsOf } from './agentFile'
-import kept from './testdata/outside/cluster.yaml?raw'
+import kept from '../../../cmd/thopus/testdata/cluster.yaml?raw'
 
 const ns = 'webshop'
 const token = crypto.randomUUID()
@@ -85,9 +85,10 @@ describe('the file for an outside agent’s machine (#942)', () => {
   )
 
   it('gives commands that ask for the token there, and quotes what the Git host says', () => {
-    const text = folderCommands(from.gitProviders[0], address)
+    const text = folderCommands(from.gitProviders[0], address, 'outside-dev')
     expect(text).toContain('export THOPUS_OPERATOR=thopus-operator\nexport THOPUS_GIT_HOST=http://localhost:3000\n')
+    expect(text).toContain('git config --global credential.http://localhost:3000.username outside-dev\n')
     const odd = { ...from.gitProviders[0], status: { operatorLogin: "a'; rm -rf ~ #" } }
-    expect(folderCommands(odd, address)).toContain(`THOPUS_OPERATOR='a'\\''; rm -rf ~ #'\n`)
+    expect(folderCommands(odd, address, 'outside-dev')).toContain(`THOPUS_OPERATOR='a'\\''; rm -rf ~ #'\n`)
   })
 })

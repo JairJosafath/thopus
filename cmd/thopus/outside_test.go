@@ -535,7 +535,7 @@ func TestOutsideTools310(t *testing.T) {
 func TestTheUIsFileIsRead942(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
-	file, err := os.ReadFile(filepath.Join("..", "..", "ui", "src", "model", "testdata", "outside", objectsFile))
+	file, err := os.ReadFile(filepath.Join("testdata", objectsFile))
 	if err != nil {
 		t.Fatal(err)
 	}
