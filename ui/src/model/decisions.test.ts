@@ -6,6 +6,7 @@ import { SETUP_FAULTS, setupFault } from '../demo/setupFault'
 import type { StoryData } from '../k8s/sources'
 import type { Condition, Problem, Project, Task } from '../k8s/types'
 import { appDecisions, decisionCounts, decisions, projectDecisions, waitingLine, type Decision } from './decisions'
+import { actionsOf } from './decisionView'
 import { needs } from './needs'
 
 const NOW = Date.parse('2026-12-08T12:00:00Z')
@@ -436,6 +437,11 @@ describe('a project’s daily budget: one item for the project, however many app
     })
     expect(items[0].app).toBeUndefined()
     expect(items[0].evidence.links[0].url).toMatch(/cost\.md#limit-the-day-of-a-whole-project$/)
+    // It is raised in Settings (#945).
+    expect(actionsOf(items[0])).toMatchObject({
+      primary: 'Raise the budget',
+      target: { place: { area: 'settings', tab: 'projects' } },
+    })
   })
 
   it('asks nothing while no work waits, or once the budget is raised', () => {

@@ -1,9 +1,9 @@
-// Which projects' settings the person may change, asked once for the three
+// Which projects' settings the person may change, asked once for the
 // sections that have forms (#940).
 
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { signInState } from '../../k8s/session'
-import type { SettingsWriter } from '../../k8s/settings'
+import type { SettingsRights, SettingsWriter } from '../../k8s/settings'
 import { findCondition, type Project } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 
@@ -16,6 +16,8 @@ export type MayChange = 'act' | 'signIn' | 'refused' | 'asking' | 'off'
 export interface SettingsAccess {
   writer: SettingsWriter
   may: (project: string | undefined) => MayChange
+  /** Whether they may make a project. */
+  mayMake: MayChange
 }
 
 /** `projects` are those the page lists: another one is a reason to ask again. */
@@ -28,30 +30,31 @@ export function useSettingsAccess(writer: SettingsWriter, projects: Project[]): 
     .map((p) => `${p.metadata.namespace} ${findCondition(p.status?.conditions, 'SettingsGranted')?.status}`)
     .sort()
     .join()
-  const [granted, setGranted] = useState<{ user?: string; projects: string[] }>()
+  const [granted, setGranted] = useState<SettingsRights & { user?: string }>()
   useEffect(() => {
     if (state !== 'in') return
     let live = true
-    writer.projects().then(
-      (list) => live && setGranted({ user, projects: list }),
+    writer.rights().then(
+      (rights) => live && setGranted({ user, ...rights }),
       // Unread is no right: the server decides either way.
-      () => live && setGranted({ user, projects: [] }),
+      () => live && setGranted({ user, projects: [], newProject: false }),
     )
     return () => {
       live = false
     }
   }, [writer, state, user, asked])
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const ask = (allowed: (rights: SettingsRights) => boolean): MayChange => {
+      if (state !== 'in') return state === 'out' ? 'signIn' : 'off'
+      if (!granted || granted.user !== user) return 'asking'
+      return allowed(granted) ? 'act' : 'refused'
+    }
+    return {
       writer,
-      may: (project) => {
-        if (state !== 'in') return state === 'out' ? 'signIn' : 'off'
-        if (!granted || granted.user !== user) return 'asking'
-        return project && granted.projects.includes(project) ? 'act' : 'refused'
-      },
-    }),
-    [writer, state, user, granted],
-  )
+      may: (project) => ask((rights) => Boolean(project) && rights.projects.includes(project!)),
+      mayMake: ask((rights) => rights.newProject),
+    }
+  }, [writer, state, user, granted])
 }
 
 /** Who may change a project's settings, as its SettingsGranted condition says. */

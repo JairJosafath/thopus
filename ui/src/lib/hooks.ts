@@ -98,6 +98,8 @@ export interface UrlState {
   /** The node selected in a Problem page's context graph: node=unit:<name> or file:<name>, only beside an object. */
   node?: string
   project?: string
+  /** The form for a new project is open: new=1, only in Settings' Projects & budgets (#945). */
+  make?: boolean
 }
 
 /** The Story's views before it listed Problems and their Units: a link with one opens Problems, which took its place (#505). */
@@ -132,6 +134,7 @@ export function parseUrl(search: string): UrlState {
     otab: get('otab'),
     node: get('node'),
     project: get('project'),
+    make: params.get('new') === '1' || undefined,
   }
   if (state.area) return { ...state, ...redirectArea(state.area, state.tab) }
   if (viewParam === 'factory') {
@@ -162,6 +165,7 @@ export function mergeUrl(now: UrlState, next: Partial<UrlState>): UrlState {
     merged.otab = undefined
     merged.node = undefined
   }
+  if (merged.area !== 'settings' || merged.tab !== 'projects') merged.make = undefined
   return merged
 }
 
@@ -180,6 +184,7 @@ export function hrefFor(next: Partial<UrlState>): string {
     if (merged.otab) params.set('otab', merged.otab)
     if (merged.node) params.set('node', merged.node)
   }
+  if (merged.make) params.set('new', '1')
   if (merged.project) params.set('project', merged.project)
   const query = params.toString()
   return `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`

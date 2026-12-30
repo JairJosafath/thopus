@@ -19,8 +19,9 @@
 //   GET /ui/credentials, POST /ui/credentials/<name>
 //                         the model keys, write-only, with UI_ACTIONS=oidc or
 //                         account and UI_CREDENTIALS (credentials.mjs)
-//   GET /ui/settings, POST and PATCH /ui/settings/<project>/...
-//                         Git hosts, environments and chats, and their write-only tokens,
+//   GET and POST /ui/settings, POST and PATCH /ui/settings/<project>/...
+//                         projects and their budgets, agents, Git hosts, environments and
+//                         chats, and their write-only tokens,
 //                         with UI_ACTIONS=oidc or account (settings.mjs)
 //   POST /ui/account/...  the built-in account's sign-in, with UI_ACTIONS=account (account.mjs)
 //
@@ -1397,6 +1398,7 @@ export function createApiHandler({
   account: accountSettings = actions === 'account' ? accountFromEnv() : undefined,
   fetch: fetchIssuer = fetch,
   explorer: program,
+  settingsWait,
 } = {}) {
   const table = actionTable(actions)
   // Sign-in, only with UI_ACTIONS=oidc; without its settings nobody can sign in.
@@ -1438,7 +1440,7 @@ export function createApiHandler({
       isCrossSite,
       readBody,
     })
-  // Git hosts, environments and chats, only where people sign in too (settings.mjs).
+  // Projects, agents, Git hosts, environments and chats, only where people sign in too (settings.mjs).
   const settings =
     signsIn(actions) &&
     createSettings({
@@ -1450,6 +1452,7 @@ export function createApiHandler({
       isCrossSite,
       readBody,
       credentials: credentialSettings?.names,
+      wait: settingsWait,
     })
   return (req, res) => {
     let url

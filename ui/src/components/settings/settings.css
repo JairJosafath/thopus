@@ -109,6 +109,13 @@
   color: var(--status-ok-fg);
 }
 
+.setup-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
 .setup-step-title {
   margin: 0;
   font: var(--type-body-s-strong);

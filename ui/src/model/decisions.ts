@@ -292,7 +292,8 @@ function projectBudgetDecision(project: Project): Decision[] {
         ],
       },
       verb: 'Raise the budget',
-      done: { elsewhere: 'By whoever runs thopus; the guide says how' },
+      // The form is there for who may set it; the others read who may (#945).
+      done: { elsewhere: 'In Settings, under Projects & budgets', at: { area: 'settings', tab: 'projects' } },
       place: placeOf('Project', ns, name, { label: 'Open Cost', to: { area: 'cost' } }),
     },
   ]

@@ -433,6 +433,14 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Granted` | Project `SettingsGranted` True: the people it names may [change the project's settings](../operate/access.md#let-people-change-settings) in the UI. |
 | `PolicyNotEnforced` | Project `SettingsGranted` False: nobody may, as the cluster lacks the admission policies it names. Apply the chart again. |
 | `RoleNotFound` | Project `SettingsGranted` False: the chart's ClusterRole it names is gone. Apply the chart again. |
+| `Started` | Project `Started` True: the install set it up. |
+| `NeedsGitHost` | Project `Started` True: it has its catalog and still needs a Git host. Connect one. |
+| `UpdateFailed` | Project `Started` True: it works, but an upgrade couldn't update its catalog and agents. The message says what to do. |
+| `NoUpdates` | Project `Started` True: the install no longer updates it. Name [who may change settings](../operate/access.md#let-people-change-settings) again, or add it to `gitea.projects`. |
+| `Starting` | Project `Started` False. It is being set up. Waits. |
+| `StartFailed` | Project `Started` False. The message says why and what to do. |
+| `NotAvailable` | Project `Started` False: this install sets no projects up. Add it to `gitea.projects` or `catalog.projects`. |
+| `NotMadeForIt` | Project `Started` False: a starter is only for a namespace made for the project, with the label `factory.thopus.io/made-in=ui`. |
 | `PoolKept` | Project `CIRunners` True. The runners are there. |
 | `ProviderUnavailable` | Project `CIRunners` False. No answer from the host. Waits. |
 | `UnsupportedCI` | Project `CIRunners` False: none for this host's CI. |

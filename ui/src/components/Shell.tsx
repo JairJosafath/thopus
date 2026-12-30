@@ -104,6 +104,8 @@ export interface ShellProps {
   paletteLoading?: boolean
   /** Opens what a Search or jump action names, such as the New problem form. */
   onPaletteCommand?: (command: PaletteCommand) => void
+  /** Opens the form for a new project; unset where this page makes none. */
+  onNewProject?: () => void
   /** The project's Chat, on About; unset when its namespace has none. */
   chat?: Chat
   /** The failed read of the Chats, if it failed. */
@@ -168,6 +170,7 @@ export function Shell({
   paletteItems,
   paletteLoading,
   onPaletteCommand,
+  onNewProject,
   chat,
   chatTroubles,
 }: ShellProps) {
@@ -236,7 +239,19 @@ export function Shell({
       >
         <div className="sidebar-head">
           {projects.length > 0 ? (
-            <ProjectSwitcher projects={projects} namespace={namespace} onPick={pickProject} />
+            <ProjectSwitcher
+              projects={projects}
+              namespace={namespace}
+              onPick={pickProject}
+              onNew={
+                onNewProject &&
+                (() => {
+                  onNewProject()
+                  setNavOpen(false)
+                  window.scrollTo(0, 0)
+                })
+              }
+            />
           ) : (
             <div className="brand">
               <BrandMark />
@@ -542,10 +557,12 @@ function ProjectSwitcher({
   projects,
   namespace,
   onPick,
+  onNew,
 }: {
   projects: { namespace: string; title: string }[]
   namespace?: string
   onPick: (ns: string) => void
+  onNew?: () => void
 }) {
   const current = projects.find((p) => p.namespace === namespace)
   const title = current?.title ?? namespace ?? 'Pick a project'
@@ -568,13 +585,17 @@ function ProjectSwitcher({
             <ChevronDownIcon size={16} />
           </>
         }
-        items={projects.map((p) => ({
-          id: p.namespace,
-          label: p.title,
-          hint: p.namespace,
-          checked: p.namespace === namespace,
-          onSelect: () => onPick(p.namespace),
-        }))}
+        items={[
+          ...projects.map((p) => ({
+            id: p.namespace,
+            label: p.title,
+            hint: p.namespace,
+            checked: p.namespace === namespace,
+            onSelect: () => onPick(p.namespace),
+          })),
+          // No project's name has a space.
+          ...(onNew ? [{ id: 'new project', label: 'New project', onSelect: onNew }] : []),
+        ]}
       />
     </div>
   )

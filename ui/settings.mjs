@@ -2,7 +2,8 @@
 // docs/plans/settings-in-the-ui.md, "Credentials in a project"; docs/design.md, Settings and
 // Account settings). Only where people sign in (UI_ACTIONS=oidc or account):
 //
-//   GET   /ui/settings                                the projects whose settings the person may change
+//   GET   /ui/settings                                the projects whose settings the person may change, and whether they may make one
+//   ...   /ui/settings, /ui/settings/<project>, .../retry  settings-projects.mjs (#945): makes a project, and its daily budget
 //   POST  /ui/settings/<project>/<kind>               connects one: its name, address and token
 //   POST  /ui/settings/<project>/<kind>/<name>/token    a new token for the address the person saw
 //   POST  /ui/settings/<project>/<kind>/<name>/address  a new address, always with its token
@@ -30,6 +31,7 @@
 import { randomBytes } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { createAgentRoutes } from './settings-agents.mjs'
+import { createProjectRoutes } from './settings-projects.mjs'
 import { invalid, isObject, matching, NAME, oneOf, read, REASONS, Refused, statusOf } from './settings-read.mjs'
 
 /** The Project's annotations that name the Secrets made here (api/v1beta1, AnnotationUISecretPrefix). */
@@ -375,10 +377,10 @@ const secretName = (origin) => `ui-${randomBytes(10).toString('hex')}.${origin}`
 /**
  * The /ui/settings routes. `request(apiPath, options)` is the server's own request to the
  * API (requestJson) and `who(req)` the person signed in, or undefined, or a promise of
- * either; `credentials` the Secrets of the model keys the UI takes. Returns a handler that
+ * either; `credentials` the Secrets of the model keys the UI takes, `wait` how long a new project waits. Returns a handler that
  * answers a request under /ui/settings and returns true, or returns false for any other path.
  */
-export function createSettings({ request, who, log, send, sendStatus, isCrossSite, readBody, credentials = [] }) {
+export function createSettings({ request, who, log, send, sendStatus, isCrossSite, readBody, credentials = [], wait }) {
   const answer = (res, code, body) => send(res, code, `${JSON.stringify(body)}\n`, JSON_TYPE)
   /** A refusal of the API, with the step it was at, after which nothing was done; `done` names the crews changed before it. */
   const fail = (res, step, status, done) =>
@@ -401,6 +403,7 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     })
 
   const agents = createAgentRoutes({ request, write, answer, fail, log, credentials })
+  const newProjects = createProjectRoutes({ request, write, answer, fail, log, wait })
 
   /** The projects whose settings the person may change: the question the policies ask, asked for each as them. */
   async function projects(res, as) {
@@ -409,22 +412,11 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     const names = [...new Set((listed.body?.items ?? []).map((p) => p?.metadata?.namespace))].filter(
       (ns) => typeof ns === 'string' && NAME.test(ns),
     )
-    const may = await Promise.all(
-      names.map(async (namespace) => {
-        const got = await request('/apis/authorization.k8s.io/v1/selfsubjectaccessreviews', {
-          method: 'POST',
-          contentType: 'application/json',
-          as,
-          body: {
-            apiVersion: 'authorization.k8s.io/v1',
-            kind: 'SelfSubjectAccessReview',
-            spec: { resourceAttributes: { group: 'ui.thopus.io', resource: 'settings', verb: 'use', namespace } },
-          },
-        })
-        return got.body?.status?.allowed === true
-      }),
-    )
-    answer(res, 200, { projects: names.filter((_, i) => may[i]).sort() })
+    const [newProject, ...may] = await Promise.all([
+      newProjects.mayMake(as),
+      ...names.map((namespace) => newProjects.mayChange(as, namespace)),
+    ])
+    answer(res, 200, { projects: names.filter((_, i) => may[i]).sort(), newProject })
   }
 
   /** The entry as it is now, read as the UI; undefined once the refusal is sent. */
@@ -589,19 +581,19 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
       return sendStatus(res, 403, 'Forbidden', 'Writes come only from the UI itself')
     if (!as)
       return sendStatus(res, 401, 'Unauthorized', 'Sign in first: settings are changed only as a person signed in')
-    if (!parts.length || (parts.length === 1 && !parts[0])) {
-      if (req.method !== 'GET')
-        return sendStatus(res, 405, 'MethodNotAllowed', 'Only GET is allowed here', { allow: 'GET' })
-      return projects(res, as)
-    }
+    if (parts.length === 1 && !parts[0]) parts.pop()
+    if (!parts.length && req.method === 'GET') return projects(res, as)
     const [namespace, plural, name, verb] = parts
     const type = Object.hasOwn(KINDS, plural ?? '') ? KINDS[plural] : undefined
-    const agent = agents.route(plural, name, verb)
+    const other = agents.route(plural, name, verb) ?? newProjects.route(parts)
     const run =
-      !(type || agent) || parts.length > 4 || !NAME.test(namespace) || (name !== undefined && !NAME.test(name))
+      !(type || other) ||
+      parts.length > 4 ||
+      (parts.length && !NAME.test(namespace)) ||
+      (name !== undefined && !NAME.test(name))
         ? undefined
-        : agent
-          ? { [agent.method]: agent.run }
+        : other
+          ? { [other.method]: other.run }
           : name === undefined
             ? { POST: 'connect' }
             : verb === undefined
@@ -613,7 +605,7 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
                   : undefined
     if (!run) return sendStatus(res, 404, 'NotFound', 'The UI sets nothing there')
     const does = Object.hasOwn(run, req.method) ? run[req.method] : undefined
-    const allow = Object.keys(run)[0]
+    const allow = parts.length ? Object.keys(run)[0] : 'GET, POST'
     if (!does) return sendStatus(res, 405, 'MethodNotAllowed', `Only ${allow} is allowed here`, { allow })
     if ((req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase() !== 'application/json')
       return sendStatus(res, 415, 'UnsupportedMediaType', 'Expected Content-Type application/json')
@@ -627,7 +619,7 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     }
     if (!isObject(body)) throw new Refused(400, 'Send a JSON object')
 
-    if (agent) return agent.run(res, { namespace, name, as, body })
+    if (other) return other.run(res, { namespace, name, as, body })
     const at = { type, namespace, name, as, body }
     if (does === 'connect') return connect(res, at)
     if (does === 'me') return setMe(res, at)

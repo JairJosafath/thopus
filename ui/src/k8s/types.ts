@@ -90,6 +90,8 @@ export interface Project extends K8sObject {
     preferences?: string[]
     /** The most all its apps' agent runs may cost in a UTC day, in whole US dollars; no limit when unset (#943). */
     dailyBudgetUSD?: number
+    /** Set for a project made in the UI: the operator sets it up, and the condition Started says how far it is. */
+    starter?: 'Default'
   }
   status?: {
     /** What its apps' agent runs cost today, while spec.dailyBudgetUSD is set (#943). */
