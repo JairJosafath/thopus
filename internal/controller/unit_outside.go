@@ -234,6 +234,56 @@ func (r *UnitReconciler) outsideAccess(ctx context.Context, unit *factoryv1beta1
 	return ctrl.Result{}, nil
 }
 
+// leaveOldPlace takes away the access the operator gave outside accounts in
+// the repository a moved Unit leaves, before its status names the new one: the
+// record goes with it, and outsideAccess gives the accounts theirs in the new
+// repository. An account that another Unit made in the old one lists keeps it.
+// While the host fails, the move waits.
+func (r *UnitReconciler) leaveOldPlace(ctx context.Context, unit *factoryv1beta1.Unit,
+	status *factoryv1beta1.UnitStatus) error {
+	old := status.ScaffoldedPlace
+	if old == nil || old.Repository == "" || old.Repository == unit.Repository() ||
+		len(status.OutsideAccounts) == 0 {
+		return nil
+	}
+	var units factoryv1beta1.UnitList
+	if err := r.List(ctx, &units, client.InNamespace(unit.Namespace)); err != nil {
+		return err
+	}
+	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, unit.Namespace, unit.Spec.GitProviderRef.Name)
+	if err != nil {
+		return err
+	}
+	gitCtx, cancel := context.WithTimeout(ctx, r.scaffoldTimeout())
+	defer cancel()
+	repo := git.provider.Repository(old.Repository)
+	for _, a := range slices.Clone(status.OutsideAccounts) {
+		if ours(a) && !givenByAnother(units.Items, unit, old.Repository, a.Account) {
+			if err := git.provider.RemoveAccountAccess(gitCtx, repo, a.Account); err != nil {
+				return fmt.Errorf("taking account %s's access to %s away: %w", a.Account, repo.Name, err)
+			}
+			r.outsideEvent(unit, corev1.EventTypeNormal, eventOutsideAccessRemoved, "RemoveAccess",
+				fmt.Sprintf("Took account %s's write access to %s away: the Unit moved to %s", a.Account,
+					repo.Name, unit.PlaceString()))
+		}
+		status.OutsideAccounts = slices.DeleteFunc(status.OutsideAccounts,
+			func(o factoryv1beta1.UnitOutsideAccount) bool { return o.Agent == a.Agent })
+	}
+	return nil
+}
+
+// givenByAnother reports whether another Unit made in repository, on unit's
+// GitProvider, gave account its access there too.
+func givenByAnother(units []factoryv1beta1.Unit, unit *factoryv1beta1.Unit, repository, account string) bool {
+	return slices.ContainsFunc(units, func(u factoryv1beta1.Unit) bool {
+		return u.Name != unit.Name && u.Spec.GitProviderRef.Name == unit.Spec.GitProviderRef.Name &&
+			u.Status.ScaffoldedPlace != nil && u.Status.ScaffoldedPlace.Repository == repository &&
+			slices.ContainsFunc(u.Status.OutsideAccounts, func(a factoryv1beta1.UnitOutsideAccount) bool {
+				return ours(a) && a.Account == account
+			})
+	})
+}
+
 // judgeAccount says whether want's account may be given write access, and
 // the record of it: refused for decision 7's reasons, with nothing given.
 // A host that fails the read refuses nothing yet: give is false, with no

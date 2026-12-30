@@ -2119,7 +2119,9 @@ deleting it deletes them.
   a new round, and the operator scaffolds the new place once, as it
   scaffolds a new Unit (`Scaffolded=False`, `Moving`, until
   `status.scaffoldedPlace` is the new place), before its issues are filed
-  there. **A split makes a new Unit** that takes its part over by its issue;
+  there. Before the Unit is `Ready` there, the
+  operator takes away the access it gave outside accounts in the old
+  repository, and gives it in the new one. **A split makes a new Unit** that takes its part over by its issue;
   **a merge deletes one Unit**, the only deletion a round makes, once its
   issues are closed. A Task reads only its Unit's `spec.reshape`: its
   agents may read `from`'s repository (cloned read-only beside their own
