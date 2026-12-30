@@ -380,6 +380,9 @@ func (r *UnitReconciler) ready(ctx context.Context, unit *factoryv1beta1.Unit,
 	status *factoryv1beta1.UnitStatus, repo ports.Repository, standard, standardRef string, from, domains []string,
 	connectors []string, checks string, images model.CIImages, readsOperations bool,
 	message string) (ctrl.Result, error) {
+	if err := r.leaveOldPlace(ctx, unit, status); err != nil {
+		return r.retry(ctx, unit, status, factoryv1beta1.ConditionScaffolded, err)
+	}
 	status.Phase = factoryv1beta1.UnitReady
 	status.RepositoryURL = repo.WebURL
 	status.ScaffoldedPlace = &factoryv1beta1.UnitPlace{Repository: unit.Repository(), Path: unit.Path()}

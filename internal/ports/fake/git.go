@@ -111,7 +111,8 @@ type state struct {
 }
 
 type repository struct {
-	commits []ports.Commit // oldest first
+	description string
+	commits     []ports.Commit // oldest first
 	// files is main's tree. It is replaced, never changed in place, so a test
 	// can keep reading the tree it got.
 	files scaffold.Tree
@@ -237,6 +238,13 @@ func (g *Git) SeedRepoBranch(owner, name, branch, message string, files scaffold
 	g.s.commitTrees[owner+"/"+name+"@"+seedHash] = maps.Clone(files)
 }
 
+// RemoveRepo removes a repository, as whoever owns it may.
+func (g *Git) RemoveRepo(owner, name string) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	delete(g.s.repos, owner+"/"+name)
+}
+
 // ClearRepo removes a repository's commits, as someone fixing it by hand would.
 func (g *Git) ClearRepo(owner, name string) {
 	g.s.mu.Lock()
@@ -318,15 +326,33 @@ func (g *Git) FetchTemplate(_ context.Context, url, ref, dir string, _ *ports.Cr
 	return sub, nil
 }
 
-func (g *Git) EnsureRepository(_ context.Context, name, _ string) (ports.Repository, error) {
+func (g *Git) EnsureRepository(_ context.Context, name, description string) (ports.Repository, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
 	g.s.wrote(g.cfg.Owner+"/"+name, "EnsureRepository")
 	key := g.cfg.Owner + "/" + name
 	if _, ok := g.s.repos[key]; !ok {
-		g.s.repos[key] = &repository{}
+		g.s.repos[key] = &repository{description: description}
 	}
 	return g.Repository(name), nil
+}
+
+func (g *Git) RepositoryDescription(_ context.Context, repo ports.Repository) (string, error) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	r := g.s.repos[repo.Owner+"/"+repo.Name]
+	if r == nil {
+		return "", fmt.Errorf("reading %s: %w", repo.WebURL, ports.ErrRepositoryNotFound)
+	}
+	return r.description, nil
+}
+
+// Describe gives a repository another description, as whoever administers it
+// may.
+func (g *Git) Describe(owner, name, description string) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	g.s.repos[owner+"/"+name].description = description
 }
 
 func (g *Git) History(ctx context.Context, repo ports.Repository, limit int) ([]ports.Commit, error) {

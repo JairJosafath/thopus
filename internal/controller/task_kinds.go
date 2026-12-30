@@ -237,7 +237,10 @@ func (t *taskTurn) buildKind(ctx context.Context, role, name string) (sandboxRun
 	if err != nil {
 		return sandboxRun{}, err
 	}
-	repo := provider.Repository(model.ProblemRepository(t.problem.Name))
+	if t.problem.Status.RepositoryURL == "" {
+		return sandboxRun{}, fmt.Errorf("problem %s has no repository to plan in", t.problem.Name)
+	}
+	repo := provider.Repository(problemRepository(t.problem))
 	run := status.DeepCopy()
 	run.Branch = planTaskBranch(task, t.problemRound)
 	ci, err := r.draftCI(ctx, task, t.problem.Spec.GitProviderRef.Name)

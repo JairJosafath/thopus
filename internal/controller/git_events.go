@@ -383,15 +383,19 @@ func gitEventUnits(ctx context.Context, c client.Reader, e GitEvent) []factoryv1
 // gitEventProblem is the Problem whose repository e names, when it is on e's
 // GitProvider.
 func gitEventProblem(ctx context.Context, c client.Reader, e GitEvent) (*factoryv1beta1.Problem, bool) {
-	name, ok := strings.CutPrefix(e.Repository, model.ProblemRepository(""))
-	if !ok || name == "" {
+	if !strings.HasPrefix(e.Repository, model.ProblemRepository("")) {
 		return nil, false
 	}
-	var problem factoryv1beta1.Problem
-	if err := c.Get(ctx, client.ObjectKey{Namespace: e.Namespace, Name: name}, &problem); err != nil {
+	var problems factoryv1beta1.ProblemList
+	if err := c.List(ctx, &problems, client.InNamespace(e.Namespace)); err != nil {
 		return nil, false
 	}
-	return &problem, problem.Spec.GitProviderRef.Name == e.Provider
+	for i := range problems.Items {
+		if p := &problems.Items[i]; p.Spec.GitProviderRef.Name == e.Provider && problemRepository(p) == e.Repository {
+			return p, true
+		}
+	}
+	return nil, false
 }
 
 // gitEventUnitRequest enqueues the Units e concerns.
@@ -446,8 +450,8 @@ func gitEventTaskRequests(c client.Reader) func(context.Context, GitEvent) []rec
 		for _, unit := range gitEventUnits(ctx, c, e) {
 			repos = append(repos, unit.Name)
 		}
-		if _, isProblem := gitEventProblem(ctx, c, e); isProblem {
-			repos = append(repos, e.Repository)
+		if problem, isProblem := gitEventProblem(ctx, c, e); isProblem {
+			repos = append(repos, model.ProblemRepository(problem.Name))
 		}
 		if len(repos) == 0 {
 			return nil
@@ -487,8 +491,8 @@ func gitEventTaskRequests(c client.Reader) func(context.Context, GitEvent) []rec
 
 // taskRepository is the repository a Task works in, as the index keys it:
 // its Unit's name, which gitEventTaskRequests finds from the Units of an
-// event's repository, or its Problem's repository for a Plan Task; "" when
-// it names neither.
+// event's repository, or its Problem's first repository name for a Plan Task,
+// which gitEventTaskRequests finds from the Problem; "" when it names neither.
 func taskRepository(t *factoryv1beta1.Task) string {
 	if t.Spec.UnitRef.Name != "" {
 		return t.Spec.UnitRef.Name

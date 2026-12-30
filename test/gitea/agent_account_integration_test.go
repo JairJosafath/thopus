@@ -163,27 +163,37 @@ func TestGiteaAgentAccountsIntegration(t *testing.T) {
 					t.Errorf("after round %d the account is %+v, want %+v still", round, now, made)
 				}
 			}
+			if got, err := p.RepositoryDescription(ctx, repo); err != nil || got != "an agent's work" {
+				t.Errorf("after its work RepositoryDescription() = %q, %v; want it as it was made", got, err)
+			}
 			makesNoRepository(ctx, t, admin, user)
-
-			// The account of an agent that owns something there can't be deleted.
-			if code := admin.call(ctx, t, http.MethodPost, "/admin/users/"+user+"/repos", `{"name":"kept"}`,
-				nil); code != http.StatusCreated {
-				t.Fatalf("making a repository of %s: HTTP %d", user, code)
-			}
-			if err := p.RemoveAgentAccess(ctx, repo, user); err != nil {
-				t.Errorf("RemoveAgentAccess() = %v", err)
-			}
-			agentIsOut(ctx, t, base, repo, creds)
-			if code := admin.call(ctx, t, http.MethodDelete, "/repos/"+user+"/kept", "", nil); code != http.StatusNoContent {
-				t.Fatalf("deleting the repository of %s: HTTP %d", user, code)
-			}
-			if err := p.RemoveAgentAccess(ctx, repo, user); err != nil {
-				t.Errorf("RemoveAgentAccess() once it can be deleted = %v", err)
-			}
-			if code := admin.call(ctx, t, http.MethodGet, "/users/"+user, "", nil); code != http.StatusNotFound {
-				t.Errorf("the account once it can be deleted: HTTP %d, want 404", code)
-			}
+			losesItsAccess(ctx, t, p, admin, repo, creds, user)
 		})
+	}
+}
+
+// losesItsAccess checks that user is out once its access is removed, both while
+// its account can't be deleted and after.
+func losesItsAccess(ctx context.Context, t *testing.T, p ports.AgentAccess, admin giteaAdmin,
+	repo ports.Repository, creds ports.Credentials, user string) {
+	t.Helper()
+	// The account of an agent that owns something there can't be deleted.
+	if code := admin.call(ctx, t, http.MethodPost, "/admin/users/"+user+"/repos", `{"name":"kept"}`,
+		nil); code != http.StatusCreated {
+		t.Fatalf("making a repository of %s: HTTP %d", user, code)
+	}
+	if err := p.RemoveAgentAccess(ctx, repo, user); err != nil {
+		t.Errorf("RemoveAgentAccess() = %v", err)
+	}
+	agentIsOut(ctx, t, admin.base, repo, creds)
+	if code := admin.call(ctx, t, http.MethodDelete, "/repos/"+user+"/kept", "", nil); code != http.StatusNoContent {
+		t.Fatalf("deleting the repository of %s: HTTP %d", user, code)
+	}
+	if err := p.RemoveAgentAccess(ctx, repo, user); err != nil {
+		t.Errorf("RemoveAgentAccess() once it can be deleted = %v", err)
+	}
+	if code := admin.call(ctx, t, http.MethodGet, "/users/"+user, "", nil); code != http.StatusNotFound {
+		t.Errorf("the account once it can be deleted: HTTP %d, want 404", code)
 	}
 }
 
@@ -264,7 +274,9 @@ func agentWorks(ctx context.Context, t *testing.T, base string, repo ports.Repos
 		{http.MethodGet, inRepo, "", http.StatusOK},
 		{http.MethodPost, fmt.Sprintf("%s/pulls/%d/reviews", inRepo, pr.Number), `{"event":"COMMENT","body":"Done"}`,
 			http.StatusOK},
-		// Its token may not do these.
+		// Its token may not do these: what a repository was made as stays (docs/design.md,
+		// "A planner Agent plans each round").
+		{http.MethodPatch, inRepo, `{"description":"Another's"}`, http.StatusForbidden},
 		{http.MethodPost, fmt.Sprintf("%s/issues/%d/comments", inRepo, pr.Number), `{"body":"Done"}`,
 			http.StatusForbidden},
 		{http.MethodPost, base + "/api/v1/user/keys", `{"title":"k","key":"ssh-ed25519 AAAA"}`, http.StatusForbidden},

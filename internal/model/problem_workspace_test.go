@@ -481,3 +481,40 @@ func TestRenderCadence(t *testing.T) {
 		}
 	}
 }
+
+// A Problem's repository has a name of its own where another has the first:
+// one that a host takes, and that no other Problem gets.
+func TestProblemRepositoryApart(t *testing.T) {
+	t.Parallel()
+	long := strings.Repeat("a", 253)
+	seen := map[string]string{}
+	for _, of := range [][2]string{{"shop", "webshop"}, {"shop-web", "shop"}, {"shop", "web-shop"}, {"other", "webshop"},
+		{"shop", long}, {"other", long}, {"shop", long[1:] + "b"}} {
+		name := ProblemRepositoryApart(of[0], of[1])
+		if name != ProblemRepositoryApart(of[0], of[1]) {
+			t.Errorf("%v: two names", of)
+		}
+		if len(name) > 100 || !strings.HasPrefix(name, ProblemRepository("")) {
+			t.Errorf("%v: %q is too long, or no Problem's", of, name)
+		}
+		if was, ok := seen[name]; ok {
+			t.Errorf("%v and %s have the same name %q", of, was, name)
+		}
+		seen[name] = of[0] + "/" + of[1]
+	}
+}
+
+// Every release since v0.33.0 made a Problem's repository with these words;
+// others would make the repositories they made somebody else's.
+func TestProblemRepositoryDescriptionStays(t *testing.T) {
+	t.Parallel()
+	got := ProblemRepositoryDescription("shop", "webshop")
+	if want := "Problem shop/webshop: the planner's workspace"; got != want {
+		t.Errorf("ProblemRepositoryDescription() = %q, want %q", got, want)
+	}
+	for description, want := range map[string]bool{got: true, "": false, "Problem solving": false, "The planner": false} {
+		if DescribesProblemRepository(description) != want {
+			t.Errorf("DescribesProblemRepository(%q) = %v", description, !want)
+		}
+	}
+}
