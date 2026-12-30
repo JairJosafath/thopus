@@ -30,7 +30,7 @@ import (
 // The fake host's agent access: a bot user per repository, with a fresh
 // token each time that replaces the last, as the host rotates it.
 
-// AgentUser returns the bot user given write access to owner/name.
+// AgentUser returns the bot user given write access to owner/name last.
 func (g *Git) AgentUser(owner, name string) string {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
@@ -95,7 +95,7 @@ func (g *Git) ClaimAgentAccount(_ context.Context, repo ports.Repository, holder
 		return "", false, fmt.Errorf("no account name of %s is free", holder.Name)
 	}
 	live := current.Token != "" && current.Username == user && s.tokens[user] == current.Token &&
-		s.agents[repo.Owner+"/"+repo.Name] == user
+		s.writers[repo.Owner+"/"+repo.Name][user]
 	return user, live, nil
 }
 
@@ -129,7 +129,12 @@ func (g *Git) EnsureAgentAccess(_ context.Context, repo ports.Repository, user s
 		return ports.Credentials{}, err
 	}
 	token := rand.Text()
-	g.s.agentState().agents[repo.Owner+"/"+repo.Name] = user
+	key := repo.Owner + "/" + repo.Name
+	g.s.agentState().agents[key] = user
+	if g.s.agentState().writers[key] == nil {
+		g.s.agentState().writers[key] = map[string]bool{}
+	}
+	g.s.agentState().writers[key][user] = true
 	g.s.agentState().tokens[user] = token
 	return ports.Credentials{Username: user, Token: token}, nil
 }
@@ -145,6 +150,9 @@ func (g *Git) RemoveAgentAccess(_ context.Context, _ ports.Repository, user stri
 	}
 	// Deleting the user takes it off every repository, and so does locking it.
 	maps.DeleteFunc(g.s.agentState().agents, func(_, u string) bool { return u == user })
+	for _, writers := range g.s.agentState().writers {
+		delete(writers, user)
+	}
 	if _, there := g.s.agentState().tokens[user]; there && g.s.agentState().kept[user] {
 		g.s.agentState().tokens[user] = ""
 		return nil
@@ -178,7 +186,7 @@ func (g *Git) PushAs(ctx context.Context, as ports.Credentials, repo ports.Repos
 	switch {
 	case as.Token == "" || s.tokens[as.Username] != as.Token:
 		err = fmt.Errorf("push to %s as %s: authentication failed", key, as.Username)
-	case s.agents[key] != as.Username:
+	case !s.writers[key][as.Username]:
 		err = fmt.Errorf("push to %s as %s: repository not found", key, as.Username)
 	case slices.Contains(s.protected[key], branch):
 		err = fmt.Errorf("push to %s of %s as %s: the branch is protected", branch, key, as.Username)

@@ -112,15 +112,17 @@ type UnitReconciler struct {
 	imagePushing   sync.Map
 	imagePushEnded chan event.GenericEvent
 	// OutsideAccessTimeout is how long a deleted Unit tries to take
-	// away the write access it gave an outside account on a Git host that
-	// fails it, before it leaves the access and goes; zero means ten
-	// minutes, as a Problem waits for its bot (#308).
+	// away the access it gave its agents and an outside account on a Git
+	// host that fails it, before it leaves the access and goes; zero means
+	// ten minutes, as a Problem waits for its bot (#308).
 	OutsideAccessTimeout time.Duration
 	// uids remembers each Unit's UID by NamespacedName, so a reconcile
-	// that finds the Unit gone (it carries a finalizer only while an
-	// outside account is listed, so the Get is mostly NotFound with no
-	// object) still knows whose entries to forget (#1629).
+	// that finds the Unit gone (it carries a finalizer only once its agents
+	// have access or while an outside account is listed, so the Get may be
+	// NotFound with no object) still knows whose entries to forget (#1629).
 	uids sync.Map
+	// agentsHeld has the UID of each Unit holdAgentsFromBefore looked at.
+	agentsHeld sync.Map
 	// newest tells a cache that is behind the reconciler's own last write of a
 	// Unit, whose status it is compared with (#969).
 	newest newestSeen
@@ -162,6 +164,7 @@ func (r *UnitReconciler) forget(uid types.UID) {
 	}
 	r.imageSaid.Delete(uid)
 	r.imagePushed.Delete(uid)
+	r.agentsHeld.Delete(uid)
 	prefix := string(uid) + "/"
 	for _, m := range []*sync.Map{&r.deploySaid, &r.deploySources} {
 		m.Range(func(key, _ any) bool {
@@ -183,8 +186,9 @@ func (r *UnitReconciler) remember(name types.NamespacedName, uid types.UID) {
 }
 
 // forgetName forgets the Unit last seen under name, whose Get is
-// NotFound: it carries a finalizer only while an outside account is listed,
-// so no reconcile may have seen it being deleted (#1629).
+// NotFound: it carries a finalizer only once its agents have access or while
+// an outside account is listed, so no reconcile may have seen it being deleted
+// (#1629).
 func (r *UnitReconciler) forgetName(name types.NamespacedName) {
 	if uid, ok := r.uids.LoadAndDelete(name); ok {
 		r.forget(uid.(types.UID))
@@ -207,11 +211,14 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	if !unit.DeletionTimestamp.IsZero() {
 		r.uids.Delete(req.NamespacedName)
 		r.forget(unit.UID)
-		// Its only finalizer holds it while an outside account it gave
-		// access is listed (#308).
-		return r.releaseOutsideAccess(ctx, &unit)
+		// Its finalizers hold it while its agents, or an outside account it
+		// lists (#308), have access on the Git host.
+		return r.release(ctx, &unit)
 	}
 	r.remember(req.NamespacedName, unit.UID)
+	if err := r.holdAgentsFromBefore(ctx, &unit); err != nil {
+		return ctrl.Result{}, err
+	}
 	// The waits for the host's checks stretch while its deliveries arrive (#1222).
 	ctx = withHostEvents(ctx, r.Client, unit.Namespace, unit.Spec.GitProviderRef.Name)
 

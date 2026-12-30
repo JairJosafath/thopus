@@ -1011,6 +1011,16 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   a call breaks off and is done again. The account's description says that the operator ended it, by which it tells
   its own lock from an administrator's, which it leaves. The account stays its holder's: given access again, it is
   opened with a new token, once nothing it had is left.
+- *The access ends with the Unit, on every host.* Before a Unit's agents get access the operator puts the
+  finalizer `factory.thopus.io/unit-agents` on the Unit, and gives none to a Unit that is being deleted or on its
+  way to another repository. A deleted Unit's agents lose their access before the Unit goes, and its repository
+  stays; a Unit that moves loses it in the repository it leaves, and gets it in the new one at its next run.
+  On Gitea the account ends, as above; on GitLab the project access tokens are revoked, and on GitHub the
+  installation token. An access that another holder has too stays theirs. When the host can't be asked, or
+  fails for ten minutes, or the namespace is terminating, the Unit goes all the same and an Event names the
+  account left there (`AgentAccessLeft`). All of a Unit's Agents work as its one account, so an Agent that is
+  deleted leaves the others theirs. The access of a release that put no finalizer on ends the same way: the operator
+  puts it on each Unit whose agents have a Secret ([plans/done/nothing-left-behind.md](plans/done/nothing-left-behind.md)).
 - *An agent makes no repository, fork or organization.* It works in the repository it is given, inside the cluster
   and outside, so its account may make none, one of an earlier release from its next run on. The chart's Gitea counts
   a fork as a repository (`ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT` is `false`). People's accounts have no limit, so they
@@ -3713,6 +3723,16 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   policy sees, a Chat without a `homeserver` whose operator is given another
   `--chat-homeserver`. On another server it also starts over with the rooms,
   as for a new Chat: it runs nothing said there before and tells no history.
+  The operator keeps the same in `status.people` and invites nobody of another
+  server: the Chat stays Ready, and `Invited=False`, reason `AddedElsewhere`, names
+  them. A server is an address and, on Slack, the workspace of the bot's
+  token, `status.workspace`, since all workspaces are at the one address.
+- **A Chat's Secret can say which server its token is for,** by address under
+  `homeserver`. While that is another than the Chat is on, neither the operator nor
+  `thopus-chat` sends the token anywhere, and the Chat is not Ready,
+  `SecretForAnotherServer`. So the token and its address change together,
+  before or after the address of the Chat. A Secret without it is used as
+  it is, since nothing tells which server a token is of.
 - **`thopus-chat` waits until the operator has read a changed Chat.** It
   connects only while `Ready` is of the Chat's current generation, so the
   address in `status.homeserver` and the Secret that `spec` names belong

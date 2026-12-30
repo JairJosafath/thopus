@@ -110,11 +110,15 @@ type Client struct {
 	mu    sync.Mutex
 	me    string // the bot's user ID
 	botID string // the bot's bot ID, which its messages carry
+	team  string // the ID of the workspace the bot is in
 
 	feed *feed
 }
 
-var _ ports.ChatHost = (*Client)(nil)
+var (
+	_ ports.ChatHost       = (*Client)(nil)
+	_ ports.ChatWorkspaces = (*Client)(nil)
+)
 
 // Option sets a Client's option.
 type Option func(*Client)
@@ -300,7 +304,8 @@ func (c *Client) bot(ctx context.Context, method string, args url.Values, out an
 }
 
 // WhoAmI is the bot's user ID, asked once with auth.test.
-// It learns the bot's bot ID with it, which the bot's messages carry.
+// It learns the bot's bot ID with it, which the bot's messages carry, and the
+// bot's workspace.
 func (c *Client) WhoAmI(ctx context.Context) (string, error) {
 	c.mu.Lock()
 	me := c.me
@@ -311,6 +316,7 @@ func (c *Client) WhoAmI(ctx context.Context) (string, error) {
 	var answer struct {
 		UserID string `json:"user_id"`
 		BotID  string `json:"bot_id"`
+		TeamID string `json:"team_id"`
 	}
 	if err := c.bot(ctx, "auth.test", nil, &answer); err != nil {
 		return "", err
@@ -319,9 +325,23 @@ func (c *Client) WhoAmI(ctx context.Context) (string, error) {
 		return "", errors.New("slack: auth.test named no user")
 	}
 	c.mu.Lock()
-	c.me, c.botID = answer.UserID, answer.BotID
+	c.me, c.botID, c.team = answer.UserID, answer.BotID, answer.TeamID
 	c.mu.Unlock()
 	return answer.UserID, nil
+}
+
+// Workspace is the ID of the workspace the bot is in, as auth.test names it
+// (ports.ChatWorkspaces): every workspace is at the one address.
+func (c *Client) Workspace(ctx context.Context) (string, error) {
+	if _, err := c.WhoAmI(ctx); err != nil {
+		return "", err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.team == "" {
+		return "", errors.New("slack: auth.test named no workspace")
+	}
+	return c.team, nil
 }
 
 // channel is a conversation as users.conversations and conversations.create

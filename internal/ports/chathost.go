@@ -150,6 +150,24 @@ type ChatHost interface {
 	Close()
 }
 
+// ChatWorkspaces is an optional capability of ChatHost, of a host that has all
+// its workspaces at one address, where the bot's token says which it is in.
+// Find it with ChatWorkspace.
+type ChatWorkspaces interface {
+	// Workspace is the ID of the workspace the bot is in, never "";
+	// ErrChatCredentialRefused as WhoAmI's.
+	Workspace(ctx context.Context) (string, error)
+}
+
+// ChatWorkspace is the ID of the workspace host's bot is in, "" on a host
+// whose address alone says where the Chat is.
+func ChatWorkspace(ctx context.Context, host ChatHost) (string, error) {
+	if w, ok := host.(ChatWorkspaces); ok {
+		return w.Workspace(ctx)
+	}
+	return "", nil
+}
+
 // ChatHosts builds the ChatHost of one host and bot. cmd/main.go and
 // cmd/thopus-chat give one per chat host, by the name of its model.ChatSystem.
 type ChatHosts func(cfg ChatConfig) (ChatHost, error)

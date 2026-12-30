@@ -115,6 +115,7 @@ type Server struct {
 	order    []string // channel IDs, oldest first
 	bot      string   // the app's bot user
 	botID    string
+	team     string // the workspace's ID
 	next     int
 	last     time.Time // the newest ts given
 	socks    []*sock   // open sockets, oldest first
@@ -174,7 +175,7 @@ func New(t testing.TB) *Server {
 
 // Start starts a fake workspace the caller closes with Close.
 func Start() *Server {
-	s := &Server{users: map[string]string{}, tokens: map[string]*credential{}, channels: map[string]*channel{},
+	s := &Server{team: "T0SLACKTEST", users: map[string]string{}, tokens: map[string]*credential{}, channels: map[string]*channel{},
 		tickets: map[string]bool{}, calls: map[string]int{}, holds: map[string]chan struct{}{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/", s.serve)
@@ -237,6 +238,13 @@ func (s *Server) NewUser(name string) string {
 	id := s.id("U")
 	s.users[id] = name
 	return id
+}
+
+// SetTeam makes id the workspace's ID, so two servers are two workspaces.
+func (s *Server) SetTeam(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.team = id
 }
 
 // Revoke takes scope from token.
@@ -666,7 +674,7 @@ func (s *Server) send(eventID string, ev map[string]any, attempt int) error {
 	}
 	err := k.write(map[string]any{keyType: "events_api", "envelope_id": envelope, "accepts_response_payload": false,
 		"retry_attempt": attempt, "retry_reason": reason,
-		"payload": map[string]any{keyType: "event_callback", "team_id": "T0SLACKTEST", "api_app_id": "A0SLACKTEST",
+		"payload": map[string]any{keyType: "event_callback", "team_id": s.team, "api_app_id": "A0SLACKTEST",
 			"event_id": eventID, "event_time": time.Now().Unix(), "event": ev}})
 	if err != nil {
 		return nil // the socket closed: the message is in the history
@@ -842,7 +850,7 @@ func (s *Server) handle(method, user string, form url.Values) (map[string]any, m
 	member := ch != nil && ch.members[user]
 	switch method {
 	case "auth.test":
-		return ok(map[string]any{"user_id": user, "bot_id": s.botID, "team_id": "T0SLACKTEST",
+		return ok(map[string]any{"user_id": user, "bot_id": s.botID, "team_id": s.team,
 			"url": "https://slacktest.example/"}), nil
 	case appMethod:
 		ticket := rand.Text()

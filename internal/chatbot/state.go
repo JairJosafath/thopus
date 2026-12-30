@@ -18,8 +18,6 @@ package chatbot
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -59,24 +57,13 @@ type state struct {
 	digestAt time.Time
 	seeded   bool
 	posted   map[string]*model.ChatPosted
-	// server is the address of the server since and posted are of.
+	// server is the server since and posted are of (model.ChatServer).
 	server string
-	// people is the address of the server each of the Chat's people was
-	// added on, by personKey: the one the Chat was on when thopus-chat first
+	// people is the server each of the Chat's people was added on, by
+	// model.ChatPerson.Entry: the one the Chat was on when thopus-chat first
 	// saw the entry.
 	people map[string]string
 	dirty  bool
-}
-
-// personKey names p's entry by all it says, so a changed entry is a new one.
-func personKey(p model.ChatPerson) string {
-	groups := p.Groups
-	if len(groups) == 0 {
-		groups = nil
-	}
-	b, _ := json.Marshal([]any{p.ID, p.User, groups}) // strings alone: it can't fail
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:])
 }
 
 // forget drops what s holds of entries that are no longer among people, so
@@ -84,7 +71,7 @@ func personKey(p model.ChatPerson) string {
 func (s *state) forget(people []model.ChatPerson) {
 	listed := map[string]bool{}
 	for _, p := range people {
-		listed[personKey(p)] = true
+		listed[p.Entry()] = true
 	}
 	for key := range s.people {
 		if !listed[key] {
@@ -94,11 +81,21 @@ func (s *state) forget(people []model.ChatPerson) {
 	}
 }
 
-// at has s be of the Chat on server. On another one than before it starts
-// over, as a new Chat does: where the rooms were read up to and what was
-// posted are the other server's. Each of people not seen before is taken as
+// at has s be of the Chat on the server at address, in workspace. On another
+// one than before it starts over, as a new Chat does: where the rooms were read
+// up to and what was posted are the other server's. Each of people not seen before is taken as
 // added here; the others stay the people of the server they were added on.
-func (s *state) at(server string, people []model.ChatPerson) {
+func (s *state) at(address, workspace string, people []model.ChatPerson) {
+	server := model.ChatServer(address, workspace)
+	// What a release that didn't know the workspace kept is read on.
+	if kept := model.ChatServerKept(s.server, address, workspace); kept != s.server {
+		s.server, s.dirty = kept, true
+	}
+	for key, on := range s.people {
+		if kept := model.ChatServerKept(on, address, workspace); kept != on {
+			s.people[key], s.dirty = kept, true
+		}
+	}
 	if s.server != server {
 		// A state without a server is from before it was kept, or new.
 		if s.server != "" {
@@ -108,7 +105,7 @@ func (s *state) at(server string, people []model.ChatPerson) {
 		s.server, s.dirty = server, true
 	}
 	for _, p := range people {
-		if key := personKey(p); s.people[key] == "" {
+		if key := p.Entry(); s.people[key] == "" {
 			s.people[key], s.dirty = server, true
 		}
 	}
@@ -116,7 +113,7 @@ func (s *state) at(server string, people []model.ChatPerson) {
 
 // here reports whether p's entry was made for the server the Chat is on.
 func (s *state) here(p model.ChatPerson) bool {
-	return s.server != "" && s.people[personKey(p)] == s.server
+	return s.server != "" && s.people[p.Entry()] == s.server
 }
 
 func (s *state) set(key string, p *model.ChatPosted) {

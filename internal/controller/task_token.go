@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -69,6 +70,11 @@ func (r *TaskReconciler) renewRunToken(ctx context.Context, status *factoryv1bet
 			}
 			if err == nil {
 				expires, err = r.tokenExpires(ctx, unit.Namespace, secret)
+			}
+			if no, ok := errors.AsType[errNoAgentPlace](err); ok {
+				log.Info("Left a running sandbox's token as it is", "secret", secret, "reason", no.why)
+				soonest(tokenRenewRetry)
+				continue
 			}
 			if err != nil {
 				log.Error(err, "Failed to mint a running sandbox's token again; trying again", "secret", secret)

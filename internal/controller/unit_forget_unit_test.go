@@ -90,7 +90,7 @@ func TestReconcilingAUnitGoneWithoutAFinalizerForgetsItsEntries(t *testing.T) {
 		UID: types.UID("uid-orders")}}
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(unit).
 		WithStatusSubresource(&factoryv1beta1.Unit{}).Build()
-	r := &UnitReconciler{Client: c, Scheme: scheme}
+	r := &UnitReconciler{Client: c, Scheme: scheme, APIReader: c}
 	req := ctrl.Request{NamespacedName: client.ObjectKeyFromObject(unit)}
 	// The first reconcile sees the Unit; whatever it makes of its
 	// missing references, it learns the UID.

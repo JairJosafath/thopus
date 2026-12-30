@@ -82,7 +82,10 @@ spec:
                   user creates, holding the bot's access token under accessToken. The
                   bot is an ordinary Matrix account on the homeserver; it makes the Space
                   and the rooms and posts in them. Only the operator and thopus-chat read
-                  it.
+                  it. The Secret may also say under homeserver which address its token
+                  is for: while that is another than the Chat's, the token is sent
+                  nowhere. So a Secret that holds both can change first, and the Chat's
+                  address, or the operator's --chat-homeserver, after it.
                 properties:
                   name:
                     description: name of the referenced object.
@@ -424,6 +427,38 @@ spec:
                   type: string
                 type: array
                 x-kubernetes-list-type: set
+              people:
+                description: |-
+                  people says which server each of the Chat's people was added on. The
+                  same ID on another server may be another person, so only those added on
+                  the one the Chat is on now are invited.
+                items:
+                  description: ChatPersonStatus is the server one of a Chat's people
+                    was added on.
+                  properties:
+                    entry:
+                      description: |-
+                        entry is a digest of the person's entry, its ID, user and groups: a
+                        changed entry is a new one.
+                      type: string
+                    id:
+                      description: id is the person's ID on the chat host, as the
+                        Chat lists it.
+                      type: string
+                    server:
+                      description: |-
+                        server is the address of the server the entry was added on, and after
+                        a # the workspace's ID on Slack.
+                      type: string
+                  required:
+                  - entry
+                  - id
+                  - server
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - id
+                x-kubernetes-list-type: map
               refused:
                 description: |-
                   refused are the people the chat host refused to invite to some of
@@ -509,6 +544,11 @@ spec:
                 required:
                 - id
                 type: object
+              workspace:
+                description: |-
+                  workspace is the ID of the Slack workspace the bot's token is of: every
+                  workspace is at the one address. Unset on Matrix.
+                type: string
             type: object
         required:
         - spec

@@ -604,7 +604,8 @@ type agentStore struct {
 	protectors map[string]string
 	tags       map[string][]string             // owner/name -> protected tag patterns
 	checks     map[string]ports.CheckStatus    // owner/name@ref
-	agents     map[string]string               // owner/name -> bot user
+	agents     map[string]string               // owner/name -> the bot user given access last
+	writers    map[string]map[string]bool      // owner/name -> the bot users with access
 	pulls      map[string][]*ports.PullRequest // owner/name
 	comments   map[string][]string             // owner/name#number
 	branches   map[string]string               // owner/name@branch -> head sha
@@ -655,7 +656,7 @@ func (s *state) agentState() *agentStore {
 		s.agent = &agentStore{
 			protected: map[string][]string{}, checks: map[string]ports.CheckStatus{},
 			rules: map[string]ports.BranchRule{}, tags: map[string][]string{}, protectors: map[string]string{},
-			agents: map[string]string{}, pulls: map[string][]*ports.PullRequest{},
+			agents: map[string]string{}, writers: map[string]map[string]bool{}, pulls: map[string][]*ports.PullRequest{},
 			comments: map[string][]string{}, branches: map[string]string{}, authors: map[string]string{},
 			texts: map[string][2]string{},
 			files: map[string][]string{}, commits: map[string][]ports.PullCommit{}, forced: map[string][]int{}, gone: map[string]bool{}, conflicts: map[string]bool{},
