@@ -20,7 +20,7 @@ import {
   type RequestAnswer,
   type RequestRef,
 } from '../../model/requests'
-import { SignInLink } from '../Account'
+import { CantAct, OwnRisk } from '../WhoActs'
 import { FormError } from './PromptForm'
 import { writeError, type WriteError } from './errors'
 import { Button } from '../ui/kit'
@@ -81,31 +81,19 @@ export function RequestButtons({
       </div>
     )
   }
-  if (can === 'signIn') {
+  if (can !== 'act') {
     return (
       <div className="problem-answers">
-        <SignInLink /> <span className="field-hint">to accept or decline it.</span>
-      </div>
-    )
-  }
-  if (can === 'off' && !advanced) {
-    // Outside Advanced (#572, D1): who can answer it, never the field or kubectl.
-    return (
-      <div className="problem-answers">
-        <span className="field-hint">
-          This page answers requests only once whoever runs thopus turns its actions on; until then, ask them to.
-        </span>
-      </div>
-    )
-  }
-  if (can === 'off') {
-    return (
-      <div className="problem-answers">
-        <span className="field-hint">
-          The UI answers requests only with actions on; until then, add {request.number} to the entry’s{' '}
-          <span className="mono">{'source' in request ? 'accepted' : 'requests.accepted'}</span> or{' '}
-          <span className="mono">{'source' in request ? 'declined' : 'requests.declined'}</span> with kubectl.
-        </span>
+        <CantAct can={can} what="accept or decline it" />
+        {can === 'off' && advanced ? (
+          <OwnRisk>
+            <p className="field-hint">
+              The UI answers requests only with actions on; until then, add {request.number} to the entry’s{' '}
+              <span className="mono">{'source' in request ? 'accepted' : 'requests.accepted'}</span> or{' '}
+              <span className="mono">{'source' in request ? 'declined' : 'requests.declined'}</span> with kubectl.
+            </p>
+          </OwnRisk>
+        ) : null}
       </div>
     )
   }

@@ -320,6 +320,12 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 
 - **What:** each row of [Every step after setup](#every-step-after-setup) but agents and the download; the
   `templateAnswer` action; the sentence above every line in Advanced.
+- **Built:** the action stands in *What you do now*, the box that names the step, no longer in a panel further down.
+  `ui/src/components/WhoActs.tsx` has what stands in its place: *Sign in*, or, with actions off or nobody to sign in,
+  a link to *Settings*, *Access*. The table said nothing of that last case, and "it shows whenever someone may write"
+  left it a dead end. A setup fault leads to *Set up*, and what is done outside the UI to its guide. The comparison's
+  form links to *Settings*, *Agents* already, since its text named `kubectl` to everyone; step 11 fills that section.
+  `templateAnswer` needs no more rights than the actions have: `patch` on `problems`.
 - **Files:** `ui/server.mjs`, `ui/src/model/{decisions,lifecycle,deploys}.ts`, `ui/src/components/{objects,problems}/`.
 - **Done when:** a test goes through every decision and next step of the demo and finds for each, outside Advanced, an
   action, a link or *Sign in*.

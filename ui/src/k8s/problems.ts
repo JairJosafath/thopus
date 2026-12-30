@@ -1,6 +1,7 @@
 // The UI's writes to a Problem: create one from an idea, add a follow-up prompt
 // to one, pause or resume one or its running Tasks and, with actions on, set its autopilot,
-// parallel and releases, and answer an item of a request source. server.mjs passes exactly these requests on and
+// parallel and releases, answer an item of a request source and, as a person
+// signed in, answer about a template. server.mjs passes exactly these requests on and
 // nothing else; the CRD's rules decide whether they are accepted, so this file
 // copies none of them: a refused write shows the API server's message.
 
@@ -123,6 +124,18 @@ export function settingsPatch(settings: ProblemSettings): SettingsOp[] {
   return ops
 }
 
+/** A person's answer to a template that waits (spec.templateAnswer). */
+export type TemplateAnswer = 'Yes' | 'No'
+
+/**
+ * The merge patch that answers about the template whose files have `digest`,
+ * as status.draft names them; server.mjs passes on only this, for a person
+ * signed in, while those files wait.
+ */
+export function templateAnswerPatch(digest: string, answer: TemplateAnswer) {
+  return { spec: { templateAnswer: { digest, answer } } }
+}
+
 type SourceOp = { op: 'add' | 'remove' | 'test'; path: string; value?: unknown }
 
 /**
@@ -214,6 +227,8 @@ export interface ProblemWriter {
    * server refuses it with actions off.
    */
   answerSourceRequest(namespace: string, name: string, answer: SourceAnswer): Promise<void>
+  /** Says Yes or No to the template whose files have `digest`; the UI server takes it only from a person signed in. */
+  answerTemplate(namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void>
   /** Asks for a change of the open context (spec.contextChanges); the UI server refuses it with actions off. */
   addContextChange(namespace: string, name: string, change: ProblemContextChange): Promise<void>
 }
@@ -267,11 +282,20 @@ export class LiveProblemWriter implements ProblemWriter {
     await this.patch(namespace, name, contextChangePatch(change))
   }
 
-  private async patch(namespace: string, name: string, ops: unknown[]): Promise<void> {
+  async answerTemplate(namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void> {
+    await this.patch(namespace, name, templateAnswerPatch(digest, answer), 'application/merge-patch+json')
+  }
+
+  private async patch(
+    namespace: string,
+    name: string,
+    ops: unknown,
+    type = 'application/json-patch+json',
+  ): Promise<void> {
     const path = `${resourcePath(RESOURCES.problems, namespace)}/${encodeURIComponent(name)}`
     await this.send(`${this.baseUrl}${path}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
+      headers: { 'Content-Type': type, Accept: 'application/json' },
       body: JSON.stringify(ops),
     })
   }

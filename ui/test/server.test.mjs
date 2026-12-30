@@ -85,6 +85,9 @@ const odd = { entry: {} }
 /** The commit the fake API's waiting Task is at (#574). */
 const WAITING_AT = '0123456789abcdef0123456789abcdef01234567'
 
+/** The digest of the template the fake API's Problem "templated" waits with (#935). */
+const DRAFT = `sha256:${'0a1b2c3d'.repeat(8)}`
+
 /** What the Problem steered lists in spec.contextChanges (#808). */
 const CONTEXT_CHANGES = ['ch-1', 'ch-2'].map((id) => ({
   id,
@@ -184,6 +187,16 @@ describe('server.mjs', () => {
         const spec = { idea: 'x', requestSources: [odd.entry] }
         const generation = odd.generation === undefined ? 2 : odd.generation
         return json(200, { kind: 'Problem', metadata: { name: 'odd', resourceVersion: '14', generation }, spec })
+      }
+      if (url.pathname.startsWith(`${problems}templated`)) {
+        // Templates that agents drafted: templated waits, templated-declined was told No, templated-accepted Yes (#935).
+        const state = { '-declined': 'Declined', '-accepted': 'Accepted' }[url.pathname.split('templated')[1]]
+        return json(200, {
+          kind: 'Problem',
+          metadata: { name: 'templated', resourceVersion: '16' },
+          spec: { idea: 'x' },
+          status: { draft: { framework: 'hono', state: state ?? 'Waiting', digest: DRAFT } },
+        })
       }
       if (url.pathname === `${problems}fresh`) {
         return json(200, { kind: 'Problem', metadata: { name: 'fresh', resourceVersion: '8' }, spec: { idea: 'x' } })
@@ -630,6 +643,14 @@ describe('server.mjs', () => {
         '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/tasks/orders-api-4-spec',
         { metadata: { annotations: { 'factory.thopus.io/approve-spec': WAITING_AT } } },
         405,
+        'application/merge-patch+json',
+      ],
+      [
+        'an answer about a template, which only a person signed in gives (#935)',
+        'PATCH',
+        `${problemsPath}/templated`,
+        { spec: { templateAnswer: { digest: DRAFT, answer: 'Yes' } } },
+        415,
         'application/merge-patch+json',
       ],
       ['a PUT of a Problem', 'PUT', `${problemsPath}/lens`, problem, 405],
@@ -1377,6 +1398,15 @@ describe('server.mjs', () => {
         MP,
         crewAnn('factory.thopus.io/spec-changes'),
         405,
+      ],
+      // Nor is a template that agents drafted accepted by one (#935).
+      [
+        'an answer about a template',
+        'PATCH',
+        '/problems/templated',
+        MP,
+        { spec: { templateAnswer: { digest: DRAFT, answer: 'Yes' } } },
+        415,
       ],
       ['a patch of a Connector', 'PATCH', '/connectors/shop', JP, [add('/spec/x', 1)], 405],
       ['a patch of an Agent', 'PATCH', '/agents/claude', JP, [add('/spec/model', 'x')], 405],
@@ -2452,6 +2482,105 @@ describe('server.mjs', () => {
       it('lists it on /ui/session with OIDC', async () => {
         const answer = await (await fetch(`${oidcBase}/ui/session`)).json()
         assert.ok(answer.writes.some((w) => w.method === 'PATCH' && w.what.includes(approve)))
+      })
+    })
+
+    describe("a person's answer about a template that agents drafted (#935)", () => {
+      const MP = 'application/merge-patch+json'
+      const answer = (value) => ({ spec: { templateAnswer: value } })
+      const say = (cookie, body, { name = 'templated', type = MP, base = oidcBase } = {}) =>
+        fetch(`${base}${api}/problems/${name}`, {
+          method: 'PATCH',
+          headers: { 'content-type': type, ...(cookie ? { cookie } : {}) },
+          body: typeof body === 'string' ? body : JSON.stringify(body),
+        })
+
+      it('saves Yes or No to the files that wait, and Yes after a No, as the person', async () => {
+        const { cookie } = await signIn()
+        for (const [name, said] of [
+          ['templated', 'Yes'],
+          ['templated', 'No'],
+          ['templated-declined', 'Yes'],
+        ]) {
+          seen.length = 0
+          const res = await say(cookie, answer({ digest: DRAFT, answer: said }), { name })
+          assert.equal(res.status, 200)
+          assert.deepEqual(
+            seen.map((r) => [r.method, r.headers['impersonate-user']]),
+            [
+              ['GET', undefined],
+              ['PATCH', 'oidc:alice@example.com'],
+            ],
+            'the Problem is read as the UI, then the answer written as the person',
+          )
+          assert.equal(seen[1].headers['content-type'], MP)
+          assert.deepEqual(seen[1].body, answer({ digest: DRAFT, answer: said }))
+        }
+      })
+
+      it('refuses it with nobody signed in', async () => {
+        for (const [why, cookie, base] of [
+          ['no session', undefined, oidcBase],
+          ['a made-up session', '__Host-c4ui_session=made-up', oidcBase],
+          ['no OIDC settings', undefined, bareBase],
+        ]) {
+          seen.length = 0
+          const res = await say(cookie, answer({ digest: DRAFT, answer: 'Yes' }), { base })
+          assert.equal(res.status, 401, why)
+          assert.equal(seen.length, 0, why)
+        }
+      })
+
+      it('refuses every other field, value, shape and path', async () => {
+        const { cookie } = await signIn()
+        const yes = { digest: DRAFT, answer: 'Yes' }
+        for (const [why, body, status = 403, options = {}] of [
+          ['another answer', answer({ ...yes, answer: 'Maybe' })],
+          ['an answer that is not a string', answer({ ...yes, answer: true })],
+          ['no answer', answer({ digest: DRAFT })],
+          ['no digest', answer({ answer: 'Yes' })],
+          ['a short digest', answer({ ...yes, digest: DRAFT.slice(0, 20) })],
+          ['a digest with more', answer({ ...yes, digest: `${DRAFT}\n` })],
+          ['another field beside the answer', answer({ ...yes, by: 'bob' })],
+          ['the answer taken away', answer(null)],
+          ['another field of the spec', { spec: { idea: 'x' } }],
+          ['the answer and another field', { spec: { templateAnswer: yes, paused: true } }],
+          ['the answer and an annotation', { ...answer(yes), metadata: { annotations: { x: 'y' } } }],
+          ['the status', { status: { draft: { state: 'Accepted' } } }],
+          ['not JSON', 'nope'],
+          [
+            'a JSON patch of it',
+            [{ op: 'add', path: '/spec/templateAnswer', value: yes }],
+            403,
+            { type: 'application/json-patch+json' },
+          ],
+          ["a Unit's path", answer(yes), 403, { name: '../units/templated' }],
+          ['the status path', answer(yes), 405, { name: 'templated/status' }],
+        ]) {
+          seen.length = 0
+          const res = await say(cookie, body, options)
+          assert.equal(res.status, status, why)
+          assert.equal(seen.length, 0, why)
+        }
+      })
+
+      it('refuses an answer to other files, or about a template that no longer waits, as a Conflict', async () => {
+        const { cookie } = await signIn()
+        for (const [why, name, digest] of [
+          ['other files', 'templated', `sha256:${'f'.repeat(64)}`],
+          ['one accepted already', 'templated-accepted', DRAFT],
+          ['an app with no template', 'fresh', DRAFT],
+        ]) {
+          seen.length = 0
+          const res = await say(cookie, answer({ digest, answer: 'Yes' }), { name })
+          assert.equal(res.status, 409, why)
+          assert.match((await res.json()).message, /no longer waits for an answer/, why)
+          assert.deepEqual(
+            seen.map((r) => r.method),
+            ['GET'],
+            why,
+          )
+        }
       })
     })
 

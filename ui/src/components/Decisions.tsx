@@ -33,10 +33,11 @@ import {
   type ReactNode,
 } from 'react'
 import type { TaskWord, TaskWriter } from '../k8s/tasks'
-import type { UnitWriter, StandardAnswer } from '../k8s/units'
+import type { UnitWriter } from '../k8s/units'
 import type { Trouble } from '../k8s/sources'
 import type { Crew, Problem, Project, Task } from '../k8s/types'
-import { signInState } from '../k8s/session'
+import { canWrite, signInState } from '../k8s/session'
+import type { ProblemWriter } from '../k8s/problems'
 import { hrefFor, SessionContext, type UrlState } from '../lib/hooks'
 import { STORED_KEYS, useAdvanced, useStoredSet } from '../lib/prefs'
 import { waitingLine, type Decision, type DecisionKind } from '../model/decisions'
@@ -46,14 +47,18 @@ import {
   inPlaceOf,
   kindFilters,
   kindLabel,
+  needsPerson,
   placeLabel,
   runningSentence,
   toneOf,
   type AppGroup,
 } from '../model/decisionView'
 import { KIND_WORDS } from '../model/words'
-import { SignInLink } from './Account'
+import { SignInButton } from './Account'
 import { LeftOutFiles, When } from './bits'
+import { OwnRisk, WhoMay } from './WhoActs'
+import { TakeOrKeep } from './objects/UnitActions'
+import { AnswerTemplate } from './problems/AnswerTemplate'
 import { writeError, type WriteError } from './problems/errors'
 import { FormError } from './problems/PromptForm'
 import {
@@ -89,6 +94,7 @@ export function DecisionsArea({
   setUrl,
   writer,
   taskWriter,
+  problemWriter,
   tasks = [],
   crews = [],
   onNewProblem,
@@ -107,6 +113,8 @@ export function DecisionsArea({
   writer: UnitWriter
   /** Says a person's word on a spec or a held change, with OIDC (#574); without it the pane links to the Git host. */
   taskWriter?: TaskWriter
+  /** Says a person's Yes or No to a template (#935). */
+  problemWriter: ProblemWriter
   /** Every Task and Crew, for how much runs when nothing waits. */
   tasks?: Task[]
   crews?: Crew[]
@@ -194,6 +202,7 @@ export function DecisionsArea({
           setUrl={setUrl}
           writer={writer}
           taskWriter={taskWriter}
+          problemWriter={problemWriter}
           advanced={advanced}
         />
       </section>
@@ -264,6 +273,7 @@ export function DecisionsArea({
                 setUrl={setUrl}
                 writer={writer}
                 taskWriter={taskWriter}
+                problemWriter={problemWriter}
                 advanced={advanced}
               />
             ) : null}
@@ -414,6 +424,7 @@ function DecisionPane({
   setUrl,
   writer,
   taskWriter,
+  problemWriter,
   advanced,
 }: {
   decision: Decision
@@ -421,6 +432,7 @@ function DecisionPane({
   setUrl: (next: Partial<UrlState>, replace?: boolean) => void
   writer: UnitWriter
   taskWriter?: TaskWriter
+  problemWriter: ProblemWriter
   advanced: boolean
 }) {
   const session = useContext(SessionContext)
@@ -428,6 +440,9 @@ function DecisionPane({
   const headingId = useId()
   const actions = actionsOf(d)
   const inPlace = taskWriter ? inPlaceOf(d, session) : 'link'
+  const signIn = needsPerson(d, session)
+  const template = signInState(session) === 'in' && session?.actions ? d.templateAnswer : undefined
+  const off = d.done.inUI?.needsActions && canWrite(session, 'setting') === 'off'
   const production = d.risk === 'production' && d.kind === 'deploy'
   const affects = d.evidence.fields.find((f) => f.label === 'Who it affects')?.value
   const fields = d.evidence.fields.filter((f) => f.label !== 'Who it affects' && f.label !== 'Risk')
@@ -514,6 +529,28 @@ function DecisionPane({
             who={session.user.name}
             where={actions.where}
           />
+        ) : template ? (
+          <AnswerTemplate
+            key={`${d.key}@${template.digest}`}
+            namespace={d.namespace}
+            name={d.subject.name}
+            digest={template.digest}
+            writer={problemWriter}
+          />
+        ) : signIn ? (
+          // What the UI does takes a person: Sign in stands where the action would be (#935).
+          <>
+            <div className="decisions-actions">
+              <SignInButton variant="primary" />
+              <ActionLink target={actions.target} setUrl={setUrl} variant="secondary">
+                {'url' in actions.target ? 'Read it' : placeLabel(d)}
+              </ActionLink>
+            </div>
+            <p className="decisions-where">
+              Sign in to decide it here, in your own name.{' '}
+              <span className="decisions-where-label">Where it is done:</span> {actions.where}.
+            </p>
+          </>
         ) : (
           <>
             <div className="decisions-actions">
@@ -528,13 +565,8 @@ function DecisionPane({
             </div>
             <p className="decisions-where">
               <span className="decisions-where-label">Where it is done:</span> {actions.where}.
-              {d.done.inUI?.needsActions && !session?.actions ? ' This UI has its actions off.' : ''}
+              {off ? ' Changes are turned off here.' : ''} {off || d.templateAnswer ? <WhoMay /> : null}
             </p>
-            {inPlace === 'signIn' ? (
-              <p className="decision-why">
-                Sign in to decide it here, in your own name. <SignInLink />
-              </p>
-            ) : null}
           </>
         )}
         {d.standardAnswer ? (
@@ -553,7 +585,11 @@ function DecisionPane({
             <code className="decision-reason">{d.advanced.reason}</code>
             {d.advanced.message ? ` ${d.advanced.message}` : null}
           </p>
-          {d.advanced.command ? <Command text={d.advanced.command} /> : null}
+          {d.advanced.command ? (
+            <OwnRisk>
+              <Command text={d.advanced.command} />
+            </OwnRisk>
+          ) : null}
         </PaneSection>
       ) : null}
     </section>
@@ -807,9 +843,8 @@ function AllClear({
 
 /**
  * The Standard's files left out, each with what the Standard changed in it,
- * then the take and keep buttons, with actions on and someone to make the
- * write; otherwise, in OIDC mode with nobody signed in, a sign-in link, and
- * the commands in Advanced mode.
+ * then the take and keep buttons where someone may write; the commands are
+ * Advanced mode's.
  */
 function Answers({
   decision,
@@ -822,64 +857,19 @@ function Answers({
   writer: UnitWriter
   advanced: boolean
 }) {
-  const session = useContext(SessionContext)
-  const [sending, setSending] = useState<StandardAnswer>()
-  const [sent, setSent] = useState<StandardAnswer>()
-  const [error, setError] = useState<WriteError>()
-  const signedOut = signInState(session) === 'out'
-
-  const files = answer.files.length ? <LeftOutFiles files={answer.files} className="decision-why" /> : null
-
-  if (!session?.actions || signedOut) {
-    return (
-      <>
-        {files}
-        {signedOut ? (
-          <p className="decision-why">
-            Sign in to take or keep them. <SignInLink />
-          </p>
-        ) : null}
-        {advanced ? (
-          <>
-            <Command text={answer.take} />
-            <Command text={answer.keep} />
-          </>
-        ) : null}
-      </>
-    )
-  }
-
-  async function send(a: StandardAnswer) {
-    setSending(a)
-    setSent(undefined)
-    setError(undefined)
-    try {
-      await writer.answerStandard(decision.namespace, decision.subject.name, a, answer.ref)
-      setSent(a)
-    } catch (err) {
-      setError(writeError(err))
-    } finally {
-      setSending(undefined)
-    }
-  }
-
+  const can = canWrite(useContext(SessionContext), 'setting')
   return (
     <>
-      {files}
-      <div className="decision-buttons">
-        <Button size="s" onClick={() => send('take')} disabled={!!sending}>
-          {sending === 'take' ? 'Asking…' : 'Take the Standard’s version'}
-        </Button>
-        <Button variant="secondary" size="s" onClick={() => send('keep')} disabled={!!sending}>
-          {sending === 'keep' ? 'Asking…' : 'Keep ours'}
-        </Button>
-      </div>
-      {sent ? (
-        <p className="form-done" role="status">
-          Asked the factory to {sent === 'take' ? 'take the Standard’s version' : 'keep the repository’s version'}.
-        </p>
+      {answer.files.length ? <LeftOutFiles files={answer.files} className="decision-why" /> : null}
+      {can === 'act' ? (
+        <TakeOrKeep namespace={decision.namespace} name={decision.subject.name} at={answer.ref} writer={writer} />
       ) : null}
-      {error ? <FormError error={error} /> : null}
+      {advanced && can !== 'act' ? (
+        <OwnRisk>
+          <Command text={answer.take} />
+          <Command text={answer.keep} />
+        </OwnRisk>
+      ) : null}
     </>
   )
 }

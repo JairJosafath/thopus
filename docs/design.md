@@ -2772,7 +2772,8 @@ yes is for the digest of all the files, so whatever changes asks again.
   `AGENTS.md` or a check that agents work by. The answer is `spec.templateAnswer`: a digest,
   and Yes or No. The admission policy `template-answers-by-a-person` refuses one from any
   ServiceAccount or node: the operator, an agent, and the UI and a GitOps controller too when
-  they write as themselves.
+  they write as themselves. A person signed in to the UI answers there, on the app's page or under
+  *Decisions*, beside a link to what its branch adds.
 - **After a no** nothing is installed, and the same Framework isn't drafted again while that answer
   stands. A later yes to the same digest still counts.
 - **A listed template is a stranger's.** It is proven again here, since the list proved it on
@@ -3141,6 +3142,7 @@ field, and by RBAC for anything else:
 | Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
 | Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
+| Problem | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account: `spec.templateAnswer`, whole, its `digest` and its `answer`, Yes or No, and nothing else. The server reads the Problem first and refuses as a `409` a digest that isn't `status.draft`'s, or a draft that takes no answer now (it takes one while `Waiting` or `Declined`). It needs the `patch` on `problems` that the actions already have (#935) |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/run-schedule` |
@@ -3151,6 +3153,12 @@ field, and by RBAC for anything else:
 | Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and makes or changes none |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
+
+**No step is a dead end** (#935). Whatever the UI shows a person to do has, outside Advanced mode, a button,
+a link or *Sign in*: the action itself for whoever may write, *Sign in* in its place where people sign in and
+nobody is, and else a link to *Settings*, *Access*, which says who may. What is done outside the UI links to the
+place or to its guide. A `kubectl` line stands in Advanced mode alone, under one sentence: *For people who know
+Kubernetes, at your own risk.* `ui/src/components/noDeadEnds.test.ts` goes through every decision and next step.
 
 Over `kubectl port-forward` the writes are the UI ServiceAccount's. Behind an
 Ingress a person signs in with OIDC (code flow with PKCE) and every write

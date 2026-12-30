@@ -26,7 +26,8 @@ import {
 } from '../../k8s/crews'
 import type { Problem, Crew, CrewSchedule, PublishSource } from '../../k8s/types'
 import { pauseRunsAction } from '../../model/problem'
-import { SignInLink } from '../Account'
+import { usePlain } from '../../lib/prefs'
+import { CantAct } from '../WhoActs'
 import { writeError, type WriteError } from '../problems/errors'
 import { FormError } from '../problems/PromptForm'
 import '../problems.css'
@@ -34,11 +35,7 @@ import { Button } from '../ui/kit'
 
 /** Says that acting on the Crew needs a person signed in, with the link. */
 export function SignInToAct() {
-  return (
-    <p className="panel-text crew-sign-in">
-      Sign in to pause this Crew or change its settings. <SignInLink />
-    </p>
-  )
+  return <CantAct can="signIn" what="pause this crew or change its settings" />
 }
 
 /** One write from a button or form: whether it is on its way, and its refusal. */
@@ -183,6 +180,7 @@ export function ReleaseForm({
   problemWriter?: ProblemWriter
 }) {
   const id = useId()
+  const say = usePlain()
   const target = problemTarget(crew)
   const unit = crew.spec.unitRef.name
   // The Problem's entry, when the page has the Problem and a way to write it.
@@ -288,8 +286,10 @@ export function ReleaseForm({
           </Text>
           <Text
             id={`${id}-secret`}
-            label="Token Secret"
-            hint={`The name of a Secret in ${crew.metadata.namespace ?? 'its namespace'} with key token; the UI never reads it.`}
+            label={say('Token Secret')}
+            hint={say(
+              `The name of a Secret in ${crew.metadata.namespace ?? 'its project'} with key token; the UI never reads it.`,
+            )}
           >
             <input
               id={`${id}-secret`}
