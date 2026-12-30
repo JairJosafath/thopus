@@ -399,6 +399,14 @@ describe('what the way is (#935)', () => {
       setUp,
     )
   })
+
+  it('says what is next on a hand-written app with Ready parts, not to write them (#957)', () => {
+    const box = page(demoStory(NOW), 'Problem', 'stock', SESSIONS['signed in']).querySelector('.object-next')!
+    expect(box.textContent).toContain('Nothing waits on you here.')
+    expect(box.textContent).not.toContain('by hand')
+    expect(box.classList.contains('object-next-person')).toBe(false)
+    expect(box.querySelector('a')?.getAttribute('href')).toMatch(/kind=Unit&name=inventory-api/)
+  })
 })
 
 describe('a kubectl line in Advanced (#935)', () => {

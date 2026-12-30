@@ -91,7 +91,7 @@ export function ProblemPage({
         title={spec.displayName}
         breadcrumb={[projectCrumb(ns), { label: 'Problems', href: problemsHref(ns) }]}
         phase={problem.status?.phase}
-        next={problemNextStep(problem)}
+        next={problemNextStep(problem, units)}
         conditions={problem.status?.conditions ?? []}
         timeline={problemTimeline(problem)}
         childrenTitle="Its units, and what else it made"

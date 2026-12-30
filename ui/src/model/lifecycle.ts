@@ -22,6 +22,7 @@ import type { Area } from './areas'
 import { choicesOf } from './choices'
 import { isFinal } from './factory'
 import { outsideTurn } from './outside'
+import { unitsOf } from './units'
 import { docs } from './versions'
 import { describeUnitPhase, describeCrewPhase, describeSessionPhase, describeTaskPhase, type Tone } from './describe'
 
@@ -359,20 +360,23 @@ export function retryCommand(unit: Unit): string {
 export interface NextStep {
   /** What to do, in a sentence. */
   text: string
+  /** Nothing waits on a person: the step only says where a change starts (#957). */
+  rest?: true
   /** What the page itself does about it, for whoever may write (#935): the page has the button. */
   action?: 'retry' | 'leftOut' | 'rerun' | 'resume'
   /** The commands that do it, each with a copy button: Advanced mode only. */
   commands?: string[]
   /** Where to do it, or the guide that says how: a pull request, the repository, the docs. */
   link?: { href: string; label: string }
-  /** Where to do it in the UI: an object's page, in the same namespace. */
-  page?: { kind: string; name: string; label: string }
+  /** Where to do it in the UI: an object's page, in the same namespace, at one of its tabs. */
+  page?: { kind: string; name: string; tab?: string; label: string }
   /** Where to do it in the UI: an area, at one of its tabs. */
   area?: { area: Area; tab?: string; label: string }
 }
 
 /** The guides a next step links to when it is done where no page of the UI is (#935). */
 const GUIDES = {
+  byHand: { href: docs('getting-started/first-app.md'), label: 'How to build an app by hand' },
   templates: { href: docs('guides/template-authoring.md'), label: 'How templates work' },
   shared: { href: docs('guides/shared-templates.md'), label: 'How to read and accept a shared template' },
   releases: { href: docs('guides/publish-releases.md'), label: 'How releases are published' },
@@ -750,13 +754,41 @@ const WAITS_IN_SETTINGS: Record<string, NextStep['area']> = {
 
 /**
  * What a person does next on this Problem that isn't answered in its own
- * prompt field: a setup fault is fixed where Set up says what is missing (#935).
+ * prompt field: a setup fault is fixed where Set up says what is missing
+ * (#935), and without an idea it is what its Units ask for (#957).
  */
-export function problemNextStep(problem: Problem): NextStep | undefined {
-  if (!setupFaultOf(problem.status?.conditions)) return undefined
+export function problemNextStep(problem: Problem, units: Unit[] = []): NextStep | undefined {
+  if (setupFaultOf(problem.status?.conditions)) {
+    return {
+      text: `Read what its setup lacks. ${SETUP_FIX}`,
+      area: { area: 'settings', tab: 'setup', label: 'Open Set up' },
+    }
+  }
+  return problem.spec.idea ? undefined : handWrittenNextStep(problem, unitsOf(problem, units))
+}
+
+/** A Problem without an idea: its Units are written first, then each says what it needs. */
+function handWrittenNextStep(problem: Problem, own: Unit[]): NextStep {
+  const open = (u: Unit) => ({ kind: 'Unit', name: u.metadata.name, label: `Open Unit ${u.metadata.name}` })
+  if (!own.length) {
+    return { text: 'Write its Units by hand: it has no idea, so no planner runs.', link: GUIDES.byHand }
+  }
+  const failed = own.find((u) => u.status?.phase === 'Failed')
+  if (failed) {
+    return { text: `Its Unit ${failed.metadata.name} failed: its page says why, and what to do.`, page: open(failed) }
+  }
+  const asks = own.find((u) => unitNextStep(u))
+  if (asks) return { text: `Its Unit ${asks.metadata.name} needs you: its page says what to do.`, page: open(asks) }
+  if (own.some((u) => u.status?.phase !== 'Ready')) {
+    return { text: 'Nothing: wait for its Units to be made.', rest: true }
+  }
   return {
-    text: `Read what its setup lacks. ${SETUP_FIX}`,
-    area: { area: 'settings', tab: 'setup', label: 'Open Set up' },
+    text: 'Nothing waits on you here. To change it, start a Task on a Unit.',
+    rest: true,
+    page:
+      own.length === 1
+        ? open(own[0])
+        : { kind: 'Problem', name: problem.metadata.name, tab: 'units', label: 'Open its Units' },
   }
 }
 

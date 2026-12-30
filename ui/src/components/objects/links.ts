@@ -12,8 +12,8 @@ export function contextHref(ns: string, problem: string, node?: string): string 
 }
 
 /** The object's page, when its kind has one. */
-export function pageHref(ns: string, kind: string, name: string): string | undefined {
-  return hasPage(kind) ? hrefFor({ ns, kind, name }) : undefined
+export function pageHref(ns: string, kind: string, name: string, otab?: string): string | undefined {
+  return hasPage(kind) ? hrefFor({ ns, kind, name, ...(otab ? { otab } : {}) }) : undefined
 }
 
 /** The project's Problems. */

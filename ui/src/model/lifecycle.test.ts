@@ -15,6 +15,7 @@ import {
   standardWaits,
   taskNextStep,
   type LifecycleKind,
+  problemNextStep,
 } from './lifecycle'
 
 /** The states of the path's steps, then of the side exits, as phase:state. */
@@ -904,5 +905,62 @@ describe('describeStandardUpdate', () => {
 
   it('is nothing without an update', () => {
     expect(describeStandardUpdate(unit({ phase: 'Ready' }))).toBe(undefined)
+  })
+})
+
+describe('the next step of a hand-written Problem (#957)', () => {
+  const stock: Problem = {
+    metadata: { name: 'stock', namespace: 'shop' },
+    spec: { layout: 'multirepo' },
+    status: { phase: 'HandWritten' },
+  } as Problem
+  const part = (name: string, phase?: string, problem = 'stock') =>
+    ({ metadata: { name, namespace: 'shop' }, spec: { problemRef: { name: problem } }, status: { phase } }) as Unit
+
+  it('says to write its Units, with the guide, only while none names it', () => {
+    const next = problemNextStep(stock, [part('api', 'Ready', 'other')])
+    expect(next?.text).toBe('Write its Units by hand: it has no idea, so no planner runs.')
+    expect(next?.link?.href).toContain('getting-started/first-app.md')
+    expect(next?.rest).toBeUndefined()
+  })
+
+  it('says nothing waits once its Units are Ready, and where a change starts', () => {
+    const one = problemNextStep(stock, [part('api', 'Ready')])
+    expect(one?.text).toBe('Nothing waits on you here. To change it, start a Task on a Unit.')
+    expect(one?.rest).toBe(true)
+    expect(one?.page).toEqual({ kind: 'Unit', name: 'api', label: 'Open Unit api' })
+    const two = problemNextStep(stock, [part('api', 'Ready'), part('web', 'Ready')])
+    expect(two?.page).toEqual({ kind: 'Problem', name: 'stock', tab: 'units', label: 'Open its Units' })
+  })
+
+  it('waits while a Unit is being made', () => {
+    const next = problemNextStep(stock, [part('api', 'Ready'), part('web')])
+    expect(next?.text).toBe('Nothing: wait for its Units to be made.')
+    expect(next?.rest).toBe(true)
+  })
+
+  it('leads to a Unit that failed, whatever the others do', () => {
+    const next = problemNextStep(stock, [part('api'), part('web', 'Failed')])
+    expect(next?.text).toBe('Its Unit web failed: its page says why, and what to do.')
+    expect(next?.rest).toBeUndefined()
+    expect(next?.page).toEqual({ kind: 'Unit', name: 'web', label: 'Open Unit web' })
+  })
+
+  it('leads to a Ready Unit that has a step of its own', () => {
+    const behind = part('web', 'Ready')
+    behind.status = {
+      phase: 'Ready',
+      standard: { name: 'go-standard', ref: 'v1.3.0', behind: [{ path: 'Makefile', ref: 'v1.1.0' }] },
+      conditions: [cond('StandardUpdated', 'False', 'FilesBehind')],
+    } as Unit['status']
+    const next = problemNextStep(stock, [part('api', 'Ready'), behind])
+    expect(next?.text).toBe('Its Unit web needs you: its page says what to do.')
+    expect(next?.page?.name).toBe('web')
+  })
+
+  it('leaves a planned Problem to its phase', () => {
+    expect(problemNextStep({ ...stock, spec: { ...stock.spec, idea: 'A shop' } }, [part('api', 'Failed')])).toBe(
+      undefined,
+    )
   })
 })

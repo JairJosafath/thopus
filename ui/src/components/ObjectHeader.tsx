@@ -292,7 +292,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
           <p className="object-moves">{plain(life.current.explanation)}</p>
         ) : null}
 
-        <div className={`object-next object-next-${next ? 'person' : 'none'}`}>
+        <div className={`object-next object-next-${next && !next.rest ? 'person' : 'none'}`}>
           <h2 className="object-section">What you do now</h2>
           <p>{say(next?.text ?? life.person)}</p>
           {actions ? <div className="object-actions">{actions}</div> : null}
@@ -305,7 +305,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
           ) : null}
           {next?.page ? (
             <p>
-              <a href={pageHref(namespace, next.page.kind, next.page.name)}>{say(next.page.label)}</a>
+              <a href={pageHref(namespace, next.page.kind, next.page.name, next.page.tab)}>{say(next.page.label)}</a>
             </p>
           ) : null}
           {next?.area ? (
