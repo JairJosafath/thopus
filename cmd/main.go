@@ -133,6 +133,7 @@ func main() {
 	var gitEventsAddr string
 	var alertDrainTimeout time.Duration
 	var testEnvToolsImage, testEnvToolsURL, testEnvRunnerURL string
+	var agentImage string
 	var ciImages model.CIImages
 	var tlsOpts []func(*tls.Config)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
@@ -296,6 +297,10 @@ func main() {
 		"How long the operator, stopped by a signal, files the alerts it took and has not filed yet. It has to "+
 			"fit the pod's termination grace period: past it the kill cuts the drain, and what the inbox held "+
 			"then is lost unsaid.")
+	flag.StringVar(&agentImage, "agent-image", "",
+		"The image an Agent without spec.image runs, such as the release's agent-go image: its next run and a "+
+			"resumed one use it, and the Agent's status.image says which it is. None: the Tasks of such an Agent wait, "+
+			"reason AgentImageUnknown.")
 	flag.StringVar(&testEnvToolsImage, "test-environment-tools-image", "",
 		"The image holding thopus-env at /usr/local/bin/thopus-env, such as the release's thopus-agent image: a "+
 			"local TestEnvironment's lease pods copy it in. None: no local environment can be leased.")
@@ -691,6 +696,7 @@ func main() {
 		MaxSandboxes:      maxAgentSandboxes,
 		SandboxesPerNode:  sandboxesPerNode,
 		SandboxPlacement:  placement,
+		AgentImage:        agentImage,
 		WorkspaceMemory:   workspaceQuantity,
 		CheckpointClass:   checkpointStorageClass,
 		SandboxGoCache:    goCache.Enabled(),
@@ -706,6 +712,14 @@ func main() {
 		Fence:             fence,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "task")
+		os.Exit(1)
+	}
+	if err := (&controller.AgentReconciler{
+		Client:     mgr.GetClient(),
+		APIReader:  mgr.GetAPIReader(),
+		AgentImage: agentImage,
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "agent")
 		os.Exit(1)
 	}
 	if err := (&controller.CrewReconciler{

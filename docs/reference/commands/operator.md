@@ -12,6 +12,12 @@ A flag takes one dash or two: `-name` and `--name` are the same.
 
 ## Flags
 
+### `-agent-image`
+
+string
+
+The image an Agent without spec.image runs, such as the release's agent-go image: its next run and a resumed one use it, and the Agent's status.image says which it is. None: the Tasks of such an Agent wait, reason AgentImageUnknown.
+
 ### `-agent-sandboxes-per-node`
 
 int

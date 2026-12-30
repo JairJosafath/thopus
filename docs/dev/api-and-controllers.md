@@ -10,8 +10,9 @@ How to add or change a kind, a reconciler or a log line. The rules in
 kubebuilder create api --group factory --version v1beta1 --kind <Kind> --resource --controller
 ```
 
-Catalog kinds (Framework, Standard, Compute, Deployment, Connector, Domain, Agent) have
-no reconciler of their own; create them with `--controller=false`. GitProvider's
+Catalog kinds (Framework, Standard, Compute, Deployment, Connector, Domain) have
+no reconciler of their own; create them with `--controller=false`. Agent's only
+says in `status.image` which image its next run gets, and decides nothing. GitProvider's
 reconciler registers the operator's event hook and reports `Events`,
 `AgentAccess`, `Capabilities` and the operator's login
 ([plans/done/git-events.md](../plans/done/git-events.md)).

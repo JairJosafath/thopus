@@ -72,7 +72,7 @@ func newLaggingCache(t *testing.T, objects ...client.Object) *laggingCache {
 	}
 	l.live = fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(objects...).
 		WithStatusSubresource(&factoryv1beta1.Unit{}, &factoryv1beta1.Problem{}, &factoryv1beta1.Chat{},
-			&factoryv1beta1.DeployTarget{}, &factoryv1beta1.AlertSource{}).
+			&factoryv1beta1.DeployTarget{}, &factoryv1beta1.AlertSource{}, &factoryv1beta1.Agent{}).
 		WithIndex(&factoryv1beta1.Session{}, indexUnit, func(o client.Object) []string {
 			return []string{o.(*factoryv1beta1.Session).Spec.UnitRef.Name}
 		}).
@@ -126,6 +126,11 @@ func copyHeld(held, obj client.Object) bool {
 		}
 	case *factoryv1beta1.DeployTarget:
 		if o, ok := obj.(*factoryv1beta1.DeployTarget); ok {
+			h.DeepCopyInto(o)
+			return true
+		}
+	case *factoryv1beta1.Agent:
+		if o, ok := obj.(*factoryv1beta1.Agent); ok {
 			h.DeepCopyInto(o)
 			return true
 		}

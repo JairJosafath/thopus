@@ -30,9 +30,9 @@ import (
 
 // The work kinds know only the Unit they work on (docs/plans/done/ontology.md,
 // goal 2 and the anti-goals; #501): Task, Crew, Session and Benchmark never
-// read a Problem or its open context. Agent has no reconciler. This test
-// type-checks the package's own files, with its imports as empty packages
-// so nothing is compiled, and follows every call from the work kinds'
+// read a Problem or its open context. Agent's reconciler only writes its
+// status. This test type-checks the package's own files, with its imports as
+// empty packages so nothing is compiled, and follows every call from the work kinds'
 // reconcilers: a function they reach that names the context's API fails it,
 // and so does one that names a Problem type or a field of one, unless it is
 // named below.

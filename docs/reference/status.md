@@ -67,6 +67,7 @@ No factory with real models has been watched from an idea to a release with thes
 | Claude Code | Run for real, 0.3.0 | The run above |
 | [Codex, OpenCode, Gemini CLI](../guides/models.md#codex-opencode-or-the-gemini-cli) | Tested against fakes | The real CLIs, recorded in CI on a small free model. None has called its vendor's own service or done a Task |
 | [A model you host](../guides/models.md#a-model-you-host) | Tested against fakes | A fake server. The agent's own program also ran on a small model on Ollama, in CI: no Task on a cluster yet |
+| [An Agent without an image](../guides/models.md#send-some-issues-to-another-agent), and [choices in the UI that an upgrade keeps](../install/upgrade.md#what-happens-to-work-that-is-going-on), [`after v0.34.1`](status.md) | Tested against fakes | A test API server; no forms yet |
 | [Agents outside the cluster](../guides/external-agents.md) | Tested against fakes | No real agent has done a Task this way |
 
 ## Git hosts

@@ -1468,6 +1468,8 @@ externalAgents:
 ##
 agents:
   enabled: true
+  ## The release's agent image: the Agents below name it, and any other Agent
+  ## without an image runs it (the operator's --agent-image).
   image:
     repository: ghcr.io/jairjosafath/thopus/agent-go
     ## Defaults to Chart.appVersion

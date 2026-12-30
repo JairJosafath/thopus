@@ -399,6 +399,9 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `dist/chart/`, `test/chart/`.
 - **Done when:** envtest runs an agent without an image; the chart's test applies the catalog twice around a UI edit
   and the edit stays; `test/compat` passes.
+- **Settled:** `status.image` says what the next run gets. The chart's Agents keep naming their image, so a rollback
+  finds it. Each has the release's `spec` in the annotation `factory.thopus.io/release-spec`, and
+  [design.md](../design.md#settings-and-account-settings) says what *Back to the release's choice* sends.
 
 ### 11. Agents in the UI
 

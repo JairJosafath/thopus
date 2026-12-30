@@ -204,6 +204,9 @@ const (
 	// noEventsOwnerPrefix starts the owner of a GitProvider whose adapter
 	// has no events in the suite (fakeGitClient).
 	noEventsOwnerPrefix = "no-events-"
+	// testAgentImage is the suite operator's --agent-image: what an Agent
+	// that names no image runs (#941).
+	testAgentImage = "thopus/agent-go:release"
 	// testPricedModel is the one model the suite's --model-price prices.
 	testPricedModel = "priced-model"
 )
@@ -574,7 +577,8 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			Prices: testPrices, Now: taskNow, GitEvents: gitEvents,
 			TestEnvironments: ports.TestEnvironmentProviders{model.TestEnvMemberLocal: envFake,
 				model.TestEnvMemberAWS: envAWSFake, model.TestEnvMemberDeviceFarm: envDeviceFarmFake},
-			EnvironmentRecheck: time.Second, ExternalRecheck: time.Second, Fence: suiteFence},
+			EnvironmentRecheck: time.Second, ExternalRecheck: time.Second, Fence: suiteFence, AgentImage: testAgentImage},
+		&AgentReconciler{Client: c, APIReader: mgr.GetAPIReader(), AgentImage: testAgentImage},
 		&ProblemReconciler{Client: planProblems.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake},
 			Recorder: mgr.GetEventRecorder("problem"), NeedsInputRecheck: time.Second, SuggestionsRecheck: time.Second, PlanCheckTimeout: 3 * time.Second,
 			BotDeleteTimeout: testBotDeleteTimeout, SharedSecrets: []string{sharedToken}, SourceNamespace: operatorNamespace,

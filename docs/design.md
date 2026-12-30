@@ -110,7 +110,7 @@ follows the tree. `metadata.name` is the stable id; `displayName` and
 | Framework, Standard, Compute, Deployment, Connector | Project | none | Catalog entries: a pinned template and the Unit types it supports |
 | Domain | Project | none | A catalog entry: a pinned template of what a system is about (a webshop's carts, stock and payments), its practices, common mistakes and choices; a Problem names it in `spec.domainRefs` |
 | Bundle | Project | none | A catalog entry with no template: a Framework and, optionally, a Standard, Compute and Deployment a team picked together; it supports the types all its entries support |
-| Agent | Project | none | Who does Tasks: a harness, a model, a toolchain image, credentials and limits |
+| Agent | Project | none | Who does Tasks: a harness, a model, credentials, limits and, optionally, a toolchain image of its own |
 | DeployTarget | nothing | none | A place releases ship to, with its credential |
 | Scorer | nothing | none | Plain-words criteria a judge Agent checks finished Tasks against; each judge run is a Task of kind `Score` it owns |
 | Benchmark | Unit | `spec.unitRef` | The same goals from one pinned commit under two or more Agent variants, repeated; its Tasks end `Approved` and never merge |
@@ -730,6 +730,19 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   its step runs again once the agent is back; a waiting run that can't
   resume runs its step again with no rerun spent. A Task still waiting past
   when its agent was due back is a needs-you item, as before.
+- **An Agent without an image runs the release's** (#941). `spec.image` is
+  optional. Without it, each run is made with the image of the operator's own
+  release (`--agent-image`, which the chart sets from `agents.image`), so an
+  Agent made in the UI follows upgrades. `status.image` says which image
+  the next run gets, the Agent's own or the release's; it is empty for an external
+  Agent. The operator never writes the image into `spec`. An upgrade is a change
+  of the Agent's image like any other: a run that is going on keeps its sandbox
+  and the image it began with, and the next run, a review, or an interrupted run
+  that resumes gets the new one. When neither has an image, the
+  Task waits (`Progressing=False`, reason `AgentImageUnknown`) and goes on once
+  the Agent or the operator gets one. The chart's own Agents name
+  their image: a `helm rollback` runs no seed, and an operator from before this
+  needs one.
 - **Roles get their own model and guide.** An Agent has a `harness` and a
   `model`. The harness is `claude-code`, `codex` (OpenAI's Codex CLI),
   `opencode` (OpenCode 2, which needs a `model`), `gemini-cli` (Google's
@@ -3187,7 +3200,32 @@ Advanced, with a sentence that says it is at the reader's own risk.
   event `UnusedSecretRemoved`.
 - **A project made in the UI** is a namespace and a Project with
   `spec.starter: Default`; the operator starts the seed for it once.
-- **What a person chose survives an upgrade:** the seed sets no field that the UI wrote.
+- **What a person chose survives an upgrade** (#941). The UI writes as field
+  manager `thopus-ui`. `hack/seed/catalog.sh`, which applies the chart's
+  Agents, catalog and GitProviders after every install and upgrade, leaves out
+  each field of `spec` that this manager holds; the rest follows the release. An
+  edit with `kubectl` is no such choice, and the release takes it back.
+  - *Fields that only mean something together stay together.* Once `thopus-ui`
+    holds one, all stay as they are, whoever set the others, and a missing one
+    stays missing. A GitProvider's `provider`, `url`, `owner`,
+    `credentialsSecretRef`, `ci` and `packages`: the release's token never goes to
+    an address that a person set. A TestEnvironment's `local` and `ci`, once it
+    has `aws` or `deviceFarm`. A catalog entry's `template`. An Agent's `harness`,
+    `model`, `upstream` and `approach`, so going back to the release's harness or
+    model takes back every one of the four that `thopus-ui` holds, in one patch.
+  - *What the release would set* is in each of the chart's Agents, the whole
+    `spec` as JSON in the annotation `factory.thopus.io/release-spec`.
+  - *Back to the release's choice* of a field is one merge patch as field manager
+    `thopus-release`. It sets the field to the annotation's value, or to
+    `null` when the release sets none. It takes the field out of the entries of
+    `thopus-ui` in `metadata.managedFields`, and an entry that is left without a
+    field goes: a patch to a value that is there already changes no owner by itself.
+    It names the `metadata.resourceVersion` it was worked out from. The next
+    seed then sets the field again. The UI sends only the fields its form has,
+    never an image or env from the annotation: who may set those is a policy's
+    to say, and the annotation is open to whoever may change the Agent.
+  - *A field that was cleared* has no owner, so the next seed sets it again. A
+    form offers the release's choice there, not an empty field.
 
 ### UI actions
 

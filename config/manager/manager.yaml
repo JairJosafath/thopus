@@ -88,6 +88,9 @@ spec:
           # through the model proxy of config/model-proxy (namePrefix
           # thopus-), which adds it (docs/plans/done/model-proxy.md).
           - --model-proxy-url=http://thopus-model-proxy.thopus-system.svc:8080
+          # An Agent without an image runs the one make agent-image-go loads
+          # into Kind.
+          - --agent-image=thopus/agent-go:dev
           # A local TestEnvironment's lease pods copy thopus-env in from the
           # agent image make agent-image-base loads into Kind
           # (docs/plans/done/test-environments.md).
