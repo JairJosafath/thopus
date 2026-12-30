@@ -45,6 +45,7 @@ the explorer is then the plain graph. `THOPUS_UI_SHOTS=<folder>` saves the pictu
   it, `oidc.mjs` and `account.mjs` sign people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
   sets a model key without ever reading one back. `settings.mjs` takes the forms of _Settings_
   (`/ui/settings`), with `settings-agents.mjs` for agents and `settings-projects.mjs` for projects and their budgets.
+  `settings-remove.mjs` removes an entry that nothing uses, as `settings-uses.mjs` says.
   `explorer.mjs` asks the ontology engine, a Go program in `bin/` (`cmd/thopus-explorer`), for the explorer.
 - `src/k8s/` has the shapes of the CRDs, the watches and the browser's side of each write.
 - `src/model/` works out what the page says from the resources. No React here, nor in `src/k8s/`.

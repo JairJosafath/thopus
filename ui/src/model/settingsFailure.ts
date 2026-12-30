@@ -42,6 +42,12 @@ export function failureOf(err: unknown, token: boolean): Failure {
     if (code === 403) return say(`You may not change that crew. ${so} Settings, Access says who may.`, own)
     return say(`The cluster didn’t take the change. ${so} Try again.`, own)
   }
+  if (step === 'remove') {
+    if (code === 404) return say('It is gone already.', own)
+    if (code === 409) return say('It changed at the same time, so nothing was removed. Try again.', own)
+    if (code === 403) return say('You may not remove this here, so nothing was removed.', own)
+    return say('The cluster didn’t take this, so nothing was removed.', own)
+  }
   if (step === 'note') return say('It stopped before the token was stored. Nothing works differently now.', own)
   if (step === 'token')
     return say('It stopped while the token was being stored. Nothing uses it, and nothing else changed.', own)

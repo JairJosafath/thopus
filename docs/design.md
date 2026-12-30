@@ -3230,8 +3230,23 @@ Advanced, with a sentence that says it is at the reader's own risk.
   starts over with a new Secret. *Replace the token* names the address the page showed and is refused when it has
   changed since; a new address always takes its token again, since a stored one goes only to the address it was
   given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
-  read only; a chat has no form for another server. A person adds
+  read only; a chat has no form for another server: it is disconnected, and another connected. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **Removing an entry** (#983, `ui/settings-remove.mjs`) can't be undone, so the page first says what stops, what is
+  lost, what stays and what becomes of the token, and the button is a second click. A chat, an environment, a Git host
+  and an agent go this way, and one's own outside agent in *Account settings*.
+  - *One in use is refused, with the names of what uses it*: a part that ships to the environment, an app or part on the
+    Git host, an app, crew, comparison or task that names the agent. A comparison or task that is over doesn't count.
+    The page and the server read the same rule (`ui/settings-uses.mjs`); the server lists afresh, and refuses when it
+    can't. This is a help and no guard, as no policy can look at other objects.
+  - *Only what the person read about goes*: the request names the `uid` and `generation` the page showed, and the delete
+    the `uid` and `resourceVersion` the server just read. The operator writes a status at any time, so a conflict is
+    looked at again, uses included, a few times.
+  - *Not offered* is what the next upgrade makes again (the install's agents and Git host), and what the page couldn't
+    bring back: a Git host with `ci` or `packages`, and an Argo CD environment.
+  - A chat that is connected next is a new Chat, so `thopus-chat` starts clean: it asks in the new rooms what still
+    waits for a person, and tells no history. No resource is changed by a removal but the one that goes, and its token
+    follows the rule for unused ones below.
 - **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.
   With one it asks nothing and uses it, whatever its name. With several it asks, and says which is chosen first: the
   one named `gitea`, the CRD's default, while it works, else the first that works. One that doesn't work can still be
@@ -3384,7 +3399,7 @@ carries a Secret's data, and an API message that echoes the patch is replaced.
 The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
-Out of reach of an action: deletes, Secrets but the model keys above, the Git host and editing
+Out of reach of an action: deletes (an entry of *Settings* goes with the settings grant, #983, above), Secrets but the model keys above, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
 either: they are changed with the settings grant (#942, above), as approval rules are, which replaces
 decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).

@@ -280,7 +280,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 2 | Go back | 1, 3 | – |
 | 3 | The rights, the policies and what ran before (**done**) | – | `dist/chart/` |
 | 4 | What waits for you, on the app | 2, 3 | – |
-| 5 | Remove a chat, an environment, a Git host, an agent (closes #983) | 3 | – |
+| 5 | Remove a chat, an environment, a Git host, an agent (closes #983) (**done**) | 3 | – |
 | 6 | Remove an app, a project | 4, 5 | – |
 | 7 | A crew's own rules, who helps, who takes which label, cost | 4 | – |
 | 8 | Release schedule and schedules | 7 | – |
@@ -351,6 +351,8 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 5. Remove an entry of Settings
 
+**Done.**
+
 - **What:** the four rows of the table, *Connect another* after a chat.
 - **Files:** `ui/settings.mjs`, `ui/settings-agents.mjs`,
   `ui/src/components/settings/{entries,Chats,Environments,GitHosts,Agents}.tsx`, `ui/src/model/settings.ts`, `ui/test/`,
@@ -358,6 +360,20 @@ and its step 1 the CRDs: each goes in where the chain is free.
 - **Done when:** the e2e test disconnects a chat after reading what stops and connects another; somebody without the
   grant sees why they can't; an entry in use is refused with the names. A Go test of `internal/chatbot` shows that a new
   Chat asks what still waits, and only that.
+- **Chosen while building:**
+  - The page sends the `uid` and the `generation` it showed, not the `resourceVersion`: the operator writes a status all
+    the time, which would refuse a person for nothing. The server's delete names the `uid` and the `resourceVersion` it
+    just read, and looks again, at the uses too, when that moved.
+  - It is `POST .../<name>/remove`, as the module's other verbs are, since a proxy may drop the body of a `DELETE`.
+  - One module says what uses an entry, for the page and the server (`ui/settings-uses.mjs`). A list that can't be read
+    counts as in use.
+  - Not offered, beside what the install made: a Git host with `ci` or `packages` and an Argo CD environment. The page
+    could not bring them back.
+  - An outside agent goes in *Account settings*, by the person it acts for alone, as its other forms.
+  - A comparison counts until it is done, out of budget or without its part; a task until it is merged, approved or
+    failed.
+- **Left:** a Scorer's judge isn't named, as the UI may not read Scorers. An agent that an app or a crew names is freed
+  in step 7. The outside agent of somebody who left is removed by whoever runs the cluster.
 
 ### 6. Remove an app or a project
 
