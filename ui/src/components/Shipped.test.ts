@@ -127,7 +127,11 @@ describe('Live now on the app page (#573)', () => {
     expect(text(section)).not.toMatch(KUBERNETES)
   })
 
-  it('shows nothing for an app none of whose parts ships anywhere', () => {
+  it('says an app with parts goes nowhere yet, with the way to choose; one without parts shows nothing (#994)', () => {
+    const nowhere = { ...d, units: d.units.map((u) => ({ ...u, spec: { ...u.spec, deploy: undefined }, status: {} })) }
+    const html = render(createElement(LiveNow, { ...nowhere, problem: webshop }))
+    expect(text(html)).toContain('Nothing: it goes nowhere yet. Choose where it goes')
+    expect(html).toMatch(/href="[^"]*otab=settings/)
     const other = d.problems.find((p) => p.metadata.name === 'loyalty-points')!
     expect(render(live(other))).toBe('')
   })

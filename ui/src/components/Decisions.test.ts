@@ -65,6 +65,7 @@ const writer = {
   answerStandard: async () => undefined,
   setChecks: async () => undefined,
   approveDeploy: async () => undefined,
+  setDeploy: async () => undefined,
   startTask: async () => 'api-x7k2p',
   startBenchmark: async () => 'api-b4n7q',
 } as UnitWriter
