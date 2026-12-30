@@ -17,11 +17,15 @@ limitations under the License.
 package controller
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"slices"
+	"strings"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
@@ -29,8 +33,8 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// A Crew's approval rules (docs/design.md, "Approval rules"; #62) say which
-// of its changes wait for a person and which merge on CI alone. The Task
+// The approval rules of a Unit's Crew, or of its app (docs/design.md, "Approval rules";
+// #62), say which changes wait for a person and which merge on CI alone. The Task
 // asks them once its round's checks passed, of the pull request's files, its
 // size and its issue's labels, those that go on asking included
 // (task_label_hold.go), and keeps the answer in status.approval. A
@@ -38,7 +42,7 @@ import (
 // Person waits, after its agents approved, in phase AwaitingApproval, as a
 // spec does at its review point.
 
-// approvalApplies reports whether a Crew's approval rules are for the Task:
+// approvalApplies reports whether approval rules are for the Task:
 // an Implement Task that is no Standard change, whose gated merge needs a
 // review run that still lasts, and no Benchmark's, which never merges.
 func approvalApplies(task *factoryv1beta1.Task) bool {
@@ -63,32 +67,68 @@ func modelApprovalRules(in []factoryv1beta1.ApprovalRule) []model.ApprovalRule {
 	return rules
 }
 
-// ruleFacts adds what the Crew's approval rules ask of the Task's change,
+// changeRules are what holds for the Task's change (model.RulesFor), by the Crews of
+// its Unit and the rules of its app as they are now.
+func (r *TaskReconciler) changeRules(ctx context.Context, task *factoryv1beta1.Task, unit *factoryv1beta1.Unit) (
+	model.ChangeRules, error) {
+	var list factoryv1beta1.CrewList
+	if err := r.List(ctx, &list, client.InNamespace(unit.Namespace),
+		client.MatchingFields{indexUnit: unit.Name}); err != nil {
+		return model.ChangeRules{}, err
+	}
+	crews := make([]model.UnitCrew, 0, len(list.Items))
+	for i := range list.Items {
+		c := &list.Items[i]
+		crews = append(crews, model.UnitCrew{Name: c.Name, Rules: approvalRules(c), Reviewer: c.Spec.Reviewer.Name,
+			Verifier: refName(c.Spec.Verifier)})
+	}
+	slices.SortFunc(crews, func(a, b model.UnitCrew) int { return strings.Compare(a.Name, b.Name) })
+	app, err := r.appRules(ctx, unit)
+	if err != nil {
+		return model.ChangeRules{}, err
+	}
+	return model.RulesFor(task.Labels[LabelCrew], crews, app,
+		model.Judges{Reviewer: cmp.Or(refName(task.Spec.ReviewerRef), task.Spec.AgentRef.Name),
+			Verifier: refName(task.Spec.VerifierRef)}), nil
+}
+
+// appRules are the approval rules of the Unit's app; a Problem that is gone has none.
+func (r *TaskReconciler) appRules(ctx context.Context, unit *factoryv1beta1.Unit) ([]model.ApprovalRule, error) {
+	var problem factoryv1beta1.Problem
+	err := r.Get(ctx, client.ObjectKey{Namespace: unit.Namespace, Name: unit.Spec.ProblemRef.Name}, &problem)
+	return modelApprovalRules(problem.Spec.CrewDefaults.Approval), client.IgnoreNotFound(err)
+}
+
+// ruleFacts adds what the approval rules of its Unit ask of the Task's change,
 // and, while the change waits for a person, its pull request and what people
 // said of it. The rules are asked once the round's checks passed and while
 // the change is judged or waits, when status.approval is of another head or
-// of other rules; a branch that only took main in keeps its answer. A Crew
-// without rules, or gone, asks nothing: status.approval goes, and a Task
+// of other rules; a branch that only took main in keeps its answer. Where
+// nothing holds (changeRules), nothing is asked: status.approval goes, and a Task
 // that waited for a person merges on its agents' approval. The labels that
 // ask for a person are read on every pass, and the rules asked again when
 // they changed, up to the merge.
 func (r *TaskReconciler) ruleFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
-	unit *factoryv1beta1.Unit, rules []model.ApprovalRule, facts *model.TaskFacts) error {
+	unit *factoryv1beta1.Unit, facts *model.TaskFacts) error {
 	if !approvalApplies(task) {
 		return nil
 	}
-	held, err := r.heldLabels(ctx, task, status, unit, rules, facts)
+	rules, err := r.changeRules(ctx, task, unit)
+	if err != nil {
+		return err
+	}
+	held, err := r.heldLabels(ctx, task, status, unit, rules.Rules, facts)
 	if err != nil || status.PullRequest == 0 {
 		return err
 	}
 	waiting := status.Phase == factoryv1beta1.TaskAwaitingApproval
-	if len(rules) == 0 {
+	if rules.None() {
 		status.Approval = nil
 	} else {
 		passed := status.Phase == factoryv1beta1.TaskChecking && facts.Checks == ports.CheckSuccess &&
 			!status.MergeWhenChecksPass
 		judged := status.Phase == factoryv1beta1.TaskReviewing || status.Phase == factoryv1beta1.TaskVerifying
-		key := model.ApprovalRulesKey(rules) + model.HeldLabelsKey(held)
+		key := rules.Key() + model.HeldLabelsKey(held)
 		asked := status.Approval != nil && status.Approval.Commit == status.Commit && status.Approval.Rules == key
 		if (passed || judged || waiting) && !asked || labelledSince(status, facts, held) {
 			if err := r.askRules(ctx, task, status, unit, rules, held, key); err != nil {
@@ -144,7 +184,7 @@ func raiseForReviewer(ctx context.Context, status *factoryv1beta1.TaskStatus, ru
 // who put it on (labelsNoPersonPut). What the head's reviewer raised
 // (raiseForReviewer) stays while the rules leave the change to the reviewer.
 func (r *TaskReconciler) askRules(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
-	unit *factoryv1beta1.Unit, rules []model.ApprovalRule, held []string, key string) error {
+	unit *factoryv1beta1.Unit, rules model.ChangeRules, held []string, key string) error {
 	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		return err
@@ -176,11 +216,11 @@ func (r *TaskReconciler) askRules(ctx context.Context, task *factoryv1beta1.Task
 		if err != nil && !errors.Is(err, ports.ErrIssueNotFound) {
 			return err
 		}
-		if change.NoPersonPut, err = r.labelsNoPersonPut(ctx, task, unit, rules, change.Labels); err != nil {
+		if change.NoPersonPut, err = r.labelsNoPersonPut(ctx, task, unit, rules.Rules, change.Labels); err != nil {
 			return err
 		}
 	}
-	need := model.ApprovalFor(rules, change)
+	need := rules.Need(change)
 	before := status.Approval
 	status.Approval = &factoryv1beta1.TaskApproval{Require: factoryv1beta1.ApprovalRequirement(need.Require),
 		Rule: int32(need.Rule), Reason: model.Clip(need.Why, 1024), Commit: status.Commit, Rules: key}
@@ -192,7 +232,7 @@ func (r *TaskReconciler) askRules(ctx context.Context, task *factoryv1beta1.Task
 		a.Require, a.Rule, a.Reason, a.RaisedByReviewer = before.Require, 0, before.Reason, true
 	}
 	if before == nil || before.Require != status.Approval.Require || before.Rule != status.Approval.Rule {
-		logf.FromContext(ctx).Info("Asked the Crew's approval rules", "require", need.Require, "rule", need.Rule,
+		logf.FromContext(ctx).Info("Asked the approval rules", "require", need.Require, "rule", need.Rule,
 			"why", need.Why, "files", len(change.Files), "lines", change.Lines, "commit", status.Commit)
 	}
 	return nil

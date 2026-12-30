@@ -222,7 +222,7 @@ func (r *ProblemReconciler) passTree(ctx context.Context, problem *factoryv1beta
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	main, head, err := provider.ReadFiles(gitCtx, provider.Repository(model.ProblemRepository(problem.Name)),
+	main, head, err := provider.ReadFiles(gitCtx, provider.Repository(problemRepository(problem)),
 		ports.DefaultBranch, []string{model.ContextDir + "/", model.PlanDir + "/"})
 	if err != nil {
 		return nil, err
@@ -357,7 +357,7 @@ func (r *ProblemReconciler) leaveQuestions(ctx context.Context, problem *factory
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	branch := model.PassBranch(int(problem.Status.Round), "assumed")
-	commit, err := provider.PushBranch(gitCtx, provider.Repository(model.ProblemRepository(problem.Name)), now.head, branch, tree,
+	commit, err := provider.PushBranch(gitCtx, provider.Repository(problemRepository(problem)), now.head, branch, tree,
 		removes, fmt.Sprintf("Go on with an assumption for what the last reading of round %d found\n", problem.Status.Round), problemAuthor())
 	if err != nil {
 		return err

@@ -25,7 +25,8 @@ import (
 )
 
 // TestDraw asks for the diagrams of the deposit example, as an agent does
-// (#811).
+// (#811). It lies here and not in internal/contextcli, as the
+// readers table of make test names this package for the example.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 	run := func(want int, args ...string) (string, string) {
@@ -33,7 +34,7 @@ func TestDraw(t *testing.T) {
 		var out, wrong bytes.Buffer
 		all := append([]string{"-in", "../../internal/drawing/example/deposit",
 			"-units", "case-app>case-records,daily-jobs>case-records", "draw"}, args...)
-		if got := contextMain(all, &out, &wrong); got != want {
+		if got := contextCLI.Main(all, &out, &wrong); got != want {
 			t.Fatalf("draw %v: exit %d, want %d: %s", args, got, want, wrong.String())
 		}
 		return out.String(), wrong.String()
@@ -59,20 +60,4 @@ func TestDraw(t *testing.T) {
 		t.Errorf("a wrong name doesn't say which there are: %s", wrong)
 	}
 	run(2, "-aws-icons", t.TempDir(), "aws")
-}
-
-func TestDrawSaysWhatIsMissing(t *testing.T) {
-	t.Parallel()
-	dir := writeContext(t, map[string]string{
-		"stock.md": "---\nkind: Record\ncore: thing\nname: stock\nlinks:\n  - {to: api, as: kept by}\n---\nWhat is left.\n",
-	})
-	var out, wrong bytes.Buffer
-	got := contextMain([]string{"-in", dir, "draw", "data"}, &out, &wrong)
-	if got != 0 || !strings.Contains(out.String(), "primary-key: Stock") {
-		t.Errorf("exit %d: %s%s", got, out.String(), wrong.String())
-	}
-	got = contextMain([]string{"-in", dir, "draw", "-svg", "data"}, &out, &wrong)
-	if got != 2 || !strings.Contains(wrong.String(), "doesn't say enough") {
-		t.Errorf("exit %d: %s", got, wrong.String())
-	}
 }

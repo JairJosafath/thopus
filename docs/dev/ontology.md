@@ -3,7 +3,8 @@
 `internal/ontology` reads a Problem's context, with its Units, as one graph and
 answers questions about it. It is a library: no network, no storage, nothing of
 thopus or Kubernetes ([../architecture.md](../architecture.md) has the rule).
-Agents ask it through `thopus-agent context`. The operator checks and makes a
+Agents ask it through `thopus-agent context`, whose commands are
+`internal/contextcli`. The operator checks and makes a
 round's changes with it, and a person's, and says what a context lacks
 ([below](#in-the-operator)).
 

@@ -223,6 +223,7 @@ func TestAgentAccessContractIntegration(t *testing.T) {
 			}
 			return err
 		},
+		Keep: func(t *testing.T, user string) { ownsRepository(t, e, user) },
 	})
 }
 
@@ -247,4 +248,13 @@ func TestRegistryContractIntegration(t *testing.T) {
 			})
 		},
 	})
+}
+
+// ownsRepository gives account a repository of its own, which Gitea deletes no
+// account with, until t ends.
+func ownsRepository(t *testing.T, e contractEnv, account string) {
+	t.Helper()
+	giteaJSON(t, e.base, e.creds.Token, http.MethodPost, "/api/v1/admin/users/"+account+"/repos",
+		map[string]any{"name": "kept", "private": true}, nil)
+	t.Cleanup(func() { deleteRepo(t, e.base, account, "kept", e.creds.Token) })
 }

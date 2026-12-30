@@ -277,6 +277,22 @@ func decode[T any](items []json.RawMessage, what string) ([]T, error) {
 	return out, nil
 }
 
+// RepositoryDescription returns the description of project repo.
+func (h *host) RepositoryDescription(ctx context.Context, repo ports.Repository) (string, error) {
+	what := "reading project " + repo.Owner + "/" + repo.Name
+	var project struct {
+		Description string `json:"description"`
+	}
+	a, err := h.call(ctx, what, http.MethodGet, projectPath(repo), nil, &project, http.StatusOK, http.StatusNotFound)
+	if err != nil {
+		return "", err
+	}
+	if a.status == http.StatusNotFound {
+		return "", fmt.Errorf("gitlab: %s: %w", what, ports.ErrRepositoryNotFound)
+	}
+	return project.Description, nil
+}
+
 // EnsureRepository returns the owner's project name, making it, private and
 // empty, when the owner has none. Merge requests squash, and a merged
 // branch goes with its merge.

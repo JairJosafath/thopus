@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package main
+package contextcli
 
 import (
 	"errors"
@@ -32,7 +32,7 @@ import (
 
 // draw gives any diagram of the context (#811, docs/notations): its text, or
 // its picture. One with gaps has only a text, which says what is missing.
-func draw(g *ontology.Graph, args []string) (string, error) {
+func (c CLI) draw(g *ontology.Graph, args []string) (string, error) {
 	var svg, easy bool
 	icons := ""
 	words, err := flags("draw", args, func(fs *flag.FlagSet) {
@@ -45,7 +45,7 @@ func draw(g *ontology.Graph, args []string) (string, error) {
 	}
 	var set *aws.Icons
 	if icons != "" {
-		if set, err = aws.ReadIcons(os.DirFS(icons)); err != nil {
+		if set, err = aws.ReadIcons(os.DirFS(c.at(icons))); err != nil {
 			return "", errQuestion{err}
 		}
 	}

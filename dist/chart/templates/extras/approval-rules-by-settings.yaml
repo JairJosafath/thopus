@@ -10,11 +10,7 @@ spec:
       - apiGroups: ["factory.thopus.io"]
         apiVersions: ["*"]
         operations: ["CREATE", "UPDATE"]
-        resources: ["crews", "problems"]
-      - apiGroups: ["factory.thopus.io"]
-        apiVersions: ["*"]
-        operations: ["UPDATE"]
-        resources: ["tasks"]
+        resources: ["crews", "problems", "tasks", "units"]
   variables:
     - name: crew
       expression: "request.resource.resource == 'crews'"
@@ -35,9 +31,30 @@ spec:
         oldObject != null && has(oldObject.metadata.annotations) &&
         'factory.thopus.io/problem-crew-defaults' in oldObject.metadata.annotations ?
         oldObject.metadata.annotations['factory.thopus.io/problem-crew-defaults'] : ''
+    # Who judges the Crew's changes, and those of its routes that say so, in order.
+    - name: judges
+      expression: >-
+        !variables.crew ? [] : [object.spec.reviewer.name,
+        has(object.spec.verifier) ? object.spec.verifier.name : '',
+        has(object.spec.triager) ? object.spec.triager.name : '']
+    - name: oldJudges
+      expression: >-
+        !variables.crew || oldObject == null ? [] : [oldObject.spec.reviewer.name,
+        has(oldObject.spec.verifier) ? oldObject.spec.verifier.name : '',
+        has(oldObject.spec.triager) ? oldObject.spec.triager.name : '']
+    - name: routes
+      expression: >-
+        !variables.crew || !has(object.spec.routes) ? [] :
+        object.spec.routes.filter(r, has(r.reviewer) || has(r.verifier)).map(r, [r.label,
+        has(r.reviewer) ? r.reviewer.name : '', has(r.verifier) ? r.verifier.name : ''])
+    - name: oldRoutes
+      expression: >-
+        !variables.crew || oldObject == null || !has(oldObject.spec.routes) ? [] :
+        oldObject.spec.routes.filter(r, has(r.reviewer) || has(r.verifier)).map(r, [r.label,
+        has(r.reviewer) ? r.reviewer.name : '', has(r.verifier) ? r.verifier.name : ''])
   validations:
     - expression: "!('factory.thopus.io/policy-probe' in variables.labels)"
-      message: "probe of approval-rules-by-settings 1"
+      message: "probe of approval-rules-by-settings 2"
       reason: Forbidden
     - expression: >-
         request.resource.resource != 'problems' ||
@@ -57,6 +74,19 @@ spec:
       message: "spec.approval and spec.specApproval are set and changed only by someone who may change settings here, or can read the namespace's Secrets: they say which changes wait for a person"
       reason: Forbidden
     - expression: >-
+        !variables.crew || oldObject == null ||
+        (variables.judges == variables.oldJudges && variables.routes == variables.oldRoutes) ||
+        variables.may
+      message: "spec.reviewer, verifier and triager, and the routes with a reviewer or a verifier, are changed only by someone who may change settings here, or can read the namespace's Secrets: they say who judges a change, and which label holds it"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'problems' || oldObject == null ||
+        (has(object.spec.agents) && has(object.spec.agents.reviewer) ? object.spec.agents.reviewer.name : '') ==
+        (has(oldObject.spec.agents) && has(oldObject.spec.agents.reviewer) ? oldObject.spec.agents.reviewer.name : '') ||
+        variables.may
+      message: "spec.agents.reviewer is changed only by someone who may change settings here, or can read the namespace's Secrets: it says who judges the changes of the parts to come"
+      reason: Forbidden
+    - expression: >-
         !variables.crew ||
         (variables.record == variables.oldRecord &&
         (oldObject == null || ('factory.thopus.io/problem' in variables.labels ? variables.labels['factory.thopus.io/problem'] : '') ==
@@ -69,7 +99,12 @@ spec:
         ('factory.thopus.io/crew' in variables.labels ? variables.labels['factory.thopus.io/crew'] : '') ==
         ('factory.thopus.io/crew' in variables.oldLabels ? variables.oldLabels['factory.thopus.io/crew'] : '') ||
         variables.may
-      message: "the label factory.thopus.io/crew of a Task is changed only by someone who may change settings here, or can read the namespace's Secrets: it says whose approval rules hold for its change"
+      message: "the label factory.thopus.io/crew of a Task is set and changed only by someone who may change settings here, or can read the namespace's Secrets: it says whose approval rules hold for its change"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'tasks' || oldObject != null ||
+        !has(object.spec.allowedProtectedPaths) || variables.may
+      message: "spec.allowedProtectedPaths of a Task is set only by someone who may change settings here, or can read the namespace's Secrets: such a change merges on its reviewer alone, whatever the approval rules say"
       reason: Forbidden
     - expression: >-
         request.resource.resource == 'tasks' ||
@@ -77,4 +112,7 @@ spec:
         (oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []) ||
         variables.may
       message: "metadata.ownerReferences are set and changed only by someone who may change settings here, or can read the namespace's Secrets: they decide when it is deleted, and its approval rules with it"
+      reason: Forbidden
+    - expression: "!variables.crew || oldObject != null || variables.may"
+      message: "a Crew is made only by someone who may change settings here, or can read the namespace's Secrets: it names who judges the changes of its Unit"
       reason: Forbidden

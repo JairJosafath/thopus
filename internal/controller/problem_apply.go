@@ -589,7 +589,7 @@ func (r *ProblemReconciler) fileIssue(ctx context.Context, run *roundApply, repo
 	}
 	problem, round := run.problem, int(run.problem.Status.Round)
 	provider, repo := ir.provider, ir.repo
-	issue, err := run.context.CutIssue(issue, problem.Name, problem.Status.ContextCommit)
+	issue, err := run.context.CutIssue(issue, problemRepository(problem), problem.Status.ContextCommit)
 	if err != nil {
 		return err
 	}
@@ -767,7 +767,7 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	repo := provider.Repository(model.ProblemRepository(problem.Name))
+	repo := provider.Repository(problemRepository(problem))
 	dir := []string{model.PlanDir + "/"}
 	plan, sha, err := provider.ReadFiles(gitCtx, repo, branch, dir)
 	if err != nil {

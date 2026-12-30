@@ -137,7 +137,7 @@ func (r *ProblemReconciler) contextAt(ctx context.Context, problem *factoryv1bet
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	tree, err := provider.ReadMainAt(gitCtx, provider.Repository(model.ProblemRepository(problem.Name)), commit,
+	tree, err := provider.ReadMainAt(gitCtx, provider.Repository(problemRepository(problem)), commit,
 		[]string{model.ContextDir + "/"})
 	if err != nil {
 		return none, err

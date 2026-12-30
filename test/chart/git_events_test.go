@@ -217,6 +217,27 @@ func hasContainerPort(c corev1.Container, name string, port int32) bool {
 	})
 }
 
+// TestForksCountAsRepositories: an agent's account may make no repository, and
+// the Gitea of the chart and of config/ makes no fork for it either. A user's
+// own setting wins.
+func TestForksCountAsRepositories(t *testing.T) {
+	t.Parallel()
+	const key = "GITEA__repository__ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT"
+	if got := giteaEnv(t, renderGitea(t))[key]; got != "false" {
+		t.Errorf("the chart's %s = %q, want false", key, got)
+	}
+	if got := giteaEnv(t, renderGitea(t, "gitea.config."+key+"=true"))[key]; got != "true" {
+		t.Errorf("%s = %q with gitea.config, want true", key, got)
+	}
+	env, err := os.ReadFile(filepath.Join("..", "..", "config", "gitea", "gitea.env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(strings.Split(string(env), "\n"), key+"=false") {
+		t.Errorf("config/gitea/gitea.env lacks %s=false", key)
+	}
+}
+
 // giteaEnv returns the chart's Gitea settings, ConfigMap gitea-env.
 func giteaEnv(t *testing.T, objs map[string]runtime.Object) map[string]string {
 	t.Helper()

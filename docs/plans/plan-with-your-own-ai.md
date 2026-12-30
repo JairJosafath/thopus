@@ -137,7 +137,7 @@ operator takes one folder from the branch and nothing else.
 
 | Question | Answer |
 | --- | --- |
-| What may it read? | The planning repositories, `problem-<app>`, of the apps that name it as planner: the idea, the prompts, the catalog, the model, the context. And what any visitor may read on that Git host: on the built-in one its public repositories and people's names, and no private repository, for an account the operator made |
+| What may it read? | The planning repositories, each app's `status.repositoryURL`, of the apps that name it as planner: the idea, the prompts, the catalog, the model, the context. And what any visitor may read on that Git host: on the built-in one its public repositories and people's names, and no private repository, for an account the operator made |
 | What may it send back? | Comments on the round's issue that begin with a marker, and files under `plan/` on the round's branch. Anything else on the branch is never read |
 | For which project? | One: an Agent lives in a project's namespace. Another project is another connection, with an account of its own |
 | How long? | Access to a planning repository lasts while that app names the Agent as its planner. A claim lasts its lease, 60 minutes. The connection lasts until it is stopped. *An end date* was weighed: a link that ends by itself looks like a fault, and the page shows the last sign instead |
@@ -316,18 +316,26 @@ What the step settled:
 | What of a restored Gitea? | The caller holds it to what it wants at each look: it seals an account whose code is nobody's any more, and closes a stopped Agent's | An older backup can bring a code or a token back. The mark says whose the account is, not what is due |
 | What does the code let its holder do? | Sign in, add an address, make any token, for as long as it works | Gitea has no password for one call. So sealing looks at what was done, after the code is over. Anything but the one token of `thopus connect` ends the account for good, `:spent` |
 | Is the account deleted at *Stop*? | No: its tokens are deleted and it is locked | Gitea shows what a deleted account wrote, its reviews too, as nobody's, and refuses to delete one that has a fork. A new code opens it again |
-| What can the token still do? | Fork what it reads, below its own name; read what a visitor reads | Gitea lets a fork past the account's limit of no repositories, unless its setting `ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT` is `false`, which the chart doesn't set. It makes no repository, organization, key or token |
+| What can the token still do? | Read what a visitor reads. On a Gitea that the user runs, also fork what it reads, below its own name | Gitea lets a fork past the account's limit of no repositories, unless its setting `ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT` is `false`, as the chart sets it. It makes no repository, organization, key or token |
 
 **For steps 7 and 8.** `ports.OutsideAccounts` is the operator's side and `ports.CodeExchange` the person's, both Gitea's alone;
 `ports.OwnAccount` lists what an account may write, on every host. Step 7 seals when the state is `CodeUsed`, or the hour is over, and closes
 at an `OutsideAccountRefused`. It gives and takes access with `GiveWriteAccess` and `RemoveAccountAccess`, and refuses a name with
 `model.AccountClaimed` first. A name stays its Agent's after a *Stop*, so the name that step 10 proposes has something new in it each time.
 
-### 4. The context commands
+### 4. The context commands (done)
 
-- **What:** `cmd/thopus-agent/{context,tasks}.go` move to `internal/contextcli`; the program's name in the texts becomes a parameter. No behaviour changes.
+- **What:** `cmd/thopus-agent/{context,draw,tasks}.go` move to `internal/contextcli`; the program's name in the texts becomes a parameter. No behaviour changes.
 - **Files:** those and `cmd/thopus-agent/main.go`. No layer rule in `.golangci.yml` has to name the new package, so that reserved file stays as it is.
 - **Done when:** the tests move with it and pass, and `thopus-agent context` prints what it did.
+- **Decided:** a program offers the commands as `contextcli.CLI{Program, Dir}`. `draw.go` moves too, as `context draw` is one of them.
+- **A second parameter, `Dir`:** the commands took `context/`, `plan/` and `seen/` from the folder the process runs in. That is right in a sandbox and wrong
+  for `thopus mcp`, which stays in one folder while each claim is a clone in another. Relative paths start from `Dir`; `thopus-agent` leaves it empty.
+  No environment variable is read.
+- **For step 8:** this step gives `thopus` no command. The answers of `thopus_context` read any file the question names, as in a shell; step 8 decides
+  what it takes from an MCP client.
+- **Two tests stay in `cmd/thopus-agent`:** the one that holds its output to what the program printed before the move, byte for byte, and the one that draws
+  the deposit example, because the table in `hack/test-packages.sh` names that package as the example's reader.
 
 ### 5. Show and wait
 

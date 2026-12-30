@@ -52,7 +52,7 @@ func (r *ProblemReconciler) mainContext(ctx context.Context, problem *factoryv1b
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	tree, _, err := provider.ReadFiles(gitCtx, provider.Repository(model.ProblemRepository(problem.Name)),
+	tree, _, err := provider.ReadFiles(gitCtx, provider.Repository(problemRepository(problem)),
 		ports.DefaultBranch, []string{model.ContextDir + "/", model.PlanDir + "/"})
 	if err != nil {
 		return nil, false, err
@@ -170,7 +170,7 @@ func (r *ProblemReconciler) refreshContext(ctx context.Context, problem *factory
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	repo := provider.Repository(model.ProblemRepository(problem.Name))
+	repo := provider.Repository(problemRepository(problem))
 	main, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
 		[]string{model.ContextDir + "/", model.SeenDir + "/", model.ContextGapsFile})
 	if err != nil {
@@ -241,7 +241,7 @@ func (r *ProblemReconciler) recordContexts(ctx context.Context, problem *factory
 		}
 		var want *factoryv1beta1.UnitContextStatus
 		if _, ok := unitSlices[unit.Name]; ok {
-			want = &factoryv1beta1.UnitContextStatus{Repository: model.ProblemRepository(problem.Name),
+			want = &factoryv1beta1.UnitContextStatus{Repository: problemRepository(problem),
 				Path: model.SlicePath(unit.Name)}
 		}
 		if equality.Semantic.DeepEqual(unit.Status.Context, want) {

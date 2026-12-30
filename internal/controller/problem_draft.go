@@ -524,7 +524,7 @@ func (r *ProblemReconciler) pushPlanBranch(ctx context.Context, problem *factory
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	repo := provider.Repository(model.ProblemRepository(problem.Name))
+	repo := provider.Repository(problemRepository(problem))
 	main, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, []string{model.PlanDir + "/"})
 	if err != nil {
 		return "", err
