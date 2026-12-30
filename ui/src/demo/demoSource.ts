@@ -346,7 +346,7 @@ export class DemoSettings implements SettingsWriter {
   async backToRelease(project: string, name: string, _version: string, fields: string[]): Promise<void> {
     const agent = this.factory.getSnapshot().data.agents.find((a) => a.metadata.name === name)
     const release = (agent && releaseOf(agent)) as Record<string, unknown> | undefined
-    const all = fields.includes('harness') ? [...fields, 'model', 'upstream', 'approach'] : fields
+    const all = fields.includes('harness') ? ['harness', 'model', 'upstream', 'approach', ...fields] : fields
     this.edit(project, 'agents', name, (spec) => ({
       ...spec,
       ...Object.fromEntries(all.map((f) => [f, release?.[f]])),
