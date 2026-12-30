@@ -23,8 +23,8 @@
 #      tagged and the credentials stored.
 # With STARTER=true (starter.sh) it sets up one project beside a seed that did or does
 # all of this: only PROJECTS' organization, credentials and CATALOG. It waits for the
-# templates instead of pushing them, takes no organization that wasn't made
-# for a project of that name, and leaves in STARTER_WHY a word for why it failed.
+# templates instead of pushing them, takes no organization that it
+# didn't make for this project, and leaves in STARTER_WHY a word for why it failed.
 # With CREDENTIALS_DIR set (`make seed-local`), step 4 writes each project's
 # token to CREDENTIALS_DIR/PROJECT.env instead, step 5 is skipped, and the
 # script needs no kubectl.
@@ -46,6 +46,8 @@ TEMPLATE_ORG=${TEMPLATE_ORG:-templates}
 # PROJECTS="" seeds only the templates, with no kubectl (hack/gitea-local.sh).
 PROJECTS=${PROJECTS-${PROJECT:-webshop}}
 CREDENTIALS_SECRET=${CREDENTIALS_SECRET:-gitea-credentials}
+# Where a starter keeps which organization it made for the project.
+ORG_SECRET=gitea-organization
 # Enough to create repositories in an organization and push to them over HTTP;
 # read:user lets the operator (and this script) check the token with GET /user;
 # write:admin lets the operator make each Unit's agent bot user; write:issue
@@ -147,27 +149,71 @@ ensure_org() {
 # project_org_description PROJECT: what its organization says of itself.
 project_org_description() { echo "Unit repositories of project $1"; }
 
-# ensure_own_org PROJECT: its organization, for a starter. The name is a person's
-# choice, so one that is there is taken only when the seed made it for a project of
-# this name, an earlier one included: nobody gets agents at work in the
-# organization of others by naming a project after it.
-ensure_own_org() {
-  local org=$1 description
-  description=$(project_org_description "$org")
-  [[ $org != "$TEMPLATE_ORG" ]] || die_as name-taken "Organization $org holds the templates"
-  api GET "/orgs/$org"
-  if [[ $STATUS == 200 ]]; then
-    [[ $(jq -r .description <<<"$BODY") == "$description" ]] ||
-      die_as name-taken "Organization $org exists and was not made for a project"
-    log "Organization $org exists"
+# org_record PROJECT: what this cluster knows of the organization a starter made, as
+# ORG_MARK and ORG_ID, from Secret ORG_SECRET in the project's namespace, or in file
+# mode CREDENTIALS_DIR/PROJECT.org. Empty: it made none.
+org_record() {
+  local record="" file="$CREDENTIALS_DIR/$1.org"
+  if [[ -z $CREDENTIALS_DIR ]]; then
+    record=$(kubectl -n "$1" get --ignore-not-found secret "$ORG_SECRET" -o json) ||
+      die "Could not read Secret $1/$ORG_SECRET"
+    [[ -z $record ]] || record=$(jq -r '[.data.mark, .data.id] | map(. // "" | @base64d) | join(" ")' <<<"$record")
+  elif [[ -f $file ]]; then
+    record=$(cat "$file")
+  fi
+  ORG_MARK=${record%% *} ORG_ID=${record#* }
+}
+
+# keep_org_record PROJECT MARK [ID]
+keep_org_record() {
+  if [[ -n $CREDENTIALS_DIR ]]; then
+    mkdir -p "$CREDENTIALS_DIR"
+    (umask 077 && printf '%s %s' "$2" "${3:-}" >"$CREDENTIALS_DIR/$1.org")
     return
   fi
-  expect "Looking up organization $org" 404
-  api POST /orgs "$(jq -nc --arg u "$org" --arg d "$description" \
-    '{username: $u, description: $d, visibility: "public"}')"
-  [[ $STATUS != 422 ]] || die_as name-refused "Gitea refuses an organization named $org: $BODY"
-  expect "Creating organization $org" 201
-  log "Created organization $org"
+  jq -n --arg name "$ORG_SECRET" --arg mark "$2" --arg id "${3:-}" '
+    {apiVersion: "v1", kind: "Secret", metadata: {name: $name}, stringData: {mark: $mark, id: $id}}' |
+    kubectl -n "$1" apply --server-side --field-manager=thopus-seed --force-conflicts -f - >/dev/null
+}
+
+# ensure_own_org PROJECT: its organization, for a starter. The name is a person's
+# choice, and where people sign in to Gitea any of them may have made an organization of that
+# name before, with any description and members, and webhooks or keys that stay. So one that is
+# there is taken only when this cluster knows that a starter made it for this namespace, by
+# what no owner of an organization can write: Gitea's ID of it. A first run that ended
+# between making it and keeping the ID knows it by a random mark, which was in the
+# namespace before the organization was there, and nowhere else.
+ensure_own_org() {
+  local org=$1 description id
+  description=$(project_org_description "$org")
+  [[ $org != "$TEMPLATE_ORG" ]] || die_as name-taken "Organization $org holds the templates"
+  org_record "$org"
+  api GET "/orgs/$org"
+  if [[ $STATUS == 200 ]]; then
+    id=$(jq -r .id <<<"$BODY")
+    if [[ -n $ORG_ID && $id == "$ORG_ID" ]]; then
+      log "Organization $org exists"
+      return
+    fi
+    [[ -z $ORG_ID && -n $ORG_MARK && $(jq -r .description <<<"$BODY") == "$description ($ORG_MARK)" ]] ||
+      die_as name-taken "Organization $org exists and this project's starter didn't make it"
+    log "Organization $org is there from a run that ended early"
+  else
+    expect "Looking up organization $org" 404
+    ORG_MARK=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+    keep_org_record "$org" "$ORG_MARK"
+    api POST /orgs "$(jq -nc --arg u "$org" --arg d "$description ($ORG_MARK)" \
+      '{username: $u, description: $d, visibility: "public"}')"
+    [[ $STATUS != 422 ]] || die_as name-refused "Gitea refuses an organization named $org: $BODY"
+    expect "Creating organization $org" 201
+    id=$(jq -r .id <<<"$BODY")
+    log "Created organization $org"
+  fi
+  [[ $id =~ ^[1-9][0-9]*$ ]] || die "Gitea gives organization $org no ID: $id"
+  keep_org_record "$org" "$ORG_MARK" "$id"
+  # The mark has done its work; the description is for people.
+  api PATCH "/orgs/$org" "$(jq -nc --arg d "$description" '{description: $d, visibility: "public"}')"
+  expect "Describing organization $org" 200
 }
 
 # wait_for_templates: until every template of versions.txt has its tag, which the

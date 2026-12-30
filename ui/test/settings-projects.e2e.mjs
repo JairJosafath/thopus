@@ -214,9 +214,13 @@ describe('Projects & budgets in Settings (#945)', () => {
     report('shop', 'False', 'Starting')
     await row(page, /shop.*Being set up/).waitFor()
     assert.equal(await button(page, /^Try again/).count(), 0)
-    // A name the Git host refuses is no better the second time.
+    // A name that is taken there can be made free.
     report('shop', 'False', 'StartFailed', 'the Git host already has an organization "shop" that')
-    await row(page, /shop.*Make a new project with another name/).waitFor()
+    await row(page, /shop.*rename or delete it, then try again/).waitFor()
+    assert.equal(await button(page, /^Try again/).count(), 1)
+    // One that the Git host refuses is no better the second time.
+    report('shop', 'False', 'StartFailed', 'the Git host doesn\'t take the name "shop"')
+    await row(page, /shop.*reserved there/).waitFor()
     assert.equal(await button(page, /^Try again/).count(), 0)
   })
 

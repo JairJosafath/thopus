@@ -175,8 +175,8 @@ export const STARTER_CAUSES: { said: string; detail: string; name?: boolean }[] 
   },
   {
     said: 'already has an organization',
-    detail: 'The Git host has something else with this name already. Make a new project with another name.',
-    name: true,
+    detail:
+      'The Git host has something else with this name already, perhaps a deleted project’s code. Make a new project with another name, or have whoever runs the Git host rename or delete it, then try again.',
   },
   { said: "Git host didn't answer", detail: 'The Git host didn’t answer. Wait until it runs, then try again.' },
   {

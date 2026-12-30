@@ -69,8 +69,9 @@ func StarterFailure(why, project, where string) string {
 		return fmt.Sprintf("the Git host doesn't take the name %q: it is reserved or somebody's account there, longer "+
 			"than 40 characters, or has two - in a row. Make a new project with another name", project)
 	case StarterNameTaken:
-		return fmt.Sprintf("the Git host already has an organization %q that wasn't made for a project. "+
-			"Make a new project with another name", project)
+		return fmt.Sprintf("the Git host already has an organization %q that wasn't made for this project; it may be "+
+			"a deleted project's. Make a new project with another name, or have an administrator of the Git host rename or "+
+			"delete that organization, "+again, project)
 	case StarterGitHostDown:
 		return "the Git host didn't answer. Wait until it runs, " + again
 	case StarterTemplatesMissing:

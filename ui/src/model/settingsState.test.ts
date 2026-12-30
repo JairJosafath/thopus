@@ -199,7 +199,8 @@ describe('how far a new project is (#945)', () => {
     ['a namespace of somebody’s', project('False', 'NotMadeForIt', 'x'), { works: false, label: 'Not set up' }],
     ['a failure', project('False', 'StartFailed', "x: the Git host didn't answer."), { works: false, again: true }],
     ['a failure of no known kind', project('False', 'StartFailed', 'x'), { works: false, again: true }],
-    ['a name that is taken', project('False', 'StartFailed', 'already has an organization'), { again: false }],
+    ['a name that is taken', project('False', 'StartFailed', 'already has an organization'), { again: true }],
+    ['a name that is refused', project('False', 'StartFailed', "doesn't take the name"), { again: false }],
     ['a failed update', project('True', 'UpdateFailed', 'took too long'), { works: true, again: true }],
   ])('says it in words: %s', (_, p, want) => {
     const got = starterState(p)!
