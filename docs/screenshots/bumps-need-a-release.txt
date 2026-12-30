@@ -9,3 +9,9 @@
           {
               Issue: {
                   Number: 1,
+
+== after: make check CHECK_STEPS=test, the whole controller suite, the two specs of #923 among it
+make test: controller suite part 1/2:
+ok  	github.com/JairJosafath/thopus/internal/controller	772.815s
+make test: controller suite part 2/2:
+ok  	github.com/JairJosafath/thopus/internal/controller	987.181s
