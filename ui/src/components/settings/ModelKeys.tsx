@@ -91,6 +91,14 @@ export function SecretKeys({
   const session = useContext(SessionContext)
   const [advanced] = useAdvanced()
   const can = canSetKeys(session)
+  // Only with the built-in account: with OIDC the server makes it (credentials.mjs).
+  if (!secret.exists)
+    return (
+      <p className="form-error" role="alert">
+        The place for these keys, <span className="mono">{secret.name}</span>, is missing, so none can be set. Run the
+        installer again: it makes it.
+      </p>
+    )
   return (
     <>
       {named || advanced ? <h3 className="panel-title small-title mono">{secret.name}</h3> : null}

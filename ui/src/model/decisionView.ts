@@ -7,9 +7,9 @@
 // With the UI's actions off (the default) nothing is decided here: the
 // primary says in words where it is done and links there (decision 10), the
 // Git host's pull request or the app's page, where a prompt answers it. With
-// actions on and a person signed in with OIDC, a spec or a held change is
-// decided in place (step 8, #574): only OIDC names the person design.md's
-// Spec asks for, never the UI's own ServiceAccount.
+// actions on and a person signed in, a spec or a held change is decided in
+// place (step 8, #574): only a sign-in names the person design.md's Spec asks
+// for, never the UI's own ServiceAccount.
 
 import { signInState, type UiSession } from '../k8s/session'
 import type { Crew, Problem, Project, Task } from '../k8s/types'
@@ -73,9 +73,9 @@ function targetOf(d: Decision): ActionTarget {
 
 /**
  * Whether the pane decides `d` itself (#574): `decide` for a spec or a held
- * change that names the commit it waits at, with a person signed in with
- * OIDC; `signIn` for one with OIDC and nobody signed in; else `link`, to where
- * it is done today. Actions as the UI's ServiceAccount never decide one: a
+ * change that names the commit it waits at, with a person signed in;
+ * `signIn` where people sign in and nobody is; else `link`, to where it is done
+ * today. Actions as the UI's ServiceAccount never decide one: a
  * person approves, not the factory (design.md, Spec).
  */
 export function inPlaceOf(d: Decision, session: UiSession | undefined): 'decide' | 'signIn' | 'link' {

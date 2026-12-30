@@ -90,4 +90,9 @@ describe('Access (#933)', () => {
     expect(closed.keys).toMatch(/signed in and in a group/)
     expect(texts({ signIn: 'in', actions: false, keys: true }).actions).toBe('Turned off here.')
   })
+  it('says that a built-in account guards changes, and not reads (#934)', () => {
+    const said = Object.values(texts({ signIn: 'out', builtIn: true, actions: true, keys: true })).join(' ')
+    expect(said).toContain('can open this address can read everything')
+    expect(said).not.toMatch(/group|provider/)
+  })
 })

@@ -2,6 +2,7 @@
 // which keys each Secret holds and when each was set, never a value; POST
 // ui/credentials/<name> sets one key, as the person signed in.
 
+import { signedFetch } from './account'
 import { errorFromResponse } from './watch'
 
 /** One key a Secret holds: its name, when it was last set, and by whom when the UI set it. */
@@ -25,7 +26,7 @@ export interface Credentials {
 }
 
 /** The Secrets and their keys; rejects with the server's message when it refuses. */
-export async function fetchCredentials(fetchImpl: typeof fetch = fetch.bind(globalThis)): Promise<Credentials> {
+export async function fetchCredentials(fetchImpl: typeof fetch = signedFetch): Promise<Credentials> {
   const res = await fetchImpl('ui/credentials', { headers: { Accept: 'application/json' }, cache: 'no-store' })
   if (!res.ok) throw await errorFromResponse(res)
   return (await res.json()) as Credentials
@@ -36,7 +37,7 @@ export async function setCredential(
   name: string,
   key: string,
   value: string,
-  fetchImpl: typeof fetch = fetch.bind(globalThis),
+  fetchImpl: typeof fetch = signedFetch,
 ): Promise<CredentialSecret> {
   const res = await fetchImpl(`ui/credentials/${encodeURIComponent(name)}`, {
     method: 'POST',

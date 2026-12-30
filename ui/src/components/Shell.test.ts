@@ -67,6 +67,7 @@ function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellPro
       agents: createElement('h1', null, 'Agents & models'),
       cost: createElement('h1', null, 'Cost & performance'),
       settings: createElement('h1', null, 'Settings'),
+      signin: createElement('h1', null, 'Sign in'),
       account: createElement(Preferences, { id: 'account-preferences' }),
     },
     paletteItems: paletteItems({
