@@ -917,6 +917,115 @@ async function writeTemplateAnswer({ res, upstream, log, apiPath, namespace, nam
   return forwardWrite(res, upstream, 'PATCH', apiPath, MERGE_PATCH, { spec: { templateAnswer: said } }, as)
 }
 
+const APPROVAL_PATH = '/spec/crewDefaults/approval'
+/** Most rules an app has, and most paths or labels one rule names: the CRD's caps, held here too. */
+const MAX_APPROVAL_RULES = 16
+const REVIEWS = '/apis/authorization.k8s.io/v1/selfsubjectaccessreviews'
+
+/** Whether `rule` is an approval rule with no field but the four there are. The CRD judges what they say. */
+function isApprovalRule(rule) {
+  const list = (v) => Array.isArray(v) && v.length <= MAX_APPROVAL_RULES && v.every((i) => typeof i === 'string')
+  const is = {
+    paths: list,
+    labels: list,
+    changedLinesOver: (v) => Number.isInteger(v) && v >= 1 && v <= MAX_INT32,
+    require: (v) => ['Person', 'Reviewer', 'None'].includes(v),
+  }
+  return (
+    isObject(rule) &&
+    Object.hasOwn(rule, 'require') &&
+    Object.entries(rule).every(([k, v]) => Object.hasOwn(is, k) && is[k](v))
+  )
+}
+
+/**
+ * A JSON patch of an app's approval rules (#994): a `test` of the whole list as
+ * the page read it ([] for none), then an `add` of the whole new list, which
+ * differs from it. No other path or operation passes, and no other field in a
+ * rule: one this server doesn't know is refused, never dropped.
+ * Returns the patch, or undefined.
+ */
+function setsApproval(body) {
+  if (!Array.isArray(body) || body.length !== 2) return undefined
+  const is = (op, name) =>
+    isObject(op) &&
+    op.op === name &&
+    op.path === APPROVAL_PATH &&
+    Object.keys(op).sort().join() === 'op,path,value' &&
+    Array.isArray(op.value) &&
+    op.value.length <= MAX_APPROVAL_RULES &&
+    op.value.every(isApprovalRule)
+  const [test, set] = body
+  return is(test, 'test') && is(set, 'add') && !isDeepStrictEqual(test.value, set.value) ? body : undefined
+}
+
+/**
+ * Writes an app's approval rules, as the person signed in: only for one who may
+ * change the project's settings, as they say who guards the app. The policy
+ * config/policy/settings_approval_policy.yaml holds that in the cluster; asked
+ * here first, the refusal is in words.
+ *
+ * The stored list is compared with the one the page read, so a stale page never
+ * undoes a rule somebody else set. The page's test doesn't go upstream: a path
+ * or a label with `&` in it would fail there every time (writeSourceAnswer). A
+ * test of the generation does, for what lands in between; when it was another
+ * field that changed, as a prompt that somebody added, it is tried again.
+ */
+async function writeApproval({ res, upstream, log, apiPath, namespace, name, body, as }) {
+  const [{ value: seen }, { value: wanted }] = body
+  if (!as) return sendStatus(res, 403, 'Forbidden', 'Only a person signed in says what waits for a person')
+  const passOn = (answer) => send(res, answer.status, `${JSON.stringify(answer.body)}\n`, JSON_TYPE)
+  const asked = await Promise.all(
+    [
+      { group: 'ui.thopus.io', resource: 'settings', verb: 'use', namespace },
+      { group: 'factory.thopus.io', resource: 'problems', verb: 'patch', namespace, name },
+    ].map((resourceAttributes) =>
+      requestJson(upstream, REVIEWS, {
+        method: 'POST',
+        contentType: JSON_MEDIA,
+        as,
+        body: { apiVersion: 'authorization.k8s.io/v1', kind: 'SelfSubjectAccessReview', spec: { resourceAttributes } },
+      }),
+    ),
+  )
+  const failed = asked.find((answer) => answer.status !== 201 && answer.status !== 200)
+  if (failed) return passOn(failed)
+  const [settings, apps] = asked.map((answer) => answer.body?.status?.allowed === true)
+  if (!settings || !apps) {
+    const why = settings
+      ? 'You may change the settings of this project, but not its apps'
+      : 'Only someone who may change the settings of this project says what waits for a person'
+    return sendStatus(res, 403, 'Forbidden', `${why}, so nothing was saved. Whoever installed thopus gives that right`)
+  }
+  const TRIES = 5
+  for (let left = TRIES; left > 0; left--) {
+    const current = await requestJson(upstream, apiPath)
+    if (current.status !== 200) return passOn(current)
+    const defaults = current.body?.spec?.crewDefaults
+    const generation = current.body?.metadata?.generation
+    if (!Number.isInteger(generation) || !isDeepStrictEqual(defaults?.approval ?? [], seen)) break
+    const set = !wanted.length
+      ? { op: 'remove', path: APPROVAL_PATH }
+      : defaults
+        ? { op: 'add', path: APPROVAL_PATH, value: wanted }
+        : { op: 'add', path: '/spec/crewDefaults', value: { approval: wanted } }
+    log(`Setting what waits for a person in Problem ${namespace}/${name}${by(as)}`)
+    const patch = [{ op: 'test', path: GENERATION_PATH, value: generation }, set]
+    const answer = await writeUpstream(upstream, 'PATCH', apiPath, JSON_PATCH, patch, as)
+    if (answer.status !== 422) return sendAnswer(res, answer)
+    // The API server's refusal of a failed test doesn't say that the object changed.
+    const now = await requestJson(upstream, apiPath)
+    if (now.status !== 200 || now.body?.metadata?.generation === generation) return sendAnswer(res, answer)
+  }
+  return sendStatus(
+    res,
+    409,
+    'Conflict',
+    `What waits for you in ${name} changed since this page showed it, so nothing was saved: ` +
+      'look at it as it is now and make the change again',
+  )
+}
+
 const ACTIONS = [
   {
     what: 'create a Problem',
@@ -980,6 +1089,18 @@ const ACTIONS = [
     type: MERGE_PATCH,
     check: answersTemplate,
     write: writeTemplateAnswer,
+  },
+  {
+    what:
+      `set what waits for a person in a Problem's Crews (a test of the whole list at ${APPROVAL_PATH} as it was read, ` +
+      'then an add of the whole new one, each rule only paths, labels, changedLinesOver and require), only as a ' +
+      'person signed in who may change the project’s settings',
+    personOnly: true,
+    method: 'PATCH',
+    path: resourcePath('problems', true),
+    type: JSON_PATCH,
+    check: setsApproval,
+    write: writeApproval,
   },
   {
     what: `set a Crew's /spec/paused, /spec/pauseRuns, /spec/parallel, /spec/tagReleases, /spec/prepareReleases, ${PUBLISH_PATH} (or remove it; ${PUBLISH_PATH} after a test of ${RV_PATH})`,

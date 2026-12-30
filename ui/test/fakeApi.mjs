@@ -110,9 +110,16 @@ function managed(obj, old, manager) {
     .map(([name, fields]) => ({ manager: name, operation: 'Update', fieldsV1: { 'f:spec': fields } }))
 }
 
-/** What the settings' policies refuse of a person's write, as their message, or undefined. */
-function settingsPolicy(plural, obj, old, as) {
+/** What the settings' policies refuse of a person's write, who `may` change settings there or not, as their message, or undefined. */
+function settingsPolicy(plural, obj, old, as, may) {
   if (plural === 'agents') return agentPolicy(obj, old, as)
+  if (plural === 'problems') {
+    // config/policy/settings_approval_policy.yaml
+    const approval = (problem) => goJson(problem?.spec.crewDefaults?.approval ?? [])
+    return !may && approval(obj) !== approval(old)
+      ? 'spec.crewDefaults.approval is set and changed only by someone who may change settings here'
+      : undefined
+  }
   if (!['gitproviders', 'deploytargets', 'chats'].includes(plural)) return undefined
   const [spec, was] = [obj.spec, old?.spec]
   const same = (key) => goJson(spec[key] ?? null) === goJson(was?.[key] ?? null)
@@ -448,7 +455,7 @@ export function fakeApi(namespace) {
     }
     const refused = REFUSE[plural]?.(obj)
     if (refused) return status(res, 422, 'Invalid', refused)
-    const policy = as && settingsPolicy(plural, obj, before, as)
+    const policy = as && settingsPolicy(plural, obj, before, as, mayIn(as, ns))
     if (policy) return status(res, 403, 'Forbidden', policy)
     const created = req.method === 'POST'
     if (created && store.get(plural).has(`${ns}/${obj.metadata.name}`))
@@ -516,7 +523,9 @@ export function fakeApi(namespace) {
         const allowed =
           right === 'ui.thopus.io/projects/use'
             ? settlers.has(as)
-            : ['ui.thopus.io/settings/use', 'factory.thopus.io/projects/create'].includes(right) && mayIn(as, ns)
+            : right === 'factory.thopus.io/problems/patch' // Everybody signed in may act here.
+              ? Boolean(as)
+              : ['ui.thopus.io/settings/use', 'factory.thopus.io/projects/create'].includes(right) && mayIn(as, ns)
         res.writeHead(201, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ ...body, status: { allowed } }))
       })

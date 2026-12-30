@@ -965,6 +965,8 @@ export interface Task extends K8sObject {
       rule?: number
       reason?: string
       commit?: string
+      /** Names the rules and the labels the answer came from (model/approvalOutlook.ts). */
+      rules?: string
       approvedBy?: string
       approvedInChat?: boolean
       /** The reviewer, and no rule, asked for the person: it called the change high-risk. */
@@ -1520,6 +1522,8 @@ export interface Problem extends K8sObject {
     releases?: ProblemRelease[]
     /** Trackers the Problem takes requests from, besides the GitHub issues of a releases repository: a Linear team or a Jira project each. */
     requestSources?: ProblemRequestSource[]
+    /** What a Crew it made has where the Crew says nothing itself: the approval rules, and what one Task may cost. */
+    crewDefaults?: { approval?: ApprovalRule[]; taskBudgetUSD?: number }
     /** Pauses the Problem and every Crew it made; a Task already started runs to its end. The Paused condition says what still runs. */
     /** The most its agent runs may cost in a UTC day, in US dollars; unset, no daily budget. */
     dailyBudgetUSD?: number
