@@ -1,0 +1,91 @@
+# The EKS cluster, for eksctl. eks.sh fills in ${...} and runs it; nothing here
+# is an account number or a secret (docs/plans/eks-first-run.md).
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+metadata:
+  name: ${CLUSTER}
+  region: ${REGION}
+  # thopus's own tests run against this version. In standard support until
+  # 2027-12-01.
+  version: "1.37"
+  tags: &tags
+    project: thopus
+    thopus-cluster: ${CLUSTER}
+# Never slide into extended support, which costs six times as much an hour.
+upgradePolicy:
+  supportType: STANDARD
+# EKS wants subnets in two zones; the nodes and their disks are all in ${ZONE},
+# as an EBS volume can't follow a pod to another zone.
+availabilityZones: ["${ZONE}", "${ZONE2}"]
+vpc:
+  cidr: 10.42.0.0/16
+  nat:
+    gateway: Single
+  clusterEndpoints:
+    publicAccess: true
+    privateAccess: true
+accessConfig:
+  authenticationMode: API
+iam:
+  podIdentityAssociations:
+    # What copies each release's image to ECR signs in as this role: push and
+    # read below ${CLUSTER}/ only (ecr-login.yaml).
+    - namespace: ecr-login
+      serviceAccountName: ecr-login
+      tags: *tags
+      permissionPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: ["ecr:GetAuthorizationToken"]
+            Resource: "*"
+          - Effect: Allow
+            Action:
+              - ecr:BatchCheckLayerAvailability
+              - ecr:BatchGetImage
+              - ecr:CompleteLayerUpload
+              - ecr:GetDownloadUrlForLayer
+              - ecr:InitiateLayerUpload
+              - ecr:PutImage
+              - ecr:UploadLayerPart
+            Resource: "arn:aws:ecr:${REGION}:*:repository/${CLUSTER}/*"
+addons:
+  - name: eks-pod-identity-agent
+    tags: *tags
+  - name: vpc-cni
+    tags: *tags
+    useDefaultPodIdentityAssociations: true
+    # The fence around the agents: without this the cluster takes a
+    # NetworkPolicy and ignores it.
+    configurationValues: '{"enableNetworkPolicy": "true"}'
+  - name: coredns
+    tags: *tags
+  - name: kube-proxy
+    tags: *tags
+  - name: metrics-server
+    tags: *tags
+  - name: aws-ebs-csi-driver
+    tags: *tags
+    configurationValues: '{"controller": {"extraVolumeTags": {"project": "thopus", "thopus-cluster": "${CLUSTER}"}}}'
+    podIdentityAssociations:
+      - namespace: kube-system
+        serviceAccountName: ebs-csi-controller-sa
+        tags: *tags
+        permissionPolicyARNs: ["arn:aws:iam::aws:policy/AmazonEBSCSIDriverPolicyV2"]
+managedNodeGroups:
+  - name: main
+    instanceType: m6a.xlarge
+    amiFamily: AmazonLinux2023
+    availabilityZones: ["${ZONE}"]
+    desiredCapacity: ${NODES}
+    minSize: ${NODES}
+    maxSize: ${NODES}
+    privateNetworking: true
+    # A pod can't borrow the node's AWS role.
+    disablePodIMDS: true
+    # Agents' workspaces, image builds and the image cache.
+    volumeType: gp3
+    volumeSize: 100
+    volumeEncrypted: true
+    propagateASGTags: true
+    tags: *tags

@@ -1,0 +1,20 @@
+# The one address outside the cluster: a Network Load Balancer in front of one
+# part of the app, ${PART}. While the app is on trial only ${ALLOW_FROM} gets in.
+# It is plain HTTP; the README says what HTTPS needs.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${PART}-public
+  namespace: ${PROJECT}-apps
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: nlb
+    service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: "project=thopus,thopus-cluster=${CLUSTER}"
+spec:
+  type: LoadBalancer
+  loadBalancerSourceRanges: ["${ALLOW_FROM}"]
+  selector:
+    app.kubernetes.io/name: ${PART}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

@@ -1,0 +1,52 @@
+# Builds the app's container images: without it no part that ships an image
+# is released (docs/operate/gitea.md, "Build container images"; the same
+# Deployment). It runs what the project's Dockerfiles say, which agents write,
+# with seccomp off. Its token is Secret image-runner, which eks.sh copies.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: image-runner
+  namespace: gitea
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: image-runner}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: image-runner
+        app.kubernetes.io/component: ci-runner
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: register
+          image: ghcr.io/jairjosafath/thopus/gitea-runner-image:${VERSION}
+          command: [c4-runner-register]
+          env:
+            - {name: GITEA_INSTANCE, value: "http://gitea.gitea.svc.cluster.local:3000"}
+            - {name: RUNNER_LABELS, value: "image:host"}
+            - name: RUNNER_TOKEN
+              valueFrom: {secretKeyRef: {name: image-runner, key: token}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      containers:
+        - name: runner
+          image: ghcr.io/jairjosafath/thopus/gitea-runner-image:${VERSION}
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            seccompProfile: {type: Unconfined}
+            appArmorProfile: {type: Unconfined}
+          resources:
+            requests: {cpu: "1", memory: 2Gi}
+            limits: {cpu: "4", memory: 8Gi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: work, mountPath: /data/work}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: data, emptyDir: {}}
+        - {name: work, emptyDir: {sizeLimit: 20Gi}}
+        - {name: tmp, emptyDir: {sizeLimit: 1Gi}}

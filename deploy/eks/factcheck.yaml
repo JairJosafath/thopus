@@ -1,0 +1,41 @@
+# The fact checker. The idea is the owner's, word for word; the preferences are
+# what the planner can't know: where captions come from, and that everything
+# stays in this cluster.
+apiVersion: factory.thopus.io/v1beta1
+kind: Problem
+metadata:
+  name: factcheck
+  namespace: ${PROJECT}
+spec:
+  displayName: Fact checker
+  idea: >-
+    A real-time fact checker. When someone watches a YouTube video, it checks
+    whether the statements are true. The data is also stored, so it can easily
+    be retrieved when other videos are watched.
+  preferences:
+    - >-
+      Read a video's captions in the viewer's own browser, on the YouTube page.
+      YouTube's API only gives the captions of videos you can edit.
+    - >-
+      The browser part is a Chrome extension with Manifest V3. Make it from the
+      installed web app with pages (React and Vite), as a static site whose
+      build output is the unpacked extension, manifest.json included.
+    - >-
+      Ship the extension as a Gitea release, whose files a person loads
+      unpacked. It is not in the Chrome Web Store.
+    - >-
+      One API in Python with FastAPI takes the captions, checks the statements
+      and answers with a verdict and its sources. It is deployed with plain
+      Kubernetes manifests.
+    - >-
+      Store each video's statements, verdicts and sources in PostgreSQL in the
+      cluster, so a statement that was checked before isn't checked again, for
+      the same video or another. Use no AWS service.
+    - >-
+      The model that checks a statement, its address and its key are settings of
+      the API, read from the environment. No key is ever in the extension or in
+      the repository.
+    - A verdict without a source it can link to is "not checked", never true or false.
+  dailyBudgetUSD: 25
+  crewDefaults:
+    taskBudgetUSD: 5

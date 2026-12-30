@@ -1,0 +1,27 @@
+# thopus's chart on the EKS cluster. eks.sh gives the project's name on the
+# command line. No secret: those are made in the cluster (README.md).
+gitea:
+  createNamespace: false # eks.sh makes it before the install
+  persistence:
+    # Every repository, image and CI log. A volume can grow, never shrink.
+    storageClassName: gp3
+    size: 20Gi
+checkpointStorageClass: gp3
+fenceCheck:
+  # No agent starts until a check found the fence closed (#914).
+  unfencedAgents: hold
+agentSandboxes:
+  # One agent per m6a.xlarge: thopus, CI and an image build need the rest.
+  # Raise it with what the Kind session measured.
+  perNode: 1
+runners:
+  # The shared one builds templates, not the app; image-runner.yaml is the
+  # project's own.
+  image:
+    enabled: false
+ui:
+  # Decisions and settings in the UI, which only a port-forward reaches.
+  actions:
+    enabled: true
+chat:
+  enabled: true

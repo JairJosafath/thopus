@@ -1,0 +1,22 @@
+# The smallest app that takes the whole image route: Gitea, the image runner,
+# ECR, Argo CD and a pod. It runs before the fact checker, so a broken
+# route costs one small app and not the big one.
+apiVersion: factory.thopus.io/v1beta1
+kind: Problem
+metadata:
+  name: hello
+  namespace: ${PROJECT}
+spec:
+  displayName: Hello
+  idea: >-
+    One web page that says hello and shows the version it was built from, for
+    checking that this cluster can release and run an app. One part and one
+    issue are enough.
+  preferences:
+    - The page is one static site, deployed with plain Kubernetes manifests, named hello-page.
+    - No database, no API and no sign-in.
+  dailyBudgetUSD: 10
+  crewDefaults:
+    taskBudgetUSD: 5
+  releaseCadence:
+    every: Release

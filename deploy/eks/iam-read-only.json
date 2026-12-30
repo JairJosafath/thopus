@@ -1,0 +1,28 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LookAndChangeNothing",
+      "Effect": "Allow",
+      "Action": [
+        "sts:GetCallerIdentity",
+        "servicequotas:GetServiceQuota",
+        "servicequotas:GetAWSDefaultServiceQuota",
+        "eks:ListClusters",
+        "eks:DescribeClusterVersions",
+        "cloudformation:ListStacks",
+        "ec2:DescribeInstances",
+        "ec2:DescribeInstanceTypeOfferings",
+        "ec2:DescribeVolumes",
+        "ec2:DescribeNatGateways",
+        "ec2:DescribeAddresses",
+        "ec2:DescribeVpcs",
+        "elasticloadbalancing:DescribeLoadBalancers",
+        "ecr:DescribeRepositories",
+        "logs:DescribeLogGroups",
+        "tag:GetResources"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# The project's six Slack channels. ${SLACK_ID} is your Slack member ID and
+# ${KUBE_USER} what the cluster calls you (kubectl auth whoami): a Chat may name
+# only the person who applies it. eks.sh fills both in.
+apiVersion: factory.thopus.io/v1beta1
+kind: Chat
+metadata:
+  name: ${PROJECT}
+  namespace: ${PROJECT}
+spec:
+  host: slack
+  credentialsSecretRef: {name: slack-bot}
+  aliasPrefix: ${PROJECT}
+  slack:
+    people:
+      - slackID: ${SLACK_ID}
+        user: "${KUBE_USER}"
+---
+# chat acts under your name alone, without the rights EKS gives your AWS
+# identity, so your name needs its own.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: chat-actions
+  namespace: ${PROJECT}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: thopus-ui-actions
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: User
+    name: "${KUBE_USER}"

@@ -1,0 +1,105 @@
+# Keeps the login that copies each release's image to ECR fresh: ECR's
+# password lasts 12 hours, this renews it every 6. The first container asks
+# AWS, the second writes Secret ecr-push of the project, the only object it
+# may touch. The password is never printed and never on a command line.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ecr-login
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ecr-login
+  namespace: ecr-login
+---
+# Empty here; the job fills it in.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ecr-push
+  namespace: ${PROJECT}
+type: Opaque
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ecr-login
+  namespace: ${PROJECT}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [ecr-push]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ecr-login
+  namespace: ${PROJECT}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ecr-login
+subjects:
+  - kind: ServiceAccount
+    name: ecr-login
+    namespace: ecr-login
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ecr-login
+  namespace: ecr-login
+spec:
+  schedule: "17 */6 * * *"
+  concurrencyPolicy: Replace
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 5
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          serviceAccountName: ecr-login
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+            - name: ask-aws
+              image: public.ecr.aws/aws-cli/aws-cli:2.44.10@sha256:6666d51cf623c206e4539b35bcedffa80114c2440a0322bf268921e7565b8ec9
+              command: [bash, -ec]
+              args:
+                - |
+                  umask 077
+                  login=$(aws ecr get-login-password)
+                  [ -n "$login" ]
+                  printf '{"stringData":{"registryUsername":"AWS","registryPassword":"%s"}}' "$login" >/run/ecr/patch.json
+              env:
+                - {name: AWS_REGION, value: "${REGION}"}
+                - {name: HOME, value: /run/ecr}
+              securityContext: &locked
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources: &small
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {memory: 256Mi}
+              volumeMounts: &run
+                - {name: run, mountPath: /run/ecr}
+          containers:
+            - name: store
+              image: registry.k8s.io/kubectl:v1.37.0@sha256:5ed410ebac5dc976cc717098994dcdb29bbbd38f6bd65f582311f5be4ba719cf
+              args: [patch, secret, ecr-push, "--namespace=${PROJECT}", --type=merge, --patch-file=/run/ecr/patch.json]
+              securityContext: *locked
+              resources: *small
+              volumeMounts: *run
+          volumes:
+            - name: run
+              emptyDir: {medium: Memory, sizeLimit: 8Mi}

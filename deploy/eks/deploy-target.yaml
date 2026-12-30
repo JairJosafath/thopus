@@ -1,0 +1,21 @@
+# Where the app runs: its own namespace, through Argo CD, its images copied to
+# ECR under ${CLUSTER}/. ${ACCOUNT} is read from AWS when eks.sh runs.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${PROJECT}-apps
+---
+apiVersion: factory.thopus.io/v1beta1
+kind: DeployTarget
+metadata:
+  name: eks
+  namespace: ${PROJECT}
+spec:
+  # development ships each release by itself; production asks you first.
+  tier: ${TIER}
+  argoCD:
+    destination:
+      namespace: ${PROJECT}-apps
+    imageRegistry: ${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com/${CLUSTER}
+  credentialsSecretRef:
+    name: ecr-push
