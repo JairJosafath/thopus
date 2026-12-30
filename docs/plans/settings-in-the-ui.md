@@ -360,11 +360,15 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 
 ### 8. The settings grant
 
-- **What:** ClusterRole `<ui>-settings`; the operator binds its project part in each project, as `ensureUIPodReader`
-  does for pods; `settingsGroups`; the policies of [Credentials in a project](#credentials-in-a-project) and of
+- **What:** ClusterRole `<ui>-settings`; the operator binds it in each project, as `ensureUIPodReader`
+  does for pods, and only while the policies are enforced; ClusterRole `<ui>-settings-projects` for the namespaces;
+  `settingsGroups`; the policies of [Credentials in a project](#credentials-in-a-project) and of
   decisions 2 and 4; the removal of unused Secrets.
-- **Files:** `config/policy/`, `config/ui/`, `config/rbac/`, `internal/controller/project_ui_access.go` and a new file for the removal,
-  `dist/chart/` (the UI's templates and the generated copies).
+- **Stricter than the text above:** a Secret's name says which address it is for, as the rule for a change alone lets a
+  person name a stored Secret in a new entry. An `argoCD` target, and a GitProvider's `ci` and `packages`, stay with who
+  can read Secrets. The names are in [design.md](../design.md).
+- **Files:** `config/policy/settings_*.yaml`, `config/ui/`, `config/rbac/`, `internal/controller/project_ui_settings.go` and
+  `project_ui_secrets.go`, `dist/chart/` (the UI's templates and the generated copies).
 - **Done when:** envtest has each refused case (another type of Secret, a changed address with the old Secret, an image, an environment variable, a
   Project in `kube-system`) and that someone who can read Secrets is not held; the RBAC test finds no `get` on Secrets.
 
