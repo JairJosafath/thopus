@@ -325,9 +325,9 @@ func TestSeedKeepsFieldsTogether941(t *testing.T) {
 	patchAs("thopus-ui", host, `{"spec":{"provider":"github","url":null,"ci":null}}`)
 	stays("another provider", host, "provider", "url", "owner", "credentialsSecretRef", "ci")
 
-	patchAs("thopus-ui", env, `{"spec":{"local":null,"ci":null,"limits":{"budgetUSDPerDay":5},"aws":{"region":"eu-west-1",`+
-		`"instanceType":"g5.xlarge","imageId":"ami-0123456789abcdef0","subnetId":"subnet-0123456789abcdef0",`+
-		`"credentialsSecretRef":{"name":"my-aws"}}}}`)
+	patchAs("thopus-ui", env, `{"spec":{"local":null,"ci":null,"limits":{"budgetUSDPerDay":5},`+
+		`"aws":{"region":"eu-west-1","instanceType":"g5.xlarge","imageId":"ami-0123456789abcdef0",`+
+		`"subnetId":"subnet-0123456789abcdef0","credentialsSecretRef":{"name":"my-aws"}}}}`)
 	stays("an environment on aws", env, "local", "aws", "ci")
 
 	patchAs("kubectl-edit", framework, `{"spec":{"template":{"ref":"v9.9.9"}}}`)
