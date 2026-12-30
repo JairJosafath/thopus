@@ -8,4 +8,4 @@ Every user-visible change, newest first. The format follows
 
 ### Added
 
-- The web app, scaffolded by thopus, with a page that greets you by name.
+- The {{ if eq .Type "extension" }}browser extension, scaffolded by thopus, with a popup{{ else }}web app, scaffolded by thopus, with a page{{ end }} that greets you by name.

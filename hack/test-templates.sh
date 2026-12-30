@@ -43,6 +43,7 @@ combos=(
 	"node cli|cli|shop-tool|Shop Tool|Framework=node-cli Standard=ts-standard Deployment=gitea-release"
 	"go cli|cli|shop-ctl|Shop Ctl|Framework=go-cli Standard=go-standard Deployment=gitea-release"
 	"vscode extension|extension|shop-helper|Shop Helper|Framework=vscode-extension Standard=ts-standard Deployment=gitea-release"
+	"browser extension|extension|fact-lens|Fact Lens|Framework=react-vite Standard=ts-standard Deployment=gitea-release"
 	"godot game on kubernetes|static-site|star-dodger|Star Dodger|Framework=godot-web Standard=godot-standard Compute=small Deployment=k8s-manifests"
 	"godot game|static-site|star-catcher|Star Catcher|Framework=godot-web Standard=godot-standard Deployment=gitea-release"
 	"aws lambda function|function|price-fn|Price Fn|-caller web,development,https://oidc.example.com/id/dev,shop-dev,web -caller web,production,https://oidc.example.com/id/prod,shop,web Framework=aws-lambda-ts Standard=aws-standard Deployment=gitea-release"
@@ -157,6 +158,8 @@ dist_files() {
 	# scope) as thopus-<container>-<version>.tgz (#1695).
 	node-cli) want=("dist/thopus-$container-$version.tgz") ;;
 	vscode-extension) want=("dist/$container-$version.vsix") ;;
+	# What a person unpacks and loads in Chrome (#929).
+	react-vite) want=("dist/$container-$version.zip") ;;
 	# The site, packed whole.
 	godot-web) want=("dist/$container-$version.tar.gz") ;;
 	# aws-standard's flat cloud assembly, both tiers (#1607).

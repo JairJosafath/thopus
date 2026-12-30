@@ -21,6 +21,7 @@ checks. Its **Deployment** ships it; on Kubernetes a **Compute** sizes it.
 | a command-line program in Python | `cli` | `python-cli` | `python-standard` | none | `gitea-release` |
 | a command-line program in TypeScript | `cli` | `node-cli` | `ts-standard` | none | `gitea-release` |
 | a VS Code extension | `extension` | `vscode-extension` | `ts-standard` | none | `gitea-release` |
+| a browser extension | `extension` | `react-vite` | `ts-standard` | none | `gitea-release` |
 | a Kubernetes operator in Go | `operator` | `go-kubebuilder` | `go-operator-standard` | `small` | `gitea-release` |
 | an HTTP API on AWS Lambda | `function` | `aws-lambda-ts`, `aws-lambda-go` or `aws-lambda-py` | `aws-standard` | none | `gitea-release` |
 | a Node service on AWS, on the internet | `service` | `aws-fargate-ts` | `aws-standard` | none | `gitea-release` |
@@ -71,7 +72,8 @@ the part says why.
 | `python-cli`, `cli` | Python 3.12+ with `argparse` | a wheel and a source archive |
 | `python-cli`, `worker` | A loop that backs off while it fails and stops on SIGTERM | a container image |
 | `python-cli`, `job` | One run, exit 0 or 1, again at each Argo CD release | a container image |
-| `react-vite` | React 19 and TypeScript, built into `dist/` | nginx without root, port 8080 |
+| `react-vite`, `static-site` | React 19 and TypeScript, built into `dist/` | nginx without root, port 8080 |
+| `react-vite`, `extension` | The page as an extension's popup, with a Manifest V3 `manifest.json` | a `.zip` to load unpacked in Chrome |
 | `godot-web` | A small game in Godot 4.7, its rules tested without a screen | nginx without root, port 8000; with `gitea-release`, the site as one archive |
 | `node-cli` | TypeScript for Node 22+, one file | an npm package, `<scope>/<unit>` |
 | `go-cli` | Go 1.27, `run()` tested whole | six binaries and `SHA256SUMS` |

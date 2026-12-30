@@ -54,11 +54,11 @@ metadata:
   name: react-vite
 spec:
   displayName: Web app with pages (React, Vite)
-  description: A page in the browser in React and TypeScript, built with Vite into a static site, with a pure module and its unit tests.
-  supportedTypes: [static-site]
+  description: A page in the browser in React and TypeScript, built with Vite into a static site, with a pure module and its unit tests; or, as an extension, a browser extension for Chrome with that page as its popup, released as a zip of the files a person loads unpacked.
+  supportedTypes: [static-site, extension]
   template:
     url: http://gitea.gitea.svc.cluster.local:3000/templates/react-vite
-    ref: v1.3.0
+    ref: v1.4.0
 ---
 apiVersion: factory.thopus.io/v1beta1
 kind: Framework
@@ -86,7 +86,7 @@ spec:
   checksBeforeRelease: true
   template:
     url: http://gitea.gitea.svc.cluster.local:3000/templates/ts-standard
-    ref: v1.18.0
+    ref: v1.19.0
 ---
 apiVersion: factory.thopus.io/v1beta1
 kind: Standard

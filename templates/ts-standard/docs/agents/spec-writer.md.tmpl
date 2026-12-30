@@ -1,12 +1,18 @@
+{{- $ext := and (eq .Framework "react-vite") (eq .Type "extension") -}}
 {{- $web := eq .Framework "react-vite" -}}
 {{- $cli := eq .Framework "node-cli" -}}
 # Spec writer guide
 
-`{{ .Unit }}` is {{ if $web }}a web app in React, built with Vite{{ else if $cli }}a command-line program for Node{{ else }}a VS Code extension{{ end }}. Its spec settles
+`{{ .Unit }}` is {{ if $ext }}a browser extension in React, built with Vite{{ else if $web }}a web app in React, built with Vite{{ else if $cli }}a command-line program for Node{{ else }}a VS Code extension{{ end }}. Its spec settles
 what a user does and sees, before anyone writes TypeScript.
 
 ## What the Approach settles
 
+{{ if $ext -}}
+- **The manifest:** each permission and host the change needs, and what the
+  user is asked when they install it; each content script or background worker
+  it adds, and the pages it runs on.
+{{ end -}}
 {{ if $web -}}
 - **The page:** each component the change adds or changes, the props it
   takes, the state it owns and where that state lives (the closest common

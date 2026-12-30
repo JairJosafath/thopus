@@ -1,6 +1,6 @@
 # ts-standard (Standard)
 
-How a TypeScript VS Code extension, React web app or Node command-line
+How a TypeScript VS Code extension, React web app or browser extension, or Node command-line
 program in a thopus Unit is written, checked and reviewed: typescript-eslint's strictest configs, Prettier, the agent
 guide and role guides, offline style digests, issue and pull request templates,
 and the `make check` contract CI runs.
@@ -16,6 +16,9 @@ and the `make check` contract CI runs.
   Unit gets is the same as in v1.1.3, but for the rule that no test
   starts VS Code (v1.3.2), what a `react-vite` one gets the
   same as in v1.2.0.
+  A `react-vite` Unit of type `extension`, a browser extension (since v1.19.0,
+  #929), gets the web app's rules, with the manifest's and the packing beside
+  them; one of type `static-site` gets what it got in v1.18.0.
 - **Writes:** `eslint.config.mjs`, `.prettierrc.json`, `.prettierignore`,
   `.editorconfig`, `Makefile`, `AGENTS.md`, `docs/style/`,
   `docs/agents/implementer.md`, `docs/agents/reviewer.md`,
@@ -34,7 +37,8 @@ and the `make check` contract CI runs.
   the platform's files and the lockfile.
 - **Check contract:** `make check` = `npm ci`, `prettier --check`,
   `eslint --max-warnings 0`, `tsc --noEmit`, `vitest run`, and `vsce package`
-  (`vscode-extension`), `vite build` (`react-vite`) or `npm pack` and a run
+  (`vscode-extension`), `vite build` (`react-vite`; for a browser extension,
+  packed as a zip and read back) or `npm pack` and a run
   of the packed program's `--version` (`node-cli`) into a temporary
   directory, so a packaging or build problem fails CI.
   `.gitea/workflows/check.yaml` runs it on pull requests and on `main` on a
@@ -55,7 +59,10 @@ and the `make check` contract CI runs.
   `dist/<unit>-1.2.3.vsix` and fails when the tag doesn't match
   `package.json`'s `version`; gitea-release attaches it to the release. For
   `react-vite`, `make dist` builds the site into `dist/`, which a Deployment
-  ships. For `node-cli`, `make dist VERSION=v1.2.3` packs
+  ships; for a browser extension `package.json`'s `build` script
+  writes `out/`, which it packs as
+  `dist/<unit>-1.2.3.zip`, `manifest.json` at its root, with the same tag check
+  (`zip` and `unzip` are in the toolchain image). For `node-cli`, `make dist VERSION=v1.2.3` packs
   `dist/<unit>-1.2.3.tgz` with `npm pack`, with the same tag check;
   `npm install --global` installs it.
 - **Factory packages:** the scope and registry come from the GitProvider's

@@ -4,7 +4,8 @@ A web app with pages in React and TypeScript, built with Vite: one page, a pure
 module with its unit tests, and a static site in `dist/` that needs no server
 of its own.
 
-- **Supports:** `static-site`
+- **Supports:** `static-site`, and, since v1.4.0, `extension`: the page is then
+  the popup of a browser extension (#929)
 - **Layout:** `index.html` is the entry Vite builds; `src/main.tsx` mounts the
   app, `src/app.tsx` is the page; logic in `src/*.ts` modules that import
   neither React nor the DOM, tests next to them (`*.test.ts`); `public/` is
@@ -12,6 +13,12 @@ of its own.
 - **Writes:** `package.json`, `package-lock.json`, `tsconfig.json`,
   `vite.config.ts`, `index.html`, `src/`, `public/favicon.svg`, `README.md`,
   `CHANGELOG.md`, `.gitignore`
+- **As an `extension`** it also writes `manifest.json` (Manifest V3, the page as
+  `default_popup`, no permissions), builds into `out/`, which is the unpacked
+  extension, and leaves `dist/` to the release's archive. `vite.config.ts` puts
+  `manifest.json` in the build with `package.json`'s version, so the version is
+  in one place; Chrome takes only numbers there, so a suffix such as `-rc.1`
+  goes in `version_name`. A `static-site` gets the same files as in v1.3.0.
 - **Package:** `name` is the Unit, version `0.0.1`, private and
   licensed as the repository is scaffolded (`UNLICENSED` with no license, #73), an ES module. React and React DOM 19.3 are `dependencies`;
   everything else is a `devDependency`, since the build bundles what the page
@@ -19,7 +26,7 @@ of its own.
 - **The app's name** is `index.html`'s `<title>` (the display name, HTML
   escaped); `main.tsx` passes `document.title` to the page, so no TypeScript
   file is rendered.
-- **Build:** `vite build` (Vite 8, `@vitejs/plugin-react`) writes the site to
+- **Build:** for a `static-site`, `vite build` (Vite 8, `@vitejs/plugin-react`) writes the site to
   `dist/`, so a Deployment can ship everything in `dist/`. `npm run dev`
   serves it with hot reload.
 - **Tests:** vitest, configured in `vite.config.ts`, runs `src/**/*.test.ts`
