@@ -8,7 +8,7 @@ draw:
   - row:
       - {box: Release v0.2.0, number: 1, id: release, role: git, icon: release, text: Its CI runs are green., grow: 1.15}
       - {box: Staging, number: 2, id: staging, role: operator, icon: cloud, text: thopus ships it by itself.}
-      - {box: You approve, number: 3, id: you, role: you, icon: person, text: "In the UI, in chat or with kubectl."}
+      - {box: You approve, number: 3, id: you, role: you, icon: person, text: "In the UI or in chat."}
       - {box: Production, number: 4, id: prod, role: operator, icon: cloud, text: thopus ships it after your yes.}
     gap: 60
   - row:
@@ -31,7 +31,7 @@ phone:
   draw:
     - {box: Release v0.2.0, number: 1, id: release, role: git, icon: release, text: Its CI runs are green.}
     - {box: Staging, number: 2, id: staging, role: operator, icon: cloud, text: By itself.}
-    - {box: You approve, number: 3, id: you, role: you, icon: person, text: "In the UI, in chat or with kubectl."}
+    - {box: You approve, number: 3, id: you, role: you, icon: person, text: "In the UI or in chat."}
     - {box: Production, number: 4, id: prod, role: operator, icon: cloud, text: After your yes.}
     - {box: Proposed issue, id: issue, role: fence, icon: issue, text: "Accept it, and put it in the next release's milestone. Agents repair it, and the repair ships with that version."}
   links:

@@ -8,7 +8,7 @@
 # own, after the Secret, with
 #   kubectl apply -n webshop -f config/samples/webshop/alertsource.yaml
 # Ready is Receiving once the Secret has a token, SecretMissing until then,
-# and ReceiverOff with the chart's gitEvents.enabled off. docs/guides/alerts.md has
+# and ReceiverOff with the chart's gitEvents.enabled off. docs/advanced/alerts.md has
 # the Alertmanager receiver and the chart's alerts.from it needs.
 apiVersion: factory.thopus.io/v1beta1
 kind: AlertSource

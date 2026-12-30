@@ -49,6 +49,9 @@ type Issue struct {
 	// Stamped are its comments as ListIssueComments reads them: each with
 	// its ID, author and stamp, oldest first.
 	Stamped []ports.IssueComment
+	// LabelChanges are the labels put on it and taken off it, oldest first
+	// (IssueLabelChanges).
+	LabelChanges []ports.LabelChange
 }
 
 // Review is a review posted on a pull request, and the user who posted it.
@@ -459,12 +462,7 @@ func (g *Git) AddIssueLabel(_ context.Context, repo ports.Repository, number int
 	if !slices.Contains(g.s.issueState().labels[repo.Owner+"/"+repo.Name], label) {
 		return fmt.Errorf("no label %s", label)
 	}
-	scope, _, _ := strings.Cut(label, "/")
-	exclusive := g.s.issueState().exclusive[repo.Owner+"/"+repo.Name+" "+label]
-	i.Labels = slices.DeleteFunc(i.Labels, func(l string) bool {
-		return l == label || exclusive && strings.HasPrefix(l, scope+"/")
-	})
-	i.Labels = append(i.Labels, label)
+	g.s.issueState().addLabel(repo.Owner+"/"+repo.Name, i, label, g.loginLocked())
 	g.s.deliver(repo, EventIssue, number)
 	return nil
 }
@@ -479,7 +477,7 @@ func (g *Git) RemoveIssueLabel(ctx context.Context, repo ports.Repository, numbe
 	if err != nil {
 		return err
 	}
-	i.Labels = slices.DeleteFunc(i.Labels, func(l string) bool { return l == label })
+	g.s.issueState().dropLabels(i, g.loginLocked(), func(l string) bool { return l == label })
 	g.s.deliver(repo, EventIssue, number)
 	return nil
 }

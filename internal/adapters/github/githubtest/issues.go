@@ -37,6 +37,7 @@ import (
 //	GET, POST   /repos/{o}/{r}/issues/{n}/comments               GET: page, per_page
 //	POST, PUT   /repos/{o}/{r}/issues/{n}/labels          add to the issue's labels; replace them
 //	DELETE      /repos/{o}/{r}/issues/{n}/labels/{name}   404 when the issue doesn't have it
+//	GET         /repos/{o}/{r}/issues/{n}/events          labeled and unlabeled alone; page, per_page
 //	GET, POST   /repos/{o}/{r}/issues/{n}/dependencies/blocked_by   {issue_id}; 422 for one that is there
 //	GET, POST   /repos/{o}/{r}/milestones                 ?state=open|closed|all
 //	PATCH       /repos/{o}/{r}/milestones/{number}        only the fields sent change
@@ -55,7 +56,17 @@ type milestone struct {
 	DueOn       *time.Time `json:"due_on"`
 }
 
+// labelLogged is a labeled or unlabeled event of an issue, as
+// /issues/{n}/events lists it.
+type labelLogged struct {
+	Event     string            `json:"event"`
+	Actor     account           `json:"actor"`
+	Label     map[string]string `json:"label"`
+	CreatedAt time.Time         `json:"created_at"`
+}
+
 type issue struct {
+	labelLog  []labelLogged
 	id        int64
 	number    int
 	title     string
@@ -83,6 +94,7 @@ var (
 	labelPath          = regexp.MustCompile(`^/labels/(.+)$`)
 	issuePath          = regexp.MustCompile(`^/issues/(\d+)$`)
 	issueCommentsPath  = regexp.MustCompile(`^/issues/(\d+)/comments$`)
+	issueEventsPath    = regexp.MustCompile(`^/issues/(\d+)/events$`)
 	issueLabelsPath    = regexp.MustCompile(`^/issues/(\d+)/labels$`)
 	issueLabelPath     = regexp.MustCompile(`^/issues/(\d+)/labels/(.+)$`)
 	issueBlockedByPath = regexp.MustCompile(`^/issues/(\d+)/dependencies/blocked_by$`)
@@ -377,7 +389,8 @@ func hasLabel(i *issue, name string) bool {
 // issueAPI serves the endpoints under one issue.
 func (s *Server) issueAPI(w http.ResponseWriter, r *http.Request, kept *repo, rest string) {
 	number := 0
-	for _, re := range []*regexp.Regexp{issuePath, issueCommentsPath, issueLabelsPath, issueLabelPath, issueBlockedByPath} {
+	for _, re := range []*regexp.Regexp{issuePath, issueCommentsPath, issueEventsPath, issueLabelsPath,
+		issueLabelPath, issueBlockedByPath} {
 		if m := re.FindStringSubmatch(rest); m != nil {
 			number, _ = strconv.Atoi(m[1])
 			break
@@ -411,6 +424,8 @@ func (s *Server) issueAPI(w http.ResponseWriter, r *http.Request, kept *repo, re
 		reply(w, http.StatusCreated, c)
 	case issueCommentsPath.MatchString(rest) && r.Method == http.MethodGet:
 		reply(w, http.StatusOK, page(r.URL.Query(), i.stamped))
+	case issueEventsPath.MatchString(rest) && r.Method == http.MethodGet:
+		reply(w, http.StatusOK, page(r.URL.Query(), i.labelLog))
 	case issueLabelsPath.MatchString(rest) && (r.Method == http.MethodPost || r.Method == http.MethodPut):
 		s.setLabels(w, r, kept, i)
 	case issueLabelPath.MatchString(rest) && r.Method == http.MethodDelete:

@@ -17,11 +17,8 @@ your browser, not a permission.
 
 ## Open it
 
-After the Quickstart it is on <http://localhost:8080>. Otherwise:
-
-```bash
-kubectl -n thopus-system port-forward svc/thopus-ui 8080
-```
+After the quickstart it is on <http://localhost:8080>, and `bash quickstart.sh --open` opens it again. On an install for a
+team it has an address of its own: ask whoever runs it.
 
 ## My apps
 
@@ -73,27 +70,20 @@ On `localhost` anyone can look, and changing anything asks for your password. Th
 first time, [open the link with your code](../getting-started.md#1-install-the-factory)
 and choose one. You stay signed in for 12 hours, in that tab.
 
+What you may change follows your account: [who may do what](../operate/access.md#who-can-do-what).
+
+## Settings
+
+[`after v0.34.1`](../reference/status.md) *Settings*, at the bottom of the menu, is for the whole project: model keys,
+budgets, agents, Git hosts, environments, chat and access. Your own things, such as your password and your agents, are in
+**Account settings**, behind your name.
+
+![Settings, Agents: planner and reviewer on claude-opus-5-5, implementer on claude-sonnet-5-5, each with a Change button](images/crop-agents.webp "One of the settings pages. Demo data.")
+
 ## Turn on more actions
 
-In v0.34.1 and older, the UI as installed creates apps, takes requests and pauses. To
-approve, retry or change a crew, turn actions on. After the Quickstart, first repeat its [two
-`export` lines](../getting-started/quickstart.md#4-open-the-merged-change):
-
-```bash
-VERSION=...   # the version you run
-helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
-  -n thopus-system --reuse-values --set ui.actions.enabled=true
-```
-
-The command restarts the page, so open it again with the `port-forward`
-[above](#open-it). Running `quickstart.sh` again turns these actions off.
-
-> [!WARNING]
-> With a settings file, [put the setting there](../install/upgrade.md#change-a-setting).
-> Through a port-forward, whoever reaches the page acts with the UI's own account.
-> Before you give it an address, [set up
-> sign-in](../operate/access.md#let-people-act-in-the-ui). Approving a spec or a
-> held change in the page needs that sign-in.
+In v0.34.1 and older, the UI as installed creates apps, takes requests and pauses, and no more. To approve, retry or change
+a crew there, [turn actions on](../advanced/day-to-day.md#turn-on-more-actions), or upgrade.
 
 ## Look around without a factory
 

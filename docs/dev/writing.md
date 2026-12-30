@@ -66,10 +66,14 @@ filled box is what the drawing is about. Colours mean the same everywhere:
 For anything the reader can set:
 
 1. A heading with the goal: *Require your approval*.
-2. Only the lines that change, in a small file, and the command: `kubectl patch … --type merge --patch-file …`.
-   What is new is a whole file with `kubectl apply -f`.
+2. Where to click, in the UI's own words, with its picture or a table of the fields. If there is no form yet, say so in
+   one sentence and link to the page in `docs/advanced/` that has the file.
 3. What they then see.
 4. **What overrules it.**
+
+On a page in `docs/advanced/`, step 2 is only the lines that change, in a small file, and the command:
+`kubectl patch … --type merge --patch-file …`. What is new is a whole file with `kubectl apply -f`. Such a page begins with
+"For people who know Kubernetes, at your own risk", and links to the page that does it in the UI.
 
 Every name in it exists, or is made on the page or in a linked guide. Two examples on one page don't undo each
 other. At most 80 words beside the code.

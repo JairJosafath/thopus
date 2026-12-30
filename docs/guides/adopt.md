@@ -1,185 +1,74 @@
 # Bring your own repository
 
-thopus can put a crew on a repository you already have. Your CI checks the changes,
-and thopus scaffolds and rewrites nothing.
+thopus can put a crew on a repository you already have. Your CI checks the changes, and thopus scaffolds and rewrites
+nothing.
 
 > **Status:** tested against fakes, not on a real cluster with a real repository. [What the levels mean](../reference/status.md)
 
 ![What thopus changes in a repository you have. You add one file, .thopus.yaml, and thopus puts one rule on main and one on tags that begin with v. Your code, your CI and your history stay as they are.](../drawings/your-house.svg)
 
+The first step has no form in the UI yet: whoever runs the cluster [adds the repository with a
+file](../advanced/adopt.md). Everything after it is in the UI and on your Git host.
+
 ## What you need
 
 | You need | Notes |
 | --- | --- |
-| A factory with a [model credential](../getting-started.md#2-the-agents-token) | Project `webshop` here |
-| The organization as [GitProvider `github`](github.md) | With the agents' GitHub App on this repository |
+| [Your Git host, connected](github.md) | On GitHub, with the agents' App on this repository |
 | A default branch `main` | With CI on each pull request and push |
-| [`thopus-session`](../reference/commands/thopus-session.md#thopus-session-adopt) | From your release, or `go run ./cmd/thopus-session` in a clone |
+| A model key and a budget | [Set up](../getting-started/set-up.md) |
 
-## 1. Ask what thopus sees
+## 1. Say that thopus may work here
 
-```bash
-thopus-session adopt --dir ~/src/invoices --project webshop --problem invoices \
-  --git-provider github --write-identity > model.yaml
-```
+You add one small file, `.thopus.yaml`, to `main`. It names the project that may work here, and it proves that whoever
+adds the repository may write to it. [The command that adds the repository](../advanced/adopt.md#1-ask-what-thopus-sees)
+writes this file for you.
 
-It talks to no cluster. It writes a Problem, a Unit and a Crew to `model.yaml`:
+## 2. See that main is guarded
 
-```yaml {filename="model.yaml",hl_lines=["9-11"]}
-apiVersion: factory.thopus.io/v1beta1
-kind: Unit
-metadata: {name: invoices, namespace: webshop}
-spec:
-  problemRef: {name: invoices}
-  displayName: invoices
-  type: service
-  gitProviderRef: {name: github}
-  adopt: true
-  checkCommand: cargo test
-  checkContexts: ["test*"]
-```
+thopus protects `main` once it finds your checks. The part's page then says so. Until then, no agent starts.
 
-Correct it. The Unit's name must be the repository's name. If your clone's folder is
-called differently, run step 1 with `--name`: else thopus makes a new, empty
-repository.
+| Rule | What it means for you |
+| --- | --- |
+| On `main` | Only thopus or an administrator merges: tell the people who push to it |
+| On tags that begin with `v` | Only they make those tags: check the workflow that tags your releases |
 
-The command names the checks as your Git host does: `test*` on GitHub, `ci / test*`
-on Gitea. It tells the host by the GitProvider's name, `github` or `gitea`, or else by
-a clone's origin on github.com. When it can't tell, it says so under `# Look at this:`
-with both forms: run it again with `--host`. It leaves out `checkCommand` when your
-`Makefile` has `check`.
-**What overrules it:** `checkCommand` and `checkContexts` are only for a part
-without a Standard, which brings its own check.
+## 3. Start with one issue
 
-## 2. Say that thopus may work here
+Every feature waits for you, in [*Decisions*](approvals.md#answer-a-change-that-waits). **One kind of change never
+waits:** an agent's separate change to a protected file, such as `.devcontainer/`. The reviewer judges it, and no
+rule can hold it.
 
-```bash
-git -C ~/src/invoices add .thopus.yaml
-git -C ~/src/invoices commit -m "Let project webshop work here"
-git -C ~/src/invoices push origin main
-```
+The first pull request is an `AGENTS.md` for later agents: correct it, approve it. Then label your issues
+`status/ready`, each with [a checklist](write-issues.md).
 
-## 3. Apply the model
-
-```bash
-kubectl apply -f model.yaml
-kubectl -n webshop get unit invoices \
-  -o jsonpath='{.status.conditions[?(@.type=="Protected")].message}{"\n"}'
-```
-
-thopus protects `main` once it finds your checks. This output is an example:
-
-```console
-main requires the checks matching test*, which its head reports (test)
-```
-
-Until then, no agent starts. The rule lets only thopus or an administrator merge. A
-second one lets only them make tags that begin with `v`. So tell the people who push
-to `main`, and check the workflow that tags your releases.
-
-## 4. Start with one issue
-
-Every feature waits for you (`require: Person`). **One kind of change never waits:** an
-agent's separate change to a protected file, such as `.devcontainer/`. The reviewer
-judges it, and no rule can hold it.
-
-The first pull request is an `AGENTS.md` for later agents: correct it, approve it.
-Approve with your own account. An approval from the account whose token thopus uses doesn't count. Label
-your issues `status/ready` with [a checklist](write-issues.md).
-
-## Watch the money
-
-```bash
-kubectl -n webshop patch crew invoices --type merge -p '{"spec":{"taskBudgetUSD":10}}'
-```
-
-There is no limit until you set `taskBudgetUSD`, in US dollars per task (10 is an
-example). To stop new work:
-
-```bash
-kubectl -n webshop patch crew invoices --type merge -p '{"spec":{"paused":true}}'
-```
-
-To go on, run it again with `false`.
+There is no limit in money until you [set one](../operate/cost.md) for the project. To stop new work, press *Pause crew* on
+the crew's page.
 
 ## Let go over four weeks
 
-In weeks 1 and 2 every feature waits for you. The pace is a suggestion. In week 3,
-documentation merges without you. Put this in the Crew in `model.yaml`, and apply it:
+The pace is a suggestion:
 
-```yaml
-approval:
-  - paths: ["AGENTS.md", "CLAUDE.md", "*/AGENTS.md", "*/CLAUDE.md",
-            "docs/agents/", ".claude/", ".mcp.json", "Makefile"]
-    require: Person              # what agents are told, and the check, stay yours
-  - paths: ["docs/", "*.md"]
-    require: None                # CI alone
-  - require: Person
-```
+| Week | What waits for you |
+| --- | --- |
+| 1 and 2 | Every change |
+| 3 | Every change but documentation, which merges on green checks |
+| 4 | Only risky changes: what agents are told, dependencies, the label `risk/high`, more than 400 lines |
 
-The first rule that fits a file wins, so without the first one `*.md` would cover
-the guides. In week 4 only risky changes wait. Name your own dependency files:
-
-```yaml
-approval:
-  - paths: ["AGENTS.md", "CLAUDE.md", "*/AGENTS.md", "*/CLAUDE.md",
-            "docs/agents/", ".claude/", ".mcp.json", "Makefile"]
-    require: Person
-  - paths: ["Cargo.toml", "Cargo.lock", "migrations/"]
-    require: Person
-  - labels: ["risk/high"]        # you put it on an issue
-    require: Person
-  - changedLinesOver: 400
-    require: Person
-  - paths: ["docs/", "*.md"]
-    require: None
-```
-
-The rest then merges after CI and the reviewer.
-[Approval rules](approvals.md#what-a-rule-says).
-
-## Undo it
-
-```bash
-kubectl -n webshop delete crew/invoices unit/invoices problem/invoices
-```
-
-The repository stays. On GitHub, delete the two rulesets whose names begin with
-`thopus:` yourself, and `.thopus.yaml`.
-
-## On the Gitea that comes with thopus
-
-Use `--git-provider gitea`. Apply the model first: thopus
-makes an empty repository and the Unit fails with `NothingToAdopt`. Push your
-history there as Gitea's admin, with
-[the port open](../getting-started/first-app.md#3-the-model-and-the-crew), then retry:
-
-```bash
-ADMIN=$(kubectl -n gitea get secret gitea-admin -o jsonpath='{.data.username}' | base64 -d)
-PASS=$(kubectl -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | base64 -d)
-git -C ~/src/invoices push "http://$ADMIN:$PASS@localhost:3000/webshop/invoices.git" HEAD:main
-kubectl -n webshop annotate unit invoices factory.thopus.io/retry=$(date +%s) --overwrite
-```
-
-A workflow job runs only if its `runs-on` is one of the project's runner labels.
-Any other waits and never starts. See the labels:
-
-```bash
-kubectl -n webshop get gitprovider gitea -o jsonpath='{.spec.ci}{"\n"}'
-```
+The rest merges after CI and the reviewer. [The rules for each week](../advanced/adopt.md#let-go-over-four-weeks) are
+ready to copy.
 
 ## When it doesn't work
 
+The part's page says why it isn't ready:
+
 | Reason | Do |
 | --- | --- |
-| `IdentityMismatch` | Push `.thopus.yaml` to `main`, then retry: `kubectl -n webshop annotate unit invoices factory.thopus.io/retry=$(date +%s) --overwrite` |
-| `NoMatchingCheck` | Put the checks the message lists into `checkContexts`, and apply again |
-| `NothingToAdopt` | The repository is empty: push to it, then retry as above. If your repository has another name than the Unit, thopus made this one: delete the Unit and the empty repository, then run step 1 with `--name` |
+| `IdentityMismatch` | Push `.thopus.yaml` to `main`, then press *Retry the scaffold* on the part's page |
+| `NoMatchingCheck` | Your checks have other names than the ones given: [name them](../advanced/adopt.md#when-it-doesnt-work) |
+| `NothingToAdopt` | The repository is empty, or has another name than the part: [what to do](../advanced/adopt.md#when-it-doesnt-work) |
 
-## Add a Standard later
+## Next steps
 
-Set `spec.standardRef` and `frameworkRef`, and remove `checkCommand` and
-`checkContexts`: the API refuses them beside a Standard. thopus opens a pull
-request that replaces files, such as a `Makefile`. **No agent works until you
-merge it.** Or close it, then take the Standard off the Unit and put your checks
-back.
+- [Write a good issue](write-issues.md), and [your coding rules](better-results.md).
+- [Undo it](../advanced/adopt.md#undo-it): your repository stays.

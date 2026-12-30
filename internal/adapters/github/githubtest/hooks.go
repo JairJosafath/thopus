@@ -519,14 +519,21 @@ func (s *Server) pullEvent(kept *repo, p *pull, action string, l *label) {
 func (s *Server) labelEvents(kept *repo, i *issue, before []string) {
 	for _, name := range before {
 		if !slices.Contains(i.labels, name) {
-			s.issueEvent(kept, i, "unlabeled", kept.label(name))
+			s.labelChanged(kept, i, "unlabeled", name)
 		}
 	}
 	for _, name := range i.labels {
 		if !slices.Contains(before, name) {
-			s.issueEvent(kept, i, "labeled", kept.label(name))
+			s.labelChanged(kept, i, "labeled", name)
 		}
 	}
+}
+
+// labelChanged records a labeled or unlabeled event of i and queues it.
+func (s *Server) labelChanged(kept *repo, i *issue, event, name string) {
+	i.labelLog = append(i.labelLog, labelLogged{Event: event, Actor: account{s.acting},
+		Label: map[string]string{"name": name}, CreatedAt: time.Now().UTC()})
+	s.issueEvent(kept, i, event, kept.label(name))
 }
 
 // refs are a repository's branches and tags with their commits.

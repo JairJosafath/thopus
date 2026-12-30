@@ -32,8 +32,8 @@ proof:
 # RELEASE becomes the address of the version's own files.
 command: |
   curl -fsSLO \
-  RELEASE/quickstart.sh
-  bash quickstart.sh
+  RELEASE/quickstart.sh \
+  && bash quickstart.sh
 command_note: >-
   A script plays the agents, so you need no account and no model key. It takes Docker on
   an amd64 machine (arm64 from 0.34.1), about 4 CPUs and 8 GiB of memory.
@@ -42,6 +42,12 @@ cards:
   - title: Quickstart
     text: Watch one change go from an idea to a merge on your own machine. No key.
     source: docs/getting-started/quickstart.md
+  - title: Set up
+    text: Add a project, a model key and a daily budget, all in the browser.
+    source: docs/getting-started/set-up.md
+  - title: Where can I run it?
+    text: On your laptop, on a cluster someone runs for you, or on one that you rent.
+    source: docs/install/where.md
   - title: Build your first app
     text: Describe an app in three sentences, and let agents build it.
     source: docs/getting-started/problems.md
