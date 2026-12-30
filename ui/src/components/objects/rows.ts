@@ -102,6 +102,7 @@ export const NOT_RUNNING = new Set([
   'AgentUnavailable',
   'OverBudget',
   'OverDailyBudget',
+  'OverProjectDailyBudget',
   'FenceNotEnforced',
   'WaitingForEnvironment',
   ...OUTSIDE_NOT_RUNNING,

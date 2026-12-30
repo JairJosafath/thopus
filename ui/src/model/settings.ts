@@ -6,6 +6,7 @@ import type { SignInState } from '../k8s/session'
 import type { FactoryData } from '../k8s/sources'
 import type { Agent, Problem, Project } from '../k8s/types'
 import type { SettingsSection } from './areas'
+import { budgetCells } from './dailyBudget'
 import { titleOf } from './describe'
 import { gitHostName } from './gitHost'
 import { formatCost } from './problem'
@@ -31,13 +32,15 @@ export interface ProjectRow {
   apps: number
   /** What its apps' runs cost today, as far as it is counted. */
   spent: string
-  /** What its apps may spend in a day, together. */
+  /** What its apps may spend in a day, together: the project's own budget, else what the apps' add up to. */
   limit: string
+  /** Said when the budget is spent. */
+  note?: string
 }
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
-/** A project's apps and what they may spend. Only an app with a daily budget has its spending counted. */
+/** A project's apps and what they may spend. Spending is counted only where there is a daily budget. */
 export function projectRow(
   project: Project,
   data: Pick<FactoryData, 'problems' | 'agents' | 'gitProviders'>,
@@ -52,7 +55,7 @@ export function projectRow(
     title: titleOf(project),
     about: [count(mine(data.agents).length, 'agent'), ...hosts].join(', '),
     apps: apps.length,
-    ...budgetOf(apps),
+    ...(project.spec?.dailyBudgetUSD ? budgetCells(project) : budgetOf(apps)),
   }
 }
 
@@ -94,9 +97,9 @@ export function limitsOf(agent: Agent): string {
   return parts.join(', ') || 'The usual'
 }
 
-const SPOTS: Record<string, string> = { implementer: 'Implement', specWriter: 'Write specs', triager: 'Triage' }
+const SPOTS: Record<string, string> = { implementer: 'Build changes', specWriter: 'Write specs', triager: 'Triage' }
 
-/** What an outside agent may do: "Implement, Triage". */
+/** What an outside agent may do: "Build changes, Triage". */
 export function spotsOf(agent: Agent): string {
   return (agent.spec.external?.roles ?? []).map((r) => SPOTS[r] ?? r).join(', ')
 }

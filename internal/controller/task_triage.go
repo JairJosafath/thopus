@@ -71,18 +71,19 @@ func (r *TaskReconciler) reconcileTriage(ctx context.Context, task *factoryv1bet
 		}
 		return ctrl.Result{}, r.writeStatus(ctx, task, status)
 	}
-	var agent factoryv1beta1.Agent
-	err = r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.AgentRef.Name}, &agent)
-	if apierrors.IsNotFound(err) {
-		r.progress(task, status, metav1.ConditionFalse, "AgentNotFound", "Agent "+task.Spec.AgentRef.Name+" not found")
-		return ctrl.Result{}, r.writeStatus(ctx, task, status)
-	}
+	agent, err := r.taskAgent(ctx, task, status, task.Spec.AgentRef.Name)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	outside, stopped, err := r.outsideOrStop(ctx, task, status)
-	if stopped || err != nil {
+	if agent == nil {
+		return r.agentMissing(ctx, task, status, &unit)
+	}
+	outside, stop, err := r.outsideOrStop(ctx, task, status, &unit)
+	if err != nil {
 		return ctrl.Result{}, err
+	}
+	if stop != nil {
+		return *stop, nil
 	}
 
 	// The engine's Task tick reads the facts, decides and carries out the
@@ -90,7 +91,7 @@ func (r *TaskReconciler) reconcileTriage(ctx context.Context, task *factoryv1bet
 	// what it says in the status is the reconciler's (task_kinds.go). An
 	// external triager's turn is offered on the issue and read back from
 	// its markers (#311): its done carries the decision.
-	turn := r.newTaskTurn(task, status, &unit, taskAgents{implementer: &agent, reviewer: &agent})
+	turn := r.newTaskTurn(task, status, &unit, taskAgents{implementer: agent, reviewer: agent})
 	if outside != nil {
 		turn.goOutside(outside)
 	}
@@ -143,7 +144,7 @@ func (r *TaskReconciler) failedTriages(ctx context.Context, task *factoryv1beta1
 	failed := 1
 	for _, t := range tasks.Items {
 		if t.Name != task.Name && t.Spec.Kind == factoryv1beta1.TaskTriage && t.Spec.Issue == task.Spec.Issue &&
-			t.Status.Phase == factoryv1beta1.TaskFailed {
+			t.Status.Phase == factoryv1beta1.TaskFailed && !failedAgentLeft(&t.Status) {
 			failed++
 		}
 	}
@@ -223,7 +224,7 @@ func triageTasks(tasks []factoryv1beta1.Task) (triage []model.TriageTask, rest [
 		}
 		triage = append(triage, model.TriageTask{Name: t.Name, Issue: int(t.Spec.Issue),
 			Final: isFinal(t.Status.Phase), Failed: t.Status.Phase == factoryv1beta1.TaskFailed,
-			Answered: t.Status.Triage != nil && t.Status.Triage.AnsweredBy != ""})
+			Answered: t.Status.Triage != nil && t.Status.Triage.AnsweredBy != "", Left: failedAgentLeft(&t.Status)})
 	}
 	slices.SortFunc(triage, func(a, b model.TriageTask) int { return a.Issue - b.Issue })
 	return triage, rest

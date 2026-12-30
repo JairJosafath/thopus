@@ -25,11 +25,17 @@ import (
 
 // An app's daily budget (docs/plans/done/daily-budget.md, #755): once the agent
 // runs of a Problem's Tasks cost spec.dailyBudgetUSD in a UTC day, no further
-// one starts until the next day or a higher budget.
+// one starts until the next day or a higher budget. A Project may have one for
+// all its apps together (#943), which stops runs the same way.
 
 // ReasonOverDailyBudget is the reason of a Task waiting because its app's runs
 // cost the day's budget, and of its Problem's WithinDailyBudget condition.
 const ReasonOverDailyBudget = "OverDailyBudget"
+
+// ReasonOverProjectDailyBudget is the reason of a Task waiting because the runs
+// of all apps of its project cost the project's budget for the day, and of the
+// Project's WithinDailyBudget condition.
+const ReasonOverProjectDailyBudget = "OverProjectDailyBudget"
 
 // ReasonWithinBudget is that condition's reason while runs may start.
 const ReasonWithinBudget = "WithinBudget"
@@ -43,9 +49,12 @@ const MaxTaskSpends = 500
 // budgetTime is how a budget's messages write when the next day starts.
 const budgetTime = "2006-01-02 15:04 UTC"
 
-// DailyBudget is an app's budget for the day and what the day's runs cost; the
-// zero value is no budget.
+// DailyBudget is an app's budget for the day, or a project's, and what the
+// day's runs cost; the zero value is no budget.
 type DailyBudget struct {
+	// Project is the project's name as a person reads it when the budget is
+	// the project's, for all its apps; empty when it is one app's.
+	Project        string
 	BudgetMilliUSD int64
 	SpentMilliUSD  int64
 	// RunsWithoutCost counts the day's runs whose cost isn't known: they
@@ -60,14 +69,41 @@ func (b DailyBudget) Spent() bool {
 	return b.BudgetMilliUSD > 0 && b.SpentMilliUSD >= b.BudgetMilliUSD
 }
 
+// Reason is the reason of what waits for the budget.
+func (b DailyBudget) Reason() string {
+	if b.Project != "" {
+		return ReasonOverProjectDailyBudget
+	}
+	return ReasonOverDailyBudget
+}
+
+// WaitsForDay reports whether reason is that of a Task waiting for the next
+// day's budget, its app's or its project's.
+func WaitsForDay(reason string) bool {
+	return reason == ReasonOverDailyBudget || reason == ReasonOverProjectDailyBudget
+}
+
+// HoldingBudget is the one of an app's and its project's budget that says
+// whether a run of the app may start: the one that is spent. When both are, it
+// is the project's, since raising the app's would start nothing.
+func HoldingBudget(app, project DailyBudget) DailyBudget {
+	if project.Spent() {
+		return project
+	}
+	return app
+}
+
 // Message says what the day's runs cost and, once that is the budget, until
 // when nothing starts.
 func (b DailyBudget) Message() string {
-	msg := fmt.Sprintf("The app's agent runs cost $%.2f of today's $%.2f", dollars(b.SpentMilliUSD), dollars(b.BudgetMilliUSD))
+	runs, its, raise := "The app's agent runs", "its", "the Problem's dailyBudgetUSD"
+	if b.Project != "" {
+		runs, its, raise = "The agents of project "+b.Project, "the project's", "the project's budget"
+	}
+	msg := fmt.Sprintf("%s cost $%.2f of today's $%.2f", runs, dollars(b.SpentMilliUSD), dollars(b.BudgetMilliUSD))
 	if b.Spent() {
-		msg = fmt.Sprintf("The app's agent runs cost $%.2f today, at its daily budget of $%.2f; no run starts until %s, "+
-			"or until you raise the Problem's dailyBudgetUSD", dollars(b.SpentMilliUSD), dollars(b.BudgetMilliUSD),
-			b.ResetsAt.UTC().Format(budgetTime))
+		msg = fmt.Sprintf("%s cost $%.2f today, at %s daily budget of $%.2f; no run starts until %s, or until you raise %s",
+			runs, dollars(b.SpentMilliUSD), its, dollars(b.BudgetMilliUSD), b.ResetsAt.UTC().Format(budgetTime), raise)
 	}
 	switch b.RunsWithoutCost {
 	case 0:
@@ -126,7 +162,7 @@ type TaskSpend struct {
 	RunsWithoutCost int
 }
 
-// DaySpend is what an app's agent runs cost in one UTC day: each Task's part,
+// DaySpend is what the agent runs of an app, or of a project's apps, cost in one UTC day: each Task's part,
 // and in Deleted the parts of the Tasks that are gone.
 type DaySpend struct {
 	Day     string
@@ -144,7 +180,7 @@ func (s DaySpend) Total() (milliUSD int64, withoutCost int) {
 	return milliUSD, withoutCost
 }
 
-// TallySpend is what the app's runs cost on now's UTC day: what its Tasks
+// TallySpend is what the runs of tasks, an app's or a project's, cost on now's UTC day: what those Tasks
 // recorded, and what earlier, the record of the last tally, has of Tasks
 // deleted since. A Task's part never shrinks within the day, so neither a
 // deleted Task, a restarted operator nor a stale read gives budget back.

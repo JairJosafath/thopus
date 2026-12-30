@@ -29,3 +29,7 @@ export function projectCrumb(ns: string): { label: string; href?: string } {
 /** Leaves an object's page for a section of Settings. */
 export const settingsHref = (tab: string) =>
   hrefFor({ area: 'settings', tab, ns: undefined, kind: undefined, name: undefined, full: undefined, otab: undefined })
+
+/** To a section of Account settings. */
+export const accountHref = (tab: string) =>
+  hrefFor({ area: 'account', tab, ns: undefined, kind: undefined, name: undefined, full: undefined, otab: undefined })

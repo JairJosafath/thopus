@@ -100,6 +100,7 @@ once](../concepts/scaffolding.md#what-is-written-once).
 | `WaitingForApproval` | [Approve, ask changes or close](../guides/approvals.md#answer-a-change-that-waits) the pull request |
 | `OverBudget` | Raise the crew's `taskBudgetUSD`, or delete the Task |
 | `OverDailyBudget` | Wait until 00:00 UTC, or raise the app's `dailyBudgetUSD` |
+| `OverProjectDailyBudget` | The same, for [the project's](../operate/cost.md#limit-the-day-of-a-whole-project) `dailyBudgetUSD` |
 | `FenceNotEnforced` | You hold agents until the cluster [enforces the fence](../concepts/fence.md#how-thopus-checks-it). Repair the network plugin |
 | `AgentUnavailable` | A usage limit, an overload or a refused credential: see [Agents and models](#agents-and-models) |
 | `WaitingForEnvironment` | A taken one frees itself. Missing: add it or drop the `env/` label. Spent: wait, or raise `limits.budgetUSDPerDay`. Refused: repair its Secret |

@@ -19,6 +19,7 @@ package ports
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/url"
 	"strings"
@@ -354,6 +355,52 @@ var ErrRepositoryNotFound = errors.New("repository not found")
 // too: On GitHub asks it (docs/dev/testenv.md, #372).
 var ErrGitCredentialRefused = errors.New("the host refused the credential")
 
+// CredentialRefusedError is CheckCredential's error for a credential the host
+// doesn't know (any more): errors.Is finds ErrGitCredentialRefused. It holds
+// nothing the host sent but the status, so it can stand in a condition.
+type CredentialRefusedError struct {
+	// Reason is the reason of the provider's condition, CamelCase, where the
+	// host refuses something besides the token, which has its own fix; "" is
+	// the token.
+	Reason string
+	// Message says what was refused and what to do, a sentence; "" with the
+	// token.
+	Message string
+	// Status is the HTTP status the host answered.
+	Status int
+}
+
+func (e *CredentialRefusedError) Error() string {
+	return fmt.Sprintf("%v (HTTP %d)", ErrGitCredentialRefused, e.Status)
+}
+
+// Unwrap returns ErrGitCredentialRefused.
+func (e *CredentialRefusedError) Unwrap() error { return ErrGitCredentialRefused }
+
+// The HTTP statuses CredentialAnswer tells apart; a port imports no net/http.
+const (
+	statusOK           = 200
+	statusUnauthorized = 401
+)
+
+// CredentialAnswer is what an adapter's CheckCredential makes of the host's
+// answer to whose the token is: nil for an account, a CredentialRefusedError
+// for HTTP 401, and an error that gives no verdict for anything else. A 403
+// gives none: hosts answer it to a token they know, for a scope it lacks, and
+// to any token while they limit the rate. The errors hold none of the
+// host's text.
+func CredentialAnswer(host string, status int, account string) error {
+	switch {
+	case status == statusUnauthorized:
+		return &CredentialRefusedError{Status: status}
+	case status != statusOK:
+		return fmt.Errorf("%s: checking the token failed (HTTP %d)", host, status)
+	case account == "":
+		return fmt.Errorf("%s: checking the token: no account in the answer", host)
+	}
+	return nil
+}
+
 // GitHost is the Git host port (docs/architecture.md, "Ports"): repositories,
 // files, pushes, branches, tags, branch rules, pull requests, merges, commit
 // statuses, a release beside its tag, and the source at a tag. One GitHost
@@ -407,6 +454,13 @@ type GitHost interface {
 	// credential's Username where the host takes it, else the token's
 	// account as the host reports it, for a token alone says nobody's name.
 	Login(ctx context.Context) (string, error)
+	// CheckCredential asks the host whether it takes the provider's
+	// credential: nil when it does, a CredentialRefusedError when it says
+	// that it doesn't, and any other error when it said neither: it is down,
+	// slow, limits the rate, or knows the token and answers no question
+	// about it. It always asks, where Login may take the credential at its
+	// word (#981).
+	CheckCredential(ctx context.Context) error
 	// AccountAccess is what the named account may do on repo, however it
 	// came by it (a collaborator's grant, a team, the organization, or
 	// administering the host), read with AccessOf: an access only offered

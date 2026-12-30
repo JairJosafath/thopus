@@ -25,7 +25,6 @@ import (
 // AgentSpec is who does a Task's work, and the image it runs in, or, for an
 // external Agent, the Git host account it works as.
 // +kubebuilder:validation:XValidation:rule="has(self.external) == (has(self.harness) && self.harness == 'external')",message="set external exactly when harness is external"
-// +kubebuilder:validation:XValidation:rule="has(self.image) || (has(self.harness) && self.harness == 'external')",message="image is required unless harness is external"
 // +kubebuilder:validation:XValidation:rule="!has(self.harness) || self.harness != 'external' || (!has(self.image) && !has(self.model) && !has(self.credentialsSecretRef) && !has(self.env) && (!has(self.resources) || (!has(self.resources.limits) && !has(self.resources.requests) && !has(self.resources.claims))))",message="an external Agent has no image, model, credentialsSecretRef, resources or env: the factory runs nothing for it"
 // +kubebuilder:validation:XValidation:rule="!has(self.harness) || self.harness != 'external' || (!has(self.nodeSelector) && !has(self.tolerations) && !has(self.affinity) && !has(self.runtimeClassName))",message="an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName: the factory runs no sandbox for it"
 // +kubebuilder:validation:XValidation:rule="!has(self.upstream) || !has(self.harness) || (self.harness != 'stand-in' && self.harness != 'external')",message="upstream names the model proxy's upstream a harness calls; the stand-in and an external Agent call none"
@@ -44,7 +43,9 @@ type AgentSpec struct {
 	Description string `json:"description,omitempty"`
 
 	// image runs thopus-agent, the agent CLI and the toolchain of the Units it
-	// works on. Every Agent but an external one has an image.
+	// works on. Leave it out for the image of the operator's release (its
+	// --agent-image), which an upgrade then changes with it; status.image says
+	// which one that is. An external Agent has none.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=512
 	// +optional
@@ -166,6 +167,19 @@ type AgentSpec struct {
 	External *AgentExternal `json:"external,omitempty"`
 }
 
+// AgentStatus is what the operator reports of an Agent.
+type AgentStatus struct {
+	// image is the image the Agent's next run is made with, or a suspended run
+	// resumes on: spec.image, or without one the image of the operator's
+	// release. A run that is going on keeps the image it was made with. Empty
+	// for an external Agent, and for one without an image while the operator
+	// has none to give (no --agent-image): its Tasks then wait, reason
+	// AgentImageUnknown.
+	// +kubebuilder:validation:MaxLength=512
+	// +optional
+	Image string `json:"image,omitempty"`
+}
+
 // AgentExternal is how an agent outside the cluster fills a Crew's spot
 // (docs/plans/done/external-agents.md, decisions 5, 7, 9 and 10).
 type AgentExternal struct {
@@ -252,13 +266,14 @@ const (
 )
 
 // +kubebuilder:object:root=true
+// +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced,categories=thopus;c4catalog
 // +kubebuilder:storageversion
 // +kubebuilder:printcolumn:name="Display Name",type=string,JSONPath=".spec.displayName"
 // +kubebuilder:printcolumn:name="Harness",type=string,JSONPath=".spec.harness"
 // +kubebuilder:printcolumn:name="Approach",type=string,JSONPath=".spec.approach",priority=1
 // +kubebuilder:printcolumn:name="Model",type=string,JSONPath=".spec.model"
-// +kubebuilder:printcolumn:name="Image",type=string,JSONPath=".spec.image"
+// +kubebuilder:printcolumn:name="Image",type=string,JSONPath=".status.image"
 // +kubebuilder:printcolumn:name="Rounds",type=integer,JSONPath=".spec.maxRounds"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
@@ -274,6 +289,10 @@ type Agent struct {
 	// spec defines the agent's image, credentials and limits
 	// +required
 	Spec AgentSpec `json:"spec"`
+
+	// status is what the operator reports of the Agent
+	// +optional
+	Status AgentStatus `json:"status,omitzero"`
 }
 
 // +kubebuilder:object:root=true

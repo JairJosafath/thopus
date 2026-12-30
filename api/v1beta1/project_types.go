@@ -65,7 +65,37 @@ type ProjectSpec struct {
 	// none does, in the Problem's daily budget.
 	// +optional
 	TemplateDrafts TemplateDrafts `json:"templateDrafts,omitempty"`
+
+	// dailyBudgetUSD is the most that the agent runs of all the project's apps
+	// may cost together in a UTC day, in US dollars: what a Problem's
+	// dailyBudgetUSD counts, for every Problem of the project. Once they cost
+	// that much no further run starts, reason OverProjectDailyBudget, until the
+	// next day or until this is raised; a run under way goes on to its end, so
+	// the day can cost more by the runs under way at that moment. A run whose
+	// cost isn't known counts as free. A Problem's own budget holds beside it:
+	// the one that is spent first stops the app. Unset means no limit.
+	// +kubebuilder:validation:Minimum=1
+	// +optional
+	DailyBudgetUSD int32 `json:"dailyBudgetUSD,omitempty"`
+
+	// starter has the install put in the project what a project needs to work:
+	// Default is what the chart gives the projects its values name, an
+	// organization on its Git host with the token for it, the GitProvider, the
+	// catalog and the agents, or the catalog alone when the chart runs no Git host. A
+	// Job of the install does it, once and again after every upgrade; the condition
+	// Started says how far it is. Only for a project whose namespace was made for it, with the
+	// label factory.thopus.io/made-in=ui. Unset does nothing, and taking it
+	// away leaves what is there and ends the updates.
+	// +optional
+	Starter ProjectStarter `json:"starter,omitempty"`
 }
+
+// ProjectStarter is what the install puts in a new project.
+// +kubebuilder:validation:Enum=Default
+type ProjectStarter string
+
+// ProjectStarterDefault is what the chart gives the projects of its values.
+const ProjectStarterDefault ProjectStarter = "Default"
 
 // TemplateDrafts turns the drafting of missing templates on or off.
 // +kubebuilder:validation:Enum=On;Off
@@ -103,12 +133,52 @@ type ProjectStatus struct {
 	// +optional
 	Factory *FactoryVersions `json:"factory,omitempty"`
 
-	// conditions represent the current state of the Project.
+	// dailySpend is what the agent runs of all the project's apps cost today,
+	// while spec.dailyBudgetUSD is set.
+	// +optional
+	DailySpend *ProblemDailySpend `json:"dailySpend,omitempty"`
+
+	// starter is the operator's record of the Job that spec.starter asks for.
+	// +optional
+	Starter *ProjectStarterStatus `json:"starter,omitempty"`
+
+	// conditions represent the current state of the Project. WithinDailyBudget
+	// says whether today's agent runs may still start, while
+	// spec.dailyBudgetUSD is set. Started says whether the install has put in
+	// the project what spec.starter asks for, and what to do when it couldn't.
 	// +listType=map
 	// +listMapKey=type
 	// +optional
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
+
+// ConditionStarted says how far the project's starter is (spec.starter): True
+// once it was put in place, and from then on, also while an upgrade's is
+// under way or after one failed. Absent without a starter.
+const ConditionStarted = "Started"
+
+// ProjectStarterStatus is the last Job of a project's starter.
+type ProjectStarterStatus struct {
+	// job is the Job's name, in the namespace where the install runs it. It is
+	// written before the Job is made, so that a project never has two at once.
+	// +optional
+	Job string `json:"job,omitempty"`
+
+	// result is how that Job ended: Succeeded or Failed. Empty while it hasn't.
+	// +kubebuilder:validation:Enum=Succeeded;Failed
+	// +optional
+	Result string `json:"result,omitempty"`
+
+	// startedAt is when a Job first succeeded: the project works since then.
+	// +optional
+	StartedAt *metav1.Time `json:"startedAt,omitempty"`
+}
+
+// How a starter's Job ended.
+const (
+	StarterSucceeded = "Succeeded"
+	StarterFailed    = "Failed"
+)
 
 // FactoryVersions are the versions of the factory running in the cluster.
 type FactoryVersions struct {

@@ -32,6 +32,7 @@ import { LiveUnitWriter } from './k8s/units'
 import { LiveCrewWriter } from './k8s/crews'
 import { LiveStandardWriter } from './k8s/standards'
 import { HealthSource, type FactoryHealth } from './k8s/health'
+import { LIVE_SETTINGS } from './k8s/settings'
 import { signInState } from './k8s/session'
 import { withPublicLinks } from './lib/gitLinks'
 import { WatchMux } from './k8s/mux'
@@ -55,7 +56,7 @@ import { useDemo } from './lib/demo'
 import { hrefFor, RefreshSession, SessionContext, UrlContext, useSource, useUrlState, type UrlState } from './lib/hooks'
 import { inNamespace, type Area } from './model/areas'
 import { homeOf, isRole, placeLabel } from './model/roles'
-import { usePrefs } from './lib/prefs'
+import { STORED_KEYS, usePrefs, useStoredSet } from './lib/prefs'
 import { paletteActions, paletteItems } from './model/search'
 import { titleOf } from './model/describe'
 import { factoryVersions } from './model/versions'
@@ -106,6 +107,9 @@ const NO_HEALTH = new Idle<FactoryHealth | undefined>(undefined)
 
 /** What Shipped reads (#573): the apps, their parts and where they ship, and the work that changed them. */
 const SHIPPED_KINDS = [RESOURCES.problems, RESOURCES.tasks, RESOURCES.units, RESOURCES.crews, RESOURCES.deployTargets]
+
+/** Leaves an object's page. */
+const NO_PAGE: Partial<UrlState> = { ns: undefined, kind: undefined, name: undefined, full: undefined }
 
 /** The roles' homes, which say how much of Set up is left. */
 const HOMES: Area[] = ['decisions', 'problems', 'health']
@@ -202,6 +206,7 @@ export default function App() {
     return demoModule ? new demoModule.DemoKeyStore() : undefined
   }, [wantsKeys, demo, demoModule])
   const modelKeys = useModelKeys(keyStore)
+  const [noLimit, setNoLimit] = useStoredSet(STORED_KEYS.noLimit)
   const setupTrouble = troublesOf(factory.connection, ...SETUP_KINDS).length > 0
   const keysRead = !keyStore || Boolean(modelKeys.credentials || modelKeys.trouble)
   const gitHostsUnread = troublesOf(factory.connection, RESOURCES.gitProviders).length > 0
@@ -218,10 +223,22 @@ export default function App() {
             signIn: signInState(session),
             builtIn: session?.mode === 'account',
             secrets: modelKeys.credentials?.secrets,
+            settings: session?.settings,
+            noLimit,
             namespace,
           })
         : undefined,
-    [setupRead, keysRead, setupTrouble, gitHostsUnread, factoryData, session, modelKeys.credentials, namespace],
+    [
+      setupRead,
+      keysRead,
+      setupTrouble,
+      gitHostsUnread,
+      factoryData,
+      session,
+      modelKeys.credentials,
+      noLimit,
+      namespace,
+    ],
   )
   // Until the list is done, it is the first thing a signed-in person sees; so their first area waits for it.
   const setupKnown = sessionAnswered && (!signedIn || Boolean(setup) || setupTrouble || factoryBroken)
@@ -239,6 +256,14 @@ export default function App() {
   // Demo mode writes into its own fixture; live mode through the proxy.
   const writer: ProblemWriter =
     demoModule && storySource instanceof demoModule.DemoStorySource ? storySource : LIVE_WRITER
+
+  const settingsWriter = useMemo(
+    () =>
+      demoModule && factorySource instanceof demoModule.DemoFactorySource
+        ? new demoModule.DemoSettings(factorySource)
+        : LIVE_SETTINGS,
+    [demoModule, factorySource],
+  )
 
   // A Task, as namespace/name, opens its page.
   const openTask = useCallback(
@@ -302,6 +327,8 @@ export default function App() {
   // Project, from the top bar of the project's areas, the Problems area and Search or jump.
   const [problemOpen, setProblemOpen] = useState(false)
   const canCreateProblem = Boolean(namespace && data.project)
+  // A list read before a read failed still says where an app can go.
+  const hostsUnread = !data.gitProviders.length && troublesOf(story.connection, RESOURCES.gitProviders).length > 0
   const openNewProblem = useCallback(() => setProblemOpen(true), [])
   // From an area that reads no project's story: its form opens over the apps.
   const newProblemFromElsewhere = () => {
@@ -403,6 +430,9 @@ export default function App() {
       primaryAction={primaryAction}
       paletteItems={searchItems}
       paletteLoading={searchLoading}
+      onNewProject={
+        session?.settings ? () => setUrl({ ...NO_PAGE, area: 'settings', tab: 'projects', make: true }) : undefined
+      }
       onPaletteCommand={(command) => command === 'new-problem' && openNewProblem()}
       chat={chatOf(factoryData.chats, namespace)}
       chatTroubles={troublesOf(factory.connection, RESOURCES.chats)}
@@ -533,15 +563,21 @@ export default function App() {
             setup={setup}
             setupTrouble={setupTrouble}
             keys={modelKeys}
+            writer={settingsWriter}
+            problemWriter={writer}
             onNewIdea={newProblemFromElsewhere}
+            onNoLimit={(project) => setNoLimit(project, true)}
+            // The new project is the open one from here on; the demo's story has only its own.
+            onMade={(project) => setUrl(demo ? { make: undefined } : { make: undefined, project }, true)}
           />
         ),
         account: (
           <AccountSettings
             tab={url.tab}
-            agents={factoryData.agents}
+            data={factoryData}
             connection={factory.connection}
             pageHref={pageHref}
+            writer={settingsWriter}
             onSignOut={onSignOut}
           />
         ),
@@ -584,6 +620,8 @@ export default function App() {
                 namespace={namespace}
                 taken={data.problems.map((b) => b.metadata.name)}
                 writer={writer}
+                hosts={hostsUnread ? undefined : data.gitProviders}
+                hostsLoading={!readOf(story.connection, RESOURCES.gitProviders)}
                 bare
               />
             </Modal>

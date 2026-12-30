@@ -88,12 +88,12 @@ Every Deployment is ready, and every GitProvider has a login and `ACCESS` `True`
 | Thing | After the upgrade |
 | --- | --- |
 | A running Task | carries on; a sandbox waits about five minutes for a restarting Gitea, and a rerun uses no round |
-| A new Agent image or model | from each Task's next run |
+| A new Agent image or model | from each Task's next run. [`after v0.34.1`](../reference/status.md), an Agent without an image gets the new release's |
 | A lower `maxRounds` | running Tasks too |
 | New Standard versions | a pull request per part, which thopus merges |
 | Your own objects | keep working |
 | The UI on `localhost`, from v0.34.1 or older | [asks for a sign-in](../operate/access.md#for-yourself-alone) before it changes anything. `ui.auth.account.enabled: false` keeps the old way |
-| The chart's Agents and catalog | fields the chart sets go back: change them in your settings |
+| The chart's Agents, catalog and Git hosts | fields the chart sets go back: change them in your settings. What you chose in the UI stays, [`after v0.34.1`](../reference/status.md) |
 | Agent `designer`, which older charts made | stays, on its old image. Nothing uses it: `kubectl -n webshop delete agent designer`, unless a crew of yours names it |
 
 ## Change a setting

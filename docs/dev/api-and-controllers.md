@@ -10,10 +10,11 @@ How to add or change a kind, a reconciler or a log line. The rules in
 kubebuilder create api --group factory --version v1beta1 --kind <Kind> --resource --controller
 ```
 
-Catalog kinds (Framework, Standard, Compute, Deployment, Connector, Domain, Agent) have
-no reconciler of their own; create them with `--controller=false`. GitProvider's
+Catalog kinds (Framework, Standard, Compute, Deployment, Connector, Domain) have
+no reconciler of their own; create them with `--controller=false`. Agent's only
+says in `status.image` which image its next run gets, and decides nothing. GitProvider's
 reconciler registers the operator's event hook and reports `Events`,
-`AgentAccess`, `Capabilities` and the operator's login
+`AgentAccess`, `Capabilities`, `CredentialsValid` and the operator's login
 ([plans/done/git-events.md](../plans/done/git-events.md)).
 
 ### Controller for Core Kubernetes Types
@@ -134,6 +135,11 @@ the spec that makes it, with `forbidden` in the reconciler's log.
 - **Idempotent reconciliation**: Safe to run multiple times; a repeat reconcile of a
   `Ready` Unit changes nothing
 - **Re-fetch before updates**: `r.Get(ctx, req.NamespacedName, obj)` before `r.Update` to avoid conflicts
+- **Never compare a status with a copy older than your own last write.** The cache
+  lags a reconciler's own writes, and most `For` predicates drop status changes, so a
+  status that changed back looks unchanged and nothing corrects it. Read the object
+  with `getNewest` and end with `saw` (`internal/controller/newest_seen.go`): it reads
+  live only while the cache is behind, so it costs no request otherwise (#969)
 - **Structured logging**: `log := log.FromContext(ctx); log.Info("msg", "key", val)`
 - **Owner references**: Enable automatic garbage collection (`SetControllerReference`)
 - **Watch secondary resources**: Use `.Owns()` or `.Watches()`, not just `RequeueAfter`

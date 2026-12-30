@@ -21,6 +21,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"flag"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -122,6 +123,9 @@ func main() {
 	var sessionFeature, sessionBinaryURL string
 	var sharedSecrets, sharedPullSecrets stringList
 	var uiServiceAccount string
+	var settingsUsers, settingsGroups stringList
+	var settingsRole string
+	var starterCronJob, starterRole string
 	var modelProxyURL string
 	modelPrices := modelPriceFlags{}
 	var chatHomeserver, chatSlackAPIURL string
@@ -131,6 +135,7 @@ func main() {
 	var gitEventsAddr string
 	var alertDrainTimeout time.Duration
 	var testEnvToolsImage, testEnvToolsURL, testEnvRunnerURL string
+	var agentImage string
 	var ciImages model.CIImages
 	var tlsOpts []func(*tls.Config)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
@@ -260,6 +265,19 @@ func main() {
 	flag.StringVar(&uiServiceAccount, "ui-service-account", "",
 		"The UI's ServiceAccount, as namespace/name, let read the pods and their metrics in every project "+
 			"namespace for the Factory view's health. None: the UI sees no agent sandboxes.")
+	flag.Var(&settingsUsers, "ui-settings-user",
+		"A user who may change every project's settings from the UI: the operator binds them to --ui-settings-role in "+
+			"each project namespace, while the cluster enforces the admission policies that bound it; repeatable. "+
+			"None: no user may.")
+	flag.Var(&settingsGroups, "ui-settings-group",
+		"A group whose members may do the same as a --ui-settings-user; repeatable. None: no group may.")
+	flag.StringVar(&settingsRole, "ui-settings-role", "",
+		"The ClusterRole that --ui-settings-user and --ui-settings-group get in each project namespace.")
+	flag.StringVar(&starterCronJob, "starter-cronjob", "",
+		"The install's suspended CronJob, as namespace/name, that the operator makes a Job from for each Project with "+
+			"spec.starter, and again after an upgrade. None: no Project gets a starter, and its condition Started says so.")
+	flag.StringVar(&starterRole, "starter-role", "",
+		"The ClusterRole that the ServiceAccount of --starter-cronjob has in the Project's namespace while its Job runs.")
 	flag.StringVar(&chatHomeserver, "chat-homeserver", "",
 		"The Matrix homeserver of a Chat that names none, such as the chart's in-cluster one. None: each Chat "+
 			"names its homeserver.")
@@ -286,6 +304,10 @@ func main() {
 		"How long the operator, stopped by a signal, files the alerts it took and has not filed yet. It has to "+
 			"fit the pod's termination grace period: past it the kill cuts the drain, and what the inbox held "+
 			"then is lost unsaid.")
+	flag.StringVar(&agentImage, "agent-image", "",
+		"The image an Agent without spec.image runs, such as the release's agent-go image: its next run and a "+
+			"resumed one use it, and the Agent's status.image says which it is. None: the Tasks of such an Agent wait, "+
+			"reason AgentImageUnknown.")
 	flag.StringVar(&testEnvToolsImage, "test-environment-tools-image", "",
 		"The image holding thopus-env at /usr/local/bin/thopus-env, such as the release's thopus-agent image: a "+
 			"local TestEnvironment's lease pods copy it in. None: no local environment can be leased.")
@@ -401,14 +423,28 @@ func main() {
 		workspaceQuantity = &q
 	}
 
-	var uiAccount types.NamespacedName
-	if uiServiceAccount != "" {
-		ns, name, ok := strings.Cut(uiServiceAccount, "/")
-		if !ok || ns == "" || name == "" {
-			setupLog.Error(nil, "Invalid --ui-service-account: want namespace/name", "value", uiServiceAccount)
-			os.Exit(1)
-		}
-		uiAccount = types.NamespacedName{Namespace: ns, Name: name}
+	uiAccount, err := namespacedName(uiServiceAccount)
+	if err != nil {
+		setupLog.Error(err, "Invalid --ui-service-account")
+		os.Exit(1)
+	}
+	starter, err := namespacedName(starterCronJob)
+	if err != nil {
+		setupLog.Error(err, "Invalid --starter-cronjob")
+		os.Exit(1)
+	}
+	if (starterCronJob == "") != (starterRole == "") {
+		setupLog.Error(nil, "--starter-cronjob and --starter-role need each other")
+		os.Exit(1)
+	}
+	settingsSubjects, err := controller.SettingsSubjects(settingsUsers, settingsGroups)
+	if err != nil {
+		setupLog.Error(err, "Invalid --ui-settings-user or --ui-settings-group")
+		os.Exit(1)
+	}
+	if len(settingsSubjects) > 0 && settingsRole == "" {
+		setupLog.Error(nil, "--ui-settings-user and --ui-settings-group need --ui-settings-role")
+		os.Exit(1)
 	}
 
 	// A CI image the chart names must be pinned, as hack/render requires: the
@@ -597,6 +633,10 @@ func main() {
 		OperatorVersion:   buildinfo.Version,
 		ChartVersion:      os.Getenv("THOPUS_CHART_VERSION"),
 		UIServiceAccount:  uiAccount,
+		SettingsSubjects:  settingsSubjects,
+		SettingsRole:      settingsRole,
+		Starter:           starter,
+		StarterRole:       starterRole,
 		Git:               gitClient{},
 		GoCache:           goCache,
 		ClusterDNS:        clusterDNSPeers,
@@ -604,6 +644,15 @@ func main() {
 		ClosedRanges:      closed,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "project")
+		os.Exit(1)
+	}
+	if err := (&controller.UISecretReconciler{
+		Client:    mgr.GetClient(),
+		Scheme:    mgr.GetScheme(),
+		APIReader: mgr.GetAPIReader(),
+		Recorder:  mgr.GetEventRecorder("ui-secrets"),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "ui-secrets")
 		os.Exit(1)
 	}
 	scaffoldOptions, err := features.ScaffoldOptions(sessionFeature, sessionBinaryURL)
@@ -661,6 +710,7 @@ func main() {
 		MaxSandboxes:      maxAgentSandboxes,
 		SandboxesPerNode:  sandboxesPerNode,
 		SandboxPlacement:  placement,
+		AgentImage:        agentImage,
 		WorkspaceMemory:   workspaceQuantity,
 		CheckpointClass:   checkpointStorageClass,
 		SandboxGoCache:    goCache.Enabled(),
@@ -676,6 +726,14 @@ func main() {
 		Fence:             fence,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "task")
+		os.Exit(1)
+	}
+	if err := (&controller.AgentReconciler{
+		Client:     mgr.GetClient(),
+		APIReader:  mgr.GetAPIReader(),
+		AgentImage: agentImage,
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "agent")
 		os.Exit(1)
 	}
 	if err := (&controller.CrewReconciler{
@@ -920,4 +978,16 @@ func (p modelPriceFlags) Set(spec string) error {
 	}
 	p[name] = price
 	return nil
+}
+
+// namespacedName reads a flag's namespace/name; "" is none.
+func namespacedName(value string) (types.NamespacedName, error) {
+	if value == "" {
+		return types.NamespacedName{}, nil
+	}
+	ns, name, ok := strings.Cut(value, "/")
+	if !ok || ns == "" || name == "" {
+		return types.NamespacedName{}, fmt.Errorf("want namespace/name, not %q", value)
+	}
+	return types.NamespacedName{Namespace: ns, Name: name}, nil
 }

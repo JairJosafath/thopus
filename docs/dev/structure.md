@@ -26,6 +26,7 @@ internal/adapters/linear/          The Linear adapter: request intake (ports.Iss
 internal/adapters/jira/            The Jira Cloud adapter: request intake (ports.IssueTracker) over the REST API version 3, for one project and one label; jiratest/ is its fake Jira Cloud
 internal/adapters/matrix/          The Matrix adapter: the ChatHost port over the client-server API; matrixtest/ is its fake homeserver, and make test-synapse runs it on a real one
 internal/adapters/slack/           The Slack adapter: the ChatHost port over the Web API and Socket Mode; slacktest/ is its fake workspace
+internal/adapters/hosttest/        What the adapters' TestErrorsAreShort tests share: a host that fails, and what an error may repeat of its answer
 internal/adapters/sitting/         What the adapters' TestSitting tests share: they call a real host, and run only when a manual sitting (hack/manual/, through hack/lib/manual-go.sh) names one
 internal/adapters/github/          The GitHub adapter: the release copy, a Problem's requests, a GitHub App's tokens, and the Git host ports as docs/plans/done/github-host.md adds them (GitHost, Issues, AgentAccess, CI, Events and the Registry, so far); githubtest/ is its fake GitHub, REST and Git over HTTP
 internal/adapters/gitlab/          The GitLab adapter: the Git host ports, GitLab CI, the registries, and the gitlab member of the Deployer; gitlabtest/ is its fake GitLab
@@ -55,7 +56,7 @@ internal/buildinfo/                What a build stamps into the binary: the rele
 features/src/thopus-session/            The thopus-session devcontainer feature, embedded by the operator
 config/crd/bases/*                 Generated CRDs (DO NOT EDIT)
 config/rbac/role.yaml              Generated RBAC (DO NOT EDIT)
-config/policy/                     ValidatingAdmissionPolicies: Project name equals namespace; a Chat's people name only themselves; the chat annotations are a person's own
+config/policy/                     ValidatingAdmissionPolicies: Project name equals namespace; a Chat's people name only themselves; the chat annotations are a person's own; `settings_*.yaml` bound the UI's settings grant
 config/chat/                       thopus-chat's ServiceAccount and RBAC (reads, its ConfigMap, impersonate), by hand: no markers
 config/gitea/                      Gitea for the test environment
 config/samples/                    The samples: webshop/, first-app/, problem/, adopt/ and the GitHub and GitLab overlays (edit these)
@@ -72,7 +73,7 @@ templates/<name>/                  Template repositories, pushed and tagged into
 templates/versions.txt             The tag each template is released at
 hack/testenv.mk                    Make targets for the Kind test environment
 hack/dev/                          The project shell's environment and zsh setup, for ./dev
-hack/seed/                         The seed job image and manifests; push-templates.sh, which pushes the templates as tags of one repository, and project-catalog.sh, which applies the catalog of catalog.projects
+hack/seed/                         The seed job image and manifests; push-templates.sh, which pushes the templates as tags of one repository, project-catalog.sh, which applies the catalog of catalog.projects, and starter.sh, which sets up one project made in the UI
 hack/session/                      The Session client image and the test Session pod
 hack/toolchain-base/               The minimal toolchain (Node, uv, bash, git, make) for the e2e hello-world Unit and Python
 hack/toolchain-go/                 The Go, Node and uv toolchain, with a warm Go build cache and the kubebuilder operator tools, for Go, TypeScript and Python Units

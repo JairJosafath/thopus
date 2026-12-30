@@ -1,13 +1,15 @@
 // The "Describe an app" form that creates a Problem, in the New problem modal,
 // after Figma's frame 05, the new-problem form: the idea in a composer with the autopilot and
-// the button that creates it, the name suggested from the idea, the layout, parallel,
+// the button that creates it, the name suggested from the idea, the Git host where there are several, the layout, parallel,
 // and beside them how a Problem will run.
 
 import { useId, useState, type FormEvent } from 'react'
 import { nameFromIdea, type ProblemWriter } from '../../k8s/problems'
-import type { Layout, ProblemAutopilot } from '../../k8s/types'
+import type { GitProvider, Layout, ProblemAutopilot } from '../../k8s/types'
+import { firstHost } from '../../model/appHost'
 import { AUTOPILOT_MODES, DEFAULT_AUTOPILOT_HINT } from '../../model/problem'
 import { writeError, type WriteError } from './errors'
+import { GitHostField } from './GitHostField'
 import { FormError } from './PromptForm'
 import { isSendKey } from './keys'
 import { AgentIcon, ArrowUpIcon, ChevronDownIcon, HumanIcon } from '../icons'
@@ -16,17 +18,24 @@ import { Button, Kbd } from '../ui/kit'
 /**
  * The "Describe an app" form: an idea and a name for it, prefilled from the idea.
  * It checks none of the CRD's rules; a create the API server refuses shows its message.
+ * It asks for the Git host only when the project has several (#982).
  * `bare` drops its own panel and title, for a modal that has them.
  */
 export function NewProblem({
   namespace,
   taken,
   writer,
+  hosts,
+  hostsLoading = false,
   bare,
 }: {
   namespace: string
   taken: string[]
   writer: ProblemWriter
+  /** The project's Git hosts; unset when they can't be read. */
+  hosts?: GitProvider[]
+  /** They are still being read: no app is made until it is known where it goes. */
+  hostsLoading?: boolean
   bare?: boolean
 }) {
   const id = useId()
@@ -39,6 +48,9 @@ export function NewProblem({
   const [parallel, setParallel] = useState('')
   // Empty leaves spec.layout unset: the Project's.
   const [layout, setLayout] = useState<Layout | ''>('')
+  // Until the person picks one that is still there, it follows the project's first choice.
+  const [pickedHost, setPickedHost] = useState<string>()
+  const host = hosts?.find((h) => h.metadata.name === pickedHost) ?? firstHost(hosts ?? [])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<WriteError>()
   const [created, setCreated] = useState<string>()
@@ -46,7 +58,7 @@ export function NewProblem({
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!idea.trim() || !name) return
+    if (!idea.trim() || !name || hostsLoading) return
     setSending(true)
     setError(undefined)
     try {
@@ -54,6 +66,7 @@ export function NewProblem({
         autopilot: autopilot || undefined,
         parallel: parallelValue(parallel),
         layout: layout || undefined,
+        gitHost: host?.metadata.name,
       })
       setCreated(name)
       setIdea('')
@@ -61,6 +74,7 @@ export function NewProblem({
       setAutopilot('')
       setParallel('')
       setLayout('')
+      setPickedHost(undefined)
     } catch (err) {
       setError(writeError(err))
     } finally {
@@ -126,7 +140,7 @@ export function NewProblem({
                 size="s"
                 icon={<ArrowUpIcon size={14} />}
                 loading={sending}
-                disabled={!idea.trim() || !name}
+                disabled={!idea.trim() || !name || hostsLoading}
               >
                 {sending ? 'Creating…' : 'Create app'}
               </Button>
@@ -160,6 +174,7 @@ export function NewProblem({
             Suggested from the idea · names the app and its repository,{' '}
             <span className="mono">problem-{name || '…'}</span>
           </p>
+          {hostsLoading ? null : <GitHostField hosts={hosts} host={host} onPick={setPickedHost} disabled={sending} />}
           <label className="field" htmlFor={`${id}-layout`}>
             <span className="field-label">Repositories</span>
           </label>

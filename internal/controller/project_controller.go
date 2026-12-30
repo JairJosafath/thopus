@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -76,6 +77,24 @@ type ProjectReconciler struct {
 	// UIServiceAccount is the UI's ServiceAccount, let read the pods of every
 	// project namespace (ensureUIPodReader); none when its name is empty.
 	UIServiceAccount types.NamespacedName
+	// SettingsSubjects are who the install gives the settings grant, in every
+	// project namespace (ensureUISettings); nobody when empty.
+	SettingsSubjects []rbacv1.Subject
+	// SettingsRole is the ClusterRole they get there, the install's <ui>-settings.
+	SettingsRole string
+	// SettingsRecheck is how often the policies that bound the grant are asked
+	// for again; DefaultSettingsRecheck when nil.
+	SettingsRecheck func() time.Duration
+	// settingsAsked is when each namespace last had them all, a time.Time by name.
+	settingsAsked sync.Map
+	// Starter is the install's suspended CronJob that a Project's spec.starter runs a
+	// Job from (ensureStarter); without a name no Project gets one. StarterRole is
+	// the ClusterRole that Job's ServiceAccount has in the project meanwhile.
+	Starter     types.NamespacedName
+	StarterRole string
+	// StarterRecheck is how often the CronJob is read again;
+	// DefaultStarterRecheck when zero.
+	StarterRecheck time.Duration
 	// Git makes the Provider of each GitProvider, for the CI runner pool's
 	// registration token.
 	Git GitClient
@@ -100,6 +119,8 @@ type ProjectReconciler struct {
 	// RunnerBackoff is how long a CI runner pool waits after a pod failed on
 	// its own, doubled per failure in a row; DefaultRunnerBackoff when zero.
 	RunnerBackoff time.Duration
+	// Now tells the time of the project's daily budget; nil means time.Now.
+	Now func() time.Time
 	// packagesApplied is, per namespace/GitProvider, the packagesActions last
 	// sent to the owner's host (ensurePackagesActions).
 	packagesApplied sync.Map
@@ -144,8 +165,12 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		}
 		// A Problem gets its Project from its first round, whose planner needs
 		// the shared pull Secret, so an opted-in namespace is shared into before.
+		settings, err := r.settingsBeforeProject(ctx, req.Namespace)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
 		recheck, err := r.shareBeforeProject(ctx, req.Namespace)
-		return ctrl.Result{RequeueAfter: recheck}, err
+		return ctrl.Result{RequeueAfter: soonestRecheck(recheck, settings)}, err
 	}
 	if err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
@@ -160,6 +185,16 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if deleting {
 		return ctrl.Result{}, r.dropPool(ctx, project.Namespace)
 	}
+	// First, and written at once: what follows may fail, and a run's cost must
+	// be on record before its Task can go (#943).
+	nextDay, err := recordProjectDay(ctx, r.Client, &project, r.now())
+	if errors.Is(err, errStaleProject) {
+		log.V(1).Info("Project changed since it was read; reading it again")
+		return ctrl.Result{RequeueAfter: staleProblemRetry}, nil
+	}
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("recording what the project's runs cost today: %w", err)
+	}
 	status := project.Status.DeepCopy()
 
 	if project.Name != project.Namespace {
@@ -172,6 +207,13 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		"NameMatches", "")
 	r.Fence.setProjectCondition(&project, status)
 
+	// First, before anything that a holder of the grant could make fail: taking it
+	// back waits for nothing.
+	settings, settingsRecheck, err := r.ensureUISettings(ctx, project.Namespace, &project)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	reportSettings(&project, status, settings)
 	if err := r.adoptChildren(ctx, &project); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -180,6 +222,12 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 	if err := r.ensureUIPodReader(ctx, &project); err != nil {
 		return ctrl.Result{}, err
+	}
+	// It fails by itself: the project's fence and runners don't wait for it.
+	starterRecheck, starterErr := r.ensureStarter(ctx, &project, status)
+	if errors.Is(starterErr, errStaleProject) {
+		log.V(1).Info("Project changed since it was read; reading it again")
+		return ctrl.Result{RequeueAfter: staleProblemRetry}, nil
 	}
 	if err := r.ensureAgentNetwork(ctx, &project); err != nil {
 		return ctrl.Result{}, err
@@ -211,7 +259,8 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	recheck = soonestRecheck(recheck, readRecheck)
+	recheck = soonestRecheck(soonestRecheck(soonestRecheck(recheck, readRecheck), settingsRecheck), nextDay)
+	recheck = soonestRecheck(recheck, starterRecheck)
 	if ci.recheck > 0 && (recheck == 0 || ci.recheck < recheck) {
 		recheck = ci.recheck
 	}
@@ -219,9 +268,9 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if err := r.writeStatus(ctx, &project, status); err != nil {
 		return ctrl.Result{}, err
 	}
-	if ci.retry != nil {
-		// The queue's backoff retries the host's token.
-		return ctrl.Result{}, ci.retry
+	if err := errors.Join(ci.retry, starterErr); err != nil {
+		// The queue's backoff retries the host's token, and the starter.
+		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: recheck}, nil
 }
@@ -307,7 +356,8 @@ func metaItems(list client.ObjectList) ([]client.Object, error) {
 // deletions. A
 // Namespace maps to the Project named after it when its shared-secrets label
 // changes, or when it is made with it: the reconcile shares into an opted-in
-// namespace that has no Project yet.
+// namespace that has no Project yet. The same goes for its made-in label, for the
+// settings grant.
 func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	toProject := handler.EnqueueRequestsFromMapFunc(func(_ context.Context, obj client.Object) []reconcile.Request {
 		return []reconcile.Request{requestFor(obj.GetNamespace(), obj.GetNamespace())}
@@ -332,10 +382,14 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// A local TestEnvironment's ci block keeps a CI runner pool.
 		Watches(&factoryv1beta1.TestEnvironment{}, toProject, specChanged()).
 		Watches(&factoryv1beta1.Unit{}, toProject, unitPhaseChanges()).
+		// What a Task's runs cost counts against its project's daily budget.
+		Watches(&factoryv1beta1.Task{}, handler.EnqueueRequestsFromMapFunc(budgetedProjectOfTask(mgr.GetClient())),
+			taskSpendChanges()).
 		WatchesMetadata(&corev1.Namespace{}, handler.EnqueueRequestsFromMapFunc(
 			func(_ context.Context, obj client.Object) []reconcile.Request {
 				return []reconcile.Request{requestFor(obj.GetName(), obj.GetName())}
-			}), builder.WithPredicates(predicate.Or(labelChanged(factoryv1beta1.LabelSharedSecrets), deletionStarted()))).
+			}), builder.WithPredicates(predicate.Or(labelChanged(factoryv1beta1.LabelSharedSecrets),
+			labelChanged(factoryv1beta1.LabelMadeIn), deletionStarted()))).
 		WatchesRawSource(r.Fence.Source(func(ctx context.Context) []reconcile.Request {
 			var projects factoryv1beta1.ProjectList
 			if err := mgr.GetClient().List(ctx, &projects); err != nil {

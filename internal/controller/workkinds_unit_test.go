@@ -30,9 +30,9 @@ import (
 
 // The work kinds know only the Unit they work on (docs/plans/done/ontology.md,
 // goal 2 and the anti-goals; #501): Task, Crew, Session and Benchmark never
-// read a Problem or its open context. Agent has no reconciler. This test
-// type-checks the package's own files, with its imports as empty packages
-// so nothing is compiled, and follows every call from the work kinds'
+// read a Problem or its open context. Agent's reconciler only writes its
+// status. This test type-checks the package's own files, with its imports as
+// empty packages so nothing is compiled, and follows every call from the work kinds'
 // reconcilers: a function they reach that names the context's API fails it,
 // and so does one that names a Problem type or a field of one, unless it is
 // named below.
@@ -55,7 +55,7 @@ var problemReaders = map[string]string{
 	"problemPause":                    "a Problem's pause",
 	// A Problem's spec.dailyBudgetUSD stops the runs of its whole app (#755):
 	// money, not what a Unit's work is.
-	"taskTurn.dailyFacts": "a Problem's daily budget",
+	"taskTurn.appBudget": "a Problem's daily budget",
 }
 
 // contextAPI are the model's names for the open context: a work kind uses

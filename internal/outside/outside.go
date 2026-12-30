@@ -130,8 +130,9 @@ type target struct {
 	issue int
 	// login is the credential's account, which posts the markers.
 	login string
-	// role is the role the operator's offer names, once rulesOf read it.
-	role string
+	// role is the role the operator's offer names, and branch the branch its
+	// work goes on, once rulesOf read it.
+	role, branch string
 }
 
 func (t target) comments(ctx context.Context) ([]model.HostComment, error) {
@@ -152,7 +153,7 @@ func (t *target) rulesOf(env Env, task string, comments []model.HostComment) (mo
 		return o.Rules, fmt.Sprintf("%s offers %s nothing on this Task now: an offer counts only from the "+
 			"operator, and only one that names this account; call thopus_next", env.Operator, t.login)
 	}
-	t.role = o.Role()
+	t.role, t.branch = o.Role(), o.Branch()
 	return o.Rules, ""
 }
 
@@ -314,12 +315,16 @@ func offeredIssues(ctx context.Context, r target) ([]ports.Issue, error) {
 	return out, nil
 }
 
-// workBranch is the branch a session's clone of task's work takes: the
-// Task's own, but main for a Triage Task, which has none and pushes
-// nothing (#311).
-func workBranch(unit, task string) string {
-	if model.TaskNameKind(unit, task) == model.TaskNameTriage {
+// workBranch is the branch a session's clone of task's work takes: the one
+// its offer names, an earlier try's the Task continues (#985), else the
+// Task's own, but main for a Triage Task, which has none and pushes nothing
+// (#311).
+func (t target) workBranch(task string) string {
+	switch {
+	case model.TaskNameKind(t.unit, task) == model.TaskNameTriage:
 		return ports.DefaultBranch
+	case t.branch != "":
+		return t.branch
 	}
 	return model.TaskBranch(task)
 }
@@ -349,12 +354,13 @@ func heldStep(ctx context.Context, env Env, objs Objects, task, session string, 
 	if err != nil {
 		return ClaimResult{}, err
 	}
-	res := ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Branch: workBranch(t.unit, task)}
+	res := ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Branch: t.workBranch(task)}
 	rules, why := t.rulesOf(env, task, comments)
 	if why != "" {
 		res.Says = why
 		return res, nil
 	}
+	res.Branch = t.workBranch(task)
 	has, err := t.host.HasBranch(ctx, t.repo, res.Branch)
 	if err != nil {
 		return ClaimResult{}, err
@@ -419,7 +425,7 @@ func Release(ctx context.Context, env Env, objs Objects, task, session string) (
 func Done(ctx context.Context, env Env, objs Objects, task, session, commit, summary string) (ClaimResult, error) {
 	return holderPost(ctx, env, objs, task, session, stepDone, func(t target) (string, error) {
 		if t.role == model.RoleImplementer {
-			branch := workBranch(t.unit, task)
+			branch := t.workBranch(task)
 			head, err := t.host.BranchCommit(ctx, t.repo, branch)
 			if err != nil {
 				return "", fmt.Errorf("reading the head of %s: %w", branch, err)
@@ -448,12 +454,13 @@ func holderPost(ctx context.Context, env Env, objs Objects, task, session, step 
 	if err != nil {
 		return ClaimResult{}, err
 	}
-	res := ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Branch: workBranch(t.unit, task)}
+	res := ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Branch: t.workBranch(task)}
 	rules, why := t.rulesOf(env, task, comments)
 	if why != "" {
 		res.Says = why
 		return res, nil
 	}
+	res.Branch = t.workBranch(task)
 	if c := model.ClaimOf(comments, rules); !c.Names(t.login, session) || c.Closed {
 		res.Says = "this session holds no claim of this Task"
 		return res, nil

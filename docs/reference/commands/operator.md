@@ -12,6 +12,12 @@ A flag takes one dash or two: `-name` and `--name` are the same.
 
 ## Flags
 
+### `-agent-image`
+
+string
+
+The image an Agent without spec.image runs, such as the release's agent-go image: its next run and a resumed one use it, and the Agent's status.image says which it is. None: the Tasks of such an Agent wait, reason AgentImageUnknown.
+
 ### `-agent-sandboxes-per-node`
 
 int
@@ -282,6 +288,18 @@ value
 
 The Agents' token Secret in the operator's namespace (`POD_NAMESPACE`), such as claude-credentials, read by the model proxy and never copied: an Agent in a project namespace labeled factory.thopus.io/shared-secrets=true whose credentialsSecretRef names it is on the factory's shared token; repeatable, needs `--model-proxy-url`. None: every Agent's Secret is its project's own.
 
+### `-starter-cronjob`
+
+string
+
+The install's suspended CronJob, as namespace/name, that the operator makes a Job from for each Project with spec.starter, and again after an upgrade. None: no Project gets a starter, and its condition Started says so.
+
+### `-starter-role`
+
+string
+
+The ClusterRole that the ServiceAccount of `--starter-cronjob` has in the Project's namespace while its Job runs.
+
 ### `-test-environment-runner-url`
 
 string
@@ -305,6 +323,24 @@ Where a remote TestEnvironment's machines download thopus-env, an https:// addre
 string
 
 The UI's ServiceAccount, as namespace/name, let read the pods and their metrics in every project namespace for the Factory view's health. None: the UI sees no agent sandboxes.
+
+### `-ui-settings-group`
+
+value
+
+A group whose members may do the same as a `--ui-settings-user`; repeatable. None: no group may.
+
+### `-ui-settings-role`
+
+string
+
+The ClusterRole that `--ui-settings-user` and `--ui-settings-group` get in each project namespace.
+
+### `-ui-settings-user`
+
+value
+
+A user who may change every project's settings from the UI: the operator binds them to `--ui-settings-role` in each project namespace, while the cluster enforces the admission policies that bound it; repeatable. None: no user may.
 
 ### `-unfenced-agents`
 

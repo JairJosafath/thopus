@@ -603,6 +603,11 @@ ui:
     ##   groupsPrefix       oidc: by default
     ##   actionGroups       groups, unprefixed, bound to ClusterRole <release>-ui-actions
     ##   credentialGroups   groups, unprefixed, who may set the model keys (credentials, below)
+    ##   settingsGroups     groups, unprefixed, who may change every project's settings: make
+    ##                      a project in a namespace of its own, store tokens they can't
+    ##                      read back, and set Git hosts, environments, chats and agents
+    ##                      (docs/operate/access.md, "Let people change settings").
+    ##                      Nobody by default
     ##
     # oidc:
     #   issuerURL: https://dex.example.com
@@ -611,6 +616,7 @@ ui:
     #   scopes: [openid, email, profile, groups]
     #   actionGroups: [factory-actors]
     #   credentialGroups: [factory-admins]
+    #   settingsGroups: [factory-admins]
 
   ## The model keys a person sets from the UI, write-only (docs/operate/access.md,
   ## "Set model keys from the UI"): Secrets in the release namespace, such as
@@ -1462,6 +1468,8 @@ externalAgents:
 ##
 agents:
   enabled: true
+  ## The release's agent image: the Agents below name it, and any other Agent
+  ## without an image runs it (the operator's --agent-image).
   image:
     repository: ghcr.io/jairjosafath/thopus/agent-go
     ## Defaults to Chart.appVersion

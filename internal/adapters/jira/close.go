@@ -27,6 +27,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -141,7 +142,7 @@ func (j *jira) CloseIssue(ctx context.Context, number int, reason ports.CloseRea
 	if status == http.StatusBadRequest {
 		// A condition, a validator or a required field the screen didn't
 		// show: the workflow refuses, in Jira's words.
-		return j.cannotClose(number, "Jira refused the transition %q: %s", t.Name, oneLine(words(data), maxMessage))
+		return j.cannotClose(number, "Jira refused the transition %q: %s", t.Name, oneLine(model.HostErrorText(words(data)), maxMessage))
 	}
 	return j.read("close "+j.key(number), status, data, ports.ReasonIssueNotFound, nil)
 }

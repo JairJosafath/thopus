@@ -46,9 +46,6 @@ type Client struct {
 // gitlabMaxBody bounds a response read: a page of releases holds their bodies.
 const gitlabMaxBody = 32 << 20
 
-// maxFailureMessage bounds GitLab's message in a ReleaseError.
-const maxFailureMessage = 300
-
 // Reasons a GitLab call fails, besides ReasonUnauthorized and
 // ReasonRepositoryNotFound, which GitLab's 401 and 403 and its 404 on the
 // project are.
@@ -664,8 +661,8 @@ func (g *gitlabProject) apiPath() string {
 }
 
 // gitlabMessage reads GitLab's error body, {"message": ...} or
-// {"error": ...}, its message a string or an object of field errors, cut to
-// maxFailureMessage.
+// {"error": ...}, its message a string or an object of field errors, short
+// and on one line.
 func gitlabMessage(resp *http.Response, data []byte) string {
 	var body struct {
 		Message json.RawMessage `json:"message"`
@@ -680,14 +677,12 @@ func gitlabMessage(resp *http.Response, data []byte) string {
 		// Not GitLab's JSON: an HTML error page, say. Keep the message short.
 		message = http.StatusText(resp.StatusCode)
 	}
-	if r := []rune(message); len(r) > maxFailureMessage {
-		message = string(r[:maxFailureMessage]) + "..."
-	}
-	return message
+	return model.HostErrorText(message)
 }
 
-// gitlabMessageText is a message as GitLab sends it: a string, or an object
-// of each field's errors, "field error, field error".
+// gitlabMessageText is a message as GitLab sends it: a string, a list of
+// them, or an object of each field's errors, "field error, field error". Of
+// anything else it is "".
 func gitlabMessageText(raw json.RawMessage) string {
 	if len(raw) == 0 {
 		return ""
@@ -696,9 +691,13 @@ func gitlabMessageText(raw json.RawMessage) string {
 	if json.Unmarshal(raw, &s) == nil {
 		return s
 	}
+	var several []string
+	if json.Unmarshal(raw, &several) == nil {
+		return strings.Join(several, ", ")
+	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(raw, &fields) != nil {
-		return string(raw)
+		return ""
 	}
 	keys := make([]string, 0, len(fields))
 	for k := range fields {

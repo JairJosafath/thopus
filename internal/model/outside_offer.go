@@ -18,6 +18,7 @@ package model
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -39,6 +40,9 @@ const (
 	// round's restarts, review attempts and reruns, as a Sandbox's name has
 	// them, so a turn offered again after a run ended is a run of its own.
 	markerKeyTurn = "turn"
+	// markerKeyBranch names the branch the work goes on, where it is not the
+	// Task's own (TaskBranch): an earlier try's, which the Task continues.
+	markerKeyBranch = "branch"
 )
 
 // The bounds of an external Agent's lease and grace, in minutes
@@ -84,6 +88,22 @@ func OutsideTurnMarker(task string, round int, turn, role, agent, account string
 	return MarkerLine(MarkerOffer, attrs)
 }
 
+// OnBranch is the offer's marker line with the branch its work goes on, for a
+// Task that continues an earlier try's: the agent's client clones that one,
+// and not the Task's own, which nobody made. The Task's own branch goes
+// without saying.
+func OnBranch(line, task, branch string) (string, error) {
+	if branch == "" || branch == TaskBranch(task) {
+		return line, nil
+	}
+	m, ok := ParseMarker(HostComment{Body: line})
+	if !ok {
+		return "", fmt.Errorf("%q is no marker line", line)
+	}
+	m.Attrs[markerKeyBranch] = branch
+	return MarkerLine(m.Kind, m.Attrs)
+}
+
 // OutsideRules are the rules an outside run's markers count by: the
 // operator's offers and endeds, the account's claims and answers, and the
 // Agent's lease and grace (decision 3).
@@ -118,6 +138,15 @@ func (o OutsideOffer) Role() string { return o.Offer.Attrs[markerKeyRole] }
 
 // Agent is the Agent the offer names.
 func (o OutsideOffer) Agent() string { return o.Offer.Attrs[markerKeyAgent] }
+
+// Branch is the branch the offered work goes on: the one the offer names,
+// else the Task's own.
+func (o OutsideOffer) Branch() string {
+	if b := o.Offer.Attrs[markerKeyBranch]; b != "" {
+		return b
+	}
+	return TaskBranch(o.Task())
+}
 
 // Round is the round the offer names, 0 when it names none.
 func (o OutsideOffer) Round() int {
@@ -155,6 +184,23 @@ func ReadOutsideOffer(comments []HostComment, operator, account string) OutsideO
 	return OutsideOffer{Offer: r.claim.Offer, Rules: rules, Claim: r.claim,
 		Named:    r.claim.Offered && strings.EqualFold(r.claim.Offer.Attrs[markerKeyAccount], account),
 		Answered: r.claim.Closed || r.done != nil}
+}
+
+// OfferedAccounts are the accounts the operators' offers on an issue name,
+// lower case: each worked on the issue from outside, whatever its Crew names
+// now, so none's review of the work is a person's.
+func OfferedAccounts(comments []HostComment, operators ...string) []string {
+	var out []string
+	for _, c := range comments {
+		m, ok := ParseMarker(c)
+		if !ok || m.Kind != MarkerOffer || !loginIn(operators, c.Author) {
+			continue
+		}
+		if a := strings.ToLower(m.Attrs[markerKeyAccount]); a != "" && !slices.Contains(out, a) {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // offerMinutes is offer's key in minutes, or def when it has none or one

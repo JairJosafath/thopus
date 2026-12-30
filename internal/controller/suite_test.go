@@ -93,6 +93,19 @@ const (
 // the Project reconciler lets read each project namespace's pods.
 const testUIAccount = "thopus-ui"
 
+// The settings grant in the suite: config/ui's ClusterRole, and the user that
+// config/manager names.
+const (
+	testSettingsRole = "thopus-ui-settings"
+	testOwner        = "thopus:owner"
+	// testUISecretKept is how long a Secret of the grant that nothing names stays.
+	testUISecretKept = 3 * time.Second
+)
+
+// settingsRecheck is how often the suite's operator asks again whether the grant's
+// policies are enforced: as in production, unless a spec sets less for its duration.
+var settingsRecheck atomic.Int64
+
 // testScaffoldTimeout bounds a scaffold attempt in tests; the fake Git host answers at once.
 const testScaffoldTimeout = 3 * time.Second
 
@@ -191,6 +204,9 @@ const (
 	// noEventsOwnerPrefix starts the owner of a GitProvider whose adapter
 	// has no events in the suite (fakeGitClient).
 	noEventsOwnerPrefix = "no-events-"
+	// testAgentImage is the suite operator's --agent-image: what an Agent
+	// that names no image runs (#941).
+	testAgentImage = "thopus/agent-go:release"
 	// testPricedModel is the one model the suite's --model-price prices.
 	testPricedModel = "priced-model"
 )
@@ -392,7 +408,9 @@ var _ = BeforeSuite(func() {
 
 	By("installing the admission policies")
 	for _, file := range []string{"project_name_policy.yaml", "task_chat_annotations_policy.yaml",
-		"chat_people_policy.yaml", "external_agent_policy.yaml", "template_answer_policy.yaml"} {
+		"chat_people_policy.yaml", "external_agent_policy.yaml", "template_answer_policy.yaml",
+		"settings_secret_policy.yaml", "settings_address_policy.yaml", "settings_agent_policy.yaml",
+		"settings_project_policy.yaml"} {
 		Expect(applyManifests(ctx, filepath.Join("..", "..", "config", "policy", file))).To(Succeed())
 	}
 
@@ -408,6 +426,13 @@ var _ = BeforeSuite(func() {
 
 	By("binding thopus-chat's role to its ServiceAccount, there")
 	Expect(applyManifests(ctx, filepath.Join("..", "..", "config", "chat", "rbac.yaml"))).To(Succeed())
+
+	By("making the ClusterRoles of the settings grant, for the UI's owner")
+	Expect(applyManifests(ctx, filepath.Join("..", "..", "config", "ui", "rbac.yaml"),
+		testSettingsRole, testSettingsRole+"-projects")).To(Succeed())
+
+	By("making the starter's CronJob, and the operator's rights on it")
+	installStarter()
 
 	By("starting the manager with every reconciler, as that ServiceAccount")
 	webhookServer := &heldWebhookServer{Server: webhook.NewServer(webhook.Options{}),
@@ -510,6 +535,11 @@ func setupReconcilers(mgr ctrl.Manager) error {
 	if err != nil {
 		return err
 	}
+	settings, err := SettingsSubjects([]string{testOwner}, nil)
+	if err != nil {
+		return err
+	}
+	settingsRecheck.Store(int64(DefaultSettingsRecheck))
 	// The Argo CD adapter's client, uncached as in cmd/main.go, under the
 	// generated role too.
 	argoClient, err := client.New(managerCfg, client.Options{Scheme: s, Mapper: mgr.GetRESTMapper(),
@@ -533,7 +563,12 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			OperatorVersion: testOperatorVersion, ChartVersion: testChartVersion,
 			UIServiceAccount: k8stypes.NamespacedName{Namespace: operatorNamespace, Name: testUIAccount},
 			Git:              fakeGitClient{gitFake}, GoCache: GoCacheClaims{StorageClass: testGoCacheClass}, RunnerRecordKept: testRunnerRecordKept,
-			RunnerBackoff: testRunnerBackoff, Fence: suiteFence},
+			RunnerBackoff: testRunnerBackoff, Fence: suiteFence, Now: taskNow,
+			SettingsSubjects: settings, SettingsRole: testSettingsRole,
+			SettingsRecheck: func() time.Duration { return time.Duration(settingsRecheck.Load()) },
+			Starter:         testStarter, StarterRole: testStarterRole, StarterRecheck: time.Second},
+		&UISecretReconciler{Client: c, Scheme: s, APIReader: mgr.GetAPIReader(),
+			Recorder: mgr.GetEventRecorder("ui-secrets"), Kept: testUISecretKept},
 		&UnitReconciler{Client: crewListFaults.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake}, ChecksRecheck: time.Second, SecretRecheck: time.Second,
 			ScaffoldOptions: sessionFeature, ScaffoldTimeout: testScaffoldTimeout, Recorder: mgr.GetEventRecorder("unit"),
 			ScaffoldSettle: func() time.Duration { return time.Duration(scaffoldSettle.Load()) },
@@ -546,7 +581,8 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			Prices: testPrices, Now: taskNow, GitEvents: gitEvents,
 			TestEnvironments: ports.TestEnvironmentProviders{model.TestEnvMemberLocal: envFake,
 				model.TestEnvMemberAWS: envAWSFake, model.TestEnvMemberDeviceFarm: envDeviceFarmFake},
-			EnvironmentRecheck: time.Second, ExternalRecheck: time.Second, Fence: suiteFence},
+			EnvironmentRecheck: time.Second, ExternalRecheck: time.Second, Fence: suiteFence, AgentImage: testAgentImage},
+		&AgentReconciler{Client: c, APIReader: mgr.GetAPIReader(), AgentImage: testAgentImage},
 		&ProblemReconciler{Client: planProblems.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake},
 			Recorder: mgr.GetEventRecorder("problem"), NeedsInputRecheck: time.Second, SuggestionsRecheck: time.Second, PlanCheckTimeout: 3 * time.Second,
 			BotDeleteTimeout: testBotDeleteTimeout, SharedSecrets: []string{sharedToken}, SourceNamespace: operatorNamespace,
@@ -587,8 +623,9 @@ func setupReconcilers(mgr ctrl.Manager) error {
 	return nil
 }
 
-// applyManifests creates every object in a multi-document YAML file.
-func applyManifests(ctx context.Context, path string) error {
+// applyManifests creates every object in a multi-document YAML file, or only those
+// of the names given.
+func applyManifests(ctx context.Context, path string, names ...string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -602,7 +639,7 @@ func applyManifests(ctx context.Context, path string) error {
 			}
 			return err
 		}
-		if len(obj.Object) == 0 {
+		if len(obj.Object) == 0 || len(names) > 0 && !slices.Contains(names, obj.GetName()) {
 			continue
 		}
 		if err := k8sClient.Create(ctx, &obj); err != nil {
@@ -735,9 +772,9 @@ func copySuiteImage(ctx context.Context, repo ports.Repository, digest string, t
 // duration: then the operator's cache gets each object of the catalog that
 // much late. A spec that doesn't wait for what it made fails each time then,
 // and not now and then (#875). A GitProvider and an Agent come in time: a
-// round starts after them, so their lag would hide the others'. So does a
-// DeployTarget: its own reconciler writes it, and a late read of its own status
-// makes that check the target once more than its spec counts.
+// round starts after them, so their lag would hide the others'. A DeployTarget
+// comes late too: its reconciler reads its own status live until the cache has
+// it, so it checks the target no more often than its spec counts (#969).
 func cacheOptions() cache.Options {
 	lag := os.Getenv("THOPUS_TEST_CACHE_LAG")
 	if lag == "" {
@@ -748,7 +785,7 @@ func cacheOptions() cache.Options {
 	late := map[client.Object]cache.ByObject{}
 	for _, kind := range catalogKinds() {
 		switch kind.(type) {
-		case *factoryv1beta1.GitProvider, *factoryv1beta1.Agent, *factoryv1beta1.DeployTarget:
+		case *factoryv1beta1.GitProvider, *factoryv1beta1.Agent:
 		default:
 			// A list read again after a broken watch holds old objects too,
 			// which must not all be late once more. One goroutine per kind

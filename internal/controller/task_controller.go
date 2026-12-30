@@ -135,6 +135,9 @@ type TaskReconciler struct {
 	// that ignores it is recorded on its Task, or held when the install says so
 	// (#778). Nil does neither.
 	Fence *FenceChecker
+	// AgentImage is the image of the operator's release (--agent-image), which
+	// an Agent without spec.image runs; empty, such an Agent's Tasks wait.
+	AgentImage string
 	// WorkspaceMemory, when set, gives each sandbox a workspace in memory of up to
 	// this size instead of on the node's disk.
 	WorkspaceMemory *resource.Quantity
@@ -277,16 +280,14 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return result, r.writeStatus(ctx, &task, status)
 	}
 
-	var agent factoryv1beta1.Agent
-	err = r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.AgentRef.Name}, &agent)
-	if apierrors.IsNotFound(err) {
-		r.progress(&task, status, metav1.ConditionFalse, "AgentNotFound", "Agent "+task.Spec.AgentRef.Name+" not found")
-		return ctrl.Result{}, r.writeStatus(ctx, &task, status)
-	}
+	agent, err := r.taskAgent(ctx, &task, status, task.Spec.AgentRef.Name)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	agents := taskAgents{implementer: &agent, reviewer: &agent}
+	if agent == nil {
+		return r.agentMissing(ctx, &task, status, &unit)
+	}
+	agents := taskAgents{implementer: agent, reviewer: agent}
 	for _, role := range []struct {
 		ref   *factoryv1beta1.LocalRef
 		agent **factoryv1beta1.Agent
@@ -294,19 +295,19 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		if role.ref == nil {
 			continue
 		}
-		*role.agent = &factoryv1beta1.Agent{}
-		err = r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: role.ref.Name}, *role.agent)
-		if apierrors.IsNotFound(err) {
-			r.progress(&task, status, metav1.ConditionFalse, "AgentNotFound", "Agent "+role.ref.Name+" not found")
-			return ctrl.Result{}, r.writeStatus(ctx, &task, status)
-		}
-		if err != nil {
+		if *role.agent, err = r.taskAgent(ctx, &task, status, role.ref.Name); err != nil {
 			return ctrl.Result{}, err
 		}
+		if *role.agent == nil {
+			return ctrl.Result{}, r.writeStatus(ctx, &task, status)
+		}
 	}
-	outside, stopped, err := r.outsideOrStop(ctx, &task, status)
-	if stopped || err != nil {
+	outside, stop, err := r.outsideOrStop(ctx, &task, status, &unit)
+	if err != nil {
 		return ctrl.Result{}, err
+	}
+	if stop != nil {
+		return *stop, nil
 	}
 
 	// The engine's Task tick reads the Task's facts, decides and carries out
@@ -764,15 +765,15 @@ func isFinal(phase factoryv1beta1.TaskPhase) bool {
 	return phase == factoryv1beta1.TaskMerged || phase == factoryv1beta1.TaskFailed || phase == factoryv1beta1.TaskApproved
 }
 
-// failedNoCI reports whether a Task failed through its CI runner's fault (CI
-// never reported on its commit, or the runner ran out of room), so it costs
-// its issue no try.
+// failedNoCI reports whether a Task failed through no fault of its change, so
+// it costs its issue no try: its CI runner's (CI never reported on its commit,
+// or the runner ran out of room), or its outside Agent left the Crew (#985).
 func failedNoCI(status *factoryv1beta1.TaskStatus) bool {
 	if status.Phase != factoryv1beta1.TaskFailed {
 		return false
 	}
 	cond := meta.FindStatusCondition(status.Conditions, ConditionSucceeded)
-	return cond != nil && model.RunnerFault(cond.Reason)
+	return cond != nil && model.CostsNoTry(cond.Reason)
 }
 
 // failedUnseen reports whether a Task failed because its agent said it
@@ -967,6 +968,8 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&factoryv1beta1.Task{}, fromTask, taskPhaseChanges()).
 		Watches(&factoryv1beta1.Crew{}, fromCrew, crewBudgetOrPauseChanges()).
 		Watches(&factoryv1beta1.Problem{}, fromProblem, problemPauseOrBudgetChanges()).
+		Watches(&factoryv1beta1.Project{}, handler.EnqueueRequestsFromMapFunc(openTasksOfProject(mgr.GetClient())),
+			projectBudgetChanges()).
 		Watches(&factoryv1beta1.Agent{}, handler.EnqueueRequestsFromMapFunc(
 			func(ctx context.Context, obj client.Object) []reconcile.Request {
 				var tasks factoryv1beta1.TaskList
@@ -983,7 +986,7 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 					}
 				}
 				return reqs
-			}), agentCreateDeleteOrExternal()).
+			}), agentCreateDeleteExternalOrImage()).
 		// A delivery of the Git host reconciles the Tasks of the issue, pull request or branch a delivery names at once
 		// (docs/plans/done/git-events.md, decision 7).
 		WatchesRawSource(r.GitEvents.Source(gitEventTaskRequests(mgr.GetClient()))).
