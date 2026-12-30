@@ -1810,8 +1810,8 @@ const (
 	TemplateNo  = "No"
 )
 
-// ProblemDailySpend is what the agent runs of a Problem's app cost in one UTC
-// day. It holds each Task's part, so a deleted Task's stays counted.
+// ProblemDailySpend is what the agent runs of a Problem's app, or of all apps
+// of a Project, cost in one UTC day. It holds each Task's part, so a deleted Task's stays counted.
 type ProblemDailySpend struct {
 	// day is the UTC day, YYYY-MM-DD, that a run counts in when it ends in it.
 	// +kubebuilder:validation:MaxLength=10

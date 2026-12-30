@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -86,6 +87,14 @@ type ProjectReconciler struct {
 	SettingsRecheck func() time.Duration
 	// settingsAsked is when each namespace last had them all, a time.Time by name.
 	settingsAsked sync.Map
+	// Starter is the install's suspended CronJob that a Project's spec.starter runs a
+	// Job from (ensureStarter); without a name no Project gets one. StarterRole is
+	// the ClusterRole that Job's ServiceAccount has in the project meanwhile.
+	Starter     types.NamespacedName
+	StarterRole string
+	// StarterRecheck is how often the CronJob is read again;
+	// DefaultStarterRecheck when zero.
+	StarterRecheck time.Duration
 	// Git makes the Provider of each GitProvider, for the CI runner pool's
 	// registration token.
 	Git GitClient
@@ -110,6 +119,8 @@ type ProjectReconciler struct {
 	// RunnerBackoff is how long a CI runner pool waits after a pod failed on
 	// its own, doubled per failure in a row; DefaultRunnerBackoff when zero.
 	RunnerBackoff time.Duration
+	// Now tells the time of the project's daily budget; nil means time.Now.
+	Now func() time.Time
 	// packagesApplied is, per namespace/GitProvider, the packagesActions last
 	// sent to the owner's host (ensurePackagesActions).
 	packagesApplied sync.Map
@@ -174,6 +185,16 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if deleting {
 		return ctrl.Result{}, r.dropPool(ctx, project.Namespace)
 	}
+	// First, and written at once: what follows may fail, and a run's cost must
+	// be on record before its Task can go (#943).
+	nextDay, err := recordProjectDay(ctx, r.Client, &project, r.now())
+	if errors.Is(err, errStaleProject) {
+		log.V(1).Info("Project changed since it was read; reading it again")
+		return ctrl.Result{RequeueAfter: staleProblemRetry}, nil
+	}
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("recording what the project's runs cost today: %w", err)
+	}
 	status := project.Status.DeepCopy()
 
 	if project.Name != project.Namespace {
@@ -201,6 +222,12 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 	if err := r.ensureUIPodReader(ctx, &project); err != nil {
 		return ctrl.Result{}, err
+	}
+	// It fails by itself: the project's fence and runners don't wait for it.
+	starterRecheck, starterErr := r.ensureStarter(ctx, &project, status)
+	if errors.Is(starterErr, errStaleProject) {
+		log.V(1).Info("Project changed since it was read; reading it again")
+		return ctrl.Result{RequeueAfter: staleProblemRetry}, nil
 	}
 	if err := r.ensureAgentNetwork(ctx, &project); err != nil {
 		return ctrl.Result{}, err
@@ -232,7 +259,8 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	recheck = soonestRecheck(soonestRecheck(recheck, readRecheck), settingsRecheck)
+	recheck = soonestRecheck(soonestRecheck(soonestRecheck(recheck, readRecheck), settingsRecheck), nextDay)
+	recheck = soonestRecheck(recheck, starterRecheck)
 	if ci.recheck > 0 && (recheck == 0 || ci.recheck < recheck) {
 		recheck = ci.recheck
 	}
@@ -240,9 +268,9 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if err := r.writeStatus(ctx, &project, status); err != nil {
 		return ctrl.Result{}, err
 	}
-	if ci.retry != nil {
-		// The queue's backoff retries the host's token.
-		return ctrl.Result{}, ci.retry
+	if err := errors.Join(ci.retry, starterErr); err != nil {
+		// The queue's backoff retries the host's token, and the starter.
+		return ctrl.Result{}, err
 	}
 	return ctrl.Result{RequeueAfter: recheck}, nil
 }
@@ -354,6 +382,9 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// A local TestEnvironment's ci block keeps a CI runner pool.
 		Watches(&factoryv1beta1.TestEnvironment{}, toProject, specChanged()).
 		Watches(&factoryv1beta1.Unit{}, toProject, unitPhaseChanges()).
+		// What a Task's runs cost counts against its project's daily budget.
+		Watches(&factoryv1beta1.Task{}, handler.EnqueueRequestsFromMapFunc(budgetedProjectOfTask(mgr.GetClient())),
+			taskSpendChanges()).
 		WatchesMetadata(&corev1.Namespace{}, handler.EnqueueRequestsFromMapFunc(
 			func(_ context.Context, obj client.Object) []reconcile.Request {
 				return []reconcile.Request{requestFor(obj.GetName(), obj.GetName())}

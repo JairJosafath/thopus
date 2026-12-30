@@ -17,7 +17,8 @@ set -euo pipefail
 
 file=${1:?usage: catalog.sh FILE}
 log() { printf '%s seed: %s\n' "$(date -u +%H:%M:%S)" "$*"; }
-if ! grep -q '^kind:' "$file"; then
+# YAML, or the JSON that starter.sh makes of it.
+if ! grep -Eq '^ *"?kind"?:' "$file"; then
   log "$file holds no objects; nothing to apply"
   exit 0
 fi
@@ -35,6 +36,7 @@ kubectl create --dry-run=client --validate=false -o json -f "$file" |
 # shellcheck disable=SC2016 # jq's variables, not the shell's
 merge='
 def id: "\(.kind) \(.metadata.name) in \(.metadata.namespace)";
+def login: .spec | {provider, url, owner, credentialsSecretRef};
 def without($held):
   reduce ($held | keys_unsorted[]) as $k (.;
     if type == "object" and ($k | startswith("f:")) and has($k[2:]) then
@@ -64,6 +66,12 @@ def without($held):
             if .spec[$f] == null then .
             elif $now.spec[$f] == null then del(.spec[$f])
             else .spec[$f] = $now.spec[$f] end)
+        # A Git host too: its Secret is for its address and no other, so once one of these
+        # is set in the UI, all stay as they are. On another kind of host the
+        # rest of what the release sets fits no more.
+        elif .kind == "GitProvider" and login != ($chart | login) then
+          if $now.spec.provider != $chart.spec.provider then .spec = $now.spec
+          else .spec = (.spec + ($now | login) | with_entries(select(.value != null))) end
         else . end
       # Whoever writes the object after it was read makes this apply fail, so a
       # choice made in between is read again and not overwritten.

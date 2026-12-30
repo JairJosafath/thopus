@@ -51,6 +51,19 @@ spec:
           spec:
             description: spec defines the desired state of Project
             properties:
+              dailyBudgetUSD:
+                description: |-
+                  dailyBudgetUSD is the most that the agent runs of all the project's apps
+                  may cost together in a UTC day, in US dollars: what a Problem's
+                  dailyBudgetUSD counts, for every Problem of the project. Once they cost
+                  that much no further run starts, reason OverProjectDailyBudget, until the
+                  next day or until this is raised; a run under way goes on to its end, so
+                  the day can cost more by the runs under way at that moment. A run whose
+                  cost isn't known counts as free. A Problem's own budget holds beside it:
+                  the one that is spent first stops the app. Unset means no limit.
+                format: int32
+                minimum: 1
+                type: integer
               description:
                 description: description tells what the project is about.
                 maxLength: 1000
@@ -102,6 +115,19 @@ spec:
                 maxItems: 20
                 type: array
                 x-kubernetes-list-type: atomic
+              starter:
+                description: |-
+                  starter has the install put in the project what a project needs to work:
+                  Default is what the chart gives those of its gitea.projects, an
+                  organization on its Git host with the token for it, the GitProvider, the
+                  catalog and the agents, or the catalog alone when the chart runs no Git host. A
+                  Job of the install does it, once and again after every upgrade; the condition
+                  Started says how far it is. Only for a project whose namespace was made for it, with the
+                  label factory.thopus.io/made-in=ui. Unset does nothing, and taking it
+                  away leaves what is there and ends the updates.
+                enum:
+                - Default
+                type: string
               templateDrafts:
                 description: |-
                   templateDrafts says whether a round that lacks a Framework has one drafted
@@ -118,7 +144,11 @@ spec:
             description: status defines the observed state of Project
             properties:
               conditions:
-                description: conditions represent the current state of the Project.
+                description: |-
+                  conditions represent the current state of the Project. WithinDailyBudget
+                  says whether today's agent runs may still start, while
+                  spec.dailyBudgetUSD is set. Started says whether the install has put in
+                  the project what spec.starter asks for, and what to do when it couldn't.
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
@@ -177,6 +207,81 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              dailySpend:
+                description: |-
+                  dailySpend is what the agent runs of all the project's apps cost today,
+                  while spec.dailyBudgetUSD is set.
+                properties:
+                  costMilliUSD:
+                    description: costMilliUSD is what the day's runs cost, in thousandths
+                      of a US dollar.
+                    format: int64
+                    type: integer
+                  day:
+                    description: day is the UTC day, YYYY-MM-DD, that a run counts
+                      in when it ends in it.
+                    maxLength: 10
+                    type: string
+                  deletedCostMilliUSD:
+                    description: deletedCostMilliUSD is the part of costMilliUSD of
+                      Tasks deleted since.
+                    format: int64
+                    type: integer
+                  deletedRunsWithoutCost:
+                    description: |-
+                      deletedRunsWithoutCost is the part of runsWithoutCost of Tasks deleted
+                      since.
+                    format: int32
+                    type: integer
+                  resetsAt:
+                    description: resetsAt is when the next day starts, and what waits
+                      goes on.
+                    format: date-time
+                    type: string
+                  runsWithoutCost:
+                    description: |-
+                      runsWithoutCost counts the day's runs whose cost isn't known;
+                      costMilliUSD leaves them out.
+                    format: int32
+                    type: integer
+                  tasks:
+                    description: |-
+                      tasks are the Tasks whose runs count in the day, by UID, the
+                      costliest 500.
+                    items:
+                      description: ProblemTaskSpend is one Task's part of a ProblemDailySpend.
+                      properties:
+                        costMilliUSD:
+                          description: costMilliUSD is what its runs cost that day.
+                          format: int64
+                          type: integer
+                        runsWithoutCost:
+                          description: runsWithoutCost counts its runs of that day
+                            whose cost isn't known.
+                          format: int32
+                          type: integer
+                        uid:
+                          description: 'uid is the Task''s metadata.uid: a Task made
+                            again is another one.'
+                          maxLength: 64
+                          type: string
+                      required:
+                      - uid
+                      type: object
+                    maxItems: 500
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - uid
+                    x-kubernetes-list-type: map
+                  waitingTasks:
+                    description: waitingTasks is how many Tasks wait for the next
+                      day or a higher budget.
+                    format: int32
+                    type: integer
+                required:
+                - day
+                - resetsAt
+                type: object
               factory:
                 description: |-
                   factory is the operator that last reconciled the Project: its version
@@ -191,6 +296,28 @@ spec:
                   operatorVersion:
                     description: operatorVersion is the operator's release, "dev"
                       for an unreleased build.
+                    type: string
+                type: object
+              starter:
+                description: starter is the operator's record of the Job that spec.starter
+                  asks for.
+                properties:
+                  job:
+                    description: |-
+                      job is the Job's name, in the namespace where the install runs it. It is
+                      written before the Job is made, so that a project never has two at once.
+                    type: string
+                  result:
+                    description: 'result is how that Job ended: Succeeded or Failed.
+                      Empty while it hasn''t.'
+                    enum:
+                    - Succeeded
+                    - Failed
+                    type: string
+                  startedAt:
+                    description: 'startedAt is when a Job first succeeded: the project
+                      works since then.'
+                    format: date-time
                     type: string
                 type: object
             type: object

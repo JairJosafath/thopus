@@ -152,6 +152,15 @@ Each form lists the rights its token needs, with a link to where you make it. Tw
 A Git host can say *Working* for a while after you gave it a token that the host refuses: the last sign-in that
 worked stays on record.
 
+### A new project sets itself up
+
+A project made this way, with `spec.starter: Default`, gets what one of `gitea.projects` has: an organization on the
+built-in Gitea, the catalog and the agents. Each upgrade updates them. Without the built-in Gitea it gets the catalog,
+and you [connect a Git host](../guides/github.md#compare-the-three) next. The Project's condition
+[`Started`](../reference/conditions.md#project-benchmark-and-scorer) says how far it is and, when it failed, what to do.
+
+The name is the organization's too, so pick one of at most 40 characters, without `--`, that no organization on Gitea has.
+
 ## Sign in to Gitea with the same account
 
 Register a second client, redirect URL `https://git.example.com/user/oauth2/sso/callback`. This
