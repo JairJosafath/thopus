@@ -4,6 +4,27 @@
 Secrets. To remove everything, delete the projects **first**, while the operator still runs.
 Feature status: [Not tested](../reference/status.md).
 
+## With one command
+
+[`after v0.34.1`](../reference/status.md). In a clone of this repository, it says what goes, what can't
+be made again and what stays. Then it asks, and does nothing without the word it names:
+
+```bash
+deploy/dedicated/uninstall.sh
+```
+
+This keeps your projects, repositories and Secrets. `install.sh` with the same file and version brings thopus back.
+
+> [!CAUTION]
+> `--delete-data` deletes the projects, repositories and Secrets too. [Back up](../operate/backup.md#back-up) first; a backup holds no Secrets.
+
+```bash
+deploy/dedicated/uninstall.sh --delete-data
+```
+
+It leaves [Agent Sandbox](#4-remove-agent-sandbox) and [what is outside the cluster](#5-clean-up-outside-the-cluster).
+The rest of this page is the same by hand.
+
 ## What goes and what stays
 
 | `helm uninstall` | What |

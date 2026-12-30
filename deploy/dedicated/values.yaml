@@ -53,6 +53,13 @@ ui:
       # the install.
       existingSecret: thopus-ui-oidc
 
+# thopus-chat runs and waits: it does nothing until a project has a Chat, in
+# Slack or Matrix (docs/guides/matrix.md). Its ServiceAccount may send a person's
+# command as them, and read the Secret with a Chat's token; enabled: false in the
+# customer's file takes both away.
+chat:
+  enabled: true
+
 # Gitea behind an Ingress with TLS at gitea.externalURL, its volume on a
 # network StorageClass (the customer's file names it), so a lost node's Gitea
 # starts again on another node with its data. People sign in to it at the
