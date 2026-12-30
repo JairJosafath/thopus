@@ -1,0 +1,16 @@
+alt: >-
+  An upgrade in four steps. You read what is new, back up, and run one command. The agents carry on
+  meanwhile. Then you look at Health. If something is wrong, you go back to the backup.
+width: 760
+draw:
+  - row:
+      - {box: Release notes, id: notes, role: you, icon: document, text: What is new., number: 1}
+      - {box: Backup, id: backup, role: you, icon: database, text: Before you change anything., number: 2}
+      - {box: One command, id: up, role: operator, icon: terminal, text: Agents carry on., number: 3}
+      - {box: Health, id: health, role: ui, icon: shield-check, text: Nothing is stuck., number: 4}
+    gap: 40
+links:
+  - notes -> backup
+  - backup -> up
+  - up -> health
+  - {health -> backup: go back, style: dashed, role: fence}

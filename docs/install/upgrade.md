@@ -1,6 +1,7 @@
-# Upgrade and roll back
+# Upgrade with Helm
 
-An upgrade moves your install to a newer release. Agents that are working carry on, in the same
+For people who know Kubernetes, at your own risk. With the quickstart or `install.sh`, one command does all of
+this: [Upgrade and roll back](update.md). Here is the same by hand. An upgrade moves your install to a newer release. Agents that are working carry on, in the same
 sandbox and round. Going back depends on how far you go.
 
 ![Three ways off a release. Back within a minor release is a helm rollback. Back across a minor release is a new cluster restored from your backup. Forward across a release that breaks the API is a new cluster too.](../drawings/which-way-back.svg)

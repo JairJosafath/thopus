@@ -7,10 +7,11 @@ release, with search and with a page for every custom resource and chart value.
 
 ## Get started
 
-New here? Run the [quickstart](getting-started/quickstart.md) to watch one change go from a plan to a merge on your own machine, then [build an app of your own](getting-started/problems.md).
+New here? Run the [quickstart](getting-started/quickstart.md) to watch one change go from a plan to a merge on your own machine. Then [set up](getting-started/set-up.md) a project and a model key in the browser, and [build an app of your own](getting-started/problems.md).
 
 - [What is thopus](concepts/what-is-thopus.md): All of thopus on one page, one true change, what it can build, and whether it's for you.
 - [Quickstart](getting-started/quickstart.md): Run the whole loop on your own machine with one command, or paste a prompt and let your coding agent do it. No account or model key.
+- [Set up](getting-started/set-up.md): Five steps in the browser: sign in, a project, a model key, a daily budget and your first idea.
 - [Build your first app](getting-started/problems.md): Describe an app in a few sentences, let agents build it, run it, and ask for a change.
 - [Tour of the UI](guides/ui.md): What each screen of the web UI is for, and where you approve, ask and pause.
 
@@ -21,7 +22,6 @@ Agents start from an issue on your Git host, or from a sentence that you give an
 - [Write a good issue](guides/write-issues.md): What a Crew needs in an issue, with weak and strong examples side by side.
 - [Change a running app](guides/steer.md): Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
 - [Bring your own repository](guides/adopt.md): Put a Crew on a repository you already have, with its own CI.
-- [Build an app by hand](getting-started/first-app.md): Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
 
 ## How it works
 
@@ -71,18 +71,18 @@ thopus works without any of these: the chart brings a Git host, Gitea. Choose [a
 
 ## Install and operate
 
-Put thopus on a Kubernetes cluster you own, and keep it running. Read the [requirements](install/requirements.md) first: an install trusts its cluster with everything on it.
+Put thopus where your team can reach it, and keep it running. Not sure where? Start with [Where can I run it?](install/where.md)
 
 ### Install
 
-Take the short way, [Install with Helm](getting-started.md), or a [production install](getting-started/dedicated.md) for a team.
+One command each: the [quickstart](getting-started/quickstart.md) for your own machine, or a [production install](getting-started/dedicated.md) for a team.
 
+- [Where can I run it?](install/where.md): On your own machine, on a cluster someone else runs, or on one that you rent. What each asks of you.
 - [Requirements](install/requirements.md): What the cluster needs, what the install reaches, and who you trust by running it.
 - [Your responsibility](install/responsibility.md): What stays yours when agents work for you, from the bill to the code, and what you can do about each.
-- [Install with Helm](getting-started.md): Install the chart, check it with a scripted agent, and connect a model.
 - [Production install](getting-started/dedicated.md): A team install with TLS, single sign-on, two operators and backups.
-- [Upgrade and roll back](install/upgrade.md): Move to a new release, change a setting, or go back.
-- [Uninstall](install/uninstall.md): What helm uninstall removes, what it leaves, and how to remove the rest.
+- [Upgrade and roll back](install/update.md): Move to a new release with one command, see what it does to work that is going on, or go back.
+- [Uninstall](install/remove.md): Remove thopus with one command, and choose whether your repositories go with it.
 
 ### Operate
 
@@ -139,3 +139,16 @@ Work on thopus itself: from an issue to a merged pull request, and how the code,
 - [Evidence](dev/evidence.md): What shows that a change works, and where a picture goes.
 - [Writing style](dev/writing.md): The page shapes, words and evidence these docs use.
 - [Build the docs site](site/README.md): Preview an edit, add a page, and see how a release publishes the docs.
+
+## Advanced: Kubernetes
+
+For people who know Kubernetes, at your own risk. thopus needs none of this from you: the UI and the installers do the same. Here is how to do it with commands and files.
+
+- [Check a cluster](advanced/check-cluster.md): See whether a cluster has what thopus needs, and test that its network plugin enforces policies.
+- [Install with Helm](getting-started.md): Install the chart, check it with a scripted agent, and connect a model.
+- [Try an install with the stand-in](getting-started/stand-in.md): Take an idea to a release on a new install, without a model key.
+- [More for a production install](advanced/production.md): Secrets by hand, a database server, nodes for agents alone, signed images and your own registry.
+- [Build an app by hand](getting-started/first-app.md): Write the Unit, the Crew and the issue yourself, and read the pull request that comes back.
+- [Day to day with kubectl](advanced/day-to-day.md): Look around, make an app from a file, give one person rights, remove a project and drain a node.
+- [Upgrade with Helm](install/upgrade.md): Move to a new release, change a setting, go back, or cross a release that breaks the API.
+- [Uninstall by hand](install/uninstall.md): What helm uninstall removes, what it leaves, and how to remove the rest.

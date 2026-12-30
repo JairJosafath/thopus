@@ -2,7 +2,7 @@
 
 The quickstart runs thopus on your own machine with one command and takes one
 change from an idea to a merge. A scripted **stand-in** plays the agents, so you
-need no account, no model key and no cluster.
+need no account and no model key.
 
 ![What the quickstart runs on your machine. In Docker, one Kubernetes cluster holds thopus, its Gitea and a stand-in for the agents. One change goes through: an idea, a plan, code, checks, a review and a merge by thopus. It costs nothing and needs no model key.](../drawings/on-your-laptop.svg)
 
@@ -21,37 +21,17 @@ The stand-in proves that the machinery works, not that agents write good code.
 | Port 8080 free | Or choose another |
 | 4 minutes or more | The first run downloads about 2.5 GB |
 
-The script downloads `kind`, `kubectl` and `helm` if you lack them, and checks
-each against a fixed checksum.
+The cluster runs inside Docker, and the script looks after it. You never have to.
 
-## 1. Download the script
-
-```sh
-mkdir thopus-quickstart && cd thopus-quickstart
-VERSION=0.34.1
-curl -fsSLO "https://github.com/JairJosafath/thopus/releases/download/v$VERSION/quickstart.sh"
-```
-
-## 2. Run it
+## 1. Run it
 
 ```sh
-bash quickstart.sh
+curl -fsSLO https://github.com/JairJosafath/thopus/releases/latest/download/quickstart.sh && bash quickstart.sh
 ```
 
-`--dry-run` prints the main commands instead. For another port, set
-`THOPUS_UI_PORT=8090` each time you run the script.
-[All options](../reference/commands/quickstart.md). Its steps:
-
-```console
-==> A Kind cluster, thopus-quickstart, with a kubeconfig of its own (/home/you/.thopus/kubeconfig)
-==> Agent Sandbox v1.0.4, where the agents run
-==> The namespaces of the release and of Gitea
-==> thopus 0.33.2: the operator, the UI, Gitea and its runners (a few minutes on a first run)
-==> A Problem for the stand-in Agent, which needs no model and no token
-==> The UI on http://localhost:8080
-==> Waiting for the plan (open the UI to watch it)
-==> Waiting for the first change to merge: an issue implemented, checked by CI and reviewed
-```
+It saves the script in this folder, where the later commands find it. To see
+first what it would run, add `--dry-run`. For another port, set
+`THOPUS_UI_PORT=8090` each time. [All options](../reference/commands/quickstart.md).
 
 A stand-in run of thopus 0.33.1 on a GitHub runner ended like this:
 
@@ -60,24 +40,36 @@ An idea became a merged change in 3m53s, on the stand-in Agent, with no model an
 Task stand-in-demo-1 is Merged; each step's time is in /home/you/.thopus/timings.
 ```
 
-`bash quickstart.sh --status` shows what goes on. If it stops, its last lines say why. Run it again: it goes on with the same
-cluster. [More help](../help/troubleshooting.md#the-quickstart).
+If it stops, its last lines say why. Run it again: it goes on where it was.
+[More help](../help/troubleshooting.md#the-quickstart).
 
-## 3. Look at what it made
+## 2. Look at what it made
 
 Open <http://localhost:8080/>, choose *Idea owner*, and open `stand-in-demo`
 under *My apps*. Its story shows the plan, the issue and the merge.
 
-## 4. Open the merged change
+## 3. Make it yours
+
+[`after v0.34.1`](../reference/status.md) The script ends with a link. Open it and
+choose a password: from then on only you can change anything. The link works once,
+for 24 hours. For a new one:
 
 ```sh
-export KUBECONFIG=~/.thopus/kubeconfig
-export PATH="$PATH:$HOME/.thopus/bin"
-kubectl -n gitea port-forward service/gitea 3000:3000
+bash quickstart.sh --new-code
 ```
 
-Leave it running, and go to
-<http://localhost:3000/webshop/stand-in-demo/pulls?state=closed>. The pull
+![The page Make this thopus yours, with the setup code filled in and two fields for a password](../guides/images/crop-claim.webp "The first sign-in. Demo data.")
+
+## 4. Open the merged change
+
+[`after v0.34.1`](../reference/status.md) The code is on a Git host that thopus brings along. This opens it in your browser
+and prints your sign-in for it:
+
+```sh
+bash quickstart.sh --open git
+```
+
+Go to <http://localhost:3000/webshop/stand-in-demo/pulls?state=closed>. The pull
 request adds this line to `stand-in-demo/STAND-IN.md`:
 
 ```console
@@ -88,62 +80,30 @@ The repository, CI, review and merge were real. Only the agent is scripted.
 
 ## With a model key
 
-> **Status:** not tested. No run with `--key` is on record. [What the levels mean](../reference/status.md)
+> **Status:** not tested. No run with a key is on record. [What the levels mean](../reference/status.md)
 
-Real agents spend from a Claude subscription or API key, and [what they do is your
-responsibility](../install/responsibility.md). Run without a
-key first, then repeat the two `export` lines of step 4 in a
-new terminal. On v0.33.2 or older, [do this first](problems.md#on-v0332-or-older).
-[Store your key](../getting-started.md#2-the-agents-token) and
-[build your first app](problems.md), or let the script ask:
+Real agents spend from your model account, and [what they do is your
+responsibility](../install/responsibility.md). [Set up](set-up.md) takes you from here
+to your first real app, in the browser. Or let the script ask for the key:
 
 ```sh
-THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key
+bash quickstart.sh --key
 ```
 
 It adds a second small app, `first-run`, and a real planner takes 10 to 30
-minutes. The key goes into Secret `claude-credentials` in `thopus-system`. Only
-the model proxy reads it.
+minutes. Only the part of thopus that talks to the model can read the key.
 
-## Remove it
+## Keep it, or remove it
 
-```sh
-bash quickstart.sh --down
-```
+| To | Run |
+| --- | --- |
+| See what goes on | `bash quickstart.sh --status` |
+| Open the UI again, after a restart too | `bash quickstart.sh --open` ([`after v0.34.1`](../reference/status.md)) |
+| Move to a new release | [Upgrade](../install/update.md) |
+| Remove it, **with every app and repository in it** | `bash quickstart.sh --down` |
 
-It deletes the cluster and every repository in it, without asking. The
-downloaded tools stay in `~/.thopus`, and Docker keeps Kind's image
-`kindest/node` and its network `kind`.
-
-## Without a token
-
-**You don't need this after the script.** It is for a factory that you
-[installed with Helm](../getting-started.md#1-install-the-factory), run from the
-clone that page makes. [stand-in.yaml](../../config/samples/problem/stand-in.yaml) names Agent
-`stand-in` for every role. It adds one Unit, `stand-in-demo`, on `go-cli` with
-`gitea-release`, and files one issue:
-
-```bash
-kubectl apply -f config/samples/problem/stand-in.yaml
-kubectl -n webshop wait problem/stand-in-demo --for=jsonpath='{.status.phase}'=Planned --timeout=15m
-kubectl -n webshop get thopus
-```
-
-Once the change is merged, the crew tags `stand-in-demo/v0.1.0`, and CI puts
-the program and its `SHA256SUMS` on the Gitea release. That takes about half an
-hour:
-
-```bash
-kubectl -n webshop wait crew/stand-in-demo --for=jsonpath='{.status.lastRelease.run}'=Succeeded --timeout=60m
-kubectl -n webshop get problem stand-in-demo
-kubectl -n webshop get problem stand-in-demo -o jsonpath='{range .status.apps[*]}{.unit}: {.message}{"\n"}{end}'
-```
-
-Deleting the Problem removes its Unit and Crew. The repository stays:
-
-```console
-$ kubectl -n webshop delete problem stand-in-demo
-```
+`--down` doesn't ask. The downloaded tools stay in `~/.thopus`, and Docker keeps
+the image `kindest/node` and the network `kind`.
 
 ## Let your own agent do it
 
@@ -175,11 +135,11 @@ Read all of agent-setup.md, then follow it.
   it.
 ```
 
-On v0.33.2 the first `curl` prints a 404 and the second gets the file.
+
 
 The agent checks your machine, shows a plan and waits for your yes. It follows
 [these instructions](agent-setup.md), which tell it never to ask for a key and
 to ask before it deletes anything. Its own permission settings decide what it
 can do.
 
-Next: [build your first app](problems.md).
+Next: [Set up](set-up.md), then [build your first app](problems.md).
