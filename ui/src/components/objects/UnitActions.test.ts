@@ -173,7 +173,7 @@ describe('UnitActions', () => {
     it('makes and changes no Agent: it only picks them', () => {
       const html = render(serviceAccount, unit('Ready'))
       expect(html).not.toMatch(/name="(image|harness|model)"/)
-      expect(html).toMatch(/href="[^"]*area=settings&amp;tab=agents">See the agents, and how to add one/)
+      expect(html).toMatch(/href="[^"]*area=settings&amp;tab=agents">See the agents, change one or add one/)
     })
 
     it('says why it can’t start without main’s commit or any Agent', () => {

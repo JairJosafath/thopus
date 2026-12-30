@@ -256,7 +256,7 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
     [
       'the agent comparison form',
       'project=webshop&ns=webshop&kind=Unit&name=orders-api',
-      'See the agents, and how to add one',
+      'See the agents, change one or add one',
     ],
     ['a crew one may change', 'project=webshop&ns=webshop&kind=Crew&name=orders-api', 'Pause crew'],
     [

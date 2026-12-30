@@ -390,6 +390,33 @@
   overflow-wrap: anywhere;
 }
 
+.settings-checks {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-checks label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  min-height: 24px;
+  font: var(--type-body-s);
+}
+
+.settings-commands {
+  max-width: 100%;
+  margin: var(--space-8) 0;
+  padding: var(--space-12);
+  overflow-x: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  font: var(--type-mono-s);
+}
+
+.crew-form:focus,
 .form-done:focus {
   outline: none;
 }

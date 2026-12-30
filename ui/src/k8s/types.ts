@@ -1066,6 +1066,10 @@ export interface Agent extends K8sObject {
     sessionTokenLimit?: number
     timeoutMinutes?: number
   }
+  status?: {
+    /** The image its next run is made with: spec.image, or without one the release's (#941). */
+    image?: string
+  }
 }
 
 export type CrewPhase = 'Waiting' | 'Idle' | 'Working' | 'Paused'
