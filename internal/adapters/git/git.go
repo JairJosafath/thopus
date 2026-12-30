@@ -36,10 +36,12 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 	"github.com/go-git/go-git/v5/storage/memory"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -73,7 +75,7 @@ func (c Client) FetchTemplate(ctx context.Context, repoURL, ref, dir string,
 	remote := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{Name: remoteName, URLs: []string{repoURL}})
 	refs, err := remote.ListContext(ctx, &git.ListOptions{Auth: auth(creds)})
 	if err != nil {
-		return nil, fmt.Errorf("list refs of %s: %w", repoURL, err)
+		return nil, fmt.Errorf("list refs of %s: %w", repoURL, hostError(err))
 	}
 	has := func(name plumbing.ReferenceName) bool {
 		return slices.ContainsFunc(refs, func(r *plumbing.Reference) bool { return r.Name() == name })
@@ -106,7 +108,7 @@ func (c Client) FetchTemplate(ctx context.Context, repoURL, ref, dir string,
 	worktree := memfs.New()
 	repo, err := git.CloneContext(ctx, memory.NewStorage(), worktree, opts)
 	if err != nil {
-		return nil, fmt.Errorf("clone %s at %s: %w", repoURL, ref, err)
+		return nil, fmt.Errorf("clone %s at %s: %w", repoURL, ref, hostError(err))
 	}
 	if !checkout.IsZero() {
 		wt, err := repo.Worktree()
@@ -138,7 +140,7 @@ func PinnedCommit(ctx context.Context, repoURL, ref string, creds *ports.Credent
 	remote := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{Name: remoteName, URLs: []string{repoURL}})
 	refs, err := remote.ListContext(ctx, &git.ListOptions{Auth: auth(creds), PeelingOption: git.AppendPeeled})
 	if err != nil {
-		return "", fmt.Errorf("list refs of %s: %w", repoURL, err)
+		return "", fmt.Errorf("list refs of %s: %w", repoURL, hostError(err))
 	}
 	commit := ""
 	for _, r := range refs {
@@ -206,11 +208,32 @@ func readTree(root billy.Filesystem) (scaffold.Tree, error) {
 	return tree, nil
 }
 
+// hostError is err, go-git's of a call to a host, short and on one line. For
+// a refused login and a missing repository go-git appends the body the host
+// answered with, and for an answer that isn't Git's the bytes it met: neither
+// is in it.
+func hostError(err error) error {
+	text := err.Error()
+	switch {
+	case errors.Is(err, transport.ErrAuthenticationRequired):
+		text = transport.ErrAuthenticationRequired.Error() + " (HTTP 401)"
+	case errors.Is(err, transport.ErrAuthorizationFailed):
+		text = transport.ErrAuthorizationFailed.Error() + " (HTTP 403)"
+	case errors.Is(err, transport.ErrRepositoryNotFound):
+		text = transport.ErrRepositoryNotFound.Error()
+	}
+	if data, ok := errors.AsType[*packp.ErrUnexpectedData](err); ok {
+		text = data.Msg
+	}
+	return model.ShortHostError(text, err)
+}
+
 // historyError is err with the host's answers History's callers tell apart
 // put as the ports' errors: HTTP 404 is ports.ErrRepositoryNotFound, and 401
 // and 403 are ports.ErrGitCredentialRefused (#319), which keeps go-git's error
 // and the host's reason in its message.
 func historyError(err error) error {
+	err = hostError(err)
 	switch {
 	case errors.Is(err, transport.ErrRepositoryNotFound):
 		return ports.ErrRepositoryNotFound
@@ -345,7 +368,7 @@ func PushInitialCommit(ctx context.Context, repoURL string, creds *ports.Credent
 		RefSpecs:   []config.RefSpec{config.RefSpec(branch + ":" + branch)},
 	})
 	if err != nil {
-		return "", fmt.Errorf("push %s: %w", repoURL, err)
+		return "", fmt.Errorf("push %s: %w", repoURL, hostError(err))
 	}
 	return hash.String(), nil
 }
@@ -370,7 +393,7 @@ func ReadFiles(ctx context.Context, repoURL string, creds *ports.Credentials, br
 		return nil, "", fmt.Errorf("clone %s at %s: %w", repoURL, branch, ports.ErrBranchNotFound)
 	}
 	if err != nil {
-		return nil, "", fmt.Errorf("clone %s at %s: %w", repoURL, branch, err)
+		return nil, "", fmt.Errorf("clone %s at %s: %w", repoURL, branch, hostError(err))
 	}
 	head, err := repo.Head()
 	if err != nil {
@@ -398,7 +421,7 @@ func ReadMainAt(ctx context.Context, repoURL string, creds *ports.Credentials, c
 		Tags:          git.NoTags,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("clone %s: %w", repoURL, err)
+		return nil, fmt.Errorf("clone %s: %w", repoURL, hostError(err))
 	}
 	hash := plumbing.NewHash(commit)
 	if _, err := repo.CommitObject(hash); errors.Is(err, plumbing.ErrObjectNotFound) {
@@ -562,7 +585,7 @@ func commitAndPush(ctx context.Context, repoURL string, creds *ports.Credentials
 		Tags:          git.NoTags,
 	})
 	if err != nil {
-		return "", fmt.Errorf("clone %s: %w", repoURL, err)
+		return "", fmt.Errorf("clone %s: %w", repoURL, hostError(err))
 	}
 	parent, err := repo.CommitObject(plumbing.NewHash(base))
 	if err != nil {
@@ -604,7 +627,7 @@ func commitAndPush(ctx context.Context, repoURL string, creds *ports.Credentials
 		RefSpecs:   []config.RefSpec{config.RefSpec(spec)},
 	})
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
-		return "", fmt.Errorf("push %s to %s: %w", branch, repoURL, err)
+		return "", fmt.Errorf("push %s to %s: %w", branch, repoURL, hostError(err))
 	}
 	return hash.String(), nil
 }

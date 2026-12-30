@@ -29,6 +29,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -163,7 +164,7 @@ func failure(what string, status int, data []byte, notFound string) *ports.Issue
 		said = http.StatusText(status)
 	}
 	return &ports.IssuesError{Reason: reason, Status: status,
-		Message: fmt.Sprintf("jira: %s failed: %s", what, oneLine(said, maxMessage))}
+		Message: fmt.Sprintf("jira: %s failed: %s", what, oneLine(model.HostErrorText(said), maxMessage))}
 }
 
 // oneLine is s on one line of at most limit characters: every run of

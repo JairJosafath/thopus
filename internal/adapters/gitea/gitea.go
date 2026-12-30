@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/JairJosafath/thopus/internal/adapters/git"
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -257,13 +258,5 @@ func (g *gitea) request(ctx context.Context, method, path string, body io.Reader
 	return req, nil
 }
 
-// apiMessage pulls the message out of a Gitea error body.
-func apiMessage(data []byte) string {
-	var body struct {
-		Message string `json:"message"`
-	}
-	if json.Unmarshal(data, &body) == nil && body.Message != "" {
-		return body.Message
-	}
-	return strings.TrimSpace(string(data))
-}
+// apiMessage is the message of a Gitea error body, short and on one line.
+func apiMessage(data []byte) string { return model.HostAPIMessage(data) }

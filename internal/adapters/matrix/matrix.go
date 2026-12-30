@@ -36,6 +36,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -204,7 +205,10 @@ func (c *Client) call(ctx context.Context, method, path string, query url.Values
 		}
 		_ = json.Unmarshal(answer, &e)
 		if status != http.StatusTooManyRequests || attempt >= c.retries {
-			return &Error{Status: status, Code: e.Code, Message: e.Message}
+			if e.Message == "" {
+				e.Message = http.StatusText(status)
+			}
+			return &Error{Status: status, Code: model.HostErrorText(e.Code), Message: model.HostErrorText(e.Message)}
 		}
 		if err := c.wait(ctx, retryAfter(e.RetryAfterMS, header)); err != nil {
 			return err
