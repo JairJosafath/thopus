@@ -2141,7 +2141,8 @@ deleting it deletes them.
   no rules under an app that has some says so with the one rule
   `require: Reviewer`. Removing a default takes it off the Crews that follow
   it. A Problem without defaults writes neither field, and a Crew the Problem
-  didn't make is never touched. The planner can't set them.
+  didn't make is never touched. The planner can't set them, and only a person
+  with the settings grant changes the rules, here or on a Crew (#994).
 - **Releases when the plan says so** (`plan/releases.yaml`, or `spec.releases`
   naming a Unit with a GitHub repository and token Secret), on the
   cadence `spec.releaseCadence` says (default `every: Day`, `at: 18:00`,
@@ -3191,9 +3192,23 @@ Advanced, with a sentence that says it is at the reader's own risk.
   empty by default. RBAC, the CRDs and the admission policies decide; the forms enforce
   nothing. The operator binds ClusterRole `<ui>-settings` in each project's namespace
   (`--ui-settings-role`), and only while a dry run shows that the API server enforces
-  all four policies of `config/policy/settings_*.yaml`; it asks again every five minutes, and
+  all five policies of `config/policy/settings_*.yaml`; it asks again every five minutes, and
   empties the binding when one is missing. The Project's condition `SettingsGranted` says so. The
   ClusterRole is the install's, so an uninstall or a rollback ends the grant.
+  The operator may `bind` that one ClusterRole (`<ui>-settings-operator`), so it need not hold every
+  right it hands out.
+- **The grant removes what a person made** (#994): agents, chats, environments, Git hosts, test
+  environments, units and problems of a project, and the project's own namespace. A RoleBinding
+  reaches only its own namespace, and policy `projects-in-their-own-namespaces` lets the grant delete
+  one only when it has the label `made-in=ui`. It also makes, changes and removes AlertSources,
+  which everyone who sees the UI reads.
+- **Approval rules are a setting, not daily work** (#994). Policy `approval-rules-by-settings`
+  lets `crewDefaults.approval` of a Problem, and `approval` and `specApproval` of a Crew, be set,
+  changed or taken away, at create too, only by who may `use` `settings.ui.thopus.io` in the namespace or
+  can `get` its Secrets. The same holds for what would loosen a rule without touching it: the
+  label and annotation by which a Crew follows its Problem's rules, the label by which a Task finds its Crew,
+  and the ownerReferences of a Problem and a Crew. No ServiceAccount is excepted; the operator has `use`, to
+  copy a Problem's rules to its Crews.
 - **A credential is written and never read.** In a project's namespace the
   person may only create a Secret, never read or change one, and a policy refuses a new
   address for a stored credential unless the same write brings a new one. The Secret is
@@ -3206,7 +3221,8 @@ Advanced, with a sentence that says it is at the reader's own risk.
   `packages`, whose tokens follow its address. Another `owner`, `repository` or `project` on the same host needs a new
   Secret too, as a stored token may reach further than what it was used for.
 - **Who the policies hold** is who can't `get` the namespace's Secrets. ServiceAccounts
-  and nodes are held only with the grant, as the seed writes the same kinds.
+  and nodes are held only with the grant, as the seed writes the same kinds; the policy on approval
+  rules holds them like anyone, and lets the grant through.
 - **The forms** (#940) go through `/ui/settings` of the UI's server (`ui/settings.mjs`), only where people
   sign in. It takes a fixed list of paths and fields, and writes as the person. The order is: a dry run
   of the entry, the annotation on the Project, the Secret, the entry. Cut short, nothing uses the new token and
@@ -3368,9 +3384,9 @@ carries a Secret's data, and an API message that echoes the patch is replaced.
 The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
-Out of reach: deletes, Secrets but the model keys above, the Git host and editing
+Out of reach of an action: deletes, Secrets but the model keys above, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
-either: they are changed with the settings grant (#942, above), which replaces
+either: they are changed with the settings grant (#942, above), as approval rules are, which replaces
 decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).
 
 ## Chat: the factory in chat
@@ -3642,8 +3658,9 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   Deployment or Framework rendered at scaffold; a Unit without them is
   `Incompatible` there.
 - **Reports:** `status.deploys[]` per target (version running and wanted,
-  phase, the tool's health, URL, the image a `github` target copied),
-  summed by `Deployed`.
+  phase, the tool's health, URL, the image a `github` target copied, and
+  `before`: up to ten versions that ran there earlier, the latest first, which are what a
+  person can go back to), summed by `Deployed`.
 - **Monitor** ([plans/done/sdlc-loop.md](plans/done/sdlc-loop.md)): when an entry's
   health turns `Degraded`, or its deploy `Failed`, for the version shipped,
   the operator files one issue in the Unit's repository: `Deploy
