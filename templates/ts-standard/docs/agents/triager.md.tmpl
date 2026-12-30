@@ -1,8 +1,10 @@
+{{- $ext := and (eq .Framework "react-vite") (eq .Type "extension") -}}
 {{- $web := eq .Framework "react-vite" -}}
 {{- $cli := eq .Framework "node-cli" -}}
 # Triager guide
 
-`{{ .Unit }}` is {{ if $web }}a web app in React and TypeScript, built with Vite: a static
+`{{ .Unit }}` is {{ if $ext }}a browser extension in React and TypeScript, built with Vite,
+with no server of its own{{ else if $web }}a web app in React and TypeScript, built with Vite: a static
 site, with no server of its own{{ else if $cli }}a command-line program in TypeScript for Node, bundled
 into one file{{ else }}a VS Code extension in TypeScript{{ end }}.
 This is what that means for your decision.
@@ -18,6 +20,9 @@ This is what that means for your decision.
 - **Spec:** a new page or route, state shared across components, a new
   API the page calls, a new package, or a change to how the page loads
   data. Each settles choices the issue leaves open.
+{{- if $ext }} So does a new
+  permission, a content script or a background worker.
+{{- end }}
 {{- else if $cli -}}
 - **Ready:** a new flag, an output format, a message, a bug with a
   reproduction (the command line, what it printed, what it should print).
@@ -43,7 +48,7 @@ This is what that means for your decision.
 {{ if $web -}}
 High when the change touches sign-in, what a user may see or do, data a
 user enters that is sent elsewhere, or puts any value in the bundle that
-must stay secret. Copy and layout are not.
+must stay secret{{ if $ext }}, or asks for a permission or a host{{ end }}. Copy and layout are not.
 {{- else if $cli -}}
 High when the change alters an output format, an exit code or a flag's
 meaning that scripts depend on, or rewrites a file the user keeps. A new

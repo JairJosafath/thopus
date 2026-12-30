@@ -1,3 +1,5 @@
+{{- $web := eq .Framework "react-vite" -}}
+{{- $site := and $web (ne .Type "extension") -}}
 # The quality contract of this repository. CI runs `make check` on every pull
 # request, or, when the Unit's checks are BeforeRelease, `make check-light`
 # there and `make check` before each release; agents and people run
@@ -5,7 +7,7 @@
 
 NAME := {{ .Unit }}
 BIN := node_modules/.bin
-{{- if eq .Framework "react-vite" }}
+{{- if $site }}
 
 .DEFAULT_GOAL := help
 .PHONY: help check check-light deps fmt fmt-check lint typecheck test build-check dist clean
@@ -22,9 +24,11 @@ VERSION ?= v$(PACKAGE_VERSION)
 # which must match: make dist VERSION=v1.2.3
 PACKAGE_VERSION := $(shell node -p "require('./package.json').version")
 VERSION ?= v$(PACKAGE_VERSION)
+{{- if not $web }}
 # vsce builds the bundle with package.json's vscode:prepublish script. No
 # dependencies to add (esbuild bundled them), no licence or repository prompts.
 VSCE := $(BIN)/vsce package --no-dependencies --skip-license --allow-missing-repository
+{{- end }}
 
 .DEFAULT_GOAL := help
 .PHONY: help check check-light deps fmt fmt-check lint typecheck test build package-check dist release-version clean
@@ -32,7 +36,7 @@ VSCE := $(BIN)/vsce package --no-dependencies --skip-license --allow-missing-rep
 
 help: ## List the targets.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
-{{ if eq .Framework "react-vite" }}
+{{ if $site }}
 check: deps fmt-check lint typecheck test build-check ## Everything CI checks.
 {{- else if eq .Framework "node-cli" }}
 check: deps fmt-check lint typecheck test pack-check ## Everything CI checks.
@@ -59,7 +63,7 @@ typecheck: ## Type-check with tsconfig.json.
 
 test: ## Run the unit tests.
 	$(BIN)/vitest run
-{{ if eq .Framework "react-vite" }}
+{{ if $site }}
 build-check: ## Fail when the site does not build.
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
 		$(BIN)/vite build --outDir "$$tmp" --emptyOutDir
@@ -95,17 +99,23 @@ release-version: # Fail when VERSION is not package.json's version.
 clean: ## Remove build output.
 	rm -rf out dist
 {{- else }}
+{{ if $web -}}
+build: ## Build the unpacked extension into out/, with package.json's build script.
+	npm run --silent build
+{{- else -}}
 build: ## Bundle the extension into out/, minified.
 	node esbuild.mjs --production
+{{- end }}
 
-package-check: ## Fail when the extension does not package.
+package-check:{{ if $web }} build{{ end }} ## Fail when the extension does not package.
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
-		$(VSCE) --out "$$tmp/$(NAME).vsix"
+		{{ if $web }}(cd out && zip -qrX "$$tmp/$(NAME).zip" .) && \
+		unzip -tqq "$$tmp/$(NAME).zip" manifest.json index.html{{ else }}$(VSCE) --out "$$tmp/$(NAME).vsix"{{ end }}
 
-dist: release-version deps ## Package dist/{{ .Unit }}-<version>.vsix for a release.
+dist: release-version deps{{ if $web }} build{{ end }} ## Package dist/{{ .Unit }}-<version>.{{ if $web }}zip{{ else }}vsix{{ end }} for a release.
 	rm -rf dist
 	mkdir -p dist
-	$(VSCE) --out dist/$(NAME)-$(PACKAGE_VERSION).vsix
+	{{ if $web }}cd out && zip -qrX ../dist/$(NAME)-$(PACKAGE_VERSION).zip .{{ else }}$(VSCE) --out dist/$(NAME)-$(PACKAGE_VERSION).vsix{{ end }}
 
 release-version: # Fail when VERSION is not package.json's version.
 	@if [ "$(VERSION)" != "v$(PACKAGE_VERSION)" ]; then \

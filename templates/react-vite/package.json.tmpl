@@ -1,6 +1,6 @@
 {
   "name": "{{ .Unit }}",
-  "description": "The {{ .Unit }} web app of {{ .Problem }}.",
+  "description": "The {{ .Unit }} {{ if eq .Type "extension" }}browser extension{{ else }}web app{{ end }} of {{ .Problem }}.",
   "version": "0.0.1",
   "private": true,
   "license": "{{ or .License.ID "UNLICENSED" }}",

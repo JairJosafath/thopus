@@ -316,8 +316,12 @@ Domains catalog page, a Problem's Domains and a Unit's `DomainsApplied`.
    Framework with `deploysItself: true` (the AWS ones) takes no Compute and
    no Deployment but `gitea-release`, whose release carries its synthesized
    cloud assembly, else reason `DeploysItself`; and `gitea-release` ships a
-   function, service or static-site only for such a Framework, else reason
-   `UnsupportedType`.
+   function, service, static-site, worker or job only for such a Framework,
+   else reason `UnsupportedType`, whose message names what to pick instead: a
+   website is served, not downloaded. A browser extension is the web build
+   that people download, so it is type `extension`, on `react-vite`, and its
+   release holds the zip they load unpacked
+   ([plans/browser-extension.md](plans/done/browser-extension.md), #929).
 3. **Create the repository** in the GitProvider's organization.
 4. **Render the layers** in order: Framework, Standard, Compute, Deployment,
    then each Connector. Templates are Go `text/template` files given the
@@ -1494,6 +1498,14 @@ A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
 - **Bundles.** Once B's release is built (and published, if B publishes),
   each Unit A whose `spec.uses` names B with `bundles: true` gets a ready
   `Bump B to vX` issue, `kind/bump`, in A's next unprepared release.
+  Where B was scaffolded with the Deployment `gitea-release`, whose workflow
+  always makes a release, no bump is filed until the Git host has it (#923):
+  runs that made none, or a tag that started none, shipped no files to bump
+  to. `PackagesPublished` then says which Units' bumps wait, and they are
+  filed once the release is there. For any other B a missing release says
+  nothing, so its bumps go out once its runs succeed, or an hour after a tag
+  that starts none: no Deployment starts no run, `k8s-manifests` makes no
+  release without a Dockerfile, and an adopted B's workflows are its own.
 
 ### Publishing a release
 
@@ -1518,8 +1530,8 @@ The operator moves bytes with credentials it holds; it builds nothing.
   upload is a Normal Event `PackagePublished`, an invalid file a Warning
   `InvalidPackage`, once per release. Runs that succeeded and made no release
   shipped nothing (#904): the condition's reason is `NoRelease`, and a Unit
-  the operator scaffolded gets a Warning `NoRelease`, once per release; an
-  adopted one doesn't, as its own workflows decide what a tag does.
+  scaffolded with `gitea-release` gets a Warning `NoRelease`, once per
+  release; any other doesn't, as its tags may rightly make none (#923).
   `status.lastRelease.run` stays `Succeeded`: it says how the runs ended.
   npm packages are named
   `<scope>/<unit>`; the scope is a setting there too, `@thopus` by

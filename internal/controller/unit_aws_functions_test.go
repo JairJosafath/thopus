@@ -54,7 +54,7 @@ func functionUnit(ns string) {
 	unit.Spec.FrameworkRef = factoryv1beta1.LocalRef{Name: opsFramework}
 	unit.Spec.ComputeRef, unit.Spec.DeploymentRef = nil, &factoryv1beta1.LocalRef{Name: model.DeploymentHostRelease}
 	mustCreate(framework, &factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, model.DeploymentHostRelease),
-		Spec: newCatalogSpec(templatesURL+model.DeploymentHostRelease, "v1.19.1", factoryv1beta1.UnitTypeService)},
+		Spec: newCatalogSpec(templatesURL+model.DeploymentHostRelease, "v1.20.0", factoryv1beta1.UnitTypeService)},
 		newHandProblem(ns, "webshop-core"), unit, newCrew(ns))
 	eventuallyOperationsApplied(ns, metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
 }

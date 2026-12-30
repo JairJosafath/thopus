@@ -197,6 +197,9 @@ its job `release`. An upgrade mends new parts only. In the repository of each ol
 The next version ships its files. For the one without them, move its tag as the part's
 `RELEASING.md` says.
 
+Until the release is there, the parts that bundle this one get no issue to bump to it, and the
+message above names them. They get it once the release appears.
+
 ## Upgrading and uninstalling
 
 | You see | Why, and what to do |
