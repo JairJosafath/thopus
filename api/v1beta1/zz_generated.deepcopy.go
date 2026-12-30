@@ -4007,6 +4007,11 @@ func (in *ProjectStatus) DeepCopyInto(out *ProjectStatus) {
 		*out = new(FactoryVersions)
 		**out = **in
 	}
+	if in.DailySpend != nil {
+		in, out := &in.DailySpend, &out.DailySpend
+		*out = new(ProblemDailySpend)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Conditions != nil {
 		in, out := &in.Conditions, &out.Conditions
 		*out = make([]metav1.Condition, len(*in))

@@ -65,6 +65,18 @@ type ProjectSpec struct {
 	// none does, in the Problem's daily budget.
 	// +optional
 	TemplateDrafts TemplateDrafts `json:"templateDrafts,omitempty"`
+
+	// dailyBudgetUSD is the most that the agent runs of all the project's apps
+	// may cost together in a UTC day, in US dollars: what a Problem's
+	// dailyBudgetUSD counts, for every Problem of the project. Once they cost
+	// that much no further run starts, reason OverProjectDailyBudget, until the
+	// next day or until this is raised; a run under way goes on to its end, so
+	// the day can cost more by the runs under way at that moment. A run whose
+	// cost isn't known counts as free. A Problem's own budget holds beside it:
+	// the one that is spent first stops the app. Unset means no limit.
+	// +kubebuilder:validation:Minimum=1
+	// +optional
+	DailyBudgetUSD int32 `json:"dailyBudgetUSD,omitempty"`
 }
 
 // TemplateDrafts turns the drafting of missing templates on or off.
@@ -103,7 +115,14 @@ type ProjectStatus struct {
 	// +optional
 	Factory *FactoryVersions `json:"factory,omitempty"`
 
-	// conditions represent the current state of the Project.
+	// dailySpend is what the agent runs of all the project's apps cost today,
+	// while spec.dailyBudgetUSD is set.
+	// +optional
+	DailySpend *ProblemDailySpend `json:"dailySpend,omitempty"`
+
+	// conditions represent the current state of the Project. WithinDailyBudget
+	// says whether today's agent runs may still start, while
+	// spec.dailyBudgetUSD is set.
 	// +listType=map
 	// +listMapKey=type
 	// +optional

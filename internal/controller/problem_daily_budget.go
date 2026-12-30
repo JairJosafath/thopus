@@ -64,7 +64,15 @@ func appTasks(ctx context.Context, c client.Reader, problem *factoryv1beta1.Prob
 // in it, with the day's record; the zero budget while the Problem sets none.
 func dailyBudget(problem *factoryv1beta1.Problem, tasks []factoryv1beta1.Task, now time.Time) (
 	model.DailyBudget, model.DaySpend) {
-	if problem.Spec.DailyBudgetUSD == 0 {
+	return budgetOfDay(problem.Spec.DailyBudgetUSD, problem.Status.DailySpend, tasks, now)
+}
+
+// budgetOfDay is a budget of usd for now's day, an app's or a project's, and
+// what tasks' runs cost in it, given its record so far; the zero budget when
+// usd is 0.
+func budgetOfDay(usd int32, recorded *factoryv1beta1.ProblemDailySpend, tasks []factoryv1beta1.Task, now time.Time) (
+	model.DailyBudget, model.DaySpend) {
+	if usd == 0 {
 		return model.DailyBudget{}, model.DaySpend{}
 	}
 	spends := make([]model.SpendTask, 0, len(tasks))
@@ -76,8 +84,8 @@ func dailyBudget(problem *factoryv1beta1.Problem, tasks []factoryv1beta1.Task, n
 		}
 		spends = append(spends, s)
 	}
-	day := model.TallySpend(recordedSpend(problem.Status.DailySpend), spends, now)
-	b := model.DailyBudget{BudgetMilliUSD: int64(problem.Spec.DailyBudgetUSD) * 1000}
+	day := model.TallySpend(recordedSpend(recorded), spends, now)
+	b := model.DailyBudget{BudgetMilliUSD: int64(usd) * 1000}
 	b.SpentMilliUSD, b.RunsWithoutCost = day.Total()
 	_, b.ResetsAt = model.SpendDay(now)
 	return b, day
@@ -97,10 +105,33 @@ func recordedSpend(s *factoryv1beta1.ProblemDailySpend) model.DaySpend {
 	return out
 }
 
-// dailyFacts is the daily budget of the Task's app: its Unit's Problem's, or
-// a Plan Task's own. A Problem that is gone sets none. The Task itself counts
-// as status has it, which the cache may not show yet.
+// dailyFacts is the daily budget that holds the Task's runs: its app's, which
+// is its Unit's Problem's or a Plan Task's own, or its project's. A Problem or
+// Project that is gone sets none. The Task itself counts as status has it,
+// which the cache may not show yet.
 func (t *taskTurn) dailyFacts(ctx context.Context) (model.DailyBudget, error) {
+	app, err := t.appBudget(ctx)
+	if err != nil {
+		return model.DailyBudget{}, err
+	}
+	project, err := projectBudget(ctx, t.r.Client, t.task.Namespace, t.fresh, t.r.now())
+	if err != nil {
+		return model.DailyBudget{}, err
+	}
+	return model.HoldingBudget(app, project), nil
+}
+
+// fresh gives the turn's own Task among tasks the status the turn has.
+func (t *taskTurn) fresh(tasks []factoryv1beta1.Task) {
+	for i := range tasks {
+		if tasks[i].UID == t.task.UID {
+			tasks[i].Status = *t.status
+		}
+	}
+}
+
+// appBudget is the daily budget of the Task's app.
+func (t *taskTurn) appBudget(ctx context.Context) (model.DailyBudget, error) {
 	problem := t.problem
 	if problem == nil {
 		problem = &factoryv1beta1.Problem{}
@@ -119,11 +150,7 @@ func (t *taskTurn) dailyFacts(ctx context.Context) (model.DailyBudget, error) {
 	if err != nil {
 		return model.DailyBudget{}, err
 	}
-	for i := range tasks {
-		if tasks[i].UID == t.task.UID {
-			tasks[i].Status = *t.status
-		}
-	}
+	t.fresh(tasks)
 	b, _ := dailyBudget(problem, tasks, t.r.now())
 	return b, nil
 }
@@ -144,6 +171,20 @@ func (r *ProblemReconciler) syncDailyBudget(ctx context.Context, problem *factor
 	}
 	now := r.now()
 	b, day := dailyBudget(problem, tasks, now)
+	status.DailySpend = recordDay(&status.Conditions, problem.Generation, b, day, tasks)
+	return ctrl.Result{RequeueAfter: untilNextDay(b, now)}, nil
+}
+
+// untilNextDay is how long until what waits for b goes on.
+func untilNextDay(b model.DailyBudget, now time.Time) time.Duration {
+	return max(b.ResetsAt.Sub(now), time.Second)
+}
+
+// recordDay is the status.dailySpend of a Problem or a Project with budget b
+// and the day's record, and sets its WithinDailyBudget condition. tasks are
+// those the budget counts.
+func recordDay(conditions *[]metav1.Condition, generation int64, b model.DailyBudget, day model.DaySpend,
+	tasks []factoryv1beta1.Task) *factoryv1beta1.ProblemDailySpend {
 	spend := &factoryv1beta1.ProblemDailySpend{Day: day.Day, ResetsAt: metav1.NewTime(b.ResetsAt),
 		CostMilliUSD: b.SpentMilliUSD, RunsWithoutCost: int32(b.RunsWithoutCost),
 		DeletedCostMilliUSD: day.Deleted.CostMilliUSD, DeletedRunsWithoutCost: int32(day.Deleted.RunsWithoutCost)}
@@ -153,22 +194,26 @@ func (r *ProblemReconciler) syncDailyBudget(ctx context.Context, problem *factor
 	}
 	state, reason := metav1.ConditionTrue, model.ReasonWithinBudget
 	if b.Spent() {
-		state, reason = metav1.ConditionFalse, model.ReasonOverDailyBudget
+		state, reason = metav1.ConditionFalse, b.Reason()
 		for i := range tasks {
-			if waitsForDay(&tasks[i]) {
+			if dayWait(&tasks[i]) == b.Reason() {
 				spend.WaitingTasks++
 			}
 		}
 	}
-	status.DailySpend = spend
-	setCondition(&status.Conditions, problem.Generation, factoryv1beta1.ConditionWithinDailyBudget, state, reason, b.Message())
-	return ctrl.Result{RequeueAfter: max(b.ResetsAt.Sub(now), time.Second)}, nil
+	setCondition(conditions, generation, factoryv1beta1.ConditionWithinDailyBudget, state, reason, b.Message())
+	return spend
 }
 
-// waitsForDay reports whether the Task waits for its app's next day.
-func waitsForDay(t *factoryv1beta1.Task) bool {
+// dayWait is the reason of a Task that waits for the next day's budget, its
+// app's (OverDailyBudget) or its project's (OverProjectDailyBudget); empty for
+// any other.
+func dayWait(t *factoryv1beta1.Task) string {
 	cond := meta.FindStatusCondition(t.Status.Conditions, ConditionProgressing)
-	return !isFinal(t.Status.Phase) && cond != nil && cond.Reason == model.ReasonOverDailyBudget
+	if isFinal(t.Status.Phase) || cond == nil || !model.WaitsForDay(cond.Reason) {
+		return ""
+	}
+	return cond.Reason
 }
 
 // dailyBudgetNeedsYou is the app's own item under Needs you, as

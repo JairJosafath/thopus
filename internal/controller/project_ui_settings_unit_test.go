@@ -71,7 +71,7 @@ func TestSettingsPoliciesKnowEveryField(t *testing.T) {
 			"displayName description harness approach model upstream maxRounds sessionTokenLimit timeoutMinutes " +
 				"resources external"},
 		// No field of a Project names a Secret or an address.
-		{factoryv1beta1.ProjectSpec{}, "", "displayName description layout license preferences templateDrafts"},
+		{factoryv1beta1.ProjectSpec{}, "", "dailyBudgetUSD displayName description layout license preferences templateDrafts"},
 	} {
 		typ := reflect.TypeOf(tt.spec)
 		known := strings.Fields(tt.held + " " + tt.free)
