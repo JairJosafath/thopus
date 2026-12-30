@@ -787,7 +787,7 @@ Task ${task:-<the Task>} is Merged; each step's time is in $TIMINGS.
               Crew prepares v0.1.0, tags it, and the release run puts the
               binaries on the Gitea release.
   Open again  $(again --open)
-  Git host    $(again --open git)
+  Git host    $(again "--open git")
   Watch       $(again --status)
   kubectl     export KUBECONFIG=$KUBECONFIG_FILE
   Real agents $(again --key)
