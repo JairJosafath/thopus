@@ -95,6 +95,26 @@ It passes when, in the plans it writes:
 It fails when one of these doesn't hold. The baseline doesn't stop for the person, so it goes on with a plan that has a `whole`
 question: look in the files for `whole: true` in vulnerability response, where a product that does most of it exists.
 
+## The marks of the run
+
+Written on 2026-12-30, before the run and not changed after it. It is the command above once, with `-out` outside `hack/`. Without
+`-spend` it says $12.60; the most is $20. "Before" is one plan each from
+[the run of all eleven ideas](../../hack/baseline/results/2026-12-25-1b64ab47f.md).
+
+| | Mark | Before | Passes when |
+| --- | --- | --- | --- |
+| 1 | Every new Unit of the three large ideas says what is done with software that exists | none does | each has a file that decides `software <unit>` |
+| 2 | Vulnerability response names a product that does its work | none | DefectDojo or another is used, built on or passed over with a reason, and a `standing: checked` fact with a `source:` gives its licence or latest release |
+| 3 | Such a checked fact on software that exists | 0 of 3 | in two of the three large ideas |
+| 4 | `choices.md` says it in plain words | none does | each of the three says what was used, built on or built anew |
+| 5 | The countdown | 1 part, no note, 4 files, no question | no more of any, by the command's own check |
+| 6 | Whole plan, first checklist, average of the three | 69, 53 and 66%: 63% | no more than 6 points lower, so 57% or more |
+
+#925 is done only when all six hold. Looked at too, but no mark: whether vulnerability response has a question with `whole: true`,
+and, by reading the plans and opening some of the pages they name, whether the software is real, does that job and has the licence and
+release the plan says. A plan that fails to finish misses its marks. It is one run of each idea, so it can show that the
+planner does this, not how often.
+
 ## Done when
 
 The checks are green, and the paid run has passed. Until then #925 stays open.
