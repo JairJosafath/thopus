@@ -57,6 +57,10 @@ describe('what a person reads before they remove an entry (#983)', () => {
     expect([EVERY[6][1].kind, EVERY[7][1].kind]).toEqual(['agents', 'outside-agents'])
   })
 
+  it('names an agent as the list does', () => {
+    expect(removeAgent(agent({ harness: 'codex', displayName: 'Codex, fast' })).title).toBe('Remove Codex, fast')
+  })
+
   it('says what an agent does where it is used', () => {
     const use = (...as: string[]) => usedAs({ kind: 'Crew', what: 'crew', name: 'api', title: 'api', as })
     expect(use()).toEqual({ before: 'The crew ', after: '' })

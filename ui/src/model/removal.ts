@@ -123,7 +123,8 @@ export function removeGitHost(host: GitProvider, last: boolean): Removal {
 }
 
 export function removeAgent(agent: Agent): Removal {
-  const { name } = agent.metadata
+  // What the list calls it.
+  const name = agent.spec.displayName || agent.metadata.name
   const outside = agent.spec.harness === 'external'
   return {
     kind: outside ? 'outside-agents' : 'agents',

@@ -78,7 +78,7 @@ export function AgentsSection({ data, connection, pageHref, access }: SectionPro
                         ) : null}
                         {whyKept('agents', a) ? null : (
                           <Button variant="ghost" size="s" onClick={() => show({ act: 'remove', agent: a })}>
-                            Remove<span className="visually-hidden"> {a.metadata.name}</span>
+                            Remove<span className="visually-hidden"> {name}</span>
                           </Button>
                         )}
                       </span>
