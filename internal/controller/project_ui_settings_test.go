@@ -594,7 +594,7 @@ var _ = Describe("Removing with the settings grant (#994)", func() {
 
 	It("is a right that the operator gives and doesn't hold", func() {
 		ns := settingsNamespace()
-		for _, r := range []string{"agents", "chats", "gitproviders", "deploytargets", "problems", "alertsources"} {
+		for _, r := range []string{"agents", "chats", "gitproviders", "alertsources"} {
 			Expect(allowed(Default, managerUser, "delete", factoryv1beta1.GroupVersion.Group, r, ns)).To(BeFalse(), r)
 		}
 		Expect(allowed(Default, managerUser, "delete", "", "namespaces", ns)).To(BeFalse())

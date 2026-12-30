@@ -20,6 +20,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	rbacv1 "k8s.io/api/rbac/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -160,8 +161,14 @@ var _ = Describe("Approval rules, by who may change settings (#994)", func() {
 		mustCreate(crew)
 		bindIn(ns, rulesActor, rbacv1.PolicyRule{APIGroups: []string{factoryv1beta1.GroupVersion.Group},
 			Resources: []string{"crews"}, Verbs: []string{"update"}})
-		crew.Spec.Approval = nil
-		refused(asUser(rulesActor).Update(ctx, crew), refusedRules)
+		var err error
+		Eventually(func() bool { // The operator writes the Crew too.
+			Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(crew), crew)).To(Succeed())
+			crew.Spec.Approval = nil
+			err = asUser(rulesActor).Update(ctx, crew)
+			return apierrors.IsConflict(err)
+		}).Should(BeFalse())
+		refused(err, refusedRules)
 	})
 
 	It("are refused to who only acts in a new app and a new crew, where they would win over the app's", func() {
