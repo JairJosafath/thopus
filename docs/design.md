@@ -934,6 +934,16 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   deletion. No run of that Unit starts, and its Task says `AgentAccountNotOurs` with what to do; a Problem is
   `NeedsInput`. Other Units go on. Once the account has another name or is gone, the
   operator makes its own, with a new token. A deleted Problem leaves such an account behind.
+- *One account, one holder.* Two projects can give their agents one name: unit `c` of project `a-b`
+  and unit `b-c` of project `a` both read `a-b-c-agent`. The account's description on Gitea says
+  whose it is, by project and unit, which only an administrator writes: an agent's token can't. Who comes
+  second, a Unit or a Problem's planner, gets a name that ends in a hash of its own, and keeps it when the
+  first name gets free. A Unit is never told to be named otherwise, as neither a Unit nor a project can be
+  renamed.
+- *An account of a release until v0.34.1* has no such note. It is the Unit's on whose repository it works, and
+  gets the note at that Unit's next run, with its token as it is. Where two worked as one, the first to run
+  keeps the account; the other gets its own, and the first's loses its right to the other's repository. The
+  operator tries a Unit's token before each run and mints another when Gitea no longer takes it.
 - *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
   no account whose name somebody else could have.
 

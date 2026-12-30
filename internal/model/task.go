@@ -2305,15 +2305,35 @@ func BlockingTask(task string, tasks []TaskRef) string {
 // maxUsername is Gitea's limit on user names.
 const maxUsername = 40
 
-// AgentUsername is the Git host user an agent works as on one Unit.
+// AgentUsername is the Git host user an agent works as on one Unit, unless
+// another Unit has it (AgentUsernames).
 func AgentUsername(project, unit string) string {
 	name := project + "-" + unit + "-agent"
 	if len(name) <= maxUsername {
 		return name
 	}
-	sum := sha256.Sum256([]byte(project + "/" + unit))
+	return hashedUsername(project, unit, project+"/"+unit)
+}
+
+// AgentUsernames are the users an agent may work as on one Unit, best first.
+// Units of different projects can have the first in common, such as unit c of
+// project a-b and unit b-c of project a. The second has a hash of the Unit's
+// own (AgentHolder), and starts with the project's name too, as FactoryAccount
+// expects.
+func AgentUsernames(project, unit string) []string {
+	return []string{AgentUsername(project, unit), hashedUsername(project, unit, AgentHolder(project, unit)+"/2")}
+}
+
+// AgentHolder names the one Unit whose agents work as an account. Neither
+// part has a slash, so no two Units have one in common.
+func AgentHolder(project, unit string) string { return project + "/" + unit }
+
+// hashedUsername is the Unit's user name, cut to end in a hash of of.
+func hashedUsername(project, unit, of string) string {
+	name := project + "-" + unit
+	sum := sha256.Sum256([]byte(of))
 	suffix := "-" + hex.EncodeToString(sum[:])[:8] + "-agent"
-	return strings.TrimRight(name[:maxUsername-len(suffix)], "-") + suffix
+	return strings.TrimRight(name[:min(len(name), maxUsername-len(suffix))], "-") + suffix
 }
 
 // SandboxName names the sandbox of one run: task, round, role, the round's

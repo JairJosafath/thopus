@@ -184,12 +184,12 @@ func (r *ProblemReconciler) prepareWorkspace(ctx context.Context, problem *facto
 	if err := r.holdForBot(ctx, problem); err != nil {
 		return "", err
 	}
-	user := model.AgentUsername(problem.Namespace, model.ProblemRepository(problem.Name))
-	gone, err := agentAccountGone(gitCtx, provider, user)
+	user, stale, err := claimAgentAccount(gitCtx, r.APIReader, provider, repo, problem.Namespace,
+		model.ProblemRepository(problem.Name), problemGitSecret(problem.Name))
 	if err == nil {
 		_, err = ensureAgentSecret(ctx, r.Client, r.APIReader, problem, problemGitSecret(problem.Name),
 			map[string]string{factoryv1beta1.LabelProject: problem.Namespace, factoryv1beta1.LabelProblem: problem.Name},
-			map[string]string{"repository": repo.CloneURL}, r.now(), gone,
+			map[string]string{"repository": repo.CloneURL}, r.now(), stale,
 			func() (ports.Credentials, error) { return provider.EnsureAgentAccess(gitCtx, repo, user) })
 	}
 	if refused, ok := errors.AsType[*ports.AgentAccessUnavailable](err); ok {
@@ -254,7 +254,14 @@ func (r *ProblemReconciler) deleteBot(ctx context.Context, problem *factoryv1bet
 		return ctrl.Result{}, err
 	} else {
 		gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
-		err := provider.RemoveAgentAccess(gitCtx, provider.Repository(model.ProblemRepository(problem.Name)), user)
+		repoName := model.ProblemRepository(problem.Name)
+		repo := provider.Repository(repoName)
+		// Only the Problem's own: another holder may have the first name.
+		own, err := findAgentAccount(gitCtx, provider, repo, problem.Namespace, repoName)
+		if err == nil && own != "" {
+			user = own
+			err = provider.RemoveAgentAccess(gitCtx, repo, own)
+		}
 		cancel()
 		if refused, ok := errors.AsType[*ports.AgentAccessUnavailable](err); ok {
 			// Not an account the operator made: nobody is told to delete it.
@@ -601,17 +608,41 @@ func installedBundles(ctx context.Context, c client.Reader, ns string) ([]model.
 // minted again before then.
 const agentTokenExpires = "expires"
 
-// agentAccountGone reports whether the Git host has no account user any more, so
-// a Secret of its token is out of date, such as once a person renamed or deleted
-// it. An account of that name that the operator didn't make is the host's
-// *ports.AgentAccessUnavailable. False for a host whose agents have no account.
-func agentAccountGone(ctx context.Context, access ports.AgentAccess, user string) (bool, error) {
+// agentHolder is the holder of the account the agents of Unit name of a project
+// work as, or of the planner's of a Problem, by its repository's name.
+func agentHolder(namespace, name string) ports.AgentHolder {
+	return ports.AgentHolder{Name: model.AgentHolder(namespace, name), Users: model.AgentUsernames(namespace, name)}
+}
+
+// claimAgentAccount returns the account of the Git host that the agents of
+// name work as on repo, theirs alone, and whether Secret secret of its token is
+// out of date: another account's, or a token the host doesn't take, such as
+// once a person deleted the account. On a host whose agents have no account
+// (ports.AgentAccounts) the name is AgentUsername's and the Secret isn't.
+func claimAgentAccount(ctx context.Context, apiReader client.Reader, access ports.AgentAccess, repo ports.Repository,
+	namespace, name, secret string) (user string, stale bool, err error) {
 	accounts, ok := access.(ports.AgentAccounts)
 	if !ok {
-		return false, nil
+		return model.AgentUsername(namespace, name), false, nil
 	}
-	there, err := accounts.HasAgentAccount(ctx, user)
-	return !there, err
+	var s corev1.Secret
+	if err := apiReader.Get(ctx, client.ObjectKey{Namespace: namespace, Name: secret}, &s); client.IgnoreNotFound(err) != nil {
+		return "", false, err
+	}
+	user, live, err := accounts.ClaimAgentAccount(ctx, repo, agentHolder(namespace, name), ports.Credentials{
+		Username: string(s.Data[gitSecretUsernameKey]), Token: string(s.Data[gitSecretTokenKey])})
+	return user, !live, err
+}
+
+// findAgentAccount is the account claimAgentAccount gave name on repo, "" for
+// none.
+func findAgentAccount(ctx context.Context, access ports.AgentAccess, repo ports.Repository,
+	namespace, name string) (string, error) {
+	accounts, ok := access.(ports.AgentAccounts)
+	if !ok {
+		return model.AgentUsername(namespace, name), nil
+	}
+	return accounts.FindAgentAccount(ctx, repo, agentHolder(namespace, name))
 }
 
 // ensureAgentSecret returns Secret name holding a bot's Git credentials, owned
@@ -621,14 +652,14 @@ func agentAccountGone(ctx context.Context, access ports.AgentAccess, user string
 // bot's older tokens may still be live, in sandboxes started before now. The
 // Secret is read and written without the cache: the operator doesn't watch
 // Secrets. A token that runs out (agentTokenExpires) is minted again once
-// it is near its end (model.TokenExpiring), and one whose account is gone at
-// once.
+// it is near its end (model.TokenExpiring), and a stale one
+// (claimAgentAccount) at once.
 func ensureAgentSecret(ctx context.Context, c client.Client, apiReader client.Reader, owner client.Object,
-	name string, labels, extra map[string]string, now time.Time, gone bool,
+	name string, labels, extra map[string]string, now time.Time, stale bool,
 	access func() (ports.Credentials, error)) (string, error) {
 	var secret corev1.Secret
 	err := apiReader.Get(ctx, client.ObjectKey{Namespace: owner.GetNamespace(), Name: name}, &secret)
-	current := !gone && err == nil && len(secret.Data["token"]) > 0 && !model.TokenExpiring(string(secret.Data[agentTokenExpires]), now)
+	current := !stale && err == nil && len(secret.Data["token"]) > 0 && !model.TokenExpiring(string(secret.Data[agentTokenExpires]), now)
 	for k, v := range extra {
 		current = current && string(secret.Data[k]) == v
 	}

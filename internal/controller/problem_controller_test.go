@@ -264,6 +264,34 @@ var _ = Describe("Problem", func() {
 			Expect(gitFake.AgentUser(ns, repo)).To(Equal(user))
 		})
 
+		It("has an account of its own where a Unit of another project has the name, and deletes only that", func() {
+			other := newProjectNamespaceNamed(ns + "-problem")
+			readyUnit(other)
+			shared := model.AgentUsername(other, "orders-api")
+			Expect(shared).To(Equal(model.AgentUsername(ns, "problem-orders-api")))
+			mustCreate(newAgent(other, 3), newTask(other, "add-crop", "Add crop"))
+			Eventually(func(g Gomega) { sandboxExists(g, other, "add-crop-r1-implement") }).Should(Succeed())
+			Expect(gitFake.AgentUser(other, "orders-api")).To(Equal(shared))
+
+			createFactory(ns)
+			problem := newProblem(ns, "orders-api")
+			mustCreate(problem)
+			own := model.AgentUsernames(ns, "problem-orders-api")[1]
+			Eventually(func() string { return gitFake.AgentUser(ns, "problem-orders-api") }).Should(Equal(own))
+			Eventually(func(g Gomega) {
+				var secret corev1.Secret
+				g.Expect(k8sClient.Get(ctx, key(ns, problemGitSecret("orders-api")), &secret)).To(Succeed())
+				g.Expect(string(secret.Data["username"])).To(Equal(own))
+			}).Should(Succeed())
+
+			Expect(k8sClient.Delete(ctx, problem)).To(Succeed())
+			Eventually(func() bool {
+				return apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api"), &factoryv1beta1.Problem{}))
+			}).Should(BeTrue(), "the finalizer held the Problem")
+			Expect(gitFake.AgentUser(ns, "problem-orders-api")).To(BeEmpty(), "the Problem's bot is still there")
+			Expect(gitFake.AgentUser(other, "orders-api")).To(Equal(shared), "the Unit's bot went")
+		})
+
 		It("goes without deleting its bot when its GitProvider is gone", func() {
 			createFactory(ns)
 			problem := newProblem(ns, "cel-lens")

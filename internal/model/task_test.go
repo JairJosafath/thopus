@@ -634,6 +634,33 @@ func TestAgentUsername(t *testing.T) {
 	}
 }
 
+// Units whose names join alike have one name in common and one apart, and all
+// of them are known as the factory's.
+func TestAgentUsernames(t *testing.T) {
+	t.Parallel()
+	for _, units := range [][2][2]string{
+		{{"a-b", "c"}, {"a", "b-c"}},
+		{{"shop", "problem-api"}, {"shop-problem", "api"}},
+		{{"a-very-long-project-name", "an-even-longer-container-name"}, {"a-very-long-project", "name-an-even-longer-container-name"}},
+	} {
+		first, second := AgentUsernames(units[0][0], units[0][1]), AgentUsernames(units[1][0], units[1][1])
+		if first[1] == second[1] || first[1] == second[0] || first[0] == second[1] {
+			t.Errorf("AgentUsernames() = %v and %v, want the second names apart", first, second)
+		}
+		if AgentHolder(units[0][0], units[0][1]) == AgentHolder(units[1][0], units[1][1]) {
+			t.Errorf("%v have one AgentHolder", units)
+		}
+		for i, names := range [][]string{first, second} {
+			if names[0] != AgentUsername(units[i][0], units[i][1]) || names[0] == names[1] {
+				t.Errorf("AgentUsernames() = %v, want AgentUsername's and another", names)
+			}
+			if len(names[1]) > maxUsername || !FactoryAccount(names[1], "", units[i][0]) {
+				t.Errorf("AgentUsernames() = %v: the second is too long, or no FactoryAccount", names)
+			}
+		}
+	}
+}
+
 func TestSandboxName(t *testing.T) {
 	t.Parallel()
 	if got := SandboxName("add-crop", 2, 0, RoleReviewer, 1, 0); got != "add-crop-r2-review-a1" {
