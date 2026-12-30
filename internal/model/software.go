@@ -150,7 +150,7 @@ func (c choiceCheck) softwareLooked(one ontology.Choice) {
 	}
 	why := ""
 	for _, id := range c.is.Under(one.ID) {
-		if ontology.Key(c.after[id], "ask") != "world" {
+		if !asksWorld(c.after[id]) {
 			continue
 		}
 		_, err := ExpertQuestionOf(id, context, units)

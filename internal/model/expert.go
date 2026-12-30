@@ -129,6 +129,9 @@ func (q ExpertQuestion) Problem(units, rules []string) string {
 	return ""
 }
 
+// asksWorld reports whether a file asks what a source can answer.
+func asksWorld(text string) bool { return ontology.Key(text, "ask") == "world" }
+
 // ExpertQuestionOf reads a question from its file in the context, and refuses
 // one that isn't worth an expert (Problem). units are the round's, by name.
 func ExpertQuestionOf(name string, context []ContextFile, units []string) (ExpertQuestion, error) {
@@ -136,7 +139,7 @@ func ExpertQuestionOf(name string, context []ContextFile, units []string) (Exper
 	if i < 0 || ontology.Key(context[i].Text, "core") != coreQuestion {
 		return ExpertQuestion{}, fmt.Errorf("%s is no question in the context", name)
 	}
-	if ontology.Key(context[i].Text, "ask") != "world" {
+	if !asksWorld(context[i].Text) {
 		return ExpertQuestion{}, fmt.Errorf("%s is for the person: it doesn't say ask: world", name)
 	}
 	text := context[i].Text

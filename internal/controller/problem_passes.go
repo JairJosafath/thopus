@@ -149,22 +149,23 @@ func (r *ProblemReconciler) passRound(ctx context.Context, problem, orig *factor
 	return next != "", r.recordPass(ctx, problem, orig, passes, task, noMoney)
 }
 
-// asksWhole is what the round asks the person before it builds anything, ""
-// when its passes ended otherwise.
-func (r *ProblemReconciler) asksWhole(ctx context.Context, problem *factoryv1beta1.Problem) (string, error) {
+// asksWhole makes the plan of a round whose passes ended to ask the person
+// first one that needs input, so that nothing of it is built.
+func (r *ProblemReconciler) asksWhole(ctx context.Context, problem *factoryv1beta1.Problem, plan *model.Plan) error {
 	passes := roundPasses(&problem.Status)
 	if passes == nil || passes.Over != model.OverWhole {
-		return "", nil
+		return nil
 	}
 	now, err := r.passTree(ctx, problem, passes.Branch, passes.Commit)
 	if err != nil {
-		return "", err
+		return err
 	}
 	state, err := now.state()
 	if err != nil {
-		return "", err
+		return err
 	}
-	return state.NeedsWhole(), nil
+	plan.NeedsInput = state.NeedsWhole()
+	return nil
 }
 
 // recordPass writes what was decided, and only then makes the next step's Task,

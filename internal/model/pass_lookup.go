@@ -235,7 +235,7 @@ func unnamedCountry(where string) bool {
 // (#820), so it isn't looked up until where: names one. Only law, medicine and
 // money differ by country: what a tomato needs doesn't, whatever where: says.
 func waitsForCountry(text string) bool {
-	return ontology.Key(text, "ask") == "world" && ontology.Key(text, "field") != "" && unnamedCountry(flat(ontology.Key(text, "where")))
+	return asksWorld(text) && ontology.Key(text, "field") != "" && unnamedCountry(flat(ontology.Key(text, "where")))
 }
 
 // askCountry is one question for the country, for all the look-ups that wait
