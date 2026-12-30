@@ -143,7 +143,6 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 	if err != nil {
 		return r.retry(ctx, unit, status, factoryv1beta1.ConditionRepositoryCreated, err)
 	}
-	status.RepositoryURL = repo.WebURL
 	r.condition(unit, status, factoryv1beta1.ConditionRepositoryCreated, metav1.ConditionTrue,
 		factoryv1beta1.ReasonCreated, "Repository "+repo.WebURL)
 	if unit.Path() != "" {
@@ -181,7 +180,7 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 				Standard: b.Standard, Compute: b.Compute, Deployment: b.Deployment}
 			standard = b.Standard
 		}
-		return r.ready(ctx, unit, status, standard, model.ScaffoldedRef(info.ScaffoldedFrom, standard),
+		return r.ready(ctx, unit, status, repo, standard, model.ScaffoldedRef(info.ScaffoldedFrom, standard),
 			info.ScaffoldedFrom, info.Domains, info.Connectors, info.Checks, info.RenderedCIImages(),
 			modelfacts.FrameworkEntry(res.Entries).ReadsOperations,
 			"Found the initial commit from an earlier attempt")
@@ -231,7 +230,7 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 	}
 	log.Info("Scaffolded repository", "url", repo.WebURL, "files", len(result.Files),
 		"scaffoldedFrom", result.ScaffoldedFrom)
-	return r.ready(ctx, unit, status, res.Choices.Standard, model.ScaffoldedRef(result.ScaffoldedFrom, res.Choices.Standard),
+	return r.ready(ctx, unit, status, repo, res.Choices.Standard, model.ScaffoldedRef(result.ScaffoldedFrom, res.Choices.Standard),
 		result.ScaffoldedFrom, render.Input.Domains, res.Connectors, render.Input.Checks, r.ciImages(),
 		modelfacts.FrameworkEntry(res.Entries).ReadsOperations,
 		fmt.Sprintf("Pushed the initial commit with %d files", len(result.Files)))
@@ -329,7 +328,7 @@ func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1
 		domains := domainSets[model.ClosestRender(differ)]
 		log.Info("Adopted repository without its Standard's files", "url", repo.WebURL,
 			"standard", res.Choices.Standard, "ref", standardRef, "domains", domains)
-		return r.ready(ctx, unit, status, "", "", nil, domains, nil, checks, r.ciImages(),
+		return r.ready(ctx, unit, status, repo, "", "", nil, domains, nil, checks, r.ciImages(),
 			modelfacts.FrameworkEntry(res.Entries).ReadsOperations, fmt.Sprintf(
 				"Adopted repository %s; the files of its Standard %s arrive as a pull request", repo.WebURL,
 				res.Choices.Standard))
@@ -341,7 +340,7 @@ func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1
 	}
 	log.Info("Adopted repository", "url", repo.WebURL, "standard", res.Choices.Standard, "ref", standardRef,
 		"domains", domains)
-	return r.ready(ctx, unit, status, res.Choices.Standard, standardRef, nil, domains, nil, checks, r.ciImages(),
+	return r.ready(ctx, unit, status, repo, res.Choices.Standard, standardRef, nil, domains, nil, checks, r.ciImages(),
 		modelfacts.FrameworkEntry(res.Entries).ReadsOperations, fmt.Sprintf("Adopted repository %s", repo.WebURL))
 }
 
@@ -365,7 +364,8 @@ func (r *UnitReconciler) adoptionDomains(ctx context.Context, ns string, scaffol
 	return model.AdoptionDomains(scaffoldedFrom, func(name string) bool { return domains[name] }, systemDomains), nil
 }
 
-// ready records a finished scaffold. From here on the factory only reports.
+// ready records a finished scaffold in repo, which counts as the project's
+// from here on (madeIn). From here on the factory only reports.
 // standardRef is the ref the Standard's files on main are at: the one the
 // scaffold pinned, or the one an adopted repository was checked against; empty
 // records no Standard. checks is when CI runs the full check as the scaffold
@@ -377,10 +377,11 @@ func (r *UnitReconciler) adoptionDomains(ctx context.Context, ns string, scaffol
 // block recorded, so a Framework that doesn't read it never reports it
 // applied.
 func (r *UnitReconciler) ready(ctx context.Context, unit *factoryv1beta1.Unit,
-	status *factoryv1beta1.UnitStatus, standard, standardRef string, from, domains []string,
+	status *factoryv1beta1.UnitStatus, repo ports.Repository, standard, standardRef string, from, domains []string,
 	connectors []string, checks string, images model.CIImages, readsOperations bool,
 	message string) (ctrl.Result, error) {
 	status.Phase = factoryv1beta1.UnitReady
+	status.RepositoryURL = repo.WebURL
 	status.ScaffoldedPlace = &factoryv1beta1.UnitPlace{Repository: unit.Repository(), Path: unit.Path()}
 	status.ScaffoldedFrom = from
 	status.ScaffoldedDomains = domains

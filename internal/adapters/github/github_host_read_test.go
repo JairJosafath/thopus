@@ -106,6 +106,21 @@ func TestRepositoryActionsSecret418(t *testing.T) {
 	if err := h.SetRepositoryActionsSecret(ctx, h.Repository("missing"), "THOPUS_READ_TOKEN", "x"); err == nil {
 		t.Error("set a secret of a repository that isn't there")
 	}
+	if err := h.SetRepositoryActionsSecret(ctx, repo, "OTHER", "kept"); err != nil {
+		t.Fatal(err)
+	}
+	// Removed, removed already, and of a repository that isn't there.
+	for _, r := range []ports.Repository{repo, repo, h.Repository("missing")} {
+		if err := h.DeleteRepositoryActionsSecret(ctx, r, "THOPUS_READ_TOKEN"); err != nil {
+			t.Errorf("DeleteRepositoryActionsSecret() of %s = %v", r.Name, err)
+		}
+	}
+	if _, ok := gh.RepoSecret("acme", "shop", "THOPUS_READ_TOKEN"); ok {
+		t.Error("the secret is still there")
+	}
+	if _, ok := gh.RepoSecret("acme", "shop", "OTHER"); !ok {
+		t.Error("another secret of the repository went with it")
+	}
 	if calls := gh.Unserved(); len(calls) > 0 {
 		t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
 	}

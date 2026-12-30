@@ -43,10 +43,10 @@ func askedToAdopt(unit *factoryv1beta1.Unit, problem *factoryv1beta1.Problem) bo
 }
 
 // awaitsFile reports whether the Unit adopts a repository that hasn't said yes
-// yet, which its empty status.repositoryURL says (adoptAsked): no other
-// controller reads or writes there, or hands out a credential for it.
+// yet (madeIn): no other controller reads or writes there, or hands out a
+// credential for it.
 func awaitsFile(unit *factoryv1beta1.Unit) bool {
-	return unit.Spec.Adopt && unit.Status.RepositoryURL == ""
+	return unit.Spec.Adopt && madeIn(unit) == ""
 }
 
 // adoptedIdentity reads the .thopus.yaml on main of a repository to adopt, and
@@ -100,8 +100,7 @@ func (r *UnitReconciler) adoptIdentified(ctx, gitCtx context.Context, unit *fact
 
 // adoptAsked is scaffold for a Unit its Problem's spec.adopt asked for: it
 // adopts the repository once its .thopus.yaml says yes. Until then it only looks
-// for that one file, each ChecksRecheck: it makes no repository and leaves
-// status.repositoryURL empty (awaitsFile). Whoever wrote the Problem may not be
+// for that one file, each ChecksRecheck, and makes no repository. Whoever wrote the Problem may not be
 // allowed to see the repository, so the condition is the same for one that is
 // missing, empty or another project's; the operator's log has which it is.
 func (r *UnitReconciler) adoptAsked(ctx context.Context, unit *factoryv1beta1.Unit, res modelfacts.Resolved,
@@ -138,7 +137,6 @@ func (r *UnitReconciler) adoptAsked(ctx context.Context, unit *factoryv1beta1.Un
 	if why != "" {
 		logf.FromContext(ctx).V(1).Info("Waiting for the repository's identity file", "why", why)
 		status.Phase = factoryv1beta1.UnitPending
-		status.RepositoryURL = ""
 		apimeta.RemoveStatusCondition(&status.Conditions, factoryv1beta1.ConditionRepositoryCreated)
 		r.condition(unit, status, factoryv1beta1.ConditionScaffolded, metav1.ConditionFalse,
 			factoryv1beta1.ReasonWaitingForFile, fmt.Sprintf("Waiting for %s on %s of %s, naming project %s and unit "+
@@ -148,7 +146,6 @@ func (r *UnitReconciler) adoptAsked(ctx context.Context, unit *factoryv1beta1.Un
 		// Not hostRecheck: no hook is on the repository yet to say it changed.
 		return ctrl.Result{RequeueAfter: r.checksRecheck()}, r.writeStatus(ctx, unit, status)
 	}
-	status.RepositoryURL = repo.WebURL
 	r.condition(unit, status, factoryv1beta1.ConditionRepositoryCreated, metav1.ConditionTrue,
 		factoryv1beta1.ReasonCreated, "Repository "+repo.WebURL)
 	return r.adopt(ctx, gitCtx, unit, status, res, view, provider, repo, id)

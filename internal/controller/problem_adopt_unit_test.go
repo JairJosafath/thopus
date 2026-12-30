@@ -27,26 +27,38 @@ import (
 )
 
 // #994: a host whose owner is a user's account is hooked repository by
-// repository, and one whose file hasn't said yes gets no hook.
+// repository. One a Problem's spec.adopt asks for is in neither list until its
+// file says yes: the operator doesn't even look for an old hook of its own there.
 func TestHookRepositoriesLeaveOutAWaitingAdoption994(t *testing.T) {
 	t.Parallel()
-	unit := func(name string, adopt bool, url string) client.Object {
+	unit := func(name, problem string, phase factoryv1beta1.UnitPhase) client.Object {
 		u := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", name)}
-		u.Spec.GitProviderRef.Name, u.Spec.Adopt, u.Status.RepositoryURL = "forge", adopt, url
+		u.Spec.GitProviderRef.Name, u.Spec.ProblemRef.Name, u.Spec.Adopt = "forge", problem, true
+		u.Status.Phase = phase
 		return u
 	}
+	problem := func(name, repository string) client.Object {
+		p := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", name)}
+		if repository != "" {
+			p.Spec.Adopt = &factoryv1beta1.ProblemAdopt{Repository: repository}
+		}
+		return p
+	}
 	c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(
-		unit("scaffolding", false, ""),
-		unit("adopted", true, "https://git.example.com/apps/adopted"),
-		unit("waiting", true, ""),
+		problem("asks-adopted", "adopted"), unit("adopted", "asks-adopted", factoryv1beta1.UnitReady),
+		problem("asks-waiting", "waiting"), unit("waiting", "asks-waiting", factoryv1beta1.UnitPending),
+		problem("by-hand", ""), unit("failed", "by-hand", factoryv1beta1.UnitFailed),
 	).Build()
 	r := &GitProviderReconciler{Client: c}
-	got, err := r.hookRepositories(context.Background(),
+	repos, without, err := r.hookRepositories(context.Background(),
 		&factoryv1beta1.GitProvider{ObjectMeta: objectMeta("apps", "forge")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"adopted", "scaffolding"}; !slices.Equal(got, want) {
-		t.Errorf("hookRepositories() = %v, want %v", got, want)
+	if want := []string{"adopted"}; !slices.Equal(repos, want) {
+		t.Errorf("hookRepositories() repos = %v, want %v", repos, want)
+	}
+	if want := []string{"failed"}; !slices.Equal(without, want) {
+		t.Errorf("hookRepositories() without = %v, want %v", without, want)
 	}
 }

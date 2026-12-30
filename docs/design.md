@@ -375,6 +375,23 @@ different failure, or a Git error it retries); it shows `Scaffolding` only
 once the attempt is about to push, so one that fails the same way again
 never seems to move (#237).
 
+**A repository counts as the project's once its Unit was scaffolded or
+adopted there.** Until then a Unit only names it: `status.repositoryURL` is
+empty, and `RepositoryCreated` gives the address in its message. From then on
+`status.scaffoldedPlace` says where the Unit is, and everything the operator
+does for a Unit is done there: the credential that reads the project's other
+repositories and the `THOPUS_READ_TOKEN` of their CI jobs, the event hook on a
+host that hooks each repository, the issues, milestones and pull requests it
+reads and writes, the agents' and the outside accounts' access. A Unit that a
+move sends elsewhere stays in the place it has until the new one is
+scaffolded. No work starts on a Unit that isn't `Ready` in the place its spec
+names. A reshape's source that no Unit is in any more is read while its main
+still holds the `.thopus.yaml` that names the project and the Unit. One rule
+says all this, `model.MadeRepository`. A Unit that went `Ready` before the
+operator recorded the place counts where its `repositoryURL` says, and the
+operator records it. The operator keeps its `THOPUS_READ_TOKEN` and its hook
+only on repositories that count, and touches nobody else's secrets and hooks.
+
 **Adopting a repository.** A Unit with `spec.adopt: true` (set at
 creation, immutable) takes over a repository that already has commits and
 is never scaffolded: the operator writes nothing to its main. It checks
@@ -510,10 +527,11 @@ counts, and nothing happens there before it:
   never a Problem's (`problem-...`).
 - Until main's `.thopus.yaml` names this project and Unit, the Unit is `Pending`,
   `Scaffolded=False`, reason `WaitingForFile`. The operator looks for that one
-  file each minute and does nothing else there: it makes no missing repository,
-  and no credential, hook, alert, Benchmark or Task reaches one.
-  `status.repositoryURL` stays empty meanwhile, which says so to every
-  controller.
+  file each minute and does nothing else there. It makes no missing
+  repository. The repository doesn't count as the project's yet, so no
+  credential, hook, alert, Benchmark or Task reaches it, and the operator
+  doesn't even look for an old hook or `THOPUS_READ_TOKEN` of its own there, as
+  it does where another Unit fails.
 - The message is the same for a repository that is missing, empty, without a
   `main` or another project's. A Problem is no way to find out which private
   repositories an owner has; the operator's log, at debug level, says which it is.

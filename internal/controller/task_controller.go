@@ -383,7 +383,7 @@ func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, s
 		Unit:      unit.Name,
 		Round:     int(status.Round),
 		MaxRounds: int(agent.Spec.MaxRounds),
-		UnitReady: unit.Status.Phase == factoryv1beta1.UnitReady,
+		UnitReady: madeWhereNamed(unit),
 		// #97: a Standard an adopted repository hasn't merged yet brings main no
 		// checks: the Task waits for it, as for an adopted repository's own.
 		Protected:      model.Protected(standardOnMain(unit), adoptedChecks(unit)),
@@ -524,9 +524,13 @@ func (r *TaskReconciler) baseFacts(ctx context.Context, unit *factoryv1beta1.Uni
 	if err != nil {
 		return err
 	}
+	repo, err := unitRepository(git.provider, unit)
+	if err != nil {
+		return err
+	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	return engine.ReadBase(gitCtx, git.provider, git.provider.Repository(unit.Repository()),
+	return engine.ReadBase(gitCtx, git.provider, repo,
 		unitCIOf(git.ci, unit).CheckContexts, facts)
 }
 
@@ -550,7 +554,11 @@ func (r *TaskReconciler) checkFacts(ctx context.Context, task *factoryv1beta1.Ta
 	if status.PhaseChangedAt != nil {
 		in.CheckingSince = status.PhaseChangedAt.Time
 	}
-	checks, err := engine.ReadChecks(gitCtx, provider, provider.Repository(unit.Repository()), in, facts)
+	repo, err := unitRepository(provider, unit)
+	if err != nil {
+		return err
+	}
+	checks, err := engine.ReadChecks(gitCtx, provider, repo, in, facts)
 	if err != nil {
 		return err
 	}
@@ -1033,7 +1041,8 @@ func (r *TaskReconciler) gitRepo(ctx context.Context, unit *factoryv1beta1.Unit)
 		return nil, ports.Repository{}, err
 	}
 	provider = forUnit(provider, unit)
-	return provider, provider.Repository(unit.Repository()), nil
+	repo, err := unitRepository(provider, unit)
+	return provider, repo, err
 }
 
 func (r *TaskReconciler) gitTimeout() time.Duration {

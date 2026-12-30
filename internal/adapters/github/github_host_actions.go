@@ -206,6 +206,19 @@ func (h *host) SetRepositoryActionsSecret(ctx context.Context, repo ports.Reposi
 	return failed(what, status, data)
 }
 
+// DeleteRepositoryActionsSecret removes repo's own Actions secret name. One
+// that isn't there, or whose repository isn't, answers 404: removed already.
+func (h *host) DeleteRepositoryActionsSecret(ctx context.Context, repo ports.Repository, name string) error {
+	status, data, err := h.do(ctx, http.MethodDelete, h.repoPath(repo)+"/actions/secrets/"+url.PathEscape(name), nil)
+	if err != nil {
+		return err
+	}
+	if status == http.StatusNoContent || status == http.StatusNotFound {
+		return nil
+	}
+	return failed("removing the Actions secret "+name+" of "+repo.Owner+"/"+repo.Name, status, data)
+}
+
 // sealWith seals value with the public key a public-key call answered,
 // status and data: base64 of a sealed box, and the key's id.
 func sealWith(what, value string, status int, data []byte) (string, string, error) {

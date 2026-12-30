@@ -102,7 +102,7 @@ type hookSettings struct {
 //
 // The owner's webhook is the organization's. For an owner that is the
 // token's own account it is the webhook of each of hook.Repositories that
-// exists, and the report is of any of them.
+// exists, and the report is of any of them; those of hook.Without lose it.
 func (h *host) EnsureEventHook(ctx context.Context, hook ports.EventHook) (bool, error) {
 	want, err := url.Parse(hook.URL)
 	if err != nil || want.Scheme == "" || want.Host == "" {
@@ -155,7 +155,33 @@ func (h *host) EnsureEventHook(ctx context.Context, hook ports.EventHook) (bool,
 		}
 		changed = changed || one
 	}
+	for _, name := range hook.Without {
+		if err := h.removeHook(ctx, h.repoPath(h.Repository(name))+"/hooks", want); err != nil {
+			return changed, err
+		}
+	}
 	return changed, nil
+}
+
+// removeHook removes the webhooks at the API path at that deliver to want's
+// host and path, whatever secret they sign with, and no other. A repository
+// that isn't there, or whose webhooks the token may not manage, holds none
+// of the operator's.
+func (h *host) removeHook(ctx context.Context, at string, want *url.URL) error {
+	hooks, _, err := h.listHooks(ctx, at)
+	if err != nil {
+		return err
+	}
+	for _, k := range hooks {
+		if u, err := url.Parse(k.Config.URL); err != nil || k.Name != hookName || u.Host != want.Host || u.Path != want.Path {
+			continue
+		}
+		if err := h.hookCall(ctx, http.MethodDelete, fmt.Sprintf("%s/%d", at, k.ID), nil, "removing a webhook",
+			http.StatusNoContent, http.StatusNotFound); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // hooksDenied is the error of a repository that exists and whose webhooks

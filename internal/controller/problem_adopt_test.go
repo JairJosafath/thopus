@@ -16,6 +16,7 @@ limitations under the License.
 package controller
 
 import (
+	"crypto/rand"
 	"strings"
 	"time"
 
@@ -139,6 +140,34 @@ var _ = Describe("Problem that adopts a repository", func() {
 		Expect(problem.Status.Adoption.CheckContexts).To(BeEmpty())
 		Expect(gitFake.ProtectedBranches(ns, repo)).To(ContainElement("main"))
 		Expect(gitFake.Repo(ns, repo).Commits).To(HaveLen(1), "an adopted repository is never written")
+	})
+
+	It("leaves even a secret of its own name in the repository until the file says yes", func() {
+		provider := githubProvider(ns, true)
+		mustCreate(provider)
+		pushOther(ns, repo)
+		host := githubHostOf(ns)
+		secrets, ok := host.(ports.RepositoryActions)
+		Expect(ok).To(BeTrue())
+		Expect(secrets.SetRepositoryActionsSecret(ctx, host.Repository(repo), ActionsSecretReadToken, rand.Text())).
+			To(Succeed())
+		mustCreate(adopting("shop", func(b *factoryv1beta1.Problem) { b.Spec.GitProviderRef.Name = "github" }))
+		waitsForFile("shop")
+
+		By("the Unit's status naming the repository, which has settleAddress clean up there for any other Unit")
+		var unit factoryv1beta1.Unit
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, repo), &unit)).To(Succeed())
+			unit.Status.RepositoryURL = host.Repository(repo).WebURL
+			g.Expect(k8sClient.Status().Update(ctx, &unit)).To(Succeed())
+		}).Should(Succeed())
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, repo), &unit)).To(Succeed())
+			g.Expect(unit.Status.RepositoryURL).To(BeEmpty())
+		}).Should(Succeed())
+		_, ok = githubHostFake.RepoSecret(ns, repo, ActionsSecretReadToken)
+		Expect(ok).To(BeTrue(), "nothing is written there, a delete included")
+		Expect(githubCommits(ns, repo)).To(Equal(1))
 	})
 
 	It("makes no repository, and says the same of one that is missing, empty or another project's", func() {

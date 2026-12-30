@@ -340,7 +340,7 @@ func (r *ProblemReconciler) finishUnits(ctx context.Context, run *roundApply, na
 			waiting = append(waiting, fmt.Sprintf("Unit %s (%s%s)", name, c.Status.Phase, failedWhy(&c)))
 			continue
 		}
-		if c.Moving() {
+		if !madeWhereNamed(&c) {
 			// A move's new place is scaffolded before its issues are filed there.
 			waiting = append(waiting, fmt.Sprintf("Unit %s (moving to %s)", name, c.PlaceString()))
 			continue
@@ -569,7 +569,10 @@ func (r *ProblemReconciler) fileIssue(ctx context.Context, run *roundApply, repo
 			return err
 		}
 		provider = forUnit(provider, c)
-		repo := provider.Repository(c.Repository())
+		repo, err := unitRepository(provider, c)
+		if err != nil {
+			return err
+		}
 		labels := problemIssueLabels(model.IssuesFor(issues, c.Name))
 		if run.released[c.Name] && problemModelCadence(run.problem).Cuts() {
 			labels = append(labels, cadenceIssueLabels()...)

@@ -52,7 +52,8 @@ func TestAReleasesFullCheckIsSeen(t *testing.T) {
 	git.CommitToMain("apps", "linter", scaffold.Tree{"lint.py": {Data: []byte("lint")}})
 	commit := git.MainHead("apps", "linter").Hash
 	unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "linter"),
-		Spec: factoryv1beta1.UnitSpec{GitProviderRef: factoryv1beta1.LocalRef{Name: "git"}}}
+		Status: factoryv1beta1.UnitStatus{Phase: factoryv1beta1.UnitReady},
+		Spec:   factoryv1beta1.UnitSpec{GitProviderRef: factoryv1beta1.LocalRef{Name: "git"}}}
 	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens")}
 	problem.Status.ContextCommit = "c1"
 	problem.Status.Issues = []factoryv1beta1.ProblemIssue{{N: 1, Number: 7, Repository: "apps/linter", Title: "Lint",

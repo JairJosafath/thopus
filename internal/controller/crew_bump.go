@@ -134,7 +134,7 @@ func (r *CrewReconciler) bundlers(ctx context.Context, ns, name string) ([]model
 			continue
 		}
 		out = append(out, model.Bundler{Unit: u.Name, Created: u.CreationTimestamp.Time,
-			Ready: u.Status.Phase == factoryv1beta1.UnitReady})
+			Ready: madeWhereNamed(&u)})
 	}
 	return out, nil
 }
@@ -153,7 +153,10 @@ func (r *CrewReconciler) fileBump(ctx context.Context, ns string, bump model.Bum
 		return ports.Issue{}, false, err
 	}
 	provider = forUnit(provider, &bundler)
-	repo := provider.Repository(bundler.Repository())
+	repo, err := unitRepository(provider, &bundler)
+	if err != nil {
+		return ports.Issue{}, false, err
+	}
 	gitCtx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	l := model.BumpLabel()
