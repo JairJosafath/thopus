@@ -413,7 +413,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Done when:** an outside agent's `delegateOf` is always the signed-in person; `thopus` reads the downloaded file in
   a Go test.
 - **Settled:** the file is made in the browser and holds no token. *Stop its work* takes the agent out of its crews; a
-  Task under way then stays open and keeps its place, which the form says first, since ending it is the operator's.
+  Task under way then goes on or ends as [outside-agent-left.md](done/outside-agent-left.md) says (#985), and the form
+  says so first.
 
 ### 12. A project's budget
 

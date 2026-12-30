@@ -517,7 +517,7 @@ func (t *taskTurn) prepare(ctx context.Context, order ports.WorkOrder, name stri
 	defer cancel()
 	t.firstIssueRun = task.Spec.Issue > 0 && model.FirstRun(progressOf(status))
 	if t.firstIssueRun {
-		commit, err := r.continueEarlierTry(gitCtx, in.provider, in.repo, task, status)
+		commit, err := r.continueTry(gitCtx, in.provider, in.repo, task, status)
 		if err != nil {
 			return false, err
 		}
