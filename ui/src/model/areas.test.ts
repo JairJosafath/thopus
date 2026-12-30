@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ACCOUNT_SECTIONS,
   AREAS,
   areaLabel,
   crumbScope,
@@ -9,10 +10,12 @@ import {
   isArea,
   isAreaLink,
   redirectArea,
+  sectionOf,
+  SETTINGS_SECTIONS,
 } from './areas'
 
 describe('areas', () => {
-  it('lists the seven areas in the order of the plan, Kubernetes for Advanced mode (#567, #569, #571, #576)', () => {
+  it('lists the areas in the order of the plan, Kubernetes for Advanced mode (#567, #569, #571, #576)', () => {
     expect(AREAS.map((a) => a.label)).toEqual([
       'Decisions',
       'Apps',
@@ -21,6 +24,8 @@ describe('areas', () => {
       'Cost & performance',
       'Kubernetes',
       'About',
+      'Settings',
+      'Account settings',
     ])
     expect(AREAS.filter((a) => isAdvanced(a.key)).map((a) => a.key)).toEqual(['kubernetes'])
   })
@@ -50,6 +55,8 @@ describe('areas', () => {
       'cost:operate',
       'kubernetes:advanced',
       'about:bottom',
+      'settings:bottom',
+      'account:person',
     ])
     expect([groupLabel('problems'), groupLabel('health'), groupLabel('decisions'), groupLabel('about')]).toEqual([
       'Build',
@@ -64,13 +71,15 @@ describe('areas', () => {
     expect(AREAS.filter((a) => inNamespace(a.key)).map((a) => a.key)).toEqual(['problems', 'kubernetes'])
   })
 
-  it('scopes the breadcrumb: the project, All projects, or nothing for About (R-013)', () => {
+  it('scopes the breadcrumb: the project, All projects, or nothing for About and the settings (R-013)', () => {
     expect(crumbScope('problems', 'Webshop')).toBe('Webshop')
     expect(crumbScope('kubernetes', undefined)).toBeUndefined()
     expect(crumbScope('decisions', 'Webshop')).toBe('All projects')
     expect(crumbScope('agents', 'Webshop')).toBe('All projects')
     expect(crumbScope('health', 'Webshop')).toBe('All projects')
     expect(crumbScope('about', 'Webshop')).toBeUndefined()
+    expect(crumbScope('settings', 'Webshop')).toBeUndefined()
+    expect(crumbScope('account', 'Webshop')).toBeUndefined()
   })
 
   // #571: Factory's and Work's addresses open the operator's homes that replaced them.
@@ -88,7 +97,17 @@ describe('areas', () => {
     ['overview', 'whatever', undefined, undefined],
     ['loop', undefined, 'problems', undefined],
     ['loop', 'implement', 'problems', undefined],
+    // #933: Agents & models' Model keys tab is a section of Settings.
+    ['agents', 'keys', 'settings', 'keys'],
+    ['agents', 'crews', 'agents', 'crews'],
   ] as const)('redirects %s (tab %s) to %s (tab %s) (#571, #576)', (from, tab, area, toTab) => {
     expect(redirectArea(from, tab)).toEqual({ area, tab: toTab })
+  })
+
+  it('opens the first section of a settings page without a tab, or with one it does not have (#933)', () => {
+    expect(sectionOf(SETTINGS_SECTIONS, undefined).key).toBe('setup')
+    expect(sectionOf(SETTINGS_SECTIONS, 'crews').key).toBe('setup')
+    expect(sectionOf(SETTINGS_SECTIONS, 'git').label).toBe('Git hosts')
+    expect(sectionOf(ACCOUNT_SECTIONS, undefined).key).toBe('profile')
   })
 })

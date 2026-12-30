@@ -12,6 +12,7 @@ import { useContext, useRef, useState, type ReactNode } from 'react'
 import type { UnitWriter } from '../../k8s/units'
 import { unreadOf, type Connection, type StoryData } from '../../k8s/sources'
 import { RESOURCES, type Unit, type UnitDeploy, type DeployTarget } from '../../k8s/types'
+import { signInState } from '../../k8s/session'
 import { SessionContext } from '../../lib/hooks'
 import {
   approveCommand,
@@ -487,7 +488,7 @@ function Approve({
   const [error, setError] = useState<WriteError>()
   const ns = unit.metadata.namespace ?? ''
   const name = unit.metadata.name
-  const canWrite = Boolean(session?.actions) && !(session?.mode === 'oidc' && !session.user)
+  const canWrite = Boolean(session?.actions) && signInState(session) !== 'out'
   const [advanced] = useAdvanced()
 
   // Outside Advanced (#572, D1): who approves it, never the kubectl line.

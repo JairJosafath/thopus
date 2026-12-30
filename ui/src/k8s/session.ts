@@ -22,6 +22,23 @@ export interface UiSession {
   credentials?: string[]
 }
 
+/**
+ * Whether anyone signs in here: `none` where the UI server signs nobody in (or
+ * hasn't answered), `out` where it does and nobody is, `in` with a person.
+ * Everything that asks "is somebody signed in?" asks this.
+ */
+export type SignInState = 'none' | 'out' | 'in'
+
+export function signInState(session: UiSession | undefined): SignInState {
+  if (session?.mode !== 'oidc') return 'none'
+  return session.user ? 'in' : 'out'
+}
+
+/** A person's name as the top bar has room for it: "ada" of "oidc:ada@example.com". */
+export function shortName(name: string): string {
+  return name.slice(name.lastIndexOf(':') + 1).split('@')[0] || name
+}
+
 /** The UI server's session answer; rejects with the server's message when it refuses. */
 export async function fetchSession(fetchImpl: typeof fetch = fetch.bind(globalThis)): Promise<UiSession> {
   const res = await fetchImpl('ui/session', { headers: { Accept: 'application/json' }, cache: 'no-store' })
@@ -53,7 +70,16 @@ export function needsSignIn(err: unknown): boolean {
  * offers prompts only; the server decides either way.
  */
 export function canWrite(session: UiSession | undefined, write: 'prompt' | 'setting'): 'act' | 'signIn' | 'off' {
-  if (session?.mode === 'oidc' && !session.user) return 'signIn'
+  if (signInState(session) === 'out') return 'signIn'
   if (write === 'prompt') return 'act'
   return session?.actions ? 'act' : 'off'
+}
+
+/**
+ * Whether the page can set a model key: only a person signed in does, and only
+ * where the server takes keys (ui.credentials). `off` where it takes none.
+ */
+export function canSetKeys(session: UiSession | undefined): 'act' | 'signIn' | 'off' {
+  if (!session?.credentials?.length) return 'off'
+  return signInState(session) === 'in' ? 'act' : 'signIn'
 }

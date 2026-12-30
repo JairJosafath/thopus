@@ -1,9 +1,22 @@
 // Demo mode's sources, loaded only when the page asks for demo mode.
 
 import { useEffect, useState } from 'react'
+import type { UiSession } from '../k8s/session'
 import type { Trouble } from '../k8s/sources'
 
 export type DemoModule = typeof import('../demo/demoSource')
+
+/**
+ * Who the demo shows signed in: a made-up person, so Settings and the account
+ * have something to show. Actions stay off, so no page offers a change the
+ * demo can't make.
+ */
+export const DEMO_SESSION: UiSession = {
+  actions: false,
+  mode: 'oidc',
+  user: { name: 'ada@example.com', groups: [] },
+  credentials: ['claude-credentials'],
+}
 
 /** How long demo mode waits before it tries to load its chunk again. */
 const DEMO_RETRY_MS = 5000
