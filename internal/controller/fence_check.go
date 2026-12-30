@@ -383,9 +383,12 @@ func (f *FenceChecker) dial(ctx context.Context) (control, fenced model.DialResu
 	return control, fenced, nil
 }
 
-// fenceMeta names a part of a check.
+// fenceMeta names a part of a check. The run and the part both stand before the
+// last hyphen: the Amazon VPC CNI's network policy agent leaves out what comes
+// after it and gives the pods of one node that are then alike each other's
+// policies, so the control would be fenced too (#914).
 func (f *FenceChecker) fenceMeta(run, part string) metav1.ObjectMeta {
-	return metav1.ObjectMeta{Namespace: f.Namespace, Name: "thopus-fence-check-" + run + "-" + part,
+	return metav1.ObjectMeta{Namespace: f.Namespace, Name: "thopus-fence-" + run + "-" + part + "-check",
 		Labels: map[string]string{LabelFenceCheck: part}}
 }
 
