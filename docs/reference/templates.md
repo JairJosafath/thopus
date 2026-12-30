@@ -21,6 +21,7 @@ checks. Its **Deployment** ships it; on Kubernetes a **Compute** sizes it.
 | a command-line program in Python | `cli` | `python-cli` | `python-standard` | none | `gitea-release` |
 | a command-line program in TypeScript | `cli` | `node-cli` | `ts-standard` | none | `gitea-release` |
 | a VS Code extension | `extension` | `vscode-extension` | `ts-standard` | none | `gitea-release` |
+| a browser extension | `extension` | `react-vite` | `ts-standard` | none | `gitea-release` |
 | a Kubernetes operator in Go | `operator` | `go-kubebuilder` | `go-operator-standard` | `small` | `gitea-release` |
 | an HTTP API on AWS Lambda | `function` | `aws-lambda-ts`, `aws-lambda-go` or `aws-lambda-py` | `aws-standard` | none | `gitea-release` |
 | a Node service on AWS, on the internet | `service` | `aws-fargate-ts` | `aws-standard` | none | `gitea-release` |
@@ -71,7 +72,8 @@ the part says why.
 | `python-cli`, `cli` | Python 3.12+ with `argparse` | a wheel and a source archive |
 | `python-cli`, `worker` | A loop that backs off while it fails and stops on SIGTERM | a container image |
 | `python-cli`, `job` | One run, exit 0 or 1, again at each Argo CD release | a container image |
-| `react-vite` | React 19 and TypeScript, built into `dist/` | nginx without root, port 8080 |
+| `react-vite`, `static-site` | React 19 and TypeScript, built into `dist/` | nginx without root, port 8080 |
+| `react-vite`, `extension` | The same page as the popup of a browser extension, with a Manifest V3 `manifest.json` that asks for no permissions | a `.zip` to unpack and load in Chrome with *Load unpacked* |
 | `godot-web` | A small game in Godot 4.7, its rules tested without a screen | nginx without root, port 8000; with `gitea-release`, the site as one archive |
 | `node-cli` | TypeScript for Node 22+, one file | an npm package, `<scope>/<unit>` |
 | `go-cli` | Go 1.27, `run()` tested whole | six binaries and `SHA256SUMS` |
@@ -84,6 +86,9 @@ the part says why.
   it doesn't start unless `AUTH_DISABLED=true`, as in the devcontainer.
 - **`godot-web` doesn't go to AWS yet.** A part has one Framework, and there
   `aws-static-site-ts` brings the bucket and CloudFront. Host the archive yourself.
+- **A website has no release of files.** `gitea-release` refuses a `static-site`
+  that doesn't deploy itself, and says what to pick: `k8s-manifests` serves it. What
+  people load as files, a browser extension, is type `extension`.
 - **The npm scope** is the GitProvider's `spec.packages` at creation, `@thopus` by default.
 - **The Go module path** is the repository's where the host serves modules, else
   `thopus.local/<project>/<unit>`.

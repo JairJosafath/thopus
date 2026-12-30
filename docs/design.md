@@ -316,8 +316,12 @@ Domains catalog page, a Problem's Domains and a Unit's `DomainsApplied`.
    Framework with `deploysItself: true` (the AWS ones) takes no Compute and
    no Deployment but `gitea-release`, whose release carries its synthesized
    cloud assembly, else reason `DeploysItself`; and `gitea-release` ships a
-   function, service or static-site only for such a Framework, else reason
-   `UnsupportedType`.
+   function, service, static-site, worker or job only for such a Framework,
+   else reason `UnsupportedType`, whose message names what to pick instead: a
+   website is served, not downloaded. A browser extension is the web build
+   that people download, so it is type `extension`, on `react-vite`, and its
+   release holds the zip they load unpacked
+   ([plans/browser-extension.md](plans/done/browser-extension.md), #929).
 3. **Create the repository** in the GitProvider's organization.
 4. **Render the layers** in order: Framework, Standard, Compute, Deployment,
    then each Connector. Templates are Go `text/template` files given the

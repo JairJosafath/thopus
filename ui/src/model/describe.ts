@@ -126,7 +126,7 @@ const UNIT_TYPES: Record<UnitType, string> = {
   worker: 'worker',
   'mobile-app': 'mobile app',
   cli: 'command-line tool',
-  extension: 'editor extension',
+  extension: 'editor or browser extension',
   operator: 'Kubernetes operator',
   function: 'serverless function',
 }

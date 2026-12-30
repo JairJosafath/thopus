@@ -92,6 +92,11 @@ var templateCombos = []struct {
 		{model.SideStandard, "ts-standard"},
 		{model.SideDeployment, "gitea-release"},
 	}},
+	{"browser extension", "extension", []side{
+		{model.SideFramework, "react-vite"},
+		{model.SideStandard, "ts-standard"},
+		{model.SideDeployment, model.DeploymentHostRelease},
+	}},
 	{"kubebuilder operator", "operator", []side{
 		{model.SideFramework, "go-kubebuilder"},
 		{model.SideStandard, "go-operator-standard"},

@@ -117,7 +117,8 @@ func TestCheckDeploysItself(t *testing.T) {
 	t.Parallel()
 	fargate := CatalogEntry{Side: SideFramework, Name: "aws-fargate-ts", DeploysItself: true}
 	fastapi := CatalogEntry{Side: SideFramework, Name: "python-fastapi"}
-	reactVite := CatalogEntry{Side: SideFramework, Name: "react-vite"}
+	reactVite := CatalogEntry{Side: SideFramework, Name: "react-vite", SupportedTypes: []string{TypeStaticSite, TypeExtension}}
+	godot := CatalogEntry{Side: SideFramework, Name: "godot-web", SupportedTypes: []string{TypeStaticSite}}
 	pythonCLI := CatalogEntry{Side: SideFramework, Name: "python-cli"}
 	queue := CatalogEntry{Side: SideFramework, Name: "aws-queue-ts", DeploysItself: true}
 	schedule := CatalogEntry{Side: SideFramework, Name: "aws-schedule-ts", DeploysItself: true}
@@ -136,9 +137,13 @@ func TestCheckDeploysItself(t *testing.T) {
 			"gitea-release ships a service only for a Framework that deploys itself, its cloud assembly; python-fastapi doesn't"},
 		"gitea-release for a static site that doesn't deploy itself (#1607)": {reactVite, "static-site", "", "gitea-release",
 			"gitea-release ships a static-site only for a Framework that deploys itself"},
-		"gitea-release for a CLI":                 {pythonCLI, "cli", "", "gitea-release", ""},
-		"gitea-release for an AWS worker (#1773)": {queue, "worker", "", "gitea-release", ""},
-		"gitea-release for an AWS job (#1773)":    {schedule, "job", "", "gitea-release", ""},
+		"gitea-release for a website names both ways out (#929)": {reactVite, "static-site", "", "gitea-release",
+			"react-vite doesn't, so pick the Deployment that deploys it, such as k8s-manifests; " +
+				"a browser extension, released as files that a person loads, is type extension with gitea-release"},
+		"gitea-release for a browser extension (#929)": {reactVite, "extension", "", "gitea-release", ""},
+		"gitea-release for a CLI":                      {pythonCLI, "cli", "", "gitea-release", ""},
+		"gitea-release for an AWS worker (#1773)":      {queue, "worker", "", "gitea-release", ""},
+		"gitea-release for an AWS job (#1773)":         {schedule, "job", "", "gitea-release", ""},
 		"gitea-release for a worker that doesn't deploy itself (#1773)": {pythonCLI, "worker", "small", "gitea-release",
 			"gitea-release ships a worker only for a Framework that deploys itself, its cloud assembly; python-cli doesn't"},
 		"gitea-release for a job that doesn't deploy itself (#1773)": {pythonCLI, "job", "small", "gitea-release",
@@ -154,6 +159,11 @@ func TestCheckDeploysItself(t *testing.T) {
 		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
 			t.Errorf("%s: %v, want one saying %q", name, err, c.want)
 		}
+	}
+	// A Framework that makes no extension doesn't offer one (#929).
+	if err := CheckDeploysItself(godot, TypeStaticSite, "", DeploymentGiteaRelease); err == nil ||
+		!strings.HasSuffix(err.Error(), "such as k8s-manifests") {
+		t.Errorf("a game with gitea-release: %v, want one that ends naming k8s-manifests", err)
 	}
 }
 

@@ -166,7 +166,7 @@ describe('small helpers', () => {
   it('names every Unit type in words, and passes unknown ones through', () => {
     expect(describeUnitType('static-site')).toBe('static site')
     expect(describeUnitType('cli')).toBe('command-line tool')
-    expect(describeUnitType('extension')).toBe('editor extension')
+    expect(describeUnitType('extension')).toBe('editor or browser extension')
     expect(describeUnitType('operator')).toBe('Kubernetes operator')
     expect(describeUnitType('function')).toBe('serverless function')
     expect(describeUnitType('plugin')).toBe('plugin')

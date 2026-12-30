@@ -1,0 +1,11 @@
+{{ if eq .Type "extension" -}}
+{
+  "manifest_version": 3,
+  "name": {{ printf "%q" (or .DisplayName .Unit) }},
+  "description": "The {{ .Unit }} browser extension.",
+  "action": {
+    "default_title": {{ printf "%q" (or .DisplayName .Unit) }},
+    "default_popup": "index.html"
+  }
+}
+{{ end -}}

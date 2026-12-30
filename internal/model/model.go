@@ -209,12 +209,20 @@ func (e *SelfDeployError) Error() string {
 // DeploymentGiteaRelease for a Unit of type typ that is a function,
 // service, static-site, worker or job when its Framework doesn't deploy
 // itself: only a self-deploying Framework's make dist writes a release that
-// ships one (#1607, #1773).
+// ships one (#1607, #1773). A browser extension is not refused: it is of type
+// extension, on a Framework that also builds websites (#929).
 func CheckDeploysItself(framework CatalogEntry, typ, compute, deployment string) error {
 	if !framework.DeploysItself {
 		if deployment == DeploymentGiteaRelease && slices.Contains(releasedByCloudAssembly, typ) {
-			return fmt.Errorf("%s ships a %s only for a Framework that deploys itself, its cloud assembly; "+
-				"%s doesn't, so pick the Deployment that deploys it", DeploymentGiteaRelease, typ, framework.Name)
+			err := fmt.Errorf("%s ships a %s only for a Framework that deploys itself, its cloud assembly; "+
+				"%s doesn't, so pick the Deployment that deploys it, such as %s",
+				DeploymentGiteaRelease, typ, framework.Name, DeploymentK8sManifests)
+			if framework.Supports(TypeExtension) {
+				// A website is served; what people load as files is an extension (#929).
+				err = fmt.Errorf("%w; a browser extension, released as files that a person loads, is type %s with %s",
+					err, TypeExtension, DeploymentGiteaRelease)
+			}
+			return err
 		}
 		return nil
 	}
