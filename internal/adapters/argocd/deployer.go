@@ -36,6 +36,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
@@ -434,6 +435,17 @@ func refused(cause error) error {
 	return &ports.Error{Kind: ports.ErrCredentialRefused, Cause: cause}
 }
 
+// apiError is err, and when what answered was no Kubernetes API, a proxy say,
+// err with the HTTP status in place of the page that client-go quotes.
+func apiError(err error) error {
+	status, ok := errors.AsType[*apierrors.StatusError](err)
+	if !ok || !apierrors.HasStatusCause(err, metav1.CauseTypeUnexpectedServerResponse) {
+		return err
+	}
+	return model.ShortHostError(fmt.Sprintf("the API server's address answered HTTP %d, not as an API server does",
+		status.ErrStatus.Code), err)
+}
+
 // portError makes a failure of verb on resource in namespace one of the
 // port's errors where it is one, keeping the API server's: a cluster without
 // Argo CD's kinds, a namespace that isn't there or a credential the verb is
@@ -441,6 +453,7 @@ func refused(cause error) error {
 // invalid is the adapter's own bug and stays a plain error; anything else
 // (the network, a timeout, the API server down) is unreachable.
 func portError(err error, verb, resource, namespace string) error {
+	err = apiError(err)
 	switch {
 	case err == nil:
 		return nil

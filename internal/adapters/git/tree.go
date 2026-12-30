@@ -51,7 +51,7 @@ func CommitTree(ctx context.Context, repoURL string, creds *ports.Credentials, s
 	err = repo.FetchContext(ctx, &git.FetchOptions{RemoteName: remoteName, Auth: auth(creds), RefSpecs: specs,
 		Tags: git.NoTags})
 	if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
-		return "", fmt.Errorf("fetch %s: %w", repoURL, err)
+		return "", fmt.Errorf("fetch %s: %w", repoURL, hostError(err))
 	}
 	commit, err := repo.CommitObject(plumbing.NewHash(sha))
 	if err != nil {

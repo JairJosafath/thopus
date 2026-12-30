@@ -193,7 +193,7 @@ func (p *push) blob(entry string, size int64, r io.Reader) error {
 			return vr.err
 		}
 		if err != nil {
-			return fmt.Errorf("upload %s: %w", h, err)
+			return fmt.Errorf("upload %s: %w", h, hostError(err))
 		}
 		// A blob the registry has is skipped, never read; reading it
 		// still checks its digest.
@@ -220,7 +220,7 @@ func (p *push) blob(entry string, size int64, r io.Reader) error {
 func (p *push) upload(h v1.Hash, b []byte) error {
 	l := &streamLayer{digest: h, size: int64(len(b)), b: b}
 	if err := p.pusher.Upload(p.ctx, p.repo, l); err != nil {
-		return fmt.Errorf("upload %s: %w", h, err)
+		return fmt.Errorf("upload %s: %w", h, hostError(err))
 	}
 	return nil
 }
@@ -310,7 +310,7 @@ func (p *push) walk(d v1.Descriptor, seen map[v1.Hash]bool, order *[]v1.Hash) er
 
 func (p *push) put(ref name.Reference, h v1.Hash) error {
 	if err := p.pusher.Put(p.ctx, ref, p.manifests[h]); err != nil {
-		return fmt.Errorf("put %s: %w", ref, err)
+		return fmt.Errorf("put %s: %w", ref, hostError(err))
 	}
 	return nil
 }

@@ -17,6 +17,7 @@ limitations under the License.
 package model
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 	"time"
@@ -84,17 +85,16 @@ const (
 )
 
 // ProxyAnswerOf reads the Go proxy's HTTP answer to a version's .info request:
-// the answer and the proxy's own first line, for a message.
+// the answer and the proxy's own first line, short, for a message. The caller
+// passes the body of a text/plain answer alone, the protocol's error format.
 func ProxyAnswerOf(code int, body string) (ProxyAnswer, string) {
 	line, _, _ := strings.Cut(strings.TrimSpace(body), "\n")
-	if len(line) > 300 {
-		line = line[:300] + "..."
-	}
+	line = HostErrorText(line)
 	switch code {
 	case 200:
 		return ProxyFound, ""
 	case 404, 410:
-		return ProxyMissing, line
+		return ProxyMissing, cmp.Or(line, fmt.Sprintf("HTTP %d", code))
 	}
 	if line == "" {
 		return ProxyUnreachable, fmt.Sprintf("HTTP %d", code)
