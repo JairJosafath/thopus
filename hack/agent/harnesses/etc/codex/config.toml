@@ -1,5 +1,6 @@
-# The agent image's settings for Codex: no check for an update, no metrics, and
-# no plugins, whose list it downloads at every start.
+# The agent image's settings for Codex: no check for an update, no metrics, no
+# plugins, whose list it downloads at every start, and no Statsig, which it asks
+# for its feature flags at every start from 0.180.0 on, metrics off or not.
 check_for_update_on_startup = false
 
 [analytics]
@@ -7,3 +8,4 @@ enabled = false
 
 [features]
 plugins = false
+statsig_gates = false
