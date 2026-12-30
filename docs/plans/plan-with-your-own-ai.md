@@ -323,11 +323,19 @@ What the step settled:
 at an `OutsideAccountRefused`. It gives and takes access with `GiveWriteAccess` and `RemoveAccountAccess`, and refuses a name with
 `model.AccountClaimed` first. A name stays its Agent's after a *Stop*, so the name that step 10 proposes has something new in it each time.
 
-### 4. The context commands
+### 4. The context commands (done)
 
-- **What:** `cmd/thopus-agent/{context,tasks}.go` move to `internal/contextcli`; the program's name in the texts becomes a parameter. No behaviour changes.
+- **What:** `cmd/thopus-agent/{context,draw,tasks}.go` move to `internal/contextcli`; the program's name in the texts becomes a parameter. No behaviour changes.
 - **Files:** those and `cmd/thopus-agent/main.go`. No layer rule in `.golangci.yml` has to name the new package, so that reserved file stays as it is.
 - **Done when:** the tests move with it and pass, and `thopus-agent context` prints what it did.
+- **Decided:** a program offers the commands as `contextcli.CLI{Program, Dir}`. `draw.go` moves too, as `context draw` is one of them.
+- **A second parameter, `Dir`:** the commands took `context/`, `plan/` and `seen/` from the folder the process runs in. That is right in a sandbox and wrong
+  for `thopus mcp`, which stays in one folder while each claim is a clone in another. Relative paths start from `Dir`; `thopus-agent` leaves it empty.
+  No environment variable is read.
+- **For step 8:** this step gives `thopus` no command. The answers of `thopus_context` read any file the question names, as in a shell; step 8 decides
+  what it takes from an MCP client.
+- **Two tests stay in `cmd/thopus-agent`:** the one that holds its output to what the program printed before the move, byte for byte, and the one that draws
+  the deposit example, because the table in `hack/test-packages.sh` names that package as the example's reader.
 
 ### 5. Show and wait
 

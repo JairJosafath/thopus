@@ -14,7 +14,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package main
+// Package contextcli is the subcommand context of the programs that agents run:
+// it asks a Problem's context a question, in text, with the calls of
+// internal/ontology (docs/dev/ontology.md). thopus-agent offers it in a sandbox
+// (#807); thopus is to offer the same to an agent outside the cluster (#962).
+// It reads files and prints; it writes nothing.
+package contextcli
 
 import (
 	"errors"
@@ -30,14 +35,31 @@ import (
 	"github.com/JairJosafath/thopus/internal/ontology"
 )
 
-// contextCommand asks a Problem's context a question, in text: the calls of
-// internal/ontology for an agent with a shell. It reads files and prints; it
-// writes nothing (docs/dev/ontology.md).
-const contextCommand = "context"
+// Command is the subcommand's name.
+const Command = "context"
 
-const contextUsage = `thopus-agent context asks a Problem's context a question.
+// CLI is the subcommand as one program offers it.
+type CLI struct {
+	// Program is what the texts tell an agent to type before context.
+	Program string
+	// Dir is the folder a relative path starts from, that of context/ and
+	// plan/. Empty, it is the one the process runs in, as in a sandbox.
+	Dir string
+}
 
-  thopus-agent context [-in FOLDER] [-units UNIT,...] COMMAND
+// at is where a path that an agent names, or a default, lies on the disk. The
+// texts say the path as it was named.
+func (c CLI) at(path string) string {
+	if c.Dir == "" || filepath.IsAbs(path) {
+		return path
+	}
+	return filepath.Join(c.Dir, path)
+}
+
+// contextUsage is the help; its two %[1]s are the program.
+const contextUsage = `%[1]s context asks a Problem's context a question.
+
+  %[1]s context [-in FOLDER] [-units UNIT,...] COMMAND
 
 FOLDER holds the context's .md files (default: context). -units are the Units
 of the Problem, and shop>api is the Unit shop that uses api; without it,
@@ -83,10 +105,17 @@ type errQuestion struct{ error }
 
 func ask(format string, args ...any) error { return errQuestion{fmt.Errorf(format, args...)} }
 
-func contextMain(args []string, out, errOut io.Writer) int {
-	text, err := answer(args, errOut)
+// errFlags is a question whose flags are wrong; Main says how to see them.
+type errFlags struct{ error }
+
+// Main answers the question in args and returns the exit code.
+func (c CLI) Main(args []string, out, errOut io.Writer) int {
+	text, err := c.answer(args, errOut)
 	if errors.Is(err, flag.ErrHelp) {
-		text, err = contextUsage, nil
+		text, err = fmt.Sprintf(contextUsage, c.Program), nil
+	}
+	if errors.As(err, new(errFlags)) {
+		err = ask("%w; %s context -h shows its flags", err, c.Program)
 	}
 	if err != nil {
 		_, _ = fmt.Fprintln(errOut, err)
@@ -114,7 +143,7 @@ func flags(name string, args []string, define func(*flag.FlagSet)) ([]string, er
 			if errors.Is(err, flag.ErrHelp) {
 				return nil, err
 			}
-			return nil, ask("%s: %v; thopus-agent context -h shows its flags", name, err)
+			return nil, errFlags{fmt.Errorf("%s: %w", name, err)}
 		}
 		if fs.NArg() == 0 {
 			return words, nil
@@ -123,9 +152,9 @@ func flags(name string, args []string, define func(*flag.FlagSet)) ([]string, er
 	}
 }
 
-func answer(args []string, warnings io.Writer) (string, error) {
+func (c CLI) answer(args []string, warnings io.Writer) (string, error) {
 	in, named := "context", ""
-	top := flag.NewFlagSet(contextCommand, flag.ContinueOnError)
+	top := flag.NewFlagSet(Command, flag.ContinueOnError)
 	top.SetOutput(io.Discard)
 	top.StringVar(&in, "in", in, "")
 	top.StringVar(&named, "units", "", "")
@@ -133,7 +162,7 @@ func answer(args []string, warnings io.Writer) (string, error) {
 		if errors.Is(err, flag.ErrHelp) {
 			return "", err
 		}
-		return "", ask("%v; thopus-agent context -h shows its flags", err)
+		return "", errFlags{err}
 	}
 	if args = top.Args(); len(args) == 0 || args[0] == "help" {
 		return "", flag.ErrHelp
@@ -150,37 +179,43 @@ func answer(args []string, warnings io.Writer) (string, error) {
 	}
 	switch command {
 	case "compare":
-		return compare(in, units, args, warnings)
+		return c.compare(in, units, args, warnings)
 	case "plan":
-		return plan(in, units, args)
+		return c.plan(in, units, args)
 	case "seen":
-		return seenWorking(in, units, args, warnings)
+		return c.seenWorking(in, units, args, warnings)
 	case "tasks", taskCommand:
-		return tasks(".", in, units, command, args, warnings)
+		return c.tasks(in, units, command, args, warnings)
 	}
+	commands := c.commands()
 	do, ok := commands[command]
 	if !ok {
-		return "", ask("%q is no command; use one of: %s", command, strings.Join(commandNames(), ", "))
+		return "", ask("%q is no command; use one of: %s", command, strings.Join(commandNames(commands), ", "))
 	}
-	g, wrong, err := open(in, units)
+	g, wrong, err := c.open(in, units)
 	if err != nil {
 		return "", err
 	}
 	if command == "check" && len(wrong) > 0 {
 		return "", fmt.Errorf("%s:\n%w", in, wrong)
 	}
-	warn(warnings, in, wrong)
+	c.warn(warnings, in, wrong)
 	return do(g, args)
 }
 
-var commands = map[string]func(*ontology.Graph, []string) (string, error){
-	"check": check, "about": about, "list": list, "find": list, "get": get,
-	"breaks": func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Breaks, a) },
-	"rests":  func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Rests, a) },
-	"slice":  slice, "gaps": gaps, "draw": draw, "choices": choices, "route": route,
+type command = func(*ontology.Graph, []string) (string, error)
+
+// commands are those that ask one graph.
+func (c CLI) commands() map[string]command {
+	return map[string]command{
+		"check": c.check, "about": about, "list": list, "find": list, "get": get,
+		"breaks": func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Breaks, a) },
+		"rests":  func(g *ontology.Graph, a []string) (string, error) { return trace(g, ontology.Rests, a) },
+		"slice":  slice, "gaps": gaps, "draw": c.draw, "choices": choices, "route": route,
+	}
 }
 
-func commandNames() []string {
+func commandNames(commands map[string]command) []string {
 	names := append(make([]string, 0, 6+len(commands)), "words", "compare", "plan", "seen", "tasks", "task")
 	for name := range commands {
 		names = append(names, name)
@@ -191,7 +226,7 @@ func commandNames() []string {
 
 // seenWorking says how each link stands with what was seen. Without a folder of
 // it nothing was seen yet, which is an answer too.
-func seenWorking(in string, units []ontology.Unit, args []string, warnings io.Writer) (string, error) {
+func (c CLI) seenWorking(in string, units []ontology.Unit, args []string, warnings io.Writer) (string, error) {
 	from := filepath.Join(filepath.Dir(filepath.Clean(in)), model.SeenDir)
 	words, err := flags("seen", args, func(fs *flag.FlagSet) { fs.StringVar(&from, "from", from, "") })
 	if err != nil {
@@ -200,20 +235,20 @@ func seenWorking(in string, units []ontology.Unit, args []string, warnings io.Wr
 	if err := none("seen", words); err != nil {
 		return "", err
 	}
-	g, wrong, err := open(in, units)
+	g, wrong, err := c.open(in, units)
 	if err != nil {
 		return "", err
 	}
-	warn(warnings, in, wrong)
+	c.warn(warnings, in, wrong)
 	files := ontology.Files{}
-	folder, err := os.OpenRoot(from)
+	folder, err := os.OpenRoot(c.at(from))
 	if errors.Is(err, os.ErrNotExist) {
 		return g.SeenText(), nil
 	} else if err != nil {
 		return "", errQuestion{err}
 	}
 	defer func() { _ = folder.Close() }()
-	entries, err := os.ReadDir(from)
+	entries, err := os.ReadDir(c.at(from))
 	if err != nil {
 		return "", errQuestion{err}
 	}
@@ -228,18 +263,19 @@ func seenWorking(in string, units []ontology.Unit, args []string, warnings io.Wr
 		files[filepath.Join(from, e.Name())] = string(text)
 	}
 	seen, bad := ontology.ReadSeen(files)
-	warn(warnings, from, bad)
+	c.warn(warnings, from, bad)
 	return g.WithSeen(seen).SeenText(), nil
 }
 
-func warn(to io.Writer, folder string, wrong ontology.Errors) {
+func (c CLI) warn(to io.Writer, folder string, wrong ontology.Errors) {
 	if len(wrong) > 0 {
-		_, _ = fmt.Fprintf(to, "%d things are wrong in %s and left out here: thopus-agent context check\n",
-			len(wrong), folder)
+		_, _ = fmt.Fprintf(to, "%d things are wrong in %s and left out here: %s context check\n",
+			len(wrong), folder, c.Program)
 	}
 }
 
-func open(folder string, units []ontology.Unit) (*ontology.Graph, ontology.Errors, error) {
+func (c CLI) open(folder string, units []ontology.Unit) (*ontology.Graph, ontology.Errors, error) {
+	folder = c.at(folder)
 	// Stat, as a folder that isn't there is a wrong question.
 	_, err := os.Stat(folder) //nolint:gosec // G703: reading the folder the agent names is the command's job
 	if err != nil {
@@ -261,8 +297,8 @@ func none(name string, args []string) error {
 	return nil
 }
 
-func check(g *ontology.Graph, args []string) (string, error) {
-	return "Nothing is wrong with its form. What is missing: thopus-agent context gaps\n", none("check", args)
+func (c CLI) check(_ *ontology.Graph, args []string) (string, error) {
+	return "Nothing is wrong with its form. What is missing: " + c.Program + " context gaps\n", none("check", args)
 }
 
 func about(g *ontology.Graph, args []string) (string, error) {
@@ -424,20 +460,20 @@ func gaps(g *ontology.Graph, args []string) (string, error) {
 	return b.String(), nil
 }
 
-func compare(in string, units []ontology.Unit, args []string, warnings io.Writer) (string, error) {
+func (c CLI) compare(in string, units []ontology.Unit, args []string, warnings io.Writer) (string, error) {
 	if len(args) != 1 {
 		return "", ask("compare needs one folder: that of the older context")
 	}
-	older, wrong, err := open(args[0], units)
+	older, wrong, err := c.open(args[0], units)
 	if err != nil {
 		return "", err
 	}
-	warn(warnings, args[0], wrong)
-	newer, wrong, err := open(in, units)
+	c.warn(warnings, args[0], wrong)
+	newer, wrong, err := c.open(in, units)
 	if err != nil {
 		return "", err
 	}
-	warn(warnings, in, wrong)
+	c.warn(warnings, in, wrong)
 	var b strings.Builder
 	for _, c := range newer.Compare(older) {
 		b.WriteString(c.String() + "\n")
@@ -450,7 +486,7 @@ func compare(in string, units []ontology.Unit, args []string, warnings io.Writer
 
 // plan works out what a round's changes would do, as the operator does before
 // it takes them. It writes nothing.
-func plan(in string, units []ontology.Unit, args []string) (string, error) {
+func (c CLI) plan(in string, units []ontology.Unit, args []string) (string, error) {
 	changes, fresh := "plan/changes.yaml", "plan/context"
 	words, err := flags("plan", args, func(fs *flag.FlagSet) {
 		fs.StringVar(&changes, "changes", changes, "")
@@ -462,9 +498,9 @@ func plan(in string, units []ontology.Unit, args []string) (string, error) {
 	if err := none("plan", words); err != nil {
 		return "", err
 	}
-	now, noContext := contextFiles(in)
-	text, noChanges := os.ReadFile(changes) //nolint:gosec // G304: reading the file the agent names is the command's job
-	files, noFiles := contextFiles(fresh)
+	now, noContext := contextFiles(c.at(in))
+	text, noChanges := os.ReadFile(c.at(changes)) //nolint:gosec // G304: reading the file the agent names is the command's job
+	files, noFiles := contextFiles(c.at(fresh))
 	// A first round has no context yet, and a round needn't have both others.
 	for _, err := range []error{noContext, noChanges, noFiles} {
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
