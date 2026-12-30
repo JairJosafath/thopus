@@ -2435,3 +2435,74 @@ func TestLeavesAllowedAsOnBase(t *testing.T) {
 		}
 	}
 }
+
+// #962: a plan an outside agent wrote is accepted by the checks and then by a
+// person, at its commit. Nothing else ends the wait.
+func TestNextTaskStepOutsidePlan962(t *testing.T) {
+	t.Parallel()
+	const sha, older = "0123456789abcdef", "fedcba9876543210"
+	accepted := TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3, PlanChecked: true, PlanOutside: true}
+	waiting := func(round int, approve, changes ChatWord) TaskFacts {
+		f := TaskFacts{Phase: TaskAwaitingApproval, Round: round, MaxRounds: 3, PlanChecked: true, PlanOutside: true}
+		f.WaitingPull.People, f.WaitingPull.Ignored = ChatSpecVerdict(approve, changes, sha)
+		return f
+	}
+	with := func(f TaskFacts, change func(*TaskFacts)) TaskFacts { change(&f); return f }
+	none := ChatWord{}
+	for _, tc := range []struct {
+		name  string
+		facts TaskFacts
+		want  TaskAction
+		says  string
+	}{
+		{"an accepted plan waits", accepted, ActionAwaitApproval, "waits for a person"},
+		{"in a later try too", with(accepted, func(f *TaskFacts) { f.Round = 3 }), ActionAwaitApproval, ""},
+		{"an unchecked one waits for the check", with(accepted, func(f *TaskFacts) { f.PlanChecked = false }), ActionWait, "check the plan"},
+		{"a refused one goes back", with(accepted, func(f *TaskFacts) { f.PlanRefusals = "Unit/web: no" }), ActionRetry, "Unit/web: no"},
+		{"a refused one that asks goes back", with(accepted, func(f *TaskFacts) { f.PlanRefusals, f.PlanAsks = "Unit/web: no", true }),
+			ActionRetry, "Unit/web: no"},
+		{"one that only asks has nothing to approve", with(accepted, func(f *TaskFacts) { f.PlanAsks = true }), ActionPlanAccepted, ""},
+		{"one of the cluster doesn't wait", with(accepted, func(f *TaskFacts) { f.PlanOutside = false }), ActionPlanAccepted, ""},
+		{"nobody said a word", waiting(1, none, none), ActionWait, "waits for a person"},
+		{"an approval of its commit", waiting(1, ChatWord{Value: sha, By: "ada"}, none), ActionPlanAccepted, "ada approved"},
+		{"an approval of another commit", waiting(1, ChatWord{Value: older, By: "ada"}, none), ActionWait, "doesn't count"},
+		{"an approval of nobody", waiting(1, ChatWord{Value: sha}, none), ActionWait, "names nobody"},
+		{"an approval on the Git host, where the agent has an account", with(waiting(1, none, none), func(f *TaskFacts) {
+			f.WaitingPull.People = PersonVerdict{ApprovedBy: "ada"}
+		}), ActionWait, "waits for a person"},
+		{"a merge on the Git host", with(waiting(1, none, none), func(f *TaskFacts) { f.WaitingPull.Merged = true }), ActionWait, ""},
+		{"nor does a plan leave the wait because its run is forgotten", with(waiting(1, none, none), func(f *TaskFacts) {
+			f.PlanOutside = false
+		}), ActionWait, ""},
+		{"a request for changes", waiting(1, none, ChatWord{Value: sha + " Use one part.", By: "ada"}), ActionRetry, "Use one part."},
+		{"in the last try too", waiting(3, none, ChatWord{Value: sha + " Use one part.", By: "ada"}), ActionRetry, "Use one part."},
+		{"beside an approval", waiting(1, ChatWord{Value: sha, By: "bo"}, ChatWord{Value: sha + " Use one part.", By: "ada"}),
+			ActionRetry, "Use one part."},
+		{"of another commit", waiting(1, none, ChatWord{Value: older + " Use one part.", By: "ada"}), ActionWait, "don't count"},
+	} {
+		tc.facts.Plan = true
+		got := NextTaskStep(tc.facts)
+		if got.Action != tc.want || !strings.Contains(got.Message+"\n"+got.Feedback, tc.says) {
+			t.Errorf("#962 %s: %+v, want %s saying %q", tc.name, got, tc.want, tc.says)
+		}
+		if asked := tc.want == ActionRetry && tc.facts.Phase == TaskAwaitingApproval; got.TriesAgain != asked {
+			t.Errorf("#962 %s: TriesAgain = %v, want %v", tc.name, got.TriesAgain, asked)
+		}
+	}
+}
+
+// #962: a person's request for changes starts the count of tries again: asked
+// in try 3 of 3, tries 4 and 5 may still be refused, and 6 is the last.
+func TestTriesAgainAfterAPerson962(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		round, asked int
+		want         TaskAction
+	}{{2, 0, ActionRetry}, {3, 0, ActionFail}, {4, 3, ActionRetry}, {5, 3, ActionRetry}, {6, 3, ActionFail}, {6, 5, ActionRetry}} {
+		got := NextTaskStep(TaskFacts{Plan: true, PlanOutside: true, Phase: TaskChecking, Round: tc.round, MaxRounds: 3,
+			TriesFrom: tc.asked, PlanChecked: true, PlanRefusals: "Unit/web: no"})
+		if got.Action != tc.want || got.TriesAgain {
+			t.Errorf("#962 try %d, asked in %d: %+v, want %s", tc.round, tc.asked, got, tc.want)
+		}
+	}
+}

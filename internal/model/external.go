@@ -25,10 +25,11 @@ import (
 // Task (docs/plans/done/external-agents.md, decisions 4 and 5).
 type Spot string
 
-// Spots. Implementer, SpecWriter and Triager are the ones an external
-// Agent may fill: each is judged after it, by CI and the reviewer or by
-// TriageProblem. The others decide a merge or are the measure, and always
-// run in the cluster.
+// Spots. Implementer, SpecWriter, Triager and, once planOutside says so,
+// Planner are the ones an external Agent may fill: each is judged after it, by
+// CI and the reviewer, by TriageProblem, or by a person who approves the plan
+// (docs/plans/plan-with-your-own-ai.md). The others decide a merge or are the
+// measure, and always run in the cluster.
 const (
 	SpotImplementer Spot = "implementer"
 	SpotSpecWriter  Spot = "specWriter"
@@ -52,10 +53,21 @@ type ExternalAgent struct {
 	Roles    []Spot
 }
 
-// externalSpots are the spots an external Agent may fill.
-var externalSpots = []Spot{SpotImplementer, SpotSpecWriter, SpotTriager}
+// planOutside lets an external Agent plan (#962). It stays off until the
+// operator can offer a plan (step 6 of docs/plans/plan-with-your-own-ai.md).
+const planOutside = false
 
-// spotWords names a spot an external Agent never fills, for the message.
+// externalSpots are the spots an external Agent may fill, with planners when
+// they may.
+func externalSpots(planners bool) []Spot {
+	spots := []Spot{SpotImplementer, SpotSpecWriter, SpotTriager}
+	if planners {
+		spots = append(spots, SpotPlanner)
+	}
+	return spots
+}
+
+// spotWords names a spot an external Agent doesn't fill, for the message.
 var spotWords = map[Spot]string{
 	SpotReviewer:  "a reviewer",
 	SpotVerifier:  "a verifier",
@@ -71,10 +83,14 @@ var spotWords = map[Spot]string{
 // refused says why, and the Crew or Task stops with ExternalNotAllowed. An
 // Agent that is not external runs in the cluster, refused empty.
 func ExternalRun(spot Spot, agent ExternalAgent, hasIssue bool) (outside bool, refused string) {
+	return externalRun(spot, agent, hasIssue, planOutside)
+}
+
+func externalRun(spot Spot, agent ExternalAgent, hasIssue, planners bool) (outside bool, refused string) {
 	if !agent.External {
 		return false, ""
 	}
-	if !slices.Contains(externalSpots, spot) {
+	if !slices.Contains(externalSpots(planners), spot) {
 		words, ok := spotWords[spot]
 		if !ok {
 			words = "the spot " + string(spot)

@@ -36,7 +36,7 @@ const (
 	// TaskVerifying is a change the reviewer approved, which the Task's
 	// verifier builds, starts and checks against its criteria before it merges.
 	TaskVerifying = "Verifying"
-	// TaskAwaitingApproval is a spec, or a change its Crew's approval rules
+	// TaskAwaitingApproval is a plan an outside agent wrote, a spec, or a change its Crew's approval rules
 	// hold for a person, that passed CI and the factory's review and waits
 	// for a person to approve its pull request.
 	TaskAwaitingApproval = "AwaitingApproval"
@@ -535,6 +535,17 @@ type TaskFacts struct {
 	// PlanRefusals are its reasons when it refused the plan.
 	PlanChecked  bool
 	PlanRefusals string
+	// PlanOutside means one of the Task's runs was outside the cluster
+	// (PlannedOutside): a plan the Problem accepted then waits for a person's
+	// approval of its commit (AwaitingApproval). No fact here holds the
+	// Problem's autopilot, because none shortens that wait.
+	PlanOutside bool
+	// PlanAsks means the plan builds nothing and only asks the person something
+	// (Plan.NeedsInput), so there is nothing in it to approve.
+	PlanAsks bool
+	// TriesFrom is the last round in which a person asked for changes
+	// (TaskStep.TriesAgain), zero when none did: MaxRounds counts from there.
+	TriesFrom int
 	// Triage means a Triage Task: one triager run on an issue, whose decision
 	// the operator applies. It has no protection, queue, CI or review, and no
 	// second round: a failed run fails the Task, and its Crew tries again.
@@ -1288,7 +1299,8 @@ const (
 	ActionScored TaskAction = "Scored"
 	// ActionAwaitApproval posts the agents' approval of a spec, or of a change
 	// its Crew's approval rules hold for a person, and has it wait for a
-	// person's (AwaitingApproval).
+	// person's (AwaitingApproval). A plan an outside agent wrote waits there too;
+	// it has no pull request to post on.
 	ActionAwaitApproval TaskAction = "AwaitApproval"
 	// ActionSpecDeclined fails a Spec Task whose pull request a person closed
 	// unmerged, and hands its issue back.
@@ -1337,6 +1349,10 @@ type TaskStep struct {
 	// reviewed, not merged, and a conflict goes back to the implementer as
 	// ReviewConflictStep says. Neither costs a round.
 	BeforeReview bool
+	// TriesAgain means a person asked for changes to a plan: the count of tries
+	// starts again after this round (TaskFacts.TriesFrom). MaxRounds is there to
+	// stop a planner that can't, and not a person who wants something else.
+	TriesAgain bool
 }
 
 // PauseState is where a Task is in a pause of its runs (its Crew's or Problem's
@@ -1653,7 +1669,7 @@ func clock(t time.Time) string {
 
 // planStep decides what happens next to a Plan Task: the planner pushes a
 // plan, and the Problem checks it. A refused plan costs a round, as a refused
-// change does.
+// change does. One that an outside agent wrote then waits for a person.
 func planStep(f TaskFacts) TaskStep {
 	switch f.Phase {
 	case "", TaskPending:
@@ -1666,10 +1682,37 @@ func planStep(f TaskFacts) TaskStep {
 			return TaskStep{Action: ActionWait, Message: "Waiting for the Problem to check the plan"}
 		case f.PlanRefusals != "":
 			return roundFailed(f, "The Problem refused the plan:\n"+f.PlanRefusals)
+		case f.PlanOutside && !f.PlanAsks:
+			return TaskStep{Action: ActionAwaitApproval, Reason: ReasonAwaitingApproval,
+				Message: "The Problem's checks passed; " + planWaits}
 		}
 		return TaskStep{Action: ActionPlanAccepted, Message: "The Problem accepted the plan"}
+	case TaskAwaitingApproval:
+		return planAwaitingStep(f)
 	}
 	return TaskStep{Action: ActionNone}
+}
+
+// planWaits says what a plan of an outside agent waits for.
+const planWaits = "the plan waits for a person to approve it, as an agent outside the cluster wrote it"
+
+// planAwaitingStep decides what follows for a plan that waits for a person. Only
+// their word on the Task counts (ChatSpecVerdict): an approval of its commit
+// accepts it, a request for changes starts the next round with it, also after
+// the last one. What the Git host says counts for nothing, as the agent has an
+// account there.
+func planAwaitingStep(f TaskFacts) TaskStep {
+	people := f.WaitingPull.People
+	switch {
+	case people.ChangesBy != "" && people.ChangesInChat:
+		feedback := fmt.Sprintf("%s asked for changes to the plan:\n%s", people.ChangesBy, orUnknown(people.Changes))
+		return TaskStep{Action: ActionRetry, Feedback: feedback, TriesAgain: true, Message: fmt.Sprintf(
+			"Round %d was not approved (%s); starting round %d", f.Round, gist(feedback), f.Round+1)}
+	case people.ApprovedBy != "" && people.ApprovedInChat:
+		return TaskStep{Action: ActionPlanAccepted, Message: people.ApprovedBy + " approved the plan"}
+	}
+	message := strings.Join(append([]string{"T" + planWaits[1:]}, f.WaitingPull.Ignored...), "; ")
+	return TaskStep{Action: ActionWait, Recheck: true, Reason: ReasonAwaitingApproval, Message: message}
 }
 
 // triageStep decides what happens next to a Triage Task: one triager run,
@@ -2236,9 +2279,9 @@ func suspendedStep(f TaskFacts) TaskStep {
 }
 
 // roundFailed sends the Task into its next round with feedback, or fails it after
-// the last one.
+// the last one, counted from the last request of a person (TaskFacts.TriesFrom).
 func roundFailed(f TaskFacts, feedback string) TaskStep {
-	if f.Round < f.MaxRounds {
+	if f.Round-f.TriesFrom < f.MaxRounds {
 		return TaskStep{Action: ActionRetry, Feedback: feedback,
 			Message: fmt.Sprintf("Round %d was not accepted (%s); starting round %d", f.Round, gist(feedback), f.Round+1)}
 	}
