@@ -6,6 +6,7 @@ import type { UnitWriter } from '../../k8s/units'
 import type { CrewWriter } from '../../k8s/crews'
 import type { Connection, StoryData } from '../../k8s/sources'
 import type { StandardWriter } from '../../k8s/standards'
+import { LIVE_SETTINGS } from '../../k8s/settings'
 import type { UiSession } from '../../k8s/session'
 import type { Unit, DeployTarget, GitProvider } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
@@ -63,6 +64,7 @@ function page(
         unitWriter: UNIT_WRITER,
         crewWriter: CREW_WRITER,
         standardWriter: STANDARD_WRITER,
+        settingsWriter: LIVE_SETTINGS,
       }),
     ),
   )

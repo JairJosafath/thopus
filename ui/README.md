@@ -82,6 +82,7 @@ entry of it, changed since the page read it.
 | Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`; `releases`, which is tested                                                                                      |
 | Problem   | JSON patch  | `accepted` and `declined` of one entry of `requestSources` (tested)                                                                                              |
 | Problem   | merge patch | only as a person signed in, `templateAnswer`: Yes or No to the template it waits with, by the digest of its files as the server reads it                         |
+| Problem   | JSON patch  | only as a person signed in who may change settings, `crewDefaults.approval`, whole (tested): what waits for a person                                             |
 | Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases`, which is tested and may also be removed                                  |
 | Crew      | JSON patch  | one schedule, added at the end; it changes and removes none                                                                                                      |
 | Crew      | merge patch | the annotation `factory.thopus.io/rerun-release` or `factory.thopus.io/run-schedule`                                                                             |

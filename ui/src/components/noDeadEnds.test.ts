@@ -17,6 +17,7 @@ import type { ProblemWriter } from '../k8s/problems'
 import type { UiSession } from '../k8s/session'
 import type { Connection, StoryData } from '../k8s/sources'
 import type { StandardWriter } from '../k8s/standards'
+import { LIVE_SETTINGS } from '../k8s/settings'
 import type { TaskWriter } from '../k8s/tasks'
 import type { Crew, Problem, Task, Unit } from '../k8s/types'
 import type { UnitWriter } from '../k8s/units'
@@ -92,6 +93,7 @@ function page(d: StoryData, kind: 'Unit' | 'Crew' | 'Task' | 'Problem', name: st
       unitWriter: none as UnitWriter,
       crewWriter: none as CrewWriter,
       standardWriter: none as StandardWriter,
+      settingsWriter: LIVE_SETTINGS,
     }),
     session,
   )

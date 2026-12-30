@@ -1,0 +1,125 @@
+/* What waits for a person (#994, ApprovalRules.tsx and WhatWaits.tsx). */
+.what-waits {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.rules-words {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-left: var(--space-20);
+  list-style: decimal;
+  font: var(--type-body-s);
+  overflow-wrap: anywhere;
+}
+
+.rules-switch {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+}
+
+.rules-switch > label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-8);
+  min-height: 24px;
+  font: var(--type-body-s);
+}
+
+.rules-switch > .field-hint,
+.rules-under {
+  margin-left: 28px;
+}
+
+/* While everything waits, the rest makes no difference. */
+.rules-off .rules-switch > label,
+.rules-off .rules-line {
+  color: var(--text-muted);
+}
+
+.rules-lines .input {
+  display: inline-block;
+  width: 6em;
+}
+
+.rules-lines .where-fault {
+  display: block;
+  margin-top: var(--space-4);
+}
+
+.rules-own {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.rules-own ol {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-s);
+}
+
+.rules-own li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+}
+
+.rules-own li > .where-fault,
+.rules-own li > .rules-editor {
+  box-sizing: border-box;
+  width: 100%;
+  margin-left: 0;
+  overflow-wrap: anywhere;
+}
+
+.rules-own h3 {
+  margin: 0;
+  font: inherit;
+  font-weight: 600;
+}
+
+.rules-line {
+  flex: 1 1 16em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rules-line-buttons {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.rules-editor {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+}
+
+.rules-field {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.rules-field textarea.input {
+  min-height: 0;
+}
+
+.rules-lets {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.rules-lets ul {
+  margin: 0;
+  padding-left: var(--space-20);
+  list-style: disc;
+}

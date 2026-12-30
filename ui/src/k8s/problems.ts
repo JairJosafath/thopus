@@ -12,6 +12,7 @@ import {
   resourcePath,
   RESOURCES,
   type Layout,
+  type ApprovalRule,
   type Problem,
   type ProblemAutopilot,
   type ProblemContextChange,
@@ -139,6 +140,18 @@ export function templateAnswerPatch(digest: string, answer: TemplateAnswer) {
   return { spec: { templateAnswer: { digest, answer } } }
 }
 
+/**
+ * The JSON patch that sets an app's approval rules (#994): a test of the whole list as the page read it, then
+ * the whole new one. server.mjs compares the first with what is stored, so a stale page never undoes a rule.
+ */
+export function approvalPatch(was: ApprovalRule[], rules: ApprovalRule[]) {
+  const path = '/spec/crewDefaults/approval'
+  return [
+    { op: 'test', path, value: was },
+    { op: 'add', path, value: rules },
+  ]
+}
+
 type SourceOp = { op: 'add' | 'remove' | 'test'; path: string; value?: unknown }
 
 /**
@@ -232,6 +245,11 @@ export interface ProblemWriter {
   answerSourceRequest(namespace: string, name: string, answer: SourceAnswer): Promise<void>
   /** Says Yes or No to the template whose files have `digest`; the UI server takes it only from a person signed in. */
   answerTemplate(namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void>
+  /**
+   * Sets which changes of its parts wait for a person, from the list the page read (`was`); the UI server takes
+   * it only from a person signed in who may change the project's settings, and refuses it once the list changed.
+   */
+  setApproval(namespace: string, name: string, was: ApprovalRule[], rules: ApprovalRule[]): Promise<void>
   /** Asks for a change of the open context (spec.contextChanges); the UI server refuses it with actions off. */
   addContextChange(namespace: string, name: string, change: ProblemContextChange): Promise<void>
 }
@@ -283,6 +301,10 @@ export class LiveProblemWriter implements ProblemWriter {
 
   async addContextChange(namespace: string, name: string, change: ProblemContextChange): Promise<void> {
     await this.patch(namespace, name, contextChangePatch(change))
+  }
+
+  async setApproval(namespace: string, name: string, was: ApprovalRule[], rules: ApprovalRule[]): Promise<void> {
+    await this.patch(namespace, name, approvalPatch(was, rules))
   }
 
   async answerTemplate(namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void> {

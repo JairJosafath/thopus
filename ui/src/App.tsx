@@ -594,6 +594,7 @@ export default function App() {
             unitWriter={UNIT_WRITER}
             crewWriter={CREW_WRITER}
             standardWriter={STANDARD_WRITER}
+            settingsWriter={settingsWriter}
             appPage={ownerViews}
             decisions={factoryDecisions}
           />
