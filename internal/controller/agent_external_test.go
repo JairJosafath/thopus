@@ -127,10 +127,6 @@ var _ = Describe("An external Agent's rules", func() {
 		Entry("a runtimeClassName beside it (#123)", func(a *factoryv1beta1.Agent) {
 			a.Spec.RuntimeClassName = "gvisor"
 		}, "an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName"),
-		Entry("a sandbox Agent without an image", func(a *factoryv1beta1.Agent) {
-			a.Spec.Harness = factoryv1beta1.HarnessClaudeCode
-			a.Spec.External = nil
-		}, "image is required unless harness is external"),
 		Entry("OpenCode without a model (#787)", func(a *factoryv1beta1.Agent) {
 			a.Spec.Harness, a.Spec.Image = factoryv1beta1.HarnessOpenCode, "thopus/agent-go:dev"
 			a.Spec.External = nil

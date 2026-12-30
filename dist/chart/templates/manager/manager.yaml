@@ -152,6 +152,8 @@ spec:
         - --shared-secret={{ .Values.agents.credentialsSecret }}
         - --model-proxy-url=http://{{ include "thopus.modelProxyName" . }}.{{ .Release.Namespace }}.svc:8080
         {{- end }}
+        # An Agent without an image runs it (agents.image), with agents.enabled off too.
+        - --agent-image={{ include "thopus.agentImage" . }}
         {{- /* A run that reports tokens gets its cost from these prices (docs/plans/harnesses.md, decision 7). */}}
         {{- range $model, $p := .Values.manager.modelPrices }}
         - --model-price={{ $model }}={{ $p.input | default 0 }},{{ $p.output | default 0 }},{{ $p.cacheRead | default 0 }},{{ $p.cacheWrite | default 0 }}
