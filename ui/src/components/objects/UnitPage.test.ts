@@ -6,6 +6,7 @@ import type { UnitWriter } from '../../k8s/units'
 import type { CrewWriter } from '../../k8s/crews'
 import type { Connection, StoryData } from '../../k8s/sources'
 import type { StandardWriter } from '../../k8s/standards'
+import { LIVE_SETTINGS } from '../../k8s/settings'
 import { demoStory } from '../../demo/fixture'
 import { absoluteTime } from '../../model/format'
 import { ObjectPage } from './ObjectPage'
@@ -39,6 +40,7 @@ function unitMarkup(name: string, data: StoryData) {
       unitWriter: {} as UnitWriter,
       crewWriter: {} as CrewWriter,
       standardWriter: {} as StandardWriter,
+      settingsWriter: LIVE_SETTINGS,
     }),
   )
 }

@@ -1,0 +1,160 @@
+// What a person reads before they remove an entry of Settings (#983, #994;
+// docs/plans/everyday-settings-in-the-ui.md, Remove): what stops now, what is lost and what stays. What
+// uses an entry, and which ones stay, is ui/settings-uses.mjs, which the server asks too.
+
+import type { RemovableKind, Use } from '../../settings-uses.mjs'
+import type { Agent, Chat, DeployTarget, GitProvider, LocalRef } from '../k8s/types'
+import { memberOf } from './deploys'
+import { gitHostName } from './gitHost'
+import { whereToStop } from './whereItGoes'
+
+export interface Removal {
+  kind: RemovableKind | 'outside-agents'
+  title: string
+  /** What stops now, what is lost, what stays: each a name and a text. */
+  facts: { label: string; text: string }[]
+  /** What to do first while something uses it. */
+  first: string
+  sendLabel: string
+  sendingLabel: string
+  /** Said once it is gone. */
+  done: string
+}
+
+const STOPS = 'Stops now'
+const LOST = 'Is lost'
+const STAYS = 'Stays'
+const TOKEN = 'Its token'
+
+/** A name a token stored on this page has (config/policy/settings_secret_policy.yaml). */
+const STORED_HERE = /^ui-[a-z0-9]{8,40}([.]|$)/
+
+/** What becomes of the entry's token. `end` says where it is ended for good. */
+function token(ref: LocalRef | undefined, end: string): Removal['facts'] {
+  if (!ref) return []
+  const text = STORED_HERE.test(ref.name)
+    ? `thopus deletes its copy about a day later. The token itself works until you end it ${end}.`
+    : `Whoever installed thopus stored it, and thopus keeps that copy: ask them to delete it. The token itself works until it is ended ${end}. You need one to connect this again.`
+  return [{ label: TOKEN, text }]
+}
+
+export function removeChat(chat: Chat, project: string): Removal {
+  const slack = chat.spec.host === 'slack'
+  const host = slack ? 'Slack' : 'Matrix'
+  const rooms = slack ? 'channels' : 'rooms'
+  const people = (slack ? chat.spec.slack?.people : chat.spec.people)?.length ?? 0
+  return {
+    kind: 'chats',
+    title: `Disconnect the chat of ${project}`,
+    facts: [
+      {
+        label: STOPS,
+        text: `thopus posts nothing in these ${rooms} any more, asks nobody there and does nothing that is written there.`,
+      },
+      {
+        label: LOST,
+        text: people
+          ? `Who is in it: ${people === 1 ? 'one person' : `${people} people`}. In another chat each adds themselves again.`
+          : 'Nothing: nobody is listed in it.',
+      },
+      {
+        label: STAYS,
+        text: `The ${rooms} and all that was said in them, on ${host}. What waits for a person still waits, here under Decisions.`,
+      },
+      ...token(
+        chat.spec.credentialsSecretRef,
+        slack ? 'in Slack, on the page of the app you made for it' : 'on the homeserver, by signing the bot out',
+      ),
+    ],
+    first: '',
+    sendLabel: 'Disconnect the chat',
+    sendingLabel: 'Disconnecting…',
+    done: `The chat of ${project} is disconnected: thopus posts and asks nothing there any more. Connect another one, and what still waits for a person is asked there.`,
+  }
+}
+
+export function removeEnvironment(target: DeployTarget): Removal {
+  const { name } = target.metadata
+  const { member, where } = memberOf(target)
+  return {
+    kind: 'environments',
+    title: `Remove ${name}`,
+    facts: [
+      { label: STOPS, text: 'Nothing: no part goes there. No app can be sent there any more.' },
+      { label: LOST, text: 'What you set for it here: its place, what it is for, who approves, and its settings.' },
+      {
+        label: STAYS,
+        text:
+          member === 'cloudFormation'
+            ? `What runs there keeps running, and costs what it costs. You stop it ${whereToStop(target)}.`
+            : `What was released there stays ${whereToStop(target)}.`,
+      },
+      ...token(target.spec.credentialsSecretRef, member === 'cloudFormation' ? 'in AWS' : `where ${where} is`),
+    ],
+    first: 'Take it out of where they go first, on the app’s page under Settings, or on the part’s own page.',
+    sendLabel: `Remove ${name}`,
+    sendingLabel: 'Removing…',
+    done: `${name} is removed. What is there stays as it is.`,
+  }
+}
+
+/** `last` is whether the project has no other Git host. */
+export function removeGitHost(host: GitProvider, last: boolean): Removal {
+  const { name } = host.metadata
+  return {
+    kind: 'git-hosts',
+    title: `Remove ${name}`,
+    facts: [
+      {
+        label: STOPS,
+        text: last
+          ? 'No new app can start in this project until it has a Git host again: this is its only one.'
+          : 'No new app can keep its code there.',
+      },
+      { label: LOST, text: 'What you set for it here: its address and its place there.' },
+      { label: STAYS, text: `${host.spec.owner} on ${gitHostName(host)}, with every repository in it.` },
+      ...token(host.spec.credentialsSecretRef, 'on the Git host'),
+    ],
+    first: 'Their code is there, and an app can’t move to another Git host. So this one stays as long as they do.',
+    sendLabel: `Remove ${name}`,
+    sendingLabel: 'Removing…',
+    done: `${name} is removed. Its repositories stay as they are.`,
+  }
+}
+
+export function removeAgent(agent: Agent): Removal {
+  // What the list calls it.
+  const name = agent.spec.displayName || agent.metadata.name
+  const outside = agent.spec.harness === 'external'
+  return {
+    kind: outside ? 'outside-agents' : 'agents',
+    title: `Remove ${name}`,
+    facts: [
+      { label: STOPS, text: 'Nothing: it has no work. It can’t be given any more.' },
+      {
+        label: LOST,
+        text: outside
+          ? 'What you set for it here: its account, what it may do and how long a claim holds.'
+          : 'What you set for it here: its tool, its model and its limits.',
+      },
+      {
+        label: STAYS,
+        text: outside
+          ? 'Its past work, its account on the Git host, and the program on your machine. Its token works until you end it on the Git host.'
+          : 'Its past work, and the model key, which the other agents use too.',
+      },
+    ],
+    first: outside
+      ? 'Stop its work first, and wait until what it has under way is over.'
+      : 'Each of them has to name another agent first, and work under way has to end.',
+    sendLabel: `Remove ${name}`,
+    sendingLabel: 'Removing…',
+    done: `${name} is removed. Its past work stays.`,
+  }
+}
+
+/** "The crew Orders API reviews and has the issues labelled ui", split around its title. */
+export function usedAs({ what, as }: Use): { before: string; after: string } {
+  const said = as.length < 2 ? as[0] : `${as.slice(0, -1).join(', ')} and ${as.at(-1)}`
+  return { before: `The ${what} `, after: said ? `: it ${said} there` : '' }
+}

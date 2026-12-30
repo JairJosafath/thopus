@@ -29,7 +29,10 @@ the `make check` contract CI runs.
   toolchain image has uv; uv installs the Python `.python-version` pins. Its
   cache and that Python (about 250 MB for python-fastapi) go in `.uv/` in the
   checkout, in the runner's memory-backed work directory, which the job's end
-  frees; the checks skip `.uv/`. The status context is `check / check`, which
+  frees; the checks skip `.uv/`. Since v1.19.0 the workflow sets
+  `MYPY_CACHE_DIR=/dev/null` on every CI system: no later job reads mypy's
+  cache, and in that work directory it counts as memory (#967). `make check`
+  on your own machine keeps its cache in `.mypy_cache/`. The status context is `check / check`, which
   the protected `main` requires (Gitea Actions' check contexts, `model.CI` in `internal/model/ci.go`).
   A change to only `CHANGELOG.md`, `docs/` or images (`.png`, `.jpg`, `.gif`,
   `.svg`) skips the steps after the checkout and passes, so the context still

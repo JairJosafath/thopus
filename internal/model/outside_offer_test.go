@@ -17,6 +17,7 @@ limitations under the License.
 package model
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -110,5 +111,35 @@ func TestOutsideOfferBounds310(t *testing.T) {
 	o := ReadOutsideOffer([]HostComment{hostAt(1, runOperator, 0, line)}, runOperator, runAgent)
 	if !o.Named || o.Rules.Lease != ClaimLease || o.Rules.Grace != ClaimGrace {
 		t.Errorf("read %+v, want the default lease and grace", o.Rules)
+	}
+}
+
+// #962: only a prompt round's plan is offered outside. A tending round decides
+// with no person after it, and nobody can show that a pass outside reads fresh.
+func TestPlanNotOffered962(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name    string
+		tending bool
+		step    PassStep
+		want    string
+	}{
+		{"the round's plan", false, "", ""},
+		{"a tending round", true, "", "a tending round"},
+		{"a pass", false, StepLookUp, "a pass"},
+		{"the reader's pass", false, StepRead, "a pass"},
+		{"a template's draft", false, DraftStep(1), "a template"},
+	} {
+		if got := PlanNotOffered(tc.tending, tc.step); (got == "") != (tc.want == "") || !strings.Contains(got, tc.want) {
+			t.Errorf("#962 %s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	for _, mode := range []string{"", AutopilotOff, AutopilotAsk, AutopilotOn} {
+		if got := TendMode(mode, true); got != AutopilotOff {
+			t.Errorf("#962 autopilot %q with an outside planner tends as %s", mode, got)
+		}
+		if got := TendMode(mode, false); got != AutopilotMode(mode) {
+			t.Errorf("#962 autopilot %q with a planner inside tends as %s", mode, got)
+		}
 	}
 }

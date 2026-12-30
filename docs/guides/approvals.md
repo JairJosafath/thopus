@@ -103,6 +103,7 @@ that [you brought](adopt.md) belongs to no app: pause its crew.
 | --- | --- |
 | *Decisions* asks you to sign in | Do: an approval needs a name |
 | Your approval on the pull request changes nothing | Approve the newest commit, with an account that isn't thopus's |
+| You approved, and your account was deleted before the merge | Someone else has to approve |
 | A change merged without you | Look at *Who approves a change* on the crew's page: its own rules replace the app's |
 
 ## Next steps

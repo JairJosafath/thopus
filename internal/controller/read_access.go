@@ -18,6 +18,8 @@ package controller
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -26,6 +28,7 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
+	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
 // The credential that reads a project's repositories (#418): on a host
@@ -50,7 +53,7 @@ func agentReadSecret(unit string) string {
 // Unit was scaffolded in, which Units may share and which need not have the
 // name of one (#685). A name that is no repository would cost the project
 // its read credential: GitHub refuses a token that names one. A Unit
-// without a repository URL has none yet.
+// counts once it was made there (madeIn).
 func projectRepositories(ctx context.Context, c client.Reader, ns, provider string) ([]string, error) {
 	var units factoryv1beta1.UnitList
 	if err := c.List(ctx, &units, client.InNamespace(ns)); err != nil {
@@ -59,15 +62,12 @@ func projectRepositories(ctx context.Context, c client.Reader, ns, provider stri
 	var names []string
 	for i := range units.Items {
 		unit := &units.Items[i]
-		if unit.Spec.GitProviderRef.Name != provider || unit.Status.RepositoryURL == "" {
+		if unit.Spec.GitProviderRef.Name != provider {
 			continue
 		}
-		name := unit.Repository()
-		// A move's new place may not exist until it is scaffolded.
-		if p := unit.Status.ScaffoldedPlace; p != nil && p.Repository != "" {
-			name = p.Repository
+		if name := madeIn(unit); name != "" {
+			names = append(names, name)
 		}
-		names = append(names, name)
 	}
 	slices.Sort(names)
 	return slices.Compact(names), nil
@@ -95,11 +95,19 @@ func (r *TaskReconciler) ensureReadGit(ctx context.Context, unit *factoryv1beta1
 		names = append(names, c.Repository)
 		slices.Sort(names)
 	}
+	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
+	defer cancel()
 	// The repository a reshape's code comes from, which a move may have
 	// left with no Unit (docs/plans/done/reshape.md).
-	if r := unit.Spec.Reshape; r != nil && !slices.Contains(names, r.From.Repository) {
-		names = append(names, r.From.Repository)
-		slices.Sort(names)
+	if s := unit.Spec.Reshape; s != nil && !slices.Contains(names, s.From.Repository) {
+		left, err := leftByUnit(gitCtx, provider, unit.Namespace, s.From)
+		if err != nil {
+			return "", err
+		}
+		if left {
+			names = append(names, s.From.Repository)
+			slices.Sort(names)
+		}
 	}
 	if len(names) == 0 {
 		return "", nil
@@ -108,12 +116,31 @@ func (r *TaskReconciler) ensureReadGit(ctx context.Context, unit *factoryv1beta1
 	for _, name := range names {
 		repos = append(repos, provider.Repository(name))
 	}
-	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
-	defer cancel()
 	return ensureAgentSecret(ctx, r.Client, r.APIReader, unit, agentReadSecret(unit.Name),
 		map[string]string{factoryv1beta1.LabelProject: unit.Namespace, factoryv1beta1.LabelUnit: unit.Name},
-		map[string]string{readSecretKeyRepositories: strings.Join(names, ",")}, r.now(),
+		map[string]string{readSecretKeyRepositories: strings.Join(names, ",")}, r.now(), false,
 		func() (ports.Credentials, error) {
 			return reader.EnsureReadAccess(gitCtx, repos, model.AgentUsername(unit.Namespace, unit.Name))
 		})
+}
+
+// leftByUnit says a Unit of project ns was made at from, where no Unit is any
+// more: main still has its .thopus.yaml there, which names the project and
+// the Unit, as an adoption asks (docs/design.md, "Adopting a repository").
+func leftByUnit(ctx context.Context, provider ports.GitHost, ns string,
+	from factoryv1beta1.UnitReshapeSource) (bool, error) {
+	at := scaffold.UnitIdentityPath(from.Path)
+	files, _, err := provider.ReadFiles(ctx, provider.Repository(from.Repository), ports.DefaultBranch, []string{at})
+	if errors.Is(err, ports.ErrBranchNotFound) || errors.Is(err, ports.ErrRepositoryNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("reading %s of repository %s: %w", at, from.Repository, err)
+	}
+	f, ok := files[at]
+	if !ok {
+		return false, nil
+	}
+	id, err := scaffold.ParseIdentity(f.Data)
+	return err == nil && id.Project == ns && id.Unit == from.Unit, nil
 }

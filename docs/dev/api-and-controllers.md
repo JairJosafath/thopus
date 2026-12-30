@@ -135,6 +135,10 @@ the spec that makes it, with `forbidden` in the reconciler's log.
 - **Idempotent reconciliation**: Safe to run multiple times; a repeat reconcile of a
   `Ready` Unit changes nothing
 - **Re-fetch before updates**: `r.Get(ctx, req.NamespacedName, obj)` before `r.Update` to avoid conflicts
+- **A field another reconciler writes is kept as the object has it.** The answer to a
+  status write puts it into the object, not into the copy a reconcile goes on with, whose
+  next write would take it back, also under the optimistic lock (`keepContext`,
+  `keepProjectDay`; #1014).
 - **Never compare a status with a copy older than your own last write.** The cache
   lags a reconciler's own writes, and most `For` predicates drop status changes, so a
   status that changed back looks unchanged and nothing corrects it. Read the object

@@ -375,6 +375,23 @@ different failure, or a Git error it retries); it shows `Scaffolding` only
 once the attempt is about to push, so one that fails the same way again
 never seems to move (#237).
 
+**A repository counts as the project's once its Unit was scaffolded or
+adopted there.** Until then a Unit only names it: `status.repositoryURL` is
+empty, and `RepositoryCreated` gives the address in its message. From then on
+`status.scaffoldedPlace` says where the Unit is, and everything the operator
+does for a Unit is done there: the credential that reads the project's other
+repositories and the `THOPUS_READ_TOKEN` of their CI jobs, the event hook on a
+host that hooks each repository, the issues, milestones and pull requests it
+reads and writes, the agents' and the outside accounts' access. A Unit that a
+move sends elsewhere stays in the place it has until the new one is
+scaffolded. No work starts on a Unit that isn't `Ready` in the place its spec
+names. A reshape's source that no Unit is in any more is read while its main
+still holds the `.thopus.yaml` that names the project and the Unit. One rule
+says all this, `model.MadeRepository`. A Unit that went `Ready` before the
+operator recorded the place counts where its `repositoryURL` says, and the
+operator records it. The operator keeps its `THOPUS_READ_TOKEN` and its hook
+only on repositories that count, and touches nobody else's secrets and hooks.
+
 **Adopting a repository.** A Unit with `spec.adopt: true` (set at
 creation, immutable) takes over a repository that already has commits and
 is never scaffolded: the operator writes nothing to its main. It checks
@@ -492,6 +509,49 @@ github.com. When none tells, a note says so and names both forms. It
 also prints the `.thopus.yaml` to commit to main, which stays the person's
 to commit: that file is how a repository's owner says the project may work
 there.
+
+**Adopting from the Problem** (#994). A Problem without an `idea` may name one
+repository in `spec.adopt` (`repository`, `checkCommand`, `checkContexts`; set at
+creation or never, and immutable). From it the operator makes what
+`thopus-session adopt` proposes: a Unit with `adopt: true` and a Crew with the
+Problem's implementer and reviewer, both named after the repository. So whoever
+may create a Problem needs no right to create Units and Crews. The Crew holds
+every change for a person whatever `spec.crewDefaults` say; the Problem's
+`parallel`, release cadence and pause reach it as they do a planned app's.
+The Unit's type is `service`, since nothing may be read that would tell.
+
+That person may have no right on the repository, so its `.thopus.yaml` is what
+counts, and nothing happens there before it:
+
+- `repository` is a bare name, always one of the GitProvider's owner's, and
+  never a Problem's (`problem-...`).
+- Until main's `.thopus.yaml` names this project and Unit, the Unit is `Pending`,
+  `Scaffolded=False`, reason `WaitingForFile`. The operator looks for that one
+  file each minute and does nothing else there. It makes no missing
+  repository. The repository doesn't count as the project's yet, so no
+  credential, hook, alert, Benchmark or Task reaches it, and the operator
+  doesn't even look for an old hook or `THOPUS_READ_TOKEN` of its own there, as
+  it does where another Unit fails.
+- The message is the same for a repository that is missing, empty, without a
+  `main` or another project's. A Problem is no way to find out which private
+  repositories an owner has; the operator's log, at debug level, says which it is.
+
+`status.adoption` has what a person needs: the repository's page, the text of the
+file to commit (`identity`), and proposed checks. The Problem's condition
+`Adopted` is `True` once the Unit is Ready, and else has the Unit's reason,
+`NameTaken` or `UnitDeleted`. Once adopted, and while main reports none for a
+check the Unit names, `ChecksProposed=True` and `status.adoption.checkContexts`
+propose the checks its workflows run on a pull request that main's head reports.
+The operator never takes its own proposal: which checks guard main is a person's
+choice, made in the Unit's `spec.checkContexts`.
+
+Both objects are made once (`status.created`): one a person deletes stays
+deleted. A Unit that has the name already keeps it, so of two Problems that name
+one repository the first gets it; the second makes nothing, and looks again. In
+two projects, the file names only one. Deleting the Problem deletes the Unit and
+the Crew, and leaves the repository, its rules and its file. A file removed after
+the adoption stops nothing, as for any adopted Unit: deleting the Problem does.
+A file that is left behind still says yes to its project.
 
 **The Crew's first issue** (#98). A repository the factory scaffolded has
 its Standard's guides for agents; one it adopted with no Standard has what
@@ -915,6 +975,42 @@ environment, readable inside it. A test environment a run leases runs the
 agents' code too and is fenced the same way (*Test environments*); the
 sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
+
+**The operator uses only the accounts it made** on Gitea, for a Unit's agents and for a
+Problem's planner. A person who signs in to that Gitea keeps their account, whatever its name.
+
+- *How it knows them.* By what only a site administrator or Gitea itself writes of an account,
+  never its holder: it is a local one (`source_id` 0), restricted, with its own name as
+  `login_name`; nobody ever signed in to it (`last_login`, which Gitea sets at each sign-in and
+  never clears); and it has no SSH key. Every release since v0.32.0 made its accounts so and kept
+  their passwords nowhere, so an upgrade asks nothing. An account that somebody signs in to
+  is never an agent's, whatever else Gitea says of it.
+- *Where that is kept.* In Gitea's own row of the account, and nowhere else. A backup of Gitea
+  holds the account and the proof together, so whichever is restored, they agree. A note in the cluster,
+  such as Gitea's ID of the account, could outlive the account it was about: a Gitea restored from an
+  older backup gives the same IDs again. The Secret with the bot's token is no proof either, so
+  the operator asks Gitea before each run.
+- *Any other account* of that name stays as it is: no password, right, token or
+  deletion. No run of that Unit starts, and its Task says `AgentAccountNotOurs` with what to do; a Problem is
+  `NeedsInput`. Other Units go on. Once the account has another name or is gone, the
+  operator makes its own, with a new token. A deleted Problem leaves such an account behind.
+- *One account, one holder.* Two projects can give their agents one name: unit `c` of project `a-b`
+  and unit `b-c` of project `a` both read `a-b-c-agent`. The account's description on Gitea says
+  whose it is, by project and unit, which only an administrator writes: an agent's token can't. Who comes
+  second, a Unit or a Problem's planner, gets a name that ends in a hash of its own, and keeps it when the
+  first name gets free. A Unit is never told to be named otherwise, as neither a Unit nor a project can be
+  renamed.
+- *A name is at most 40 characters*, as Gitea wants, so a long project's name is shortened in it. The factory
+  knows its agents by either form.
+- *An account of a release until v0.34.1* has no such note. It is the Unit's on whose repository it works, and
+  gets the note at that Unit's next run, with its token as it is. Where two worked as one, the first to run
+  keeps the account; the other gets its own, and the shared one loses its right to the other's repository. The
+  operator tries a Unit's token before each run and mints another when Gitea no longer takes it.
+- *The account of a person's own AI* (#962, *planned*: nothing makes one yet) is another kind, and neither is ever used as
+  the other. Its `login_name` is a mark that holds the Agent's `uid`,
+  and no name can be one. The operator finds it by that mark alone.
+- *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
+  no account whose name somebody else could have.
 
 A cluster can take a NetworkPolicy and ignore it, so the operator looks (#778,
 [plans/done/fence-noticed.md](plans/done/fence-noticed.md)): at its start, each hour
@@ -1409,6 +1505,25 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   issue starts from the labels its earlier Tasks kept and the host's record.
   The `status/` labels, which the operator moves itself, count only while
   they are on the issue.
+  A label that asks for less counts when a person put it on: a rule that is
+  for a change only by its labels, and asks for less than a rule after it
+  that is for the same file (`None` before `Reviewer` or `Person`, `Reviewer`
+  before `Person`), spares the change that only when a person with write
+  access to the repository put one of those labels on, by the host's record.
+  The last to put it on decides, and who counts is as for taking a label off.
+  Otherwise the stricter rule holds, or the reviewer where no other rule is
+  for the file, and the reason in `status.approval` names the label and who
+  put it on, or says that the host doesn't say. Labels a plan or a triager
+  asks for are an agent's choice, so they don't count, though the operator
+  puts them on: no person approves a plan's labels. The labels only the
+  operator gives, to issues it files by its own rules, count as a person's:
+  `kind/bump`, `kind/release`, `kind/schedule`, `kind/onboarding` and
+  `source/monitor`. A plan's issue is filed without them. The size of the
+  change and its paths need nobody's word. An account counts as whoever the
+  host says it is: what an external Agent does with a person's own account is
+  that person's, so an Agent gets an account of its own; and what a person
+  does with the account the operator works as is the operator's, as for an
+  approval.
 
 A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
 
@@ -3250,8 +3365,23 @@ Advanced, with a sentence that says it is at the reader's own risk.
   starts over with a new Secret. *Replace the token* names the address the page showed and is refused when it has
   changed since; a new address always takes its token again, since a stored one goes only to the address it was
   given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
-  read only; a chat has no form for another server. A person adds
+  read only; a chat has no form for another server: it is disconnected, and another connected. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **Removing an entry** (#983, `ui/settings-remove.mjs`) can't be undone, so the page first says what stops, what is
+  lost, what stays and what becomes of the token, and the button is a second click. A chat, an environment, a Git host
+  and an agent go this way, and one's own outside agent in *Account settings*.
+  - *One in use is refused, with the names of what uses it*: a part that ships to the environment, an app or part on the
+    Git host, an app, crew, comparison or task that names the agent. A comparison or task that is over doesn't count.
+    The page and the server read the same rule (`ui/settings-uses.mjs`); the server lists afresh, and refuses when it
+    can't. This is a help and no guard, as no policy can look at other objects.
+  - *Only what the person read about goes*: the request names the `uid` and `generation` the page showed, and the delete
+    the `uid` and `resourceVersion` the server just read. The operator writes a status at any time, so a conflict is
+    looked at again, uses included, a few times.
+  - *Not offered* is what the next upgrade makes again (the install's agents and Git host), and what the page couldn't
+    bring back: a Git host with `ci` or `packages`, and an Argo CD environment.
+  - A chat that is connected next is a new Chat, so `thopus-chat` starts clean: it asks in the new rooms what still
+    waits for a person, and tells no history. No resource is changed by a removal but the one that goes, and its token
+    follows the rule for unused ones below.
 - **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.
   With one it asks nothing and uses it, whatever its name. With several it asks, and says which is chosen first: the
   one named `gitea`, the CRD's default, while it works, else the first that works. One that doesn't work can still be
@@ -3365,6 +3495,7 @@ field, and by RBAC for anything else:
 | Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
 | Problem | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account: `spec.templateAnswer`, whole, its `digest` and its `answer`, Yes or No, and nothing else. The server reads the Problem first and refuses as a `409` a digest that isn't `status.draft`'s, or a draft that takes no answer now (it takes one while `Waiting` or `Declined`). It needs the `patch` on `problems` that the actions already have (#935) |
+| Problem | `PATCH`, JSON patch | **Only as a person signed in**, with OIDC or the built-in account: the whole `spec.crewDefaults.approval`, after a `test` of the list as the page read it. The server asks the API server as that person whether they may `use` `settings` of `ui.thopus.io` and `patch` the Problem, and refuses who may not in words; the policy `approval-rules-by-settings` decides again. It refuses a list that isn't the stored one any more as a `409`, writes after a `test` of the `generation` it just read, and looks again when another field moved that. An empty list takes the field away (#994) |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/run-schedule` |
@@ -3372,6 +3503,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Unit | `PATCH`, JSON patch | the whole `spec.deploy`, after a `test` of `metadata.generation` as the page read it: at most five entries, each only a `target` and an `after`. The server reads the Unit, refuses a generation that moved as a `409`, and puts back each entry's stored `version` and `approved`, so this write approves and pins nothing; one that carries either is refused. With `?dryRun=All` the API server only judges it; every other write refuses a dry run (#994) |
+| Unit | `PATCH`, JSON patch | going back to a version at one `spec.deploy` entry, and following new versions again: after a `test` of the whole entry as the page read it, its `version` and its `approved`, both the same version, or the `remove` of its `version`. An approval of another version is refused, and the `remove` approves nothing, so the newest waits for a yes again where one is needed (#994) |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
 | Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and links to *Settings*, *Agents*, which makes and changes them |
@@ -3413,7 +3545,7 @@ carries a Secret's data, and an API message that echoes the patch is replaced.
 The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
-Out of reach of an action: deletes, Secrets but the model keys above, the Git host and editing
+Out of reach of an action: deletes (an entry of *Settings* goes with the settings grant, #983, above), Secrets but the model keys above, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
 either: they are changed with the settings grant (#942, above), as approval rules are, which replaces
 decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).
@@ -4004,9 +4136,11 @@ reads, and opening a merge request would take the scope of the whole API,
   that works once, for an hour. On the chart's Gitea the operator makes a
   restricted account with it, and never touches one it didn't make;
   `thopus connect` turns the code into a token on the person's machine, which
-  thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token.
+  thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token; that
+  account is locked and stays, as the author of what it wrote.
 - **Implementer, spec writer and triager only.** An external Agent lists
-  the roles it may fill, and the CRD's enum holds no other: the reviewer
+  the roles it may fill, and the CRD's enum holds one other, `planner`, which
+  the operator refuses until #962 is built: the reviewer
   and the verifier decide the merge, a plan has no reviewer (a person, once #962 is
   built), and a judge's
   and a Benchmark's numbers are the measure. The operator runs a role
@@ -4030,7 +4164,9 @@ reads, and opening a merge request would take the scope of the whole API,
 - **A person registers it, as themselves.** The admission policy refuses a
   ServiceAccount's or a node's write that sets or changes an Agent's
   `external` block, and the block names the person whose delegate the
-  Agent is, in the API server's words.
+  Agent is, in the API server's words. One change is open to every person who may
+  change Agents: `stopped` to true, with the rest of the block as it was, since it
+  only takes access away. Only the delegate starts it again.
 - **Where the agent reaches the host.** The chart's Gitea answers in the
   cluster, on a port-forward, which a person runs, and at
   `gitea.externalURL` where one is set (#121), and registration is

@@ -31,6 +31,8 @@ import (
 // +kubebuilder:validation:XValidation:rule="(has(self.promptsRetired) ? self.promptsRetired : 0) >= (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)",message="promptsRetired only grows"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.prompts) ? (has(self.promptsRetired) ? self.promptsRetired : 0) <= (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0) : (((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) < 0 || (((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) <= size(oldSelf.prompts) && (has(self.prompts) ? size(self.prompts) : 0) >= size(oldSelf.prompts) - ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) && oldSelf.prompts.all(i, p, i < ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) || self.prompts[i - ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0))] == p)))",message="prompts are append-only: only the oldest can go, each counted in promptsRetired, and an earlier prompt can't change"
 // +kubebuilder:validation:XValidation:rule="!has(self.pauseRuns) || !self.pauseRuns || (has(self.paused) && self.paused)",message="pauseRuns needs paused: a Problem pauses its running Tasks only while its work is paused"
+// +kubebuilder:validation:XValidation:rule="has(self.adopt) == has(oldSelf.adopt)",message="adopt is set at creation or never"
+// +kubebuilder:validation:XValidation:rule="!(has(self.adopt) && has(self.idea))",message="adopt is for a Problem without an idea: a planned Problem's Units are its planner's"
 type ProblemSpec struct {
 	// idea says in plain words what the app is for and who uses it. With one,
 	// a planner plans the Problem's Units in rounds, in the repository
@@ -41,6 +43,15 @@ type ProblemSpec struct {
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="idea is immutable; add a prompt"
 	// +optional
 	Idea string `json:"idea,omitempty"`
+
+	// adopt names a repository you have, for a crew to work on as it is: the
+	// operator makes the Unit that adopts it and its Crew, both named after
+	// it, once. Nothing touches the repository until its main holds the
+	// .thopus.yaml that status.adoption.identity gives, which somebody who
+	// may write there commits. It can't change, and not with an idea.
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="adopt is immutable; the Unit's checkCommand and checkContexts can change"
+	// +optional
+	Adopt *ProblemAdopt `json:"adopt,omitempty"`
 
 	// displayName is a human-friendly name, such as "Webshop".
 	// +kubebuilder:validation:MaxLength=100
@@ -471,6 +482,64 @@ type ProblemJiraOutcome struct {
 	Resolution string `json:"resolution,omitempty"`
 }
 
+// ProblemAdopt is a repository you have and how it is checked.
+type ProblemAdopt struct {
+	// repository is the repository's name, without its owner: it is always one
+	// of the owner that gitProviderRef's GitProvider names. The Unit and the
+	// Crew get this name too, so it is a DNS label.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')",message="repository must be a DNS label, without its owner: lowercase letters, digits and '-'"
+	// +kubebuilder:validation:XValidation:rule="!self.startsWith('problem-')",message="repository can't start with problem-: that is where a Problem's planner works"
+	// +required
+	Repository string `json:"repository"`
+
+	// checkCommand is the Unit's checkCommand: what checks a change in the
+	// agent's workspace, run with no shell. Unset, it is make check.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=256
+	// +kubebuilder:validation:XValidation:rule="!self.startsWith(' ') && !self.endsWith(' ')",message="checkCommand starts and ends with a word"
+	// +optional
+	CheckCommand string `json:"checkCommand,omitempty"`
+
+	// checkContexts are the Unit's checkContexts: the status checks main
+	// requires, as patterns. Unset, they are the CI system's own, check*;
+	// where main reports none of those, status.adoption.checkContexts
+	// proposes the ones it does.
+	// +listType=set
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=8
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=255
+	// +optional
+	CheckContexts []string `json:"checkContexts,omitempty"`
+}
+
+// ProblemAdoption is what the operator says of the repository spec.adopt names.
+type ProblemAdoption struct {
+	// repositoryURL is the repository's page on its Git host, by its name
+	// alone: it says nothing of whether the repository is there.
+	// +kubebuilder:validation:MaxLength=2048
+	// +optional
+	RepositoryURL string `json:"repositoryURL,omitempty"`
+
+	// identity is the text of the .thopus.yaml to commit to the repository's
+	// main: how its people say that this project may work there.
+	// +kubebuilder:validation:MaxLength=1024
+	// +optional
+	Identity string `json:"identity,omitempty"`
+
+	// checkContexts are the checks the operator proposes for the Unit's
+	// spec.checkContexts, while main reports none for one it names now: the
+	// checks its workflows run on a pull request that main's head reports. A
+	// person takes them by writing them there.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=8
+	// +kubebuilder:validation:items:MaxLength=255
+	// +optional
+	CheckContexts []string `json:"checkContexts,omitempty"`
+}
+
 // ProblemAgents names the Agent for each role: the planner turns the Problem into
 // the model, and each new Unit's Crew gets the implementer and the reviewer.
 type ProblemAgents struct {
@@ -545,6 +614,35 @@ const (
 	// spec.releases repository that takes requests, and False, with the
 	// reason, while one of them can't be read or answered.
 	ConditionRequests = "Requests"
+	// ConditionAdopted is True once the repository spec.adopt names is
+	// adopted. False says why not: WaitingForFile while its main has no
+	// .thopus.yaml naming this project and the Unit, or the Unit's own reason.
+	ConditionAdopted = "Adopted"
+	// ConditionChecksProposed is True while status.adoption.checkContexts
+	// proposes the checks of an adopted repository for a person to take.
+	ConditionChecksProposed = "ChecksProposed"
+)
+
+// Reasons of the Adopted and ChecksProposed conditions; Adopted has the
+// Unit's own too.
+const (
+	// ReasonAdopted: the repository is adopted.
+	ReasonAdopted = "Adopted"
+	// ReasonAdopting: the Unit has said nothing yet.
+	ReasonAdopting = "Adopting"
+	// ReasonNameTaken: another Unit has the repository's name.
+	ReasonNameTaken = "NameTaken"
+	// ReasonUnitDeleted: the Unit the operator made was deleted; it makes no
+	// second one.
+	ReasonUnitDeleted = "UnitDeleted"
+	// ReasonChecksProposed: status.adoption.checkContexts has a proposal.
+	ReasonChecksProposed = "ChecksProposed"
+	// ReasonChecksFound: main reports the checks the Unit names, and requires
+	// them.
+	ReasonChecksFound = "ChecksFound"
+	// ReasonNoChecksToPropose: main reports no check the operator could
+	// propose.
+	ReasonNoChecksToPropose = "NoChecksToPropose"
 )
 
 // ProblemObject names an object a Problem created.
@@ -1588,6 +1686,220 @@ type ProblemPartNeed struct {
 	Make string `json:"make,omitempty"`
 }
 
+// ProblemProposal is a checked plan that waits for a person's approval, as the
+// person reads it before they give it. It holds at most 64 KiB; leftOut counts
+// what that left out, and url has the whole text.
+type ProblemProposal struct {
+	// round is the round the plan is of.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	Round int32 `json:"round"`
+
+	// task names the Plan Task that waits, which takes the person's word: the
+	// annotation factory.thopus.io/approve-spec or spec-changes.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Task string `json:"task"`
+
+	// commit is the one the operator checked and all of this is of. An approval
+	// counts for it alone.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=64
+	// +required
+	Commit string `json:"commit"`
+
+	// url is the plan's whole text on the Git host, at commit.
+	// +kubebuilder:validation:MaxLength=2048
+	// +optional
+	URL string `json:"url,omitempty"`
+
+	// agent names the external Agent that planned it, and account the login it
+	// pushed it as.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Agent string `json:"agent"`
+
+	// +kubebuilder:validation:MaxLength=40
+	// +optional
+	Account string `json:"account,omitempty"`
+
+	// since is when it began to wait.
+	// +optional
+	Since *metav1.Time `json:"since,omitempty"`
+
+	// summary is the planner's own, in a sentence or two.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Summary string `json:"summary,omitempty"`
+
+	// removes are the parts it takes away, each merged into another. All of them
+	// are here: none is ever left out.
+	// +kubebuilder:validation:MaxItems=40
+	// +listType=atomic
+	// +optional
+	Removes []ProblemProposalRemoval `json:"removes,omitempty"`
+
+	// parts are the parts it makes or changes.
+	// +kubebuilder:validation:MaxItems=40
+	// +listType=atomic
+	// +optional
+	Parts []ProblemProposalPart `json:"parts,omitempty"`
+
+	// issues are the issues it files, in the plan's order.
+	// +kubebuilder:validation:MaxItems=100
+	// +listType=atomic
+	// +optional
+	Issues []ProblemProposalIssue `json:"issues,omitempty"`
+
+	// effects are what else applying it does, in plain words, such as an issue
+	// it closes or a request it turns down.
+	// +kubebuilder:validation:MaxItems=50
+	// +kubebuilder:validation:items:MaxLength=500
+	// +listType=atomic
+	// +optional
+	Effects []string `json:"effects,omitempty"`
+
+	// choices are what the planner chose, in plain words. Nobody checked them.
+	// +kubebuilder:validation:MaxItems=50
+	// +kubebuilder:validation:items:MaxLength=500
+	// +listType=atomic
+	// +optional
+	Choices []string `json:"choices,omitempty"`
+
+	// questions are its open questions, each with what is built meanwhile, as
+	// status.questions has them.
+	// +kubebuilder:validation:MaxItems=50
+	// +listType=atomic
+	// +optional
+	Questions []ProblemNeedsYou `json:"questions,omitempty"`
+
+	// context is the open context as the plan would leave it, in the form of
+	// status.context.
+	// +kubebuilder:validation:MaxItems=300
+	// +listType=atomic
+	// +optional
+	Context []ProblemContextItem `json:"context,omitempty"`
+
+	// waits says what won't start after the approval, and why, such as
+	// building while no reviewer has a model; empty when all of it starts.
+	// +kubebuilder:validation:MaxLength=500
+	// +optional
+	Waits string `json:"waits,omitempty"`
+
+	// leftOut counts the entries that didn't fit; unset when all did.
+	// +optional
+	LeftOut *ProblemProposalLeftOut `json:"leftOut,omitempty"`
+}
+
+// ProblemProposalRemoval is a part a proposal takes away.
+type ProblemProposalRemoval struct {
+	// unit is the part that goes.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Unit string `json:"unit"`
+
+	// into is the part it is merged into.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Into string `json:"into"`
+
+	// why, in the planner's words.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Why string `json:"why,omitempty"`
+}
+
+// ProblemProposalPart is a part a proposal makes or changes.
+type ProblemProposalPart struct {
+	// name of the part, the Unit's.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Name string `json:"name"`
+
+	// change is New or Changed.
+	// +kubebuilder:validation:Enum=New;Changed
+	// +required
+	Change string `json:"change"`
+
+	// type of the Unit.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Type string `json:"type"`
+
+	// builtOn names the Bundle or the Framework it is scaffolded from.
+	// +kubebuilder:validation:MaxLength=253
+	// +optional
+	BuiltOn string `json:"builtOn,omitempty"`
+
+	// description says what the part does.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Description string `json:"description,omitempty"`
+
+	// differs says, for a Changed one, what the plan changes, in plain words.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=300
+	// +listType=atomic
+	// +optional
+	Differs []string `json:"differs,omitempty"`
+}
+
+// The changes of a proposal's part.
+const (
+	ProposalPartNew     = "New"
+	ProposalPartChanged = "Changed"
+)
+
+// ProblemProposalIssue is an issue a proposal files.
+type ProblemProposalIssue struct {
+	// n is its number in the plan.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	N int32 `json:"n"`
+
+	// unit is the part it is for.
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Unit string `json:"unit"`
+
+	// title of the issue.
+	// +kubebuilder:validation:MaxLength=255
+	// +required
+	Title string `json:"title"`
+
+	// criteria are its acceptance criteria.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=512
+	// +listType=atomic
+	// +optional
+	Criteria []string `json:"criteria,omitempty"`
+}
+
+// ProblemProposalLeftOut counts what a proposal has and doesn't list, per list.
+// Removals and effects have no count: a proposal lists all of them.
+type ProblemProposalLeftOut struct {
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Parts int32 `json:"parts,omitempty"`
+
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Issues int32 `json:"issues,omitempty"`
+
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Choices int32 `json:"choices,omitempty"`
+
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Questions int32 `json:"questions,omitempty"`
+
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Context int32 `json:"context,omitempty"`
+}
+
 // ProblemDraftState is how far a drafted template is.
 // +kubebuilder:validation:Enum=Drafting;Waiting;Accepted;Declined;Unproven
 type ProblemDraftState string
@@ -1972,6 +2284,25 @@ type ProblemStatus struct {
 	// +optional
 	Parts []ProblemPart `json:"parts,omitempty"`
 
+	// proposal is what the plan that waits for a person would do, while a round
+	// planned outside the cluster waits (docs/plans/plan-with-your-own-ai.md).
+	// The operator works it out from the plan it checked, never from what the
+	// planner says of it, and takes it away when the plan is applied, replaced or
+	// dropped. Planned (#962): nothing sets it yet.
+	// +optional
+	Proposal *ProblemProposal `json:"proposal,omitempty"`
+
+	// outsideAccounts are the Git accounts of the external Agents that plan the
+	// Problem, each with the write access the operator gave it on the Problem's
+	// repository, waits for, or refused, as a Unit's are. An account is listed
+	// before its access is given and dropped after it is taken away. Planned
+	// (#962): nothing sets it yet.
+	// +listType=map
+	// +listMapKey=agent
+	// +kubebuilder:validation:MaxItems=16
+	// +optional
+	OutsideAccounts []UnitOutsideAccount `json:"outsideAccounts,omitempty"`
+
 	// draft is the last template a round had drafted because nothing
 	// installed fit.
 	// +optional
@@ -2024,6 +2355,11 @@ type ProblemStatus struct {
 	// +kubebuilder:validation:MaxItems=500
 	// +optional
 	Created []ProblemObject `json:"created,omitempty"`
+
+	// adoption is what a person needs to finish the adoption spec.adopt asks
+	// for: the file to commit, and the checks to choose.
+	// +optional
+	Adoption *ProblemAdoption `json:"adoption,omitempty"`
 
 	// issues lists the issues the Problem filed, over all rounds.
 	// +listType=atomic

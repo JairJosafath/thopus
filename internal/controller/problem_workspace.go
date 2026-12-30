@@ -184,13 +184,18 @@ func (r *ProblemReconciler) prepareWorkspace(ctx context.Context, problem *facto
 	if err := r.holdForBot(ctx, problem); err != nil {
 		return "", err
 	}
-	if _, err := ensureAgentSecret(ctx, r.Client, r.APIReader, problem, problemGitSecret(problem.Name),
-		map[string]string{factoryv1beta1.LabelProject: problem.Namespace, factoryv1beta1.LabelProblem: problem.Name},
-		map[string]string{"repository": repo.CloneURL}, r.now(),
-		func() (ports.Credentials, error) {
-			return provider.EnsureAgentAccess(gitCtx, repo,
-				model.AgentUsername(problem.Namespace, model.ProblemRepository(problem.Name)))
-		}); err != nil {
+	user, stale, err := claimAgentAccount(gitCtx, r.APIReader, provider, repo, problem.Namespace,
+		model.ProblemRepository(problem.Name), problemGitSecret(problem.Name))
+	if err == nil {
+		_, err = ensureAgentSecret(ctx, r.Client, r.APIReader, problem, problemGitSecret(problem.Name),
+			map[string]string{factoryv1beta1.LabelProject: problem.Namespace, factoryv1beta1.LabelProblem: problem.Name},
+			map[string]string{"repository": repo.CloneURL}, r.now(), stale,
+			func() (ports.Credentials, error) { return provider.EnsureAgentAccess(gitCtx, repo, user) })
+	}
+	if refused, ok := errors.AsType[*ports.AgentAccessUnavailable](err); ok {
+		return "", errNeedsInput{refused.Message}
+	}
+	if err != nil {
 		return "", err
 	}
 	return repo.WebURL, nil
@@ -249,9 +254,21 @@ func (r *ProblemReconciler) deleteBot(ctx context.Context, problem *factoryv1bet
 		return ctrl.Result{}, err
 	} else {
 		gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
-		err := provider.RemoveAgentAccess(gitCtx, provider.Repository(model.ProblemRepository(problem.Name)), user)
+		repoName := model.ProblemRepository(problem.Name)
+		repo := provider.Repository(repoName)
+		// Only the Problem's own: another holder may have the first name.
+		own, err := findAgentAccount(gitCtx, provider, repo, problem.Namespace, repoName)
+		if err == nil && own != "" {
+			user = own
+			err = provider.RemoveAgentAccess(gitCtx, repo, own)
+		}
 		cancel()
-		if err == nil {
+		if refused, ok := errors.AsType[*ports.AgentAccessUnavailable](err); ok {
+			// Not an account the operator made: nobody is told to delete it.
+			log.Info("Left an account that isn't the operator's on the Git host", "user", user, "reason", refused.Message)
+			r.event(problem, corev1.EventTypeWarning, eventBotLeft, "LeaveBot", fmt.Sprintf(
+				"Left account %s on the Git host as it is: %s.", user, refused.Message))
+		} else if err == nil {
 			log.Info("Deleted the Problem's bot", "user", user)
 		} else if why := r.giveUpOnBot(ctx, problem); why != "" {
 			r.leaveBot(ctx, problem, user, fmt.Sprintf("deleting it failed (%v), and %s", err, why))
@@ -430,7 +447,7 @@ func (r *ProblemReconciler) unitIssues(ctx context.Context, problem *factoryv1be
 	var failed []model.FailedIssue
 	changed := changedIssues(problem)
 	for _, c := range units.Items {
-		if c.Status.RepositoryURL == "" {
+		if madeIn(&c) == "" {
 			continue
 		}
 		mine := c.Labels[factoryv1beta1.LabelProblem] == problem.Name
@@ -486,7 +503,7 @@ func (r *ProblemReconciler) readFailedRelease(ctx context.Context, provider inte
 	c *factoryv1beta1.Unit, issue ports.Issue, tasks []model.IssueTask) (*model.FailedRelease, error) {
 	gitCtx, cancel := context.WithTimeout(ctx, problemIssuesTimeout)
 	defer cancel()
-	return failedRelease(gitCtx, provider, provider.Repository(c.Repository()), issue, tasks)
+	return failedRelease(gitCtx, provider, provider.Repository(madeIn(c)), issue, tasks)
 }
 
 // readGoneProposal is goneProposal with the workspace's Git timeout.
@@ -494,7 +511,7 @@ func (r *ProblemReconciler) readGoneProposal(ctx context.Context, provider ports
 	c *factoryv1beta1.Unit, issue ports.Issue) (string, error) {
 	gitCtx, cancel := context.WithTimeout(ctx, problemIssuesTimeout)
 	defer cancel()
-	return goneProposal(gitCtx, provider, provider.Repository(c.Repository()), issue)
+	return goneProposal(gitCtx, provider, provider.Repository(madeIn(c)), issue)
 }
 
 func (r *ProblemReconciler) openIssues(ctx context.Context, providers map[string]interface {
@@ -513,7 +530,7 @@ func (r *ProblemReconciler) openIssues(ctx context.Context, providers map[string
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, problemIssuesTimeout)
 	defer cancel()
-	return provider.ListIssues(gitCtx, provider.Repository(c.Repository()), "")
+	return provider.ListIssues(gitCtx, provider.Repository(madeIn(c)), "")
 }
 
 // problemUnits are the Problem's Units as a plan's objects, and the names of
@@ -591,6 +608,43 @@ func installedBundles(ctx context.Context, c client.Reader, ns string) ([]model.
 // minted again before then.
 const agentTokenExpires = "expires"
 
+// agentHolder is the holder of the account the agents of Unit name of a project
+// work as, or of the planner's of a Problem, by its repository's name.
+func agentHolder(namespace, name string) ports.AgentHolder {
+	return ports.AgentHolder{Name: model.AgentHolder(namespace, name), Users: model.AgentUsernames(namespace, name)}
+}
+
+// claimAgentAccount returns the account of the Git host that the agents of
+// name work as on repo, theirs alone, and whether Secret secret of its token is
+// out of date: another account's, or a token the host doesn't take, such as
+// once a person deleted the account. On a host whose agents have no account
+// (ports.AgentAccounts) the name is AgentUsername's and the Secret isn't.
+func claimAgentAccount(ctx context.Context, apiReader client.Reader, access ports.AgentAccess, repo ports.Repository,
+	namespace, name, secret string) (user string, stale bool, err error) {
+	accounts, ok := access.(ports.AgentAccounts)
+	if !ok {
+		return model.AgentUsername(namespace, name), false, nil
+	}
+	var s corev1.Secret
+	if err := apiReader.Get(ctx, client.ObjectKey{Namespace: namespace, Name: secret}, &s); client.IgnoreNotFound(err) != nil {
+		return "", false, err
+	}
+	user, live, err := accounts.ClaimAgentAccount(ctx, repo, agentHolder(namespace, name), ports.Credentials{
+		Username: string(s.Data[gitSecretUsernameKey]), Token: string(s.Data[gitSecretTokenKey])})
+	return user, !live, err
+}
+
+// findAgentAccount is the account claimAgentAccount gave name on repo, "" for
+// none.
+func findAgentAccount(ctx context.Context, access ports.AgentAccess, repo ports.Repository,
+	namespace, name string) (string, error) {
+	accounts, ok := access.(ports.AgentAccounts)
+	if !ok {
+		return model.AgentUsername(namespace, name), nil
+	}
+	return accounts.FindAgentAccount(ctx, repo, agentHolder(namespace, name))
+}
+
 // ensureAgentSecret returns Secret name holding a bot's Git credentials, owned
 // by owner, making the bot with access and the Secret the first time, and
 // again when the Secret's data lacks any of extra, such as the repository the
@@ -598,13 +652,14 @@ const agentTokenExpires = "expires"
 // bot's older tokens may still be live, in sandboxes started before now. The
 // Secret is read and written without the cache: the operator doesn't watch
 // Secrets. A token that runs out (agentTokenExpires) is minted again once
-// it is near its end (model.TokenExpiring).
+// it is near its end (model.TokenExpiring), and a stale one
+// (claimAgentAccount) at once.
 func ensureAgentSecret(ctx context.Context, c client.Client, apiReader client.Reader, owner client.Object,
-	name string, labels, extra map[string]string, now time.Time,
+	name string, labels, extra map[string]string, now time.Time, stale bool,
 	access func() (ports.Credentials, error)) (string, error) {
 	var secret corev1.Secret
 	err := apiReader.Get(ctx, client.ObjectKey{Namespace: owner.GetNamespace(), Name: name}, &secret)
-	current := err == nil && len(secret.Data["token"]) > 0 && !model.TokenExpiring(string(secret.Data[agentTokenExpires]), now)
+	current := !stale && err == nil && len(secret.Data["token"]) > 0 && !model.TokenExpiring(string(secret.Data[agentTokenExpires]), now)
 	for k, v := range extra {
 		current = current && string(secret.Data[k]) == v
 	}

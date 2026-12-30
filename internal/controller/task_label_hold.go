@@ -144,7 +144,11 @@ func (r *TaskReconciler) readHeldLabels(ctx context.Context, task *factoryv1beta
 	if err != nil {
 		return nil, err
 	}
-	repo, n := git.provider.Repository(unit.Repository()), int(task.Spec.Issue)
+	repo, err := unitRepository(git.provider, unit)
+	if err != nil {
+		return nil, err
+	}
+	n := int(task.Spec.Issue)
 	var issue ports.Issue
 	err = r.gitCall(ctx, func(ctx context.Context) (err error) {
 		issue, err = git.provider.GetIssue(ctx, repo, n)
@@ -156,19 +160,12 @@ func (r *TaskReconciler) readHeldLabels(ctx context.Context, task *factoryv1beta
 	if err != nil {
 		return nil, err
 	}
-	host, ok := git.provider.(ports.IssueLabelHistory)
 	gone := slices.ContainsFunc(asking, func(l string) bool { return !slices.Contains(issue.Labels, l) })
-	if !record || !ok || !gone {
+	if !record || !gone {
 		return model.HeldLabels(asking, seen, issue.Labels, nil, nil), nil
 	}
-	var changes []model.LabelChange
-	if err := r.gitCall(ctx, func(ctx context.Context) error {
-		found, err := host.IssueLabelChanges(ctx, repo, n)
-		for _, c := range found {
-			changes = append(changes, model.LabelChange{Label: c.Label, Removed: c.Removed, By: c.By})
-		}
-		return err
-	}); err != nil {
+	changes, err := r.labelChanges(ctx, git, repo, n)
+	if err != nil {
 		return nil, err
 	}
 	var failed error
@@ -180,13 +177,63 @@ func (r *TaskReconciler) readHeldLabels(ctx context.Context, task *factoryv1beta
 	return held, failed
 }
 
+// labelChanges is the host's record of the labels of issue n; none on a host
+// that keeps none.
+func (r *TaskReconciler) labelChanges(ctx context.Context, git gitAccess, repo ports.Repository, n int) (
+	changes []model.LabelChange, err error) {
+	host, ok := git.provider.(ports.IssueLabelHistory)
+	if !ok {
+		return nil, nil
+	}
+	err = r.gitCall(ctx, func(ctx context.Context) error {
+		found, err := host.IssueLabelChanges(ctx, repo, n)
+		for _, c := range found {
+			changes = append(changes, model.LabelChange{Label: c.Label, Removed: c.Removed, By: c.By})
+		}
+		return err
+	})
+	return changes, err
+}
+
+// labelsNoPersonPut are the labels on the Task's issue that rules asking for
+// less than a person name and no person put on, by who did
+// (model.LabelsNoPersonPut).
+func (r *TaskReconciler) labelsNoPersonPut(ctx context.Context, task *factoryv1beta1.Task, unit *factoryv1beta1.Unit,
+	rules []model.ApprovalRule, onIssue []string) (map[string]string, error) {
+	labels := model.SparingLabels(rules, onIssue)
+	if len(labels) == 0 {
+		return nil, nil
+	}
+	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, unit.Namespace, unit.Spec.GitProviderRef.Name)
+	if err != nil {
+		return nil, err
+	}
+	repo, err := unitRepository(git.provider, unit)
+	if err != nil {
+		return nil, err
+	}
+	changes, err := r.labelChanges(ctx, git, repo, int(task.Spec.Issue))
+	if err != nil {
+		return nil, err
+	}
+	var failed error
+	out := model.LabelsNoPersonPut(labels, changes, func(by string) bool {
+		may, err := r.mayLoosen(ctx, task, unit, git, repo, by)
+		failed = errors.Join(failed, err)
+		return may
+	}, func(by string) bool {
+		return strings.EqualFold(by, git.creds.Username) || strings.EqualFold(by, git.gitProvider.Status.OperatorLogin)
+	})
+	return out, failed
+}
+
 // mayLoosen reports whether the Git host account by is a person who may take
-// off a label that asks for a person: none of the factory's accounts, no
-// outside Agent's, one that worked on the issue included, no other bot, and
+// off a label that asks for a person, or put on one that asks for less: none of the factory's accounts, no
+// outside Agent's, one that worked on the issue included, no other bot, no deleted account, and
 // with write access to the repository.
 func (r *TaskReconciler) mayLoosen(ctx context.Context, task *factoryv1beta1.Task, unit *factoryv1beta1.Unit,
 	git gitAccess, repo ports.Repository, by string) (bool, error) {
-	if by == "" || model.AppAccount(by) || git.factoryAccount(by, unit) {
+	if model.DeletedAccount(by) || model.AppAccount(by) || git.factoryAccount(by, unit) {
 		return false, nil
 	}
 	worked, err := r.workedOutside(ctx, task, git, repo)

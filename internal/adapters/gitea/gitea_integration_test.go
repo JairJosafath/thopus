@@ -35,6 +35,7 @@ import (
 	"time"
 
 	"github.com/JairJosafath/thopus/internal/adapters/git"
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -576,6 +577,28 @@ func TestGiteaPullRequestReviewsIntegration(t *testing.T) {
 	if r := got[0]; r.User != creds.Username || r.State != ports.ReviewApprove || r.Commit != pr.HeadSHA ||
 		r.Stale || r.Dismissed {
 		t.Errorf("PullRequestReviews()[0] = %+v, want %s's approval of %s", r, creds.Username, pr.HeadSHA)
+	}
+
+	// A deleted account's approval stays, and no person's name is on it.
+	giteaJSON(t, base, creds.Token, http.MethodPost, "/api/v1/repos/webshop/"+name+"/contents/docs/specs/2.md",
+		map[string]string{"content": base64.StdEncoding.EncodeToString([]byte("# Spec\n")), "message": "Spec",
+			"branch": "main", "new_branch": "task/spec-2"}, nil)
+	pr, err = p.OpenPullRequest(ctx, repo, "task/spec-2", "main", "Spec: two", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := bot.ReviewPullRequest(ctx, repo, pr.Number, pr.HeadSHA, ports.ReviewApprove, "Fine."); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.RemoveAgentAccess(ctx, repo, botCreds.Username); err != nil {
+		t.Fatal(err)
+	}
+	got, err = p.PullRequestReviews(ctx, repo, pr.Number)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("PullRequestReviews() = %+v, %v; want the deleted account's one", got, err)
+	}
+	if r := got[0]; !model.DeletedAccount(r.User) || r.State != ports.ReviewApprove {
+		t.Errorf("PullRequestReviews()[0] = %+v, want an approval by a DeletedAccount", r)
 	}
 }
 

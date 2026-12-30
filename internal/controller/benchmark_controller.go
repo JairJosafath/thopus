@@ -110,13 +110,19 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	if err != nil {
 		return ctrl.Result{}, err
 	}
+	if awaitsFile(&unit) {
+		return done(model.BenchmarkUnitNotReady, "Waiting for Unit "+unit.Name+" to adopt its repository")
+	}
 	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, bench.Namespace, unit.Spec.GitProviderRef.Name)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
 
 	// #270: the Unit's repository, which it may share with other Units.
-	repo := git.provider.Repository(unit.Repository())
+	repo, err := unitRepository(git.provider, &unit)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
 	if problem := readGoals(ctx, &bench, status, git, repo); problem != "" {
 		return done(model.BenchmarkIssueUnreadable, problem)
 	}

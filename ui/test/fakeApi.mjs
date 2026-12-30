@@ -16,6 +16,7 @@
 // an empty one, as the install does), with a uid and the lock on resourceVersion the built-in account needs (#934).
 // Who grantSettings() names may create a Secret too, and change a project's settings, held
 // to the rules of config/policy/settings_*.yaml, chat_people_policy.yaml and external_agent_policy.yaml (#940, #942); a write with dryRun is judged and not kept.
+// They may delete an entry of Settings too, held to the preconditions they send (#983).
 // They may make a namespace and a Project in it too (#945), held to settings_project_policy.yaml. The
 // operator's part, letting them into the new namespace, is done at once, or by letIn() after holdNamespaces().
 
@@ -109,9 +110,16 @@ function managed(obj, old, manager) {
     .map(([name, fields]) => ({ manager: name, operation: 'Update', fieldsV1: { 'f:spec': fields } }))
 }
 
-/** What the settings' policies refuse of a person's write, as their message, or undefined. */
-function settingsPolicy(plural, obj, old, as) {
+/** What the settings' policies refuse of a person's write, who `may` change settings there or not, as their message, or undefined. */
+function settingsPolicy(plural, obj, old, as, may) {
   if (plural === 'agents') return agentPolicy(obj, old, as)
+  if (plural === 'problems') {
+    // config/policy/settings_approval_policy.yaml
+    const approval = (problem) => goJson(problem?.spec.crewDefaults?.approval ?? [])
+    return !may && approval(obj) !== approval(old)
+      ? 'spec.crewDefaults.approval is set and changed only by someone who may change settings here'
+      : undefined
+  }
   if (!['gitproviders', 'deploytargets', 'chats'].includes(plural)) return undefined
   const [spec, was] = [obj.spec, old?.spec]
   const same = (key) => goJson(spec[key] ?? null) === goJson(was?.[key] ?? null)
@@ -352,6 +360,39 @@ export function fakeApi(namespace) {
   }
   // The object that changes before the next write is judged, set by changeBeforeNextWrite().
   let moving
+  const move = () => {
+    if (!moving) return
+    const { plural, name, change } = moving
+    moving = undefined
+    const old = store.get(plural).get(`${namespace}/${name}`)
+    // Unless `change` says more, nothing of it changes but its resourceVersion; the watches hear of it as of any change.
+    if (old) send(plural, 'MODIFIED', put(plural, change ? change(structuredClone(old)) : structuredClone(old)))
+  }
+  const drop = (plural, k) => {
+    const obj = store.get(plural).get(k)
+    store.get(plural).delete(k)
+    send(plural, 'DELETED', { ...obj, metadata: { ...obj.metadata, resourceVersion: String(++rv) } })
+  }
+  /** A delete by a person: an entry of Settings alone, whose preconditions hold. */
+  const erase = async (req, res, plural, ns, name) => {
+    const body = await readJson(req)
+    const as = req.headers['impersonate-user']
+    const entry = { method: 'DELETE', path: new URL(req.url, 'http://x').pathname, body, as }
+    writes.push(entry)
+    const word = refusedNow(entry)
+    if (word) return status(res, 403, 'Forbidden', word)
+    move()
+    if (!as || !mayIn(as, ns) || !['agents', 'chats', 'deploytargets', 'gitproviders'].includes(plural))
+      return status(res, 403, 'Forbidden', `User "${as}" cannot delete resource "${plural}"`)
+    const old = store.get(plural).get(`${ns}/${name}`)
+    if (!old) return status(res, 404, 'NotFound', `${plural} "${name}" not found`)
+    for (const [field, value] of Object.entries(body?.preconditions ?? {}))
+      if (old.metadata[field] !== value)
+        return status(res, 409, 'Conflict', `the ${field} in the precondition does not match`)
+    drop(plural, `${ns}/${name}`)
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ kind: 'Status', status: 'Success' }))
+  }
   const write = async (req, res, plural, ns, name) => {
     const body = await readJson(req)
     const contentType = req.headers['content-type']
@@ -362,13 +403,7 @@ export function fakeApi(namespace) {
     writes.push(entry)
     const word = refusedNow(entry)
     if (word) return status(res, 403, 'Forbidden', word)
-    if (moving) {
-      const { plural: kind, name: which } = moving
-      moving = undefined
-      const old = store.get(kind).get(`${namespace}/${which}`)
-      // Nothing of it changes but its resourceVersion, and the watches hear of it as of any change.
-      if (old) send(kind, 'MODIFIED', put(kind, structuredClone(old)))
-    }
+    move()
     if (refusal) {
       const message = refusal
       refusal = undefined
@@ -420,7 +455,7 @@ export function fakeApi(namespace) {
     }
     const refused = REFUSE[plural]?.(obj)
     if (refused) return status(res, 422, 'Invalid', refused)
-    const policy = as && settingsPolicy(plural, obj, before, as)
+    const policy = as && settingsPolicy(plural, obj, before, as, mayIn(as, ns))
     if (policy) return status(res, 403, 'Forbidden', policy)
     const created = req.method === 'POST'
     if (created && store.get(plural).has(`${ns}/${obj.metadata.name}`))
@@ -488,7 +523,9 @@ export function fakeApi(namespace) {
         const allowed =
           right === 'ui.thopus.io/projects/use'
             ? settlers.has(as)
-            : ['ui.thopus.io/settings/use', 'factory.thopus.io/projects/create'].includes(right) && mayIn(as, ns)
+            : right === 'factory.thopus.io/problems/patch' // Everybody signed in may act here.
+              ? Boolean(as)
+              : ['ui.thopus.io/settings/use', 'factory.thopus.io/projects/create'].includes(right) && mayIn(as, ns)
         res.writeHead(201, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ ...body, status: { allowed } }))
       })
@@ -511,6 +548,10 @@ export function fakeApi(namespace) {
     )
     if (one && store.has(one[2]) && ((req.method === 'POST' && !one[3]) || (req.method === 'PATCH' && one[3]))) {
       void write(req, res, one[2], one[1], one[3] && decodeURIComponent(one[3]))
+      return
+    }
+    if (one && store.has(one[2]) && req.method === 'DELETE' && one[3]) {
+      void erase(req, res, one[2], one[1], decodeURIComponent(one[3]))
       return
     }
     if (one && store.has(one[2]) && req.method === 'GET' && one[3]) {
@@ -606,10 +647,10 @@ export function fakeApi(namespace) {
     /**
      * Changes the object once, just before the next write of any object is
      * judged: its resourceVersion moves, as when an operator's status write
-     * lands between a client's read and its patch.
+     * lands between a client's read and its patch. `change` may return it changed otherwise.
      */
-    changeBeforeNextWrite(plural, name) {
-      moving = { plural, name }
+    changeBeforeNextWrite(plural, name, change) {
+      moving = { plural, name, change }
     },
     /** How many watches of a kind are open. */
     watching(plural) {
@@ -622,10 +663,7 @@ export function fakeApi(namespace) {
       send(plural, 'MODIFIED', put(plural, obj))
     },
     remove(plural, name, ns = namespace) {
-      const k = `${ns}/${name}`
-      const obj = store.get(plural).get(k)
-      store.get(plural).delete(k)
-      send(plural, 'DELETED', { ...obj, metadata: { ...obj.metadata, resourceVersion: String(++rv) } })
+      drop(plural, `${ns}/${name}`)
     },
     /** Answers every read of a kind with 403 from now on, and ends its open watches. */
     refuse(plural) {

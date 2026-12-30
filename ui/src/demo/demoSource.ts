@@ -22,8 +22,18 @@ import {
   type SettingsWriter,
   type Work,
 } from '../k8s/settings'
+import { usesOf } from '../../settings-uses.mjs'
 import { releaseOf } from '../model/agentSettings'
-import type { Chat, Condition, Crew, ExternalRole, K8sObject, ProblemContextChange, Project } from '../k8s/types'
+import type {
+  ApprovalRule,
+  Chat,
+  Condition,
+  Crew,
+  ExternalRole,
+  K8sObject,
+  ProblemContextChange,
+  Project,
+} from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
 import { DEMO_KEYS_SECRET, demoStory } from './fixture'
@@ -169,6 +179,16 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
     const contextChanges = [...(problem.spec.contextChanges ?? []), change]
     const changed = { ...problem, spec: { ...problem.spec, contextChanges } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
+  }
+
+  /** Sets the rules on the app; the demo has no operator to give them to its crews. */
+  async setApproval(_namespace: string, name: string, _was: ApprovalRule[], rules: ApprovalRule[]): Promise<void> {
+    const data = this.snapshot.data
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const crewDefaults = { ...problem.spec.crewDefaults, approval: rules }
+    const changed = { ...problem, spec: { ...problem.spec, crewDefaults } }
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
@@ -367,6 +387,15 @@ export class DemoSettings implements SettingsWriter {
     } as K8sObject
     this.factory.change((data) => ({ ...data, [DEMO_LISTS[kind]]: [...data[DEMO_LISTS[kind]], made] }))
     if (typeof me === 'string') await this.setMe(project, String(name), me)
+  }
+
+  async remove(kind: EntryKind, { metadata: { namespace, name } }: K8sObject): Promise<void> {
+    const { data } = this.factory.getSnapshot()
+    if (usesOf(kind === 'outside-agents' ? 'agents' : kind, namespace, name, data).length)
+      throw new SettingsError(409, `Nothing was removed: ${name} is still used`, 'form')
+    const list = DEMO_LISTS[kind]
+    const stays = (o: K8sObject) => o.metadata.namespace !== namespace || o.metadata.name !== name
+    this.factory.change((d) => ({ ...d, [list]: (d[list] as K8sObject[]).filter(stays) }))
   }
 
   async replaceToken(project: string, kind: SettingsKind, name: string): Promise<void> {

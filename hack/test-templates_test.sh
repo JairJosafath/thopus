@@ -41,9 +41,11 @@ echo "score += 1" > "$out/src/game.gd"
 echo "game.step(delta)" > "$out/src/main.gd"
 [ -z "${GODOT_ROW:-}" ] || { echo dist/ > "$out/.gitignore"; touch "$out/src/game.gd.uid" "$out/src/main.gd.uid"; }
 FAKE
-# make check fails with a planted mistake, but for the one PASSES names.
+# make check fails with a planted mistake, but for the one PASSES names. It
+# leaves mypy's cache, unless NO_MYPY_CACHE is set.
 cat > "$T/bin/make" <<'FAKE'
 #!/usr/bin/env bash
+[ -n "${NO_MYPY_CACHE:-}" ] || mkdir -p .mypy_cache
 [ -z "${MISTAKE:-}" ] || [ "$MISTAKE" = "${PASSES:-}" ]
 FAKE
 chmod +x "$T/bin/go" "$T/bin/make"
@@ -83,6 +85,15 @@ PASSES="a misspelled call" COMBO="godot game" PATH="$T/bin:$PATH" KUSTOMIZE=true
 	"$HERE/test-templates.sh" >"$T/red" 2>&1
 check "a make check that passes a misspelled call fails it (#815)" "$?" 1
 check "naming the mistake" "$(grep -c 'godot game: make check with a misspelled call$' "$T/red")" 1
+# #967: the check workflow alone turns mypy's cache off.
+python() {
+	COMBO="python job on kubernetes" PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true "$HERE/test-templates.sh" >"$T/mypy" 2>&1
+}
+python
+check "a make check that keeps mypy's cache passes (#967)" "$?" 0
+NO_MYPY_CACHE=1 python
+check "one that keeps none fails it (#967)" "$?" 1
+check "naming the cache" "$(grep -c "python job on kubernetes: mypy's cache after make check$" "$T/mypy")" 1
 # #896: Godot writes a .uid file beside each script that has none, and the
 # script check_mistakes plants has none. A make that does so too, and packs
 # the site: the row passes, and leaves nothing of the planted script. DIRTIES

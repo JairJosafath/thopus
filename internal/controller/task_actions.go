@@ -17,6 +17,7 @@ limitations under the License.
 package controller
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -460,19 +461,23 @@ func (r *TaskReconciler) agentCredentials(ctx context.Context, task *factoryv1be
 
 // ensureAgentGit returns the Secret with the Unit's agent Git credentials,
 // creating the bot user and the Secret the first time. The Secret is owned by the
-// Unit, so it goes when the Unit goes.
+// Unit, so it goes when the Unit goes. A Secret from before doesn't make the
+// account the Unit's, so the host is asked each time (claimAgentAccount).
 func (r *TaskReconciler) ensureAgentGit(ctx context.Context, unit *factoryv1beta1.Unit,
 	provider ports.AgentAccess, repo ports.Repository) (string, error) {
 	r.revokeOldAgentTokens(ctx, unit.Namespace, unit.Name, "")
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
+	user, stale, err := claimAgentAccount(gitCtx, r.APIReader, provider, repo, unit.Namespace, unit.Name,
+		agentGitSecret(unit.Name))
+	if err != nil {
+		return "", err
+	}
 	// The scopes are kept with the token, so a token made with fewer is made again.
 	return ensureAgentSecret(ctx, r.Client, r.APIReader, unit, agentGitSecret(unit.Name),
 		map[string]string{factoryv1beta1.LabelProject: unit.Namespace, factoryv1beta1.LabelUnit: unit.Name},
-		map[string]string{"scopes": ports.AgentTokenScopes}, r.now(),
-		func() (ports.Credentials, error) {
-			return provider.EnsureAgentAccess(gitCtx, repo, model.AgentUsername(unit.Namespace, unit.Name))
-		})
+		map[string]string{"scopes": ports.AgentTokenScopes}, r.now(), stale,
+		func() (ports.Credentials, error) { return provider.EnsureAgentAccess(gitCtx, repo, user) })
 }
 
 // agentGitSecret is the name of the Secret with Unit's agent Git credentials.
@@ -540,7 +545,7 @@ func (r *TaskReconciler) revokeOldAgentTokensOnce(ctx context.Context, namespace
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	user := model.AgentUsername(namespace, name)
+	user := cmp.Or(string(secret.Data[gitSecretUsernameKey]), model.AgentUsername(namespace, name))
 	if err := provider.RevokeOldAgentTokens(gitCtx, user); err != nil {
 		return err
 	}
@@ -674,7 +679,7 @@ func (r *TaskReconciler) mergeReviewed(ctx context.Context, provider ports.GitHo
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	err = provider.MergePullRequest(gitCtx, repo, int(status.PullRequest), status.Commit,
-		model.SquashTitle(pullTitle(task, status), skip != nil), mergeMessage(task, status, unit))
+		model.SquashTitle(pullTitle(task, status), skip != nil), mergeMessage(task, status, r.agentUser(ctx, unit)))
 	return "", skip, err
 }
 
@@ -1060,10 +1065,20 @@ func firstLine(s string) string {
 	return line
 }
 
+// agentUser is the Git host user the Unit's agents work as: the one its agent
+// Git Secret names, AgentUsername's before it has one.
+func (r *TaskReconciler) agentUser(ctx context.Context, unit *factoryv1beta1.Unit) string {
+	var secret corev1.Secret
+	err := r.APIReader.Get(ctx, client.ObjectKey{Namespace: unit.Namespace, Name: agentGitSecret(unit.Name)}, &secret)
+	if err != nil && !apierrors.IsNotFound(err) {
+		logf.FromContext(ctx).Error(err, "Reading the agents' Git user failed", "unit", unit.Name)
+	}
+	return cmp.Or(string(secret.Data[gitSecretUsernameKey]), model.AgentUsername(unit.Namespace, unit.Name))
+}
+
 // mergeMessage credits the agent's bot user as co-author: the squash commit is
 // authored by the operator's Git user, who only merged.
-func mergeMessage(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, unit *factoryv1beta1.Unit) string {
-	bot := model.AgentUsername(unit.Namespace, unit.Name)
+func mergeMessage(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, bot string) string {
 	return fmt.Sprintf("Task %s, round %d.\n\nCo-authored-by: %s <%s>",
 		task.Name, status.Round, bot, model.AgentEmail(bot))
 }
@@ -1089,7 +1104,8 @@ func (r *TaskReconciler) agentGitRepo(ctx context.Context, unit *factoryv1beta1.
 	if err != nil {
 		return nil, ports.Repository{}, err
 	}
-	return provider, provider.Repository(unit.Repository()), nil
+	repo, err := unitRepository(provider, unit)
+	return provider, repo, err
 }
 
 // packagesSecrets names the Secrets of the npm registry and PyPI index of a

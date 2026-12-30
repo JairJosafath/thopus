@@ -56,6 +56,7 @@ export function ProblemPage({
   sessions = [],
   sessionTroubles = [],
   goes,
+  waits,
   writer,
 }: {
   problem: Problem
@@ -68,6 +69,8 @@ export function ProblemPage({
   sessionTroubles?: Trouble[]
   /** Where it goes (#994, WhereItGoes), above its settings. */
   goes?: ReactNode
+  /** What waits for a person (#994, WhatWaits), after it. */
+  waits?: ReactNode
   writer: ProblemWriter
 }) {
   const ns = problem.metadata.namespace ?? ''
@@ -202,6 +205,7 @@ export function ProblemPage({
                   </dl>
                 </section>
                 {goes}
+                {waits}
                 <ProblemSettings problem={problem} writer={writer} />
               </div>
               <ProblemAside view={view} problem={problem} made={made} namespace={ns} />

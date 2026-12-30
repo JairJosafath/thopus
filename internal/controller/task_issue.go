@@ -57,7 +57,7 @@ func (r *TaskReconciler) announce(ctx context.Context, provider ports.Issues, re
 	notes := []error{
 		provider.EnsureLabels(ctx, repo, issueLabels()),
 		provider.AddIssueLabel(ctx, repo, n, model.LabelInProgress),
-		provider.AssignIssue(ctx, repo, n, []string{model.AgentUsername(unit.Namespace, unit.Name)}),
+		provider.AssignIssue(ctx, repo, n, []string{r.agentUser(ctx, unit)}),
 		provider.CommentIssue(ctx, repo, n, announcement(task, agents)),
 	}
 	logNotes(ctx, task, notes)

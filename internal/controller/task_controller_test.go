@@ -1430,6 +1430,13 @@ var _ = Describe("Task with an unavailable agent", func() {
 	})
 })
 
+// notOurAccount is a Git host's error for the account user, which the operator
+// didn't make.
+func notOurAccount(user string) error {
+	return &ports.AgentAccessUnavailable{Reason: "AgentAccountNotOurs",
+		Message: "The operator didn't make the account: rename " + user}
+}
+
 var _ = Describe("Agent tokens after an upgrade", func() {
 	It("revokes the bot's old token once no sandbox of the Unit uses it, and not before", func() {
 		ns := newProjectNamespace()
@@ -1473,6 +1480,43 @@ var _ = Describe("Agent tokens after an upgrade", func() {
 		Expect(gitFake.Revocations(user)).To(Equal(1))
 		Expect(k8sClient.Get(ctx, key(ns, "orders-api-agent-git"), &secret)).To(Succeed())
 		Expect(secret.Annotations).NotTo(HaveKey(annotationOldTokensBefore))
+	})
+
+	It("starts no run while the operator didn't make the account of the agent's name, and says what to do", func() {
+		ns := newProjectNamespace()
+		readyUnit(ns)
+		user := ns + "-orders-api-agent"
+		gitFake.RefuseAgentAccount(user, notOurAccount(user))
+
+		By("with the token that an operator before the upgrade made")
+		token := rand.Text()
+		mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, "orders-api-agent-git"), Data: map[string][]byte{
+			"username": []byte(user), "token": []byte(token), "scopes": []byte(ports.AgentTokenScopes)}})
+		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
+		Eventually(func(g Gomega) {
+			g.Expect(condition(getTask(g, ns, "add-crop").Status.Conditions, ConditionProgressing)).To(And(
+				HaveField("Status", metav1.ConditionFalse), HaveField("Reason", "AgentAccountNotOurs"),
+				HaveField("Message", ContainSubstring("rename "+user))))
+		}).Should(Succeed())
+		sandbox := newSandbox()
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "add-crop-r1-implement"), sandbox))).To(BeTrue(),
+			"a run started")
+		Expect(gitFake.AgentUser(ns, "orders-api")).To(BeEmpty(), "the account got the repository")
+	})
+
+	It("makes the agent's account and its token again once the account is gone", func() {
+		ns := newProjectNamespace()
+		readyUnit(ns)
+		user := ns + "-orders-api-agent"
+		token := rand.Text()
+		mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, "orders-api-agent-git"), Data: map[string][]byte{
+			"username": []byte(user), "token": []byte(token), "scopes": []byte(ports.AgentTokenScopes)}})
+		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
+		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
+		Expect(gitFake.AgentUser(ns, "orders-api")).To(Equal(user))
+		var secret corev1.Secret
+		Expect(k8sClient.Get(ctx, key(ns, "orders-api-agent-git"), &secret)).To(Succeed())
+		Expect(string(secret.Data["token"])).NotTo(Or(BeEmpty(), Equal(token)))
 	})
 
 	It("says what the Git host answered when it refuses the pull request, until it takes it (#369)", func() {

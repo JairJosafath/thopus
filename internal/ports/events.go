@@ -50,6 +50,11 @@ type EventHook struct {
 	// hold none hooks each of them that exists, and none else: a
 	// repository made later is hooked the next time the hook is ensured.
 	Repositories []string
+	// Without are repositories of the owner's the operator does not work
+	// in, though a Unit names them. A host that hooks each repository
+	// removes the hook to URL's path from them, and leaves every other hook;
+	// one that isn't there, or whose hooks it may not read, holds none of its.
+	Without []string
 }
 
 // Event is what a delivery concerns.

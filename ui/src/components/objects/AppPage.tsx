@@ -62,6 +62,7 @@ export function AppPage({
   sessionTroubles = [],
   shipped,
   goes,
+  waits,
 }: {
   problem: Problem
   /** The project's story: its decisions, parts, work and sessions. */
@@ -78,6 +79,8 @@ export function AppPage({
   shipped?: ReactNode
   /** Where it goes (#994, WhereItGoes): the first of its settings. */
   goes?: ReactNode
+  /** What waits for a person (#994, WhatWaits), after it. */
+  waits?: ReactNode
 }) {
   const ns = problem.metadata.namespace ?? ''
   const own = useMemo(() => (decisions ? undefined : decisionsOf(data)), [decisions, data])
@@ -163,6 +166,7 @@ export function AppPage({
               panel: (
                 <div className="app-settings">
                   {goes}
+                  {waits}
                   {story.steerable ? (
                     <ProblemSettings problem={problem} writer={writer} app={story.title} />
                   ) : (

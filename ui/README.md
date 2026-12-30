@@ -45,6 +45,7 @@ the explorer is then the plain graph. `THOPUS_UI_SHOTS=<folder>` saves the pictu
   it, `oidc.mjs` and `account.mjs` sign people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
   sets a model key without ever reading one back. `settings.mjs` takes the forms of _Settings_
   (`/ui/settings`), with `settings-agents.mjs` for agents and `settings-projects.mjs` for projects and their budgets.
+  `settings-remove.mjs` removes an entry that nothing uses, as `settings-uses.mjs` says.
   `explorer.mjs` asks the ontology engine, a Go program in `bin/` (`cmd/thopus-explorer`), for the explorer.
 - `src/k8s/` has the shapes of the CRDs, the watches and the browser's side of each write.
 - `src/model/` works out what the page says from the resources. No React here, nor in `src/k8s/`.
@@ -81,6 +82,7 @@ entry of it, changed since the page read it.
 | Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`; `releases`, which is tested                                                                                      |
 | Problem   | JSON patch  | `accepted` and `declined` of one entry of `requestSources` (tested)                                                                                              |
 | Problem   | merge patch | only as a person signed in, `templateAnswer`: Yes or No to the template it waits with, by the digest of its files as the server reads it                         |
+| Problem   | JSON patch  | only as a person signed in who may change settings, `crewDefaults.approval`, whole (tested): what waits for a person                                             |
 | Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases`, which is tested and may also be removed                                  |
 | Crew      | JSON patch  | one schedule, added at the end; it changes and removes none                                                                                                      |
 | Crew      | merge patch | the annotation `factory.thopus.io/rerun-release` or `factory.thopus.io/run-schedule`                                                                             |

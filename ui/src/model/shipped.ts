@@ -40,6 +40,8 @@ export interface LivePlace {
   /** What comes next there, when a newer version is on its way or waits: "v0.2.0 waits for a person's approval". */
   next?: string
   nextTone?: Tone
+  /** The version a person keeps it on: newer ones wait (#994). */
+  kept?: string
   /** The bug filed for this version at this place, when its tool reported trouble. */
   bug?: { number: number; url?: string }
 }
@@ -99,7 +101,7 @@ export function liveReleases(problem: Problem, input: ShippedInput): LiveRelease
       if (!s?.version) continue
       const target = input.deployTargets.find((t) => inNs(t) && t.metadata.name === d.target)
       const places = byVersion.get(s.version) ?? []
-      places.push(placeOf(d.target, s, target))
+      places.push({ ...placeOf(d.target, s, target), ...(d.pinned && { kept: d.pinned }) })
       byVersion.set(s.version, places)
     }
     if (!byVersion.size) continue

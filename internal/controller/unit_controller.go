@@ -259,6 +259,10 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 	status := observe()
 
+	if status.Phase == factoryv1beta1.UnitReady && status.ScaffoldedPlace == nil {
+		// Made before the operator recorded the place: a move is seen from now on.
+		status.ScaffoldedPlace = &factoryv1beta1.UnitPlace{Repository: madeIn(&unit), Path: unit.Path()}
+	}
 	// Scaffolding happens once per place: a move a Problem's round asked
 	// for scaffolds the new place, as any new Unit's (docs/plans/done/reshape.md).
 	if status.Phase == factoryv1beta1.UnitReady && movedSince(&unit, status) {
@@ -316,10 +320,20 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		}
 		return result, r.removeAnswers(ctx, &unit)
 	}
-	r.reportChecksApplied(ctx, &unit, status)
-	reportConnectorsApplied(&unit, status)
+	again := r.settleAddress(ctx, &unit, status, &problem)
+	result, err := r.makeUnit(ctx, &unit, status, &problem)
+	return soonerRequeue(result, again), err
+}
 
-	res, missing, err := r.resolve(ctx, &unit, &problem)
+// makeUnit resolves the references of a Unit that is not Ready, checks its
+// catalog choices and scaffolds or adopts its repository.
+func (r *UnitReconciler) makeUnit(ctx context.Context, unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus,
+	problem *factoryv1beta1.Problem) (ctrl.Result, error) {
+	log := logf.FromContext(ctx)
+	r.reportChecksApplied(ctx, unit, status)
+	reportConnectorsApplied(unit, status)
+
+	res, missing, err := r.resolve(ctx, unit, problem)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -335,12 +349,12 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		if slices.ContainsFunc(missing, func(m string) bool { return strings.HasPrefix(m, "Secret ") }) {
 			result.RequeueAfter = r.secretRecheck()
 		}
-		return result, r.writeStatus(ctx, &unit, status)
+		return result, r.writeStatus(ctx, unit, status)
 	}
 	setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionReferencesResolved,
 		metav1.ConditionTrue, factoryv1beta1.ReasonResolved, "")
 
-	if err := modelfacts.Check(&unit, res); err != nil {
+	if err := modelfacts.Check(unit, res); err != nil {
 		reason := factoryv1beta1.ReasonUnsupportedType
 		if _, ok := errors.AsType[*model.FitError](err); ok {
 			reason = factoryv1beta1.ReasonUnsupportedFramework
@@ -355,7 +369,7 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionChoicesValid,
 			metav1.ConditionFalse, reason, err.Error())
 		log.Info("Rejected catalog choices", "reason", err.Error())
-		return ctrl.Result{}, r.writeStatus(ctx, &unit, status)
+		return ctrl.Result{}, r.writeStatus(ctx, unit, status)
 	}
 	setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionChoicesValid,
 		metav1.ConditionTrue, factoryv1beta1.ReasonValid, "")
@@ -363,14 +377,17 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	// #43: what is applied with the Unit may come after it,
 	// and the scaffold reads its Connectors from them once. Resolving again
 	// after the window counts every one created by then.
-	if left := r.settleLeft(&unit); left > 0 {
+	if left := r.settleLeft(unit); left > 0 {
 		status.Phase = factoryv1beta1.UnitPending
-		r.condition(&unit, status, factoryv1beta1.ConditionScaffolded, metav1.ConditionFalse, factoryv1beta1.ReasonSettling,
+		r.condition(unit, status, factoryv1beta1.ConditionScaffolded, metav1.ConditionFalse, factoryv1beta1.ReasonSettling,
 			fmt.Sprintf("Waiting %s after the Unit's creation for what is applied with it",
 				left.Round(time.Second)))
-		return ctrl.Result{RequeueAfter: left}, r.writeStatus(ctx, &unit, status)
+		return ctrl.Result{RequeueAfter: left}, r.writeStatus(ctx, unit, status)
 	}
-	return r.scaffold(ctx, &unit, res, status)
+	if askedToAdopt(unit, problem) {
+		return r.adoptAsked(ctx, unit, res, status)
+	}
+	return r.scaffold(ctx, unit, res, status)
 }
 
 // settleLeft is how much longer the Unit waits before its scaffold.
@@ -390,10 +407,18 @@ func (r *UnitReconciler) countSessions(ctx context.Context, unit *factoryv1beta1
 	return countActive(sessions.Items), nil
 }
 
+// keepContext gives status the context unit has. The Problem writes it
+// (recordContexts), and may between two writes of one reconcile: the answer to
+// the first puts it into unit, and status, made before, would take it back (#1014).
+func keepContext(unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus) {
+	status.Context = unit.Status.Context.DeepCopy()
+}
+
 // writeStatus patches unit's status to status when it differs from unit's,
 // which Reconcile read no older than its own last write (getNewest).
 func (r *UnitReconciler) writeStatus(ctx context.Context, unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus) error {
 	status.ObservedGeneration = unit.Generation
+	keepContext(unit, status)
 	if equality.Semantic.DeepEqual(&unit.Status, status) {
 		return nil
 	}
