@@ -152,8 +152,11 @@ Each form lists the rights its token needs, with a link to where you make it. Tw
 - **If a form stops half way,** nothing uses the new token and what was there works on. The page says where it
   stopped. Type the token again to try once more.
 
-A Git host can say *Working* for a while after you gave it a token that the host refuses: the last sign-in that
-worked stays on record.
+A Git host whose token is wrong, expired or missing says so there, with what to do, and in the GitProvider's
+[condition `CredentialsValid`](../reference/conditions.md#connections). A new token counts within about a
+minute; one revoked on the host shows within about ten. A host that is down for a moment isn't reported as a
+refused token.
+
 
 ## Sign in to Gitea with the same account
 

@@ -113,11 +113,18 @@ func readProviderSecret(ctx context.Context, apiReader client.Reader,
 	if err != nil {
 		return ports.Credentials{}, nil, false, err
 	}
+	creds, extra := providerSecret(&secret)
+	return creds, extra, true, nil
+}
+
+// providerSecret is what a GitProvider's Secret holds: the operator's
+// credentials, and the rest by key.
+func providerSecret(secret *corev1.Secret) (ports.Credentials, map[string][]byte) {
 	extra := maps.Clone(secret.Data)
 	creds := ports.Credentials{Username: string(extra["username"]), Token: string(extra["token"])}
 	delete(extra, "username")
 	delete(extra, "token")
-	return creds, extra, true, nil
+	return creds, extra
 }
 
 // lookup gets a named object and reports whether it exists.

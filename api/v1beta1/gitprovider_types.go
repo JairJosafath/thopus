@@ -336,6 +336,14 @@ const (
 	ReasonCapabilitiesMissing  = "Missing"
 )
 
+// ConditionGitProviderCredentialsValid on a GitProvider says whether the host
+// takes the credential its Secret holds (#981), named as a TestEnvironment's.
+// Its reasons are model.GitCredentialValid (True), and SecretMissing,
+// SecretIncomplete, CredentialRefused and, on GitHub, GitHubAppRefused
+// (False). A host that is down, slow or limits the rate changes nothing: it
+// is absent until the host answered once. Nothing waits for it.
+const ConditionGitProviderCredentialsValid = "CredentialsValid"
+
 // GitProviderStatus is what the operator last found of the Git host.
 type GitProviderStatus struct {
 	// operatorLogin is the login of the account the operator acts as on the

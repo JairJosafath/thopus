@@ -314,6 +314,7 @@ On the condition `Progressing`, or `Paused` where said.
 | `BaseRed` | `main`'s checks fail, so no work starts. Repair them. |
 | `OverBudget` | Its runs have cost the Crew's `taskBudgetUSD`. Raise it or delete the Task. |
 | `OverDailyBudget` | The app's runs have cost its [`dailyBudgetUSD`](../operate/cost.md#limit-the-cost-of-a-day) today. Goes on at 00:00 UTC, or once you raise it. |
+| `OverProjectDailyBudget` | The runs of all the project's apps have cost [its `dailyBudgetUSD`](../operate/cost.md#limit-the-day-of-a-whole-project) today. Goes on the same way. |
 | `FenceNotEnforced` | On `Progressing`: you hold agents until [a check](../concepts/fence.md#how-thopus-checks-it) finds that the cluster enforces the fence. On `Fenced` False: an agent of this Task ran in a cluster that ignores it; this stays as a record. |
 | `Paused` | Crew or Problem paused it. On `Paused`: no agent runs. |
 | `Pausing` | On `Paused`: stops at the next step. |
@@ -374,6 +375,8 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Unsupported` | GitProvider `Events` False. This host sends none usable. |
 | `RegisterFailed` | GitProvider `Events` False. The host refused the webhook. The message has its answer. |
 | `DeliveryRefused` | GitProvider `Events` False. Wrong signature. |
+| `Valid` | GitProvider, TestEnvironment `CredentialsValid` True. The other side takes the token. |
+| `GitHubAppRefused` | GitProvider `CredentialsValid` False. GitHub takes the token and refuses the agents' App. [Fix `appId` and `privateKey`](../guides/github.md#1-the-agents-github-app) in the Secret. |
 | `Available` | GitProvider `AgentAccess` True. Agents can get a credential. |
 | `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../guides/github.md#1-the-agents-github-app), or fix its Secret. No Task starts. |
 | `NeedsProjectAccessTokens` | Task `Progressing` False. GitLab refused the [project access token](../guides/github.md#use-gitlab-as-the-git-host); the message has its answer. Check the plan, and that the account is a maintainer. thopus asks again each minute. |
@@ -382,8 +385,8 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Missing` | GitProvider `Capabilities` False. The message names what's lacking. |
 | `ReceiverOff` | AlertSource `Ready` False. [No alert listener](../guides/alerts.md#where-alerts-are-delivered). |
 | `Ready` | DeployTarget, Chat `Ready` True. Works. |
-| `SecretMissing`, `SecretIncomplete` | DeployTarget, Chat, AlertSource `Ready` False. Make the Secret with the named keys. |
-| `CredentialRefused` | DeployTarget, Chat `Ready` False. The other side refuses it. Make a new one. |
+| `SecretMissing`, `SecretIncomplete` | DeployTarget, Chat, AlertSource `Ready` False, GitProvider `CredentialsValid` False. Make the Secret with the named keys. |
+| `CredentialRefused` | DeployTarget, Chat `Ready` False, GitProvider `CredentialsValid` False. The other side refuses it. Make a new one. |
 | `Unreachable` | DeployTarget, Chat `Ready` False. No answer. Waits. |
 | `HomeserverUnset` | Chat `Ready` False. Set the address. |
 | `ScopeMissing` | Chat `Ready` False. Give the bot the named scope. |
@@ -422,6 +425,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `NotEnforced` | Project `FenceEnforced` False: it ignores them. [Change the network plugin](../install/requirements.md#check-the-network-plugin); thopus looks again within minutes. |
 | `CouldNotCheck` | Project `FenceEnforced` Unknown: three checks in a row couldn't tell. The message says what held them. |
 | `Checking`, `CheckOff` | Project `FenceEnforced` Unknown: no answer yet, or `fenceCheck.enabled` is `false`. |
+| `WithinBudget`, `OverProjectDailyBudget` | Project `WithinDailyBudget` True, False: what all its apps cost today. Only with [a `dailyBudgetUSD`](../operate/cost.md#limit-the-day-of-a-whole-project). |
 | `Shared` | Project `SecretsShared` True: it uses the install's model credential. |
 | `NotOptedIn` | Project `SecretsShared` False: no label `factory.thopus.io/shared-secrets=true`; right for its own credential. |
 | `SourceMissing` | Project `SecretsShared` False: `thopus-system` lacks the Secret. [Make it](../getting-started.md#2-the-agents-token). |

@@ -43,6 +43,12 @@ func TestGitHostContract(t *testing.T) {
 				Credentials: ports.Credentials{Token: token}})
 		},
 		Login: "contract-operator",
+		Refused: func(*testing.T) ports.GitHost {
+			refused := rand.Text()
+			g.RefuseCredential(refused)
+			return g.For(ports.Config{URL: "http://host.test", Owner: "refused",
+				Credentials: ports.Credentials{Token: refused}})
+		},
 		SetStatus: func(_ *testing.T, repo ports.Repository, commit, context, state string) {
 			key := repo.Owner + "/" + repo.Name + "@" + commit
 			if statuses[key] == nil {

@@ -26,11 +26,17 @@ const chat = (app: 'slack' | 'matrix', ...conditions: Condition[]) =>
 /** The reasons of the operator (internal/model/deploy.go and chat.go, internal/adapters). */
 const PLACE = ['SecretMissing', 'SecretIncomplete', 'CredentialRefused', 'Unreachable']
 const CHAT = [...PLACE, 'HomeserverUnset', 'ScopeMissing', 'AliasTaken', 'Duplicate', 'HostNotSupported']
+/** Those of a Git host's CredentialsValid (internal/model/git_credential.go, internal/adapters/github), #981. */
+const TOKEN = ['SecretMissing', 'SecretIncomplete', 'CredentialRefused', 'GitHubAppRefused']
 const HOST = ['NeedsGitHubApp', 'GitHubAppInvalid', 'NeedsProjectAccessTokens', 'CheckFailed']
 
 describe('whether an entry works, in words (#940)', () => {
   const faults: [string, EntryState][] = [
     ...HOST.map((r): [string, EntryState] => [`host ${r}`, gitHostState(host('bot', cond('AgentAccess', 'False', r)))]),
+    ...TOKEN.map((r): [string, EntryState] => [
+      `host's token ${r}`,
+      gitHostState(host('bot', cond('CredentialsValid', 'False', r), cond('AgentAccess', 'True', 'Available'))),
+    ]),
     ...PLACE.map((r): [string, EntryState] => [`place ${r}`, environmentState(place(cond('Ready', 'False', r)))]),
     ...CHAT.flatMap((r): [string, EntryState][] => [
       [`slack ${r}`, chatState(chat('slack', cond('Ready', 'False', r)))],
@@ -47,6 +53,19 @@ describe('whether an entry works, in words (#940)', () => {
   })
   it('has words of its own for each reason of a place', () =>
     expect(new Set(PLACE.map((r) => environmentState(place(cond('Ready', 'False', r))).detail)).size).toBe(4))
+
+  it('has words of its own for each reason of a host’s token, before and after it answered (#981)', () => {
+    const says = (login: string | undefined, r: string) =>
+      gitHostState(host(login, cond('CredentialsValid', 'False', r))).detail
+    expect(new Set(TOKEN.map((r) => says('bot', r))).size).toBe(4)
+    for (const r of TOKEN) expect(says(undefined, r)).toBe(says('bot', r))
+  })
+  it('says that a host works again once it takes the token, and is being checked after a change (#981)', () => {
+    const agents = cond('AgentAccess', 'True', 'Available')
+    expect(gitHostState(host('bot', cond('CredentialsValid', 'True', 'Valid'), agents)).label).toBe('Working')
+    const before = cond('CredentialsValid', 'False', 'CredentialRefused', 1)
+    expect(gitHostState(host('bot', before, agents)).label).toBe('Being checked')
+  })
 
   it.each([
     ['a host', gitHostState(host('bot', cond('AgentAccess', 'True', 'Available')))],

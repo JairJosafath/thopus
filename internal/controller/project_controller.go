@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -110,6 +111,8 @@ type ProjectReconciler struct {
 	// RunnerBackoff is how long a CI runner pool waits after a pod failed on
 	// its own, doubled per failure in a row; DefaultRunnerBackoff when zero.
 	RunnerBackoff time.Duration
+	// Now tells the time of the project's daily budget; nil means time.Now.
+	Now func() time.Time
 	// packagesApplied is, per namespace/GitProvider, the packagesActions last
 	// sent to the owner's host (ensurePackagesActions).
 	packagesApplied sync.Map
@@ -174,6 +177,16 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if deleting {
 		return ctrl.Result{}, r.dropPool(ctx, project.Namespace)
 	}
+	// First, and written at once: what follows may fail, and a run's cost must
+	// be on record before its Task can go (#943).
+	nextDay, err := recordProjectDay(ctx, r.Client, &project, r.now())
+	if errors.Is(err, errStaleProject) {
+		log.V(1).Info("Project changed since it was read; reading it again")
+		return ctrl.Result{RequeueAfter: staleProblemRetry}, nil
+	}
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("recording what the project's runs cost today: %w", err)
+	}
 	status := project.Status.DeepCopy()
 
 	if project.Name != project.Namespace {
@@ -232,7 +245,7 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	recheck = soonestRecheck(soonestRecheck(recheck, readRecheck), settingsRecheck)
+	recheck = soonestRecheck(soonestRecheck(soonestRecheck(recheck, readRecheck), settingsRecheck), nextDay)
 	if ci.recheck > 0 && (recheck == 0 || ci.recheck < recheck) {
 		recheck = ci.recheck
 	}
@@ -354,6 +367,9 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// A local TestEnvironment's ci block keeps a CI runner pool.
 		Watches(&factoryv1beta1.TestEnvironment{}, toProject, specChanged()).
 		Watches(&factoryv1beta1.Unit{}, toProject, unitPhaseChanges()).
+		// What a Task's runs cost counts against its project's daily budget.
+		Watches(&factoryv1beta1.Task{}, handler.EnqueueRequestsFromMapFunc(budgetedProjectOfTask(mgr.GetClient())),
+			taskSpendChanges()).
 		WatchesMetadata(&corev1.Namespace{}, handler.EnqueueRequestsFromMapFunc(
 			func(_ context.Context, obj client.Object) []reconcile.Request {
 				return []reconcile.Request{requestFor(obj.GetName(), obj.GetName())}
