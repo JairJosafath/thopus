@@ -61,12 +61,17 @@ func (e contractEnv) provider(t *testing.T) ports.Provider {
 	createOrg(t, e.base, owner, e.creds.Token)
 	// Cleanups run last first: the repositories go before their organization.
 	t.Cleanup(func() {
-		var repos []struct {
-			Name string `json:"name"`
-		}
-		giteaJSON(t, e.base, e.creds.Token, http.MethodGet, "/api/v1/orgs/"+owner+"/repos?limit=50", nil, &repos)
-		for _, r := range repos {
-			deleteRepo(t, e.base, owner, r.Name, e.creds.Token)
+		for range 10 { // a page at a time
+			var repos []struct {
+				Name string `json:"name"`
+			}
+			giteaJSON(t, e.base, e.creds.Token, http.MethodGet, "/api/v1/orgs/"+owner+"/repos?limit=50", nil, &repos)
+			for _, r := range repos {
+				deleteRepo(t, e.base, owner, r.Name, e.creds.Token)
+			}
+			if len(repos) == 0 {
+				break
+			}
 		}
 	})
 	p, err := (Client{}).Provider(ports.Config{URL: e.base, Owner: owner, Credentials: e.creds})

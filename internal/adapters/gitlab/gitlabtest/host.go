@@ -125,6 +125,7 @@ type hostProject struct {
 	packages            map[string][]byte
 	pipelines           []*hostPipeline
 	hooks               []*hostHook
+	archived            bool
 }
 
 type protectedBranch struct {
@@ -321,8 +322,8 @@ func (h *Host) serve(w http.ResponseWriter, r *http.Request) {
 		h.findUser(w, r)
 	case r.Method == http.MethodGet && len(seg) == 2 && seg[0] == "namespaces":
 		h.namespace(w, seg[1])
-	case r.Method == http.MethodPost && api == segProjects:
-		h.createProject(w, r)
+	case api == segProjects:
+		h.projectsAPI(w, r)
 	case len(seg) >= 3 && seg[0] == "groups" && seg[2] == "hooks":
 		h.groupHooksAPI(w, r, seg[1], seg[3:])
 	case seg[0] == "groups":
