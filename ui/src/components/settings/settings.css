@@ -398,6 +398,10 @@
   border: 0;
 }
 
+.settings-checks legend {
+  margin-bottom: var(--space-4);
+}
+
 .settings-checks label {
   display: flex;
   align-items: flex-start;

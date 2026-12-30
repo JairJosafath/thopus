@@ -1,7 +1,8 @@
 // End-to-end check of the forms in Settings (#940) with the built page and the server's own writes:
 // one Git host, one environment and one chat connected against the fake API; a token that is
 // nowhere on the page, in its storage or its address once sent; what a refusal half way says;
-// and the sections for who may not write. Every token is made at run time.
+// an agent changed and taken back, and one's own outside agent from its registration to its stop
+// (#942); and the sections for who may not write. Every token is made at run time.
 //
 // Needs a build and Chromium:  npm run test:e2e
 // THOPUS_UI_SHOTS=DIR also saves pictures of each section and form in DIR, at 1440 and
@@ -10,6 +11,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -27,7 +29,7 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 const SHOTS = process.env.THOPUS_UI_SHOTS
 const made = () => randomBytes(18).toString('base64url')
 
-describe('Git hosts, environments and chat in Settings (#940)', () => {
+describe('The forms of Settings and Account settings (#940, #942)', () => {
   let api
   let ui
   let base
@@ -76,7 +78,7 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
   })
   after(async () => browser?.close())
 
-  async function open(tab, { signedIn = true, ...options } = {}) {
+  async function open(tab, { signedIn = true, area = 'settings', ...options } = {}) {
     const context = await browser.newContext({
       viewport: { width: 1440, height: 1000 },
       reducedMotion: 'reduce',
@@ -90,7 +92,7 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
     page.setDefaultTimeout(10000)
     page.on('pageerror', (err) => errors.push(err.message))
     page.on('request', (r) => sent.length && assert.ok(!sent.some((t) => r.url().includes(t)), 'a token is in a URL'))
-    await page.goto(`${base}/?area=settings&tab=${tab}`)
+    await page.goto(`${base}/?area=${area}&tab=${tab}`)
     return page
   }
   const button = (page, name) => page.getByRole('button', { name })
@@ -239,6 +241,116 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
     assert.ok(api.get('gitproviders', 'hub'))
   })
 
+  /** An agent as the chart makes it: with the release's choice beside its spec (#941). */
+  function fromRelease(name, spec) {
+    if (api.get('agents', name)) api.remove('agents', name)
+    api.add('agents', {
+      apiVersion: 'factory.thopus.io/v1beta1',
+      kind: 'Agent',
+      metadata: {
+        name,
+        namespace: NS,
+        uid: `e2e-${name}`,
+        generation: 1,
+        annotations: { 'factory.thopus.io/release-spec': JSON.stringify(spec) },
+      },
+      spec: { ...spec },
+    })
+  }
+  const RELEASE = {
+    harness: 'claude-code',
+    model: 'claude-sonnet-5-5',
+    credentialsSecretRef: { name: 'claude-credentials' },
+  }
+
+  it('changes an agent, says what isn’t the release’s and takes it back; and adds one (#942)', async () => {
+    fromRelease('builder', RELEASE)
+    const page = await open('agents')
+    const row = page.getByRole('row', { name: /^builder/ })
+    await button(page, 'Change builder').click()
+    await page.getByLabel('Tool').selectOption('codex')
+    await page.getByLabel(/^Model(?! service)/).fill('gpt-6-codex')
+    await page.getByLabel(/^Rounds/).fill('5')
+    await button(page, 'Save').click()
+    await page.getByRole('status').filter({ hasText: 'builder is changed.' }).waitFor()
+    const spec = () => api.get('agents', 'builder').spec
+    assert.deepEqual([spec().harness, spec().model, spec().maxRounds], ['codex', 'gpt-6-codex', 5])
+    await row.getByText('Not the release’s: tool and model, rounds').waitFor()
+
+    await button(page, 'Back to the release’s choice of builder').click()
+    await page.getByLabel('Rounds: from 5 to the usual').uncheck()
+    await button(page, 'Take it back').click()
+    await page.getByRole('status').filter({ hasText: 'follows the release’s choice again' }).waitFor()
+    assert.deepEqual([spec().harness, spec().model, spec().maxRounds], ['claude-code', 'claude-sonnet-5-5', 5])
+    await row.getByText('Not the release’s: rounds').waitFor()
+
+    await button(page, 'Add an agent').click()
+    await page.getByLabel('Its name here').fill('fast-builder')
+    await page.getByLabel('Tool').selectOption('gemini-cli')
+    await button(page, 'Add').last().click()
+    await page.getByRole('status').filter({ hasText: 'Added.' }).waitFor()
+    assert.equal(api.get('agents', 'fast-builder').spec.harness, 'gemini-cli')
+    assert.ok(api.writes.every((w) => w.as === OWNER))
+  })
+
+  it('writes nothing over a change made while the form was open (#942)', async () => {
+    fromRelease('builder', RELEASE)
+    const page = await open('agents')
+    await button(page, 'Change builder').click()
+    await page.getByLabel(/^Rounds/).fill('5')
+    // The form keeps the version it opened on, whatever the page reads meanwhile.
+    api.add('agents', { ...api.get('agents', 'builder'), spec: { ...RELEASE, maxRounds: 7 } })
+    await button(page, 'Save').click()
+    assert.match(await page.getByRole('alert').innerText(), /The agent changed while this form was open/)
+    assert.equal(api.get('agents', 'builder').spec.maxRounds, 7)
+  })
+
+  it('registers one’s own outside agent, gives it work, makes its file and stops it (#942)', async () => {
+    const page = await open('agents', { area: 'account', acceptDownloads: true })
+    await button(page, 'Register an agent of yours').click()
+    await page.getByLabel('Its name here').fill('laptop')
+    await page.getByLabel('Its account on the Git host').fill('ada-agent')
+    await button(page, 'Register').last().click()
+    await page.getByRole('status').filter({ hasText: 'Registered.' }).waitFor()
+    assert.equal(api.get('agents', 'laptop').spec.external.delegateOf, OWNER)
+    const row = page.getByRole('row', { name: /^laptop/ })
+    await row.getByText('no crew gives it any').waitFor()
+    assert.equal(await button(page, 'Set up its folder').count(), 0, 'no file before it has work')
+
+    await button(page, 'Give it work (laptop)').click()
+    await page.getByLabel('Crew').selectOption('orders-api')
+    await page.getByLabel('Issues with the label').fill('ada')
+    await button(page, 'Give it the work').click()
+    await row.getByText('Builds issues labelled ada').waitFor()
+
+    await button(page, 'Set up its folder (laptop)').click()
+    const address = page.getByLabel('The Git host’s address from the agent’s machine')
+    await address.fill('git.example.com')
+    await button(page, 'Download its file').click()
+    await page.getByRole('alert').filter({ hasText: 'The address must be a whole one' }).waitFor()
+    await address.fill('https://git.example.com')
+    const coming = page.waitForEvent('download')
+    await button(page, 'Download its file').click()
+    const download = await coming
+    assert.equal(download.suggestedFilename(), 'cluster.yaml')
+    const file = await readFile(await download.path(), 'utf8')
+    const { items } = JSON.parse(file)
+    assert.deepEqual(
+      items.map((i) => i.kind),
+      ['GitProvider', 'Unit', 'Crew'],
+    )
+    assert.equal(items[0].spec.url, 'https://git.example.com')
+    assert.doesNotMatch(file, /secret|token|annotations/i)
+    assert.ok(!file.includes(session), 'the session is in the file')
+    await page.getByLabel('Commands for the agent’s machine').getByText('read -rs THOPUS_GIT_TOKEN').waitFor()
+
+    await button(page, 'Stop its work (laptop)').click()
+    await button(page, 'Stop its work').last().click()
+    await page.getByRole('status').filter({ hasText: 'laptop is off every crew' }).waitFor()
+    assert.doesNotMatch(JSON.stringify(api.get('crews', 'orders-api').spec), /laptop/)
+    await row.getByText('no crew gives it any').waitFor()
+  })
+
   it('works by the keyboard alone', async () => {
     const page = await open('git')
     await button(page, 'Connect a Git host').focus()
@@ -272,7 +384,7 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
   it('shows everything and no button to who may not write: Sign in, or who may', async () => {
     api.grantSettings(OWNER, false)
     const forms = /^(Connect|Add|Replace|Change)/
-    for (const tab of ['git', 'environments', 'chat']) {
+    for (const tab of ['git', 'environments', 'chat', 'agents']) {
       const page = await open(tab)
       await page.getByText('You may look at these and not change them').first().waitFor()
       assert.equal(await page.locator('.settings-body').getByRole('button', { name: forms }).count(), 0)
@@ -300,7 +412,14 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
         ['digest', 'How often news comes'],
         ['token', 'Replace the token of'],
       ],
+      agents: [
+        ['add', 'Add an agent'],
+        ['change', 'Change builder'],
+        ['release', 'Back to the release’s choice of builder'],
+      ],
     }
+    fromRelease('builder', RELEASE)
+    Object.assign(api.get('agents', 'builder').spec, { harness: 'codex', model: 'gpt-6-codex', maxRounds: 5 })
     const found = []
     // A host of one's own beside the built-in one, whose forms never show; the demo has the rest.
     api.add('gitproviders', {
@@ -333,8 +452,8 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
         conditions: [{ type: 'AgentAccess', status: 'True', reason: 'Available', message: 'ok' }],
       },
     })
-    const look = async ([width, height], theme, forms) => {
-      const options = { viewport: { width, height }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1 }
+    const look = async ([width, height], theme, forms, area = 'settings') => {
+      const options = { area, viewport: { width, height }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1 }
       for (const [tab, list] of Object.entries(forms)) {
         const page = await open(tab, options)
         const check = async (name) => {
@@ -346,7 +465,7 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
           if (SHOTS) await page.evaluate(() => globalThis.scrollTo(0, 0))
           if (SHOTS)
             await page.screenshot({
-              path: path.join(SHOTS, `settings-${tab}-${name}-${width}-${theme}.png`),
+              path: path.join(SHOTS, `${area}-${tab}-${name}-${width}-${theme}.png`),
               fullPage: true,
             })
         }
@@ -370,6 +489,28 @@ describe('Git hosts, environments and chat in Settings (#940)', () => {
     api.remove('chats', 'webshop')
     for (const size of sizes)
       await Promise.all(['light', 'dark'].map((theme) => look(size, theme, { chat: [['connect', 'Connect a chat']] })))
+    // One's own outside agent (#942), with work, so that every form of it shows.
+    api.add('agents', {
+      apiVersion: 'factory.thopus.io/v1beta1',
+      kind: 'Agent',
+      metadata: { name: 'laptop', namespace: NS, uid: 'e2e-laptop', generation: 1 },
+      spec: {
+        harness: 'external',
+        external: { account: 'ada-agent', roles: ['implementer', 'triager'], delegateOf: OWNER, leaseMinutes: 60 },
+      },
+    })
+    const crew = api.get('crews', 'orders-api')
+    api.add('crews', { ...crew, spec: { ...crew.spec, triager: { name: 'laptop' } } })
+    const mine = {
+      agents: [
+        ['register', 'Register an agent of yours'],
+        ['work', 'Give it work (laptop)'],
+        ['file', 'Set up its folder (laptop)'],
+        ['change', 'Change (laptop)'],
+        ['stop', 'Stop its work (laptop)'],
+      ],
+    }
+    for (const size of sizes) await Promise.all(['light', 'dark'].map((theme) => look(size, theme, mine, 'account')))
     assert.deepEqual(found, [])
   })
 })

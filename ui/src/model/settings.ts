@@ -94,9 +94,9 @@ export function limitsOf(agent: Agent): string {
   return parts.join(', ') || 'The usual'
 }
 
-const SPOTS: Record<string, string> = { implementer: 'Implement', specWriter: 'Write specs', triager: 'Triage' }
+const SPOTS: Record<string, string> = { implementer: 'Build changes', specWriter: 'Write specs', triager: 'Triage' }
 
-/** What an outside agent may do: "Implement, Triage". */
+/** What an outside agent may do: "Build changes, Triage". */
 export function spotsOf(agent: Agent): string {
   return (agent.spec.external?.roles ?? []).map((r) => SPOTS[r] ?? r).join(', ')
 }

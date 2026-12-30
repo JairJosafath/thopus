@@ -35,6 +35,9 @@ type FormProps = {
   onClose: (said?: string) => void
 }
 
+/** What the commands name once the file is made. */
+type Made = { host: GitProvider; address: URL; account: string }
+
 const HOST_FALLBACK = 'http://localhost:3000'
 
 export function DelegatedAgents({
@@ -46,7 +49,7 @@ export function DelegatedAgents({
 }: SectionProps & { id: string; access: SettingsAccess }) {
   const session = useContext(SessionContext)
   const { open, done, doneRef, show, close } = useOpenForm<Open>()
-  const [folder, setFolder] = useState<{ host: GitProvider; address: URL }>()
+  const [folder, setFolder] = useState<Made>()
   const mine = delegatesOf(data.agents, session?.user?.name)
   const state = signInState(session)
   const projects = mayIn(access, data.projects)
@@ -54,13 +57,10 @@ export function DelegatedAgents({
     setFolder(undefined)
     show(next)
   }
-  const button = (agent: Agent, act: Act, label: string, of = ' of ') => (
+  const button = (agent: Agent, act: Act, label: string) => (
     <Button variant={act === 'work' ? 'secondary' : 'ghost'} size="s" onClick={() => start({ act, agent })}>
       {label}
-      <span className="visually-hidden">
-        {of}
-        {agent.metadata.name}
-      </span>
+      <span className="visually-hidden"> ({agent.metadata.name})</span>
     </Button>
   )
   return (
@@ -96,10 +96,10 @@ export function DelegatedAgents({
                       {href ? <a href={href}>{a.spec.displayName || name}</a> : a.spec.displayName || name}
                       {access.may(namespace) === 'act' ? (
                         <span className="settings-entry-actions">
-                          {button(a, 'work', 'Give it work', ': ')}
+                          {button(a, 'work', 'Give it work')}
                           {work.length ? button(a, 'file', 'Set up its folder') : null}
-                          {button(a, 'change', 'Change', ' ')}
-                          {work.length ? button(a, 'stop', 'Stop its work', ': ') : null}
+                          {button(a, 'change', 'Change')}
+                          {work.length ? button(a, 'stop', 'Stop its work') : null}
                         </span>
                       ) : null}
                     </th>
@@ -313,12 +313,7 @@ function WorkForm({ agent, data, access, onClose }: FormProps) {
   )
 }
 
-function FileForm({
-  agent,
-  data,
-  onClose,
-  onMade,
-}: FormProps & { onMade: (made: { host: GitProvider; address: URL }) => void }) {
+function FileForm({ agent, data, onClose, onMade }: FormProps & { onMade: (made: Made) => void }) {
   const links = useContext(SessionContext)?.gitLinks
   const hosts = hostsOf(agent, data)
   const hostIn = (v: Values) => hosts.find((h) => h.metadata.name === v.host) ?? hosts[0]
@@ -363,7 +358,7 @@ function FileForm({
             new SettingsError(422, 'The address must be a whole one, such as https://git.example.com', 'form'),
           )
         save(clusterFile(agent, data, host, address))
-        onMade({ host, address })
+        onMade({ host, address, account: agent.spec.external?.account ?? '' })
         return Promise.resolve()
       }}
       sendLabel="Download its file"
@@ -385,7 +380,7 @@ function save(text: string) {
   setTimeout(() => URL.revokeObjectURL(href), 10_000)
 }
 
-function Folder({ host, address }: { host: GitProvider; address: URL }) {
+function Folder({ host, address, account }: Made) {
   return (
     <div className="settings-entry">
       <h3 className="panel-title small-title">On the agent’s machine</h3>
@@ -393,10 +388,11 @@ function Folder({ host, address }: { host: GitProvider; address: URL }) {
         <>
           <p className="panel-text">
             Install <span className="mono">thopus</span> there, then run this. It asks for the token of the agent’s own
-            account, which only that machine keeps.
+            account, which only that machine keeps. Every clone from this address there uses that account from then on;
+            the guide says how to undo it.
           </p>
           <pre className="settings-commands" tabIndex={0} aria-label="Commands for the agent’s machine">
-            {folderCommands(host, address)}
+            {folderCommands(host, address, account)}
           </pre>
         </>
       ) : (

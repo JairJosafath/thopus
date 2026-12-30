@@ -73,7 +73,7 @@ describe('what Settings says of a project and its agents (#933)', () => {
     expect(delegatesOf([mine, agent({})], 'oidc:ada@example.com')).toEqual([mine])
     expect(delegatesOf([mine], 'ada@example.com')).toEqual([])
     expect(delegatesOf([mine, agent({})], undefined)).toEqual([])
-    expect(spotsOf(mine)).toBe('Implement, Triage')
+    expect(spotsOf(mine)).toBe('Build changes, Triage')
   })
 })
 
