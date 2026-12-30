@@ -30,7 +30,7 @@ pages:
     menu: Set up
     description: "Five steps in the browser: sign in, a project, a model key, a daily budget and your first idea."
     type: how-to
-    search: [first steps, onboarding, password, model key, api key, budget]
+    search: [first steps, onboarding, password, model key, api key, token, key]
   - source: docs/getting-started/problems.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
     limit: 650

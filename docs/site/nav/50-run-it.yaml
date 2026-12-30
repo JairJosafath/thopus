@@ -59,7 +59,7 @@ pages:
         description: Move to a new release with one command, see what it does to work that is going on, or go back.
         url: install/upgrade
         type: how-to
-        search: [rollback, downgrade]
+        search: [upgrade, update, rollback, downgrade]
       - source: docs/install/remove.md
         menu: Uninstall
         description: Remove thopus with one command, and choose whether your repositories go with it.
