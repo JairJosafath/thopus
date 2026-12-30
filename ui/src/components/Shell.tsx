@@ -337,7 +337,10 @@ export function Shell({
           </div>
         </header>
         {banners}
-        {prefs.role === 'unset' ? <RoleQuestion onPick={pickRole} onLater={() => setPref('role', 'later')} /> : null}
+        {/* The settings pages have the role among the preferences: the question would only push them down. */}
+        {prefs.role === 'unset' && area !== 'settings' && area !== 'account' ? (
+          <RoleQuestion onPick={pickRole} onLater={() => setPref('role', 'later')} />
+        ) : null}
         <main id="content" className={`content${fullPage ? ' content-object' : ''}`} tabIndex={-1}>
           {body}
         </main>

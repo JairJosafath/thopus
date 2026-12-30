@@ -3,7 +3,7 @@
 // changes it. A section asks the person to sign in with SignInButton, where
 // its own button would be.
 
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { hrefFor } from '../../lib/hooks'
 import type { Section } from '../../model/areas'
 import { cx } from '../ui/kitClasses'
@@ -30,6 +30,12 @@ export function SettingsPage<K extends string>({
   notes?: Partial<Record<K, string>>
   children: ReactNode
 }) {
+  // On a phone the list scrolls sideways: bring the section on screen into it.
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const link = nav.current?.querySelector<HTMLElement>('[aria-current]')
+    if (nav.current && link) nav.current.scrollLeft = link.offsetLeft - nav.current.offsetLeft - 16
+  }, [current])
   return (
     <>
       <header className="work-head">
@@ -37,7 +43,7 @@ export function SettingsPage<K extends string>({
         <p className="work-desc">{about}</p>
       </header>
       <div className="settings-page">
-        <nav className="settings-nav" aria-label={`${title}: sections`}>
+        <nav ref={nav} className="settings-nav" aria-label={`${title}: sections`}>
           <ul>
             {sections.map((s) => (
               <li key={s.key}>

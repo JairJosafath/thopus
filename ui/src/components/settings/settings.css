@@ -241,3 +241,7 @@
     display: none;
   }
 }
+
+.settings-entry + .settings-entry {
+  margin-top: var(--space-24);
+}

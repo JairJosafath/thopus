@@ -141,7 +141,7 @@ left. The list is worked out from the resources, as `ui/src/model/decisions.ts` 
 | Step | Done when |
 | --- | --- |
 | Sign in | someone has |
-| Project, Git host and agents | one Project has a `Ready` GitProvider, a planner, an implementer and a reviewer |
+| Project, Git host and agents | one Project has a GitProvider that answers (`status.operatorLogin` is set and `AgentAccess` isn't False: a GitProvider has no `Ready`), a planner, an implementer and a reviewer that use a model |
 | Add a model key | a Secret of `ui.credentials` has a key that those agents' tool uses |
 | Set a daily budget | the Project has one, or the person said *No limit* (kept in the browser). The row comes with step 14 |
 | Enter your first idea | an app exists that doesn't use the scripted agents |
@@ -253,7 +253,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | # | Issue | Step | Needs | Owner |
 | --- | --- | --- | --- | --- |
 | 1 | #932 | The check for `kubectl` in pages and UI texts | – | – |
-| 2 | #933 | The two pages, *Set up*, preferences moved | – | – |
+| 2 | #933 | The two pages, *Set up*, preferences moved (**done**) | – | – |
 | 3 | #934 | The built-in account in the UI's server, and its sign-in page | 2 | – |
 | 4 | #935 | No dead ends: every step has a button | 1, 3 | – |
 | 5 | #936 | The chart turns the account on | 3 | O1, O2 |
@@ -285,6 +285,9 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `setup.ts` with the list and the line on each home; preferences moved out of the modal, which goes; *Model keys*
   moved, with its old address leading there. Sections with no form yet show what exists, read-only. `EmptyProjects`
   leads to *Set up*.
+- **Built:** one component per section, in `ui/src/components/{settings,account}/`. `signInState` in `ui/src/k8s/session.ts`
+  is the one answer to whether somebody is signed in, for step 3 to widen. A step whose form doesn't exist yet has the
+  button *What it takes*, which leads to its section and the guide. Where nobody can sign in, that step isn't counted.
 - **Files:** `ui/src/components/{Shell,Account,Settings,AccountSettings}.tsx`, `ui/src/model/{areas,setup,search}.ts`,
   `ui/src/App.tsx`, `ui/src/demo/`, `ui/test/{shell,words,a11y}.e2e.mjs`.
 - **Done when:** both pages open from every area at 1440 and 390 pixels; a table test covers each row of

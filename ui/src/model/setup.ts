@@ -131,16 +131,18 @@ function listed(words: readonly string[]): string {
   return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0]
 }
 
+/** The key each of the chart's upstreams takes (agents.credentials.upstreams), and the upstream of each tool but Claude's. */
+const UPSTREAM_KEYS: Record<string, readonly string[] | undefined> = {
+  openai: ['OPENAI_API_KEY'],
+  gemini: ['GEMINI_API_KEY'],
+}
+const TOOL_UPSTREAMS: Partial<Record<string, string>> = { codex: 'openai', opencode: 'openai', 'gemini-cli': 'gemini' }
+
 /** The keys an agent can use, any one of them, by what the model proxy sends for its tool; none for a tool or upstream this page doesn't know. */
 function keysOf(agent: Agent): readonly string[] | undefined {
   const { harness = 'claude-code', upstream } = agent.spec
-  const service =
-    upstream ||
-    { 'claude-code': 'claude', codex: 'openai', opencode: 'openai', 'gemini-cli': 'gemini' }[harness as string]
-  if (service === 'claude') return CLAUDE_KEYS
-  if (service === 'openai') return ['OPENAI_API_KEY']
-  if (service === 'gemini') return ['GEMINI_API_KEY']
-  return undefined
+  if (upstream) return UPSTREAM_KEYS[upstream]
+  return harness === 'claude-code' ? CLAUDE_KEYS : UPSTREAM_KEYS[TOOL_UPSTREAMS[harness] ?? '']
 }
 
 /** Whether an app is worked on by agents that think: its planner isn't the scripted one. */
