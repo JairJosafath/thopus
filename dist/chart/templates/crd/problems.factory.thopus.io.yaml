@@ -2902,10 +2902,6 @@ spec:
                         format: int32
                         minimum: 0
                         type: integer
-                      effects:
-                        format: int32
-                        minimum: 0
-                        type: integer
                       issues:
                         format: int32
                         minimum: 0
