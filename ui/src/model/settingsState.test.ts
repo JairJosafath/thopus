@@ -122,6 +122,16 @@ describe('what a write that failed left behind (#940)', () => {
     expect(got.message).not.toMatch(/forbidden|factory\.thopus/)
     expect(got.detail).toMatch(/forbidden/)
   })
+  it.each([
+    [403, /may not remove this/],
+    [404, /gone already/],
+    [409, /nothing was removed. Try again/],
+    [500, /nothing was removed/],
+  ])('of a removal, with %s (#983)', (code, words) => {
+    const got = at('remove', code, false)
+    expect(got.message).toMatch(words)
+    expect(got.message).not.toMatch(/token|forbidden/)
+  })
   it('says the server’s own sentence about a field, and asks for no token where none was sent', () => {
     expect(failureOf(new SettingsError(422, 'The region is an AWS region', 'form'), false)).toEqual({
       message: 'The region is an AWS region.',

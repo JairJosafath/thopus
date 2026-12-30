@@ -445,3 +445,43 @@
   padding: 0;
   list-style: none;
 }
+
+/* What stops, is lost and stays, before an entry is removed, and what still uses it (#983). */
+.settings-removal {
+  display: grid;
+  gap: var(--space-12);
+  max-width: 68ch;
+  margin: 0;
+  font: var(--type-body-s);
+}
+
+.settings-removal > div {
+  display: grid;
+  grid-template-columns: 9ch 1fr;
+  gap: 0 var(--space-12);
+}
+
+.settings-removal dt {
+  font-weight: 600;
+}
+
+.settings-removal dd {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .settings-removal > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+.settings-uses {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-left: var(--space-16);
+  font: var(--type-body-s);
+  overflow-wrap: anywhere;
+}

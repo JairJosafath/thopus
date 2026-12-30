@@ -1,10 +1,12 @@
 // Environments in Settings (#940): where releases go, whether it works, and the forms that
-// add one, change who approves, replace its token or change where it is. An
+// add one, change who approves, replace its token, change where it is or remove it (#983). An
 // environment nothing goes to yet links to the apps, where that is chosen (#994).
 
+import { whyKept } from '../../../settings-uses.mjs'
 import { readOf, troublesOf, type FactoryData } from '../../k8s/sources'
 import { RESOURCES, type DeployTarget } from '../../k8s/types'
 import { describeApproval, memberOf, shippingTo, tierOf } from '../../model/deploys'
+import { removeEnvironment } from '../../model/removal'
 import { SECTION_GUIDES } from '../../model/settings'
 import { environmentState } from '../../model/settingsState'
 import { GITHUB_PACKAGES, placeToken } from '../../model/settingsTokens'
@@ -18,6 +20,7 @@ import { Button } from '../ui/kit'
 import { mayIn, NEW_ADDRESS, NEW_TOKEN, projectField, StateOf, TokenNeeds, WhoChanges } from './entries'
 import { SettingsCard } from './layout'
 import { projectTitle, Table, type SectionProps } from './Lists'
+import { RemoveForm } from './RemoveForm'
 import { SettingForm, type SettingField, type Values } from './SettingForm'
 import { useOpenForm } from './useOpenForm'
 import type { SettingsAccess } from './useSettings'
@@ -38,7 +41,10 @@ const APPROVALS = [
   { value: 'None', label: 'Every release ships by itself' },
 ]
 
-type Open = { act: 'connect' } | { act: 'change' | 'token' | 'address'; target: DeployTarget }
+type Open =
+  | { act: 'connect' }
+  | { act: 'change' | 'token' | 'address'; target: DeployTarget }
+  | { act: 'remove'; target: DeployTarget }
 
 export function EnvironmentsSection({ data, connection, pageHref, access }: SectionProps & { access: SettingsAccess }) {
   const { open, done, doneRef, show, close } = useOpenForm<Open>()
@@ -76,6 +82,11 @@ export function EnvironmentsSection({ data, connection, pageHref, access }: Sect
                         <Button variant="ghost" size="s" onClick={() => show({ act: 'address', target: t })}>
                           Change the place<span className="visually-hidden"> of {name}</span>
                         </Button>
+                        {whyKept('environments', t) ? null : (
+                          <Button variant="ghost" size="s" onClick={() => show({ act: 'remove', target: t })}>
+                            Remove<span className="visually-hidden"> {name}</span>
+                          </Button>
+                        )}
                       </span>
                     ) : null}
                   </th>
@@ -115,9 +126,9 @@ export function EnvironmentsSection({ data, connection, pageHref, access }: Sect
           access={access}
           projects={data.projects}
           guide={SECTION_GUIDES.environments}
-          what="add or change an environment"
+          what="add, change or remove an environment"
         >
-          Whoever installed thopus adds or changes one.
+          Whoever installed thopus adds, changes or removes one.
         </WhoChanges>
       </SettingsCard>
       {open?.act === 'connect' ? (
@@ -167,6 +178,15 @@ export function EnvironmentsSection({ data, connection, pageHref, access }: Sect
             )
           }
           onCancel={() => close()}
+        />
+      ) : open?.act === 'remove' ? (
+        <RemoveForm
+          key={`remove/${open.target.metadata.uid}`}
+          removal={removeEnvironment(open.target)}
+          entry={open.target}
+          data={data}
+          access={access}
+          onClose={close}
         />
       ) : open ? (
         <TargetForm key={`${open.act}/${open.target.metadata.uid}`} open={open} access={access} onClose={close} />
@@ -327,7 +347,7 @@ function TargetForm({
   access,
   onClose,
 }: {
-  open: Extract<Open, { target: DeployTarget }>
+  open: { act: 'change' | 'token' | 'address'; target: DeployTarget }
   access: SettingsAccess
   onClose: (said?: string) => void
 }) {
