@@ -51,6 +51,9 @@ func RefusePass(step PassStep, before, after map[string]string) (string, error) 
 	if err != nil {
 		return "", err
 	}
+	if dropped := droppedSoftware(was, state); dropped != "" {
+		return dropped, nil
+	}
 	switch step {
 	case StepRead, StepReadAgain:
 		if _, _, err := state.Items(after); err != nil {

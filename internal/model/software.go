@@ -85,7 +85,7 @@ func licencesIn(text string) map[string]string {
 // software checks what the plan says of software that exists. created are the
 // objects the round makes.
 func (c choiceCheck) software(created []PlanObject) {
-	if c.is.Modelled() >= largeIdea {
+	if !c.current.InPasses && c.is.Modelled() >= largeIdea {
 		for _, o := range created {
 			reshaped := slices.ContainsFunc(c.plan.Reshapes, func(r Reshape) bool { return r.Into == o.Name })
 			if _, ok := c.is.Chosen(ontology.DecidesSoftware, o.Name); o.Kind == KindUnit && !ok && !reshaped {
@@ -111,6 +111,26 @@ func (c choiceCheck) software(created []PlanObject) {
 	all := checkedFacts(c.is, ontology.Choice{})
 	c.vouched(PlanChoicesFile, strings.Join(c.plan.Choices, "\n"), all, "of the context")
 	c.vouched(PlanSummaryFile, c.plan.Summary, all, "of the context")
+}
+
+// droppedSoftware is a choice about software that a pass took away, "" when it
+// left them: only the round's first plan is asked for one.
+func droppedSoftware(was, is PassState) string {
+	before, after := contextGraph(was.After, was.Units), contextGraph(is.After, is.Units)
+	if before == nil || after == nil {
+		return ""
+	}
+	for _, one := range before.Choices() {
+		for _, d := range one.Decides {
+			if d.What != ontology.DecidesSoftware {
+				continue
+			}
+			if _, ok := after.Chosen(d.What, d.Unit); !ok {
+				return fmt.Sprintf("%s: a pass may choose again and not take away what decides the %s", choiceFile(one.ID), d)
+			}
+		}
+	}
+	return ""
 }
 
 func decidesSoftware(one ontology.Choice) bool {

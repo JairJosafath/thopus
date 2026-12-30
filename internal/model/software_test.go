@@ -97,9 +97,11 @@ func TestSoftwareThatExists925(t *testing.T) {
 		change func(*Plan, *CurrentModel)
 		want   string
 	}{
-		"it will be looked up":        {files: open},
-		"it was looked up":            {files: choose(looked, "built on Leaderkeep", because)},
-		"no choice":                   {files: without(open, "scores-software"), want: "nothing says whether software that exists does its work"},
+		"it will be looked up": {files: open},
+		"it was looked up":     {files: choose(looked, "built on Leaderkeep", because)},
+		"no choice":            {files: without(open, "scores-software"), want: "nothing says whether software that exists does its work"},
+		"a pass is asked for no more": {files: without(open, "scores-software"),
+			change: func(_ *Plan, c *CurrentModel) { c.InPasses = true }},
 		"nobody is asked to look":     {files: choose(open, "built anew", "because: [score]"), want: noScoresAnswer},
 		"the question is no use":      {files: choose(map[string]string{"which-software": strings.Replace(open["which-software"], "otherwise: we write it\n", "", 1)}, "built anew", onIt), want: "otherwise has to say"},
 		"the idea quoted for nothing": {files: choose(open, "built anew", "said: see the ten best"), want: noScoresAnswer},
@@ -203,6 +205,30 @@ func TestSoftwareIsLookedUp925(t *testing.T) {
 	looked["scores-software"] = strings.Replace(looked["scores-software"], "assumes:", "because:", 1)
 	if items := scoresState(t, looked).softwareItems(); len(items) > 0 {
 		t.Errorf("it was worked in, and there is still %v", items)
+	}
+}
+
+// #925: a pass is asked for no choice, so it may not take one away either.
+func TestAPassKeepsTheSoftware925(t *testing.T) {
+	t.Parallel()
+	plan := func(files map[string]string) map[string]string {
+		all := map[string]string{PlanModelFile: strings.TrimPrefix(unitDoc("scores", ""), "---\n"), PlanChoicesFile: "- One service\n"}
+		for name, text := range files {
+			all[choiceFile(name)] = text
+		}
+		return all
+	}
+	before, without, again := modelledScores(), modelledScores(), modelledScores()
+	delete(without, "scores-software")
+	again["scores-software"] = strings.Replace(again["scores-software"], "built on Leaderkeep", "built anew", 1)
+	for name, tc := range map[string]struct {
+		after map[string]string
+		want  string
+	}{"it drops it": {without, "not take away what decides the software scores"}, "it chooses again": {again, ""}} {
+		got, err := RefusePass(StepClose, plan(before), plan(tc.after))
+		if err != nil || tc.want == "" && got != "" || !strings.Contains(got, tc.want) {
+			t.Errorf("%s: refused with %q, %v, want %q", name, got, err, tc.want)
+		}
 	}
 }
 

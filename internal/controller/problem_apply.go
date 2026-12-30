@@ -143,7 +143,7 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	}
 	if roundPasses(&problem.Status) != nil {
 		// The passes let through what says checked (confirmedFacts).
-		current.Confirmed = plan.Context
+		current.Confirmed, current.InPasses = plan.Context, true
 	}
 	if merged {
 		// An earlier reconcile of this round made them.

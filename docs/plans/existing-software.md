@@ -21,6 +21,7 @@ that ends with a question for the person. So this adds a word to each and no new
 | --- | --- | --- |
 | Where does it go? | A choice may decide `software <unit>` | A choice reaches the issue as a criterion and the Unit's slice, so the implementer gets it and the reviewer holds the change to it without a new way |
 | What is a large part? | A new Unit, once the context has four or more goals, actors, actions and things | A Unit is what thopus calls a part. In the recorded plans the tiny idea wrote two such files at most, the others five or more |
+| When is it asked for? | Of the round's first plan only; a pass may not drop the choice | A late pass that writes a fourth such file would owe a choice that nobody can look up any more |
 | Which answers? | `used X`, `built on X`, `built anew`, then free text | The issue's three. The operator can check a first word, and not a sentence |
 | Who looks? | The look-up that exists: the choice rests on a question with `ask: world` | It opens the page itself and has a second session confirm the quote. The planner gets no web |
 | Who asks for the licence and the last release? | The operator adds that to the question | A planner forgets it, and then the plan could never say it |
@@ -38,7 +39,7 @@ alternative, merging the context of a plan nobody agreed to, would leave files o
 
 | It can | What stops it |
 | --- | --- |
-| Write fewer typed files, to stay below four | Nothing here. The baseline's notes score drops |
+| Write fewer typed files at first, to stay below four | Nothing here. The baseline's notes score drops |
 | Ask a question made to find nothing, or a vague one | Nothing. The plan then says that nobody could check it |
 | Do most of an idea with a product and not say `whole` | Nothing. The choice still says it in `choices.md`, after the fact |
 | Name a product in `over:` without saying what is wrong with it | Nothing. It may not name its licence or upkeep |

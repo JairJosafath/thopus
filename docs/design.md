@@ -2476,7 +2476,8 @@ Before a part is built, the plan says what is done with software that exists (#9
 Why it is so, and what a model can get past, is in [the plan](plans/existing-software.md).
 
 - **Each new Unit of an idea that isn't small** needs one: an idea with four or more goals, actors,
-  actions and things. The new half of a reshape needs none. A small idea needs none, so its plan stays as small as it was.
+  actions and things. The new half of a reshape needs none. A small idea needs none, so its plan stays as small as it was. Only the round's first plan is asked, as nobody looks after the look-up; a pass may choose
+  again and not take the choice away.
 - **It rests on somebody looking:** a question with `ask: world` that is worth looking up, a `checked` fact, or
   the person's words, which name the software or are from a prompt after the idea.
 - **The operator asks for more than the planner did.** To a question that such a choice rests on, it adds

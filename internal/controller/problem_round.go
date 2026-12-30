@@ -552,7 +552,7 @@ func (r *ProblemReconciler) refusePlan(ctx context.Context, problem *factoryv1be
 		if current.Context, _, err = r.mainContext(ctx, problem, tree); err != nil {
 			return "", err
 		}
-		current.Confirmed = confirmed
+		current.Confirmed, current.InPasses = confirmed, roundPasses(&problem.Status) != nil
 		failed, err := r.failedToCheck(ctx, problem, plan.FailedAnswers)
 		if err != nil {
 			return "", err
