@@ -8,7 +8,8 @@
 
 import { capitalized, KIND_WORDS, WORDS } from './words'
 
-export type Area = 'decisions' | 'problems' | 'health' | 'agents' | 'cost' | 'kubernetes' | 'about'
+export type Area =
+  'decisions' | 'problems' | 'health' | 'agents' | 'cost' | 'kubernetes' | 'about' | 'settings' | 'account'
 
 /**
  * The areas a home replaced: a link to one opens it (redirectArea). The
@@ -31,6 +32,7 @@ export type AreaLink = Area | OldArea
  * no area, so the page lands on the role's home, which does that job for the
  * role (#576; docs/plans/done/ui-v2-roles.md, decision 11); Loop, a project's cycle from an
  * idea to a release, opens its apps, each app's page the story of that cycle.
+ * Agents & models' Model keys tab is a section of Settings (#933).
  * Today's areas open as they are.
  */
 export function redirectArea(area: AreaLink, tab?: string): { area?: Area; tab?: string } {
@@ -48,16 +50,19 @@ export function redirectArea(area: AreaLink, tab?: string): { area?: Area; tab?:
       if (tab === 'releases') return { area: 'agents', tab: 'releases' }
       if (tab === 'crews') return { area: 'agents', tab: 'crews' }
       return { area: 'agents', tab: 'work' }
+    case 'agents':
+      return tab === 'keys' ? { area: 'settings', tab: 'keys' } : { area, tab }
     default:
       return { area, tab }
   }
 }
 
 /**
- * The sidebar's groups: Decisions, Build, Operate, and About at
- * the bottom; Kubernetes sits in Advanced, shown only in Advanced mode.
+ * The sidebar's groups: Decisions, Build, Operate, and About and Settings at
+ * the bottom; Kubernetes sits in Advanced, shown only in Advanced mode. The
+ * person's own page is reached from the top bar, not the sidebar.
  */
-export type AreaGroup = 'needs' | 'build' | 'operate' | 'advanced' | 'bottom'
+export type AreaGroup = 'needs' | 'build' | 'operate' | 'advanced' | 'bottom' | 'person'
 
 export const GROUP_LABELS: Record<AreaGroup, string | undefined> = {
   needs: undefined,
@@ -65,6 +70,7 @@ export const GROUP_LABELS: Record<AreaGroup, string | undefined> = {
   operate: 'Operate',
   advanced: 'Advanced',
   bottom: undefined,
+  person: undefined,
 }
 
 export const AREAS: { key: Area; label: string; about: string; group: AreaGroup }[] = [
@@ -106,9 +112,62 @@ export const AREAS: { key: Area; label: string; about: string; group: AreaGroup 
     group: 'advanced',
   },
   { key: 'about', label: 'About', about: 'Versions, docs and release notes', group: 'bottom' },
+  {
+    key: 'settings',
+    label: WORDS.settings,
+    about: 'For everyone who uses this thopus: what is still missing, and how it is set up',
+    group: 'bottom',
+  },
+  {
+    key: 'account',
+    label: WORDS.accountSettings,
+    about: 'For you alone: who you are here, how the pages look, and what acts in your name',
+    group: 'person',
+  },
 ]
 
-/** The label of the group an area sits in, for the breadcrumb; none for Decisions and About. */
+/** A section of Settings or Account settings: its address is the area with tab=<key>. */
+export interface Section<K extends string = string> {
+  key: K
+  label: string
+  /** What it is for, in a line: Search or jump says it. */
+  about: string
+}
+
+export type SettingsSection = 'setup' | 'keys' | 'projects' | 'agents' | 'git' | 'environments' | 'chat' | 'access'
+
+/** The sections of Settings, in their order; the first opens without a tab= (docs/plans/settings-in-the-ui.md). */
+export const SETTINGS_SECTIONS: Section<SettingsSection>[] = [
+  { key: 'setup', label: 'Set up', about: 'What is still missing for a first real app' },
+  { key: 'keys', label: 'Model keys', about: 'The keys the agents reach their models with' },
+  { key: 'projects', label: 'Projects & budgets', about: 'The projects, and what their apps may spend a day' },
+  { key: 'agents', label: 'Agents', about: 'Each agent: its tool, its model and its limits' },
+  { key: 'git', label: 'Git hosts', about: 'Where the code goes, and whether the host answers' },
+  { key: 'environments', label: 'Environments', about: 'Where releases go, and whether a person approves' },
+  { key: 'chat', label: 'Chat', about: 'Slack or Matrix, for questions and approvals' },
+  { key: 'access', label: 'Access', about: 'How people sign in, and who may do what' },
+]
+
+export type AccountSection = 'profile' | 'preferences' | 'agents'
+
+/** The sections of Account settings, all on one page; tab= goes to one. */
+export const ACCOUNT_SECTIONS: Section<AccountSection>[] = [
+  { key: 'profile', label: 'Profile & sign-in', about: 'Who you are here, and signing out' },
+  { key: 'preferences', label: 'Preferences', about: 'Role, appearance, density, sidebar and Advanced mode' },
+  { key: 'agents', label: 'Agents acting for you', about: 'Agents outside thopus that work in your name' },
+]
+
+/** The section a tab= names, else the first. */
+export function sectionOf<K extends string>(sections: Section<K>[], tab: string | undefined): Section<K> {
+  return sections.find((s) => s.key === tab) ?? sections[0]
+}
+
+/** Whether the area is about the factory or the person as a whole: it shows no project and no scope. */
+export function hasNoScope(area: Area): boolean {
+  return area === 'about' || area === 'settings' || area === 'account'
+}
+
+/** The label of the group an area sits in, for the breadcrumb; none for Decisions, About and the settings. */
 export function groupLabel(area: Area): string | undefined {
   return GROUP_LABELS[AREAS.find((a) => a.key === area)!.group]
 }
@@ -139,9 +198,9 @@ export function isAdvanced(area: Area): boolean {
 /**
  * The breadcrumb's first segment, its scope (the UX review's R-013): the
  * project for an area of one project, All projects for an area that shows
- * every project, and none for About, which shows no project.
+ * every project, and none for About and the two settings pages.
  */
 export function crumbScope(area: Area, project?: string): string | undefined {
-  if (area === 'about') return undefined
+  if (hasNoScope(area)) return undefined
   return inNamespace(area) ? project : 'All projects'
 }

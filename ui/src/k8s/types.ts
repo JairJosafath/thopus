@@ -626,6 +626,12 @@ export interface GitProvider extends K8sObject {
     owner: string
     credentialsSecretRef: LocalRef
   }
+  status?: {
+    /** The login the operator acts as there; empty until the host has answered it. */
+    operatorLogin?: string
+    /** AgentAccess: whether agents can get a credential there; Events; Capabilities. The host has no Ready. */
+    conditions?: Condition[]
+  }
 }
 
 /** What a Chat's room holds (docs/design.md, Chat), in the order the operator makes them. */
@@ -1049,6 +1055,8 @@ export interface Agent extends K8sObject {
     approach?: AgentApproach
     /** Such as claude-sonnet-5-5; empty means the harness's default. */
     model?: string
+    /** The Secret with its model credential: the shared one the model proxy reads, or the Agent's own. */
+    credentialsSecretRef?: LocalRef
     maxRounds?: number
     /** How large, in tokens, one agent run may grow before it hands off; the API server fills in its default. */
     sessionTokenLimit?: number

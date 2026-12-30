@@ -8,6 +8,7 @@
 import { useContext, useId, useState, type FormEvent } from 'react'
 import type { UnitWriter } from '../../k8s/units'
 import type { ChecksMode, Unit } from '../../k8s/types'
+import { signInState } from '../../k8s/session'
 import { SessionContext } from '../../lib/hooks'
 import { CHECKS_MODES, checksOf, describeChecks } from '../../model/checks'
 import { SignInLink } from '../Account'
@@ -19,7 +20,7 @@ export function UnitChecks({ unit, writer }: { unit: Unit; writer: UnitWriter })
   const session = useContext(SessionContext)
   const view = checksOf(unit)
   const asked = describeChecks(view.asked)
-  const canWrite = Boolean(session?.actions) && !(session?.mode === 'oidc' && !session.user)
+  const canWrite = Boolean(session?.actions) && signInState(session) !== 'out'
   return (
     <section className="panel" aria-labelledby="unit-checks">
       <h2 className="panel-title small-title" id="unit-checks">

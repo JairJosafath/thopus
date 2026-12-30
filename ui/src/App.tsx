@@ -13,6 +13,10 @@ import { Shipped } from './components/Shipped'
 import { AgentsArea, CostArea, HealthArea } from './components/Operator'
 import { PlusIcon } from './components/icons'
 import { DecisionsArea } from './components/Decisions'
+import { AccountSettings } from './components/AccountSettings'
+import { Settings } from './components/Settings'
+import { SetupLine } from './components/settings/SetUp'
+import { LIVE_KEYS, useModelKeys } from './components/settings/useModelKeys'
 import { Shell } from './components/Shell'
 import { KubernetesArea } from './components/Kubernetes'
 import { pageHref } from './components/objects/links'
@@ -26,7 +30,7 @@ import { LiveUnitWriter } from './k8s/units'
 import { LiveCrewWriter } from './k8s/crews'
 import { LiveStandardWriter } from './k8s/standards'
 import { HealthSource, type FactoryHealth } from './k8s/health'
-import { fetchSession, signOut, type UiSession } from './k8s/session'
+import { fetchSession, signInState, signOut, type UiSession } from './k8s/session'
 import { withPublicLinks } from './lib/gitLinks'
 import { WatchMux } from './k8s/mux'
 import {
@@ -45,8 +49,8 @@ import {
   type StoryData,
 } from './k8s/sources'
 import { GROUP, RESOURCES, VERSION, type Project } from './k8s/types'
-import { useDemo } from './lib/demo'
-import { RefreshSession, SessionContext, UrlContext, useSource, useUrlState } from './lib/hooks'
+import { DEMO_SESSION, useDemo } from './lib/demo'
+import { hrefFor, RefreshSession, SessionContext, UrlContext, useSource, useUrlState } from './lib/hooks'
 import { inNamespace, type Area } from './model/areas'
 import { homeOf, isRole, placeLabel } from './model/roles'
 import { usePrefs } from './lib/prefs'
@@ -55,11 +59,12 @@ import { titleOf } from './model/describe'
 import { factoryVersions } from './model/versions'
 import { hasPage } from './model/lifecycle'
 import { decisions } from './model/decisions'
+import { setupReport } from './model/setup'
 import { needOf } from './model/needs'
 import { chatOf } from './model/chat'
 import { compareText } from './model/order'
 import { capitalized, KIND_WORDS, WORDS } from './model/words'
-import { Button } from './components/ui/kit'
+import { Button, ButtonLink } from './components/ui/kit'
 
 /**
  * Where the Kubernetes API is proxied, relative to the page (see server.mjs).
@@ -99,6 +104,12 @@ const NO_HEALTH = new Idle<FactoryHealth | undefined>(undefined)
 
 /** What Shipped reads (#573): the apps, their parts and where they ship, and the work that changed them. */
 const SHIPPED_KINDS = [RESOURCES.problems, RESOURCES.tasks, RESOURCES.units, RESOURCES.crews, RESOURCES.deployTargets]
+
+/** The roles' homes, which say how much of Set up is left. */
+const HOMES: Area[] = ['decisions', 'problems', 'health']
+
+/** What Set up is worked out from (model/setup.ts), the Git hosts aside: those the page can do without. */
+const SETUP_KINDS = [RESOURCES.projects, RESOURCES.agents, RESOURCES.problems, RESOURCES.crews, RESOURCES.tasks]
 
 export default function App() {
   const [url, setUrl] = useUrlState()
@@ -161,7 +172,7 @@ export default function App() {
     if (!demo) return new HealthSource()
     return demoModule ? new demoModule.DemoHealthSource() : NO_HEALTH
   }, [demo, demoModule, factoryView])
-  const { session, onSignOut, refresh: refreshSession } = useSession(demo)
+  const { session, answered: sessionAnswered, onSignOut, refresh: refreshSession } = useSession(demo)
   const factory = useSource(factorySource)
   const health = useSource(healthSource)
   const story = useSource(storySource)
@@ -179,11 +190,45 @@ export default function App() {
   // a factory that can't be read goes to the apps rather than waiting on it.
   const factoryRead = factory.connection.settled ?? factory.connection.loaded
   const factoryBroken = factory.connection.troubles.length > 0 || Boolean(demoTrouble)
+  // What is missing before a first real app (#933): Settings' Set up lists it, and a line on each home counts it.
+  // Reading the keys makes a missing Secret, so only a person signed in, or Settings on screen, asks for them.
+  const signedIn = signInState(session) === 'in'
+  const wantsKeys = Boolean(session?.credentials?.length) && (signedIn || area === 'settings')
+  const keyStore = useMemo(() => {
+    if (!wantsKeys) return undefined
+    if (!demo) return LIVE_KEYS
+    return demoModule ? new demoModule.DemoKeyStore() : undefined
+  }, [wantsKeys, demo, demoModule])
+  const modelKeys = useModelKeys(keyStore)
+  const setupTrouble = troublesOf(factory.connection, ...SETUP_KINDS).length > 0
+  const keysRead = !keyStore || Boolean(modelKeys.credentials || modelKeys.trouble)
+  const gitHostsUnread = troublesOf(factory.connection, RESOURCES.gitProviders).length > 0
+  const setupRead =
+    sessionAnswered &&
+    readOf(factory.connection, ...SETUP_KINDS) &&
+    (gitHostsUnread || readOf(factory.connection, RESOURCES.gitProviders))
+  const setup = useMemo(
+    () =>
+      setupRead && keysRead && !setupTrouble
+        ? setupReport({
+            ...factoryData,
+            gitProviders: gitHostsUnread ? undefined : factoryData.gitProviders,
+            signIn: signInState(session),
+            secrets: modelKeys.credentials?.secrets,
+            namespace,
+          })
+        : undefined,
+    [setupRead, keysRead, setupTrouble, gitHostsUnread, factoryData, session, modelKeys.credentials, namespace],
+  )
+  // Until the list is done, it is the first thing a signed-in person sees; so their first area waits for it.
+  const setupKnown = sessionAnswered && (!signedIn || Boolean(setup) || setupTrouble || factoryBroken)
   // An object's link without an area picks one too, for behind its drawer.
-  // A role's home needs nothing loaded.
-  const pickArea = !url.area && (Boolean(home) || (factory.connection.loaded && factoryRead) || factoryBroken)
-  const firstArea = home?.area ?? (needItems.length > 0 ? 'decisions' : 'problems')
-  const firstTab = home?.tab
+  // A role's home needs nothing else loaded.
+  const pickArea =
+    !url.area && setupKnown && (Boolean(home) || (factory.connection.loaded && factoryRead) || factoryBroken)
+  const setupFirst = signedIn && Boolean(setup?.left) && !objectPage
+  const firstArea = setupFirst ? 'settings' : (home?.area ?? (needItems.length > 0 ? 'decisions' : 'problems'))
+  const firstTab = setupFirst ? 'setup' : home?.tab
   useEffect(() => {
     // Once, so the area doesn't change under the person as items come and go.
     if (pickArea) setUrl(firstTab ? { area: firstArea, tab: firstTab } : { area: firstArea }, true)
@@ -213,15 +258,16 @@ export default function App() {
   useEffect(() => {
     document.title = pageTitle
   }, [pageTitle])
-  const shownConnection = needsView
-    ? factory.connection
-    : factoryView
-      ? demo
-        ? factory.connection
-        : mergeConnections(factory.connection, health.connection)
-      : demo || !storyView
-        ? projects.connection
-        : mergeConnections(projects.connection, story.connection)
+  const shownConnection =
+    needsView || area === 'settings' || area === 'account'
+      ? factory.connection
+      : factoryView
+        ? demo
+          ? factory.connection
+          : mergeConnections(factory.connection, health.connection)
+        : demo || !storyView
+          ? projects.connection
+          : mergeConnections(projects.connection, story.connection)
   const connection = demoTrouble
     ? { ...shownConnection, troubles: [...shownConnection.troubles, demoTrouble] }
     : shownConnection
@@ -240,10 +286,15 @@ export default function App() {
   const [problemOpen, setProblemOpen] = useState(false)
   const canCreateProblem = Boolean(namespace && data.project)
   const openNewProblem = useCallback(() => setProblemOpen(true), [])
+  // From an area that reads no project's story: its form opens over the apps.
+  const newProblemFromElsewhere = () => {
+    setUrl({ area: 'problems', tab: undefined })
+    openNewProblem()
+  }
   // Search or jump's Actions: New problem in a project's areas, and with actions
   // on, the writes a page offers for what waits on a person (each opens its page).
   // The role's own places, objects and actions rank first (#575).
-  const acts = Boolean(session?.actions) && !(session?.mode === 'oidc' && !session.user)
+  const acts = Boolean(session?.actions) && signInState(session) !== 'out'
   const searchItems = useMemo(
     () => [
       ...paletteItems({
@@ -308,6 +359,7 @@ export default function App() {
           ...(factory.connection.warnings ?? []),
         ]}
       />
+      {!objectFull && HOMES.includes(area) ? <SetupLine report={setup} /> : null}
     </>
   )
   // Without the list of projects there is no project to show.
@@ -328,7 +380,6 @@ export default function App() {
       connection={connection}
       namespace={namespace}
       versions={versions}
-      onSignOut={onSignOut}
       projects={switchable}
       needsCount={needsCount}
       banners={banners}
@@ -356,10 +407,7 @@ export default function App() {
             // Decisions reads no project's story, so New problem goes to Problems, whose form it opens.
             onNewProblem={
               namespace && factoryData.projects.some((p) => p.metadata.namespace === namespace)
-                ? () => {
-                    setUrl({ area: 'problems' })
-                    openNewProblem()
-                  }
+                ? newProblemFromElsewhere
                 : undefined
             }
           />
@@ -458,6 +506,27 @@ export default function App() {
             advanced={advanced}
           />
         ),
+        settings: (
+          <Settings
+            tab={url.tab}
+            data={factoryData}
+            connection={factory.connection}
+            pageHref={pageHref}
+            setup={setup}
+            setupTrouble={setupTrouble}
+            keys={modelKeys}
+            onNewIdea={newProblemFromElsewhere}
+          />
+        ),
+        account: (
+          <AccountSettings
+            tab={url.tab}
+            agents={factoryData.agents}
+            connection={factory.connection}
+            pageHref={pageHref}
+            onSignOut={onSignOut}
+          />
+        ),
       }}
       objectPage={
         objectKind && url.name ? (
@@ -507,24 +576,29 @@ export default function App() {
 }
 
 /**
- * The UI server's session answer (none in demo mode), asked when the page
+ * The UI server's session answer (a made-up person in demo mode), asked when the page
  * opens and again on refresh, such as after a write refused with 401; and a
  * sign-out. Without an answer the page shows no account.
  */
 function useSession(demo: boolean): {
   session: UiSession | undefined
+  /** The server answered, or failed to: what the page knows of the session is settled. */
+  answered: boolean
   onSignOut: () => Promise<void>
   refresh: () => void
 } {
   const [session, setSession] = useState<UiSession>()
+  const [answered, setAnswered] = useState(false)
   const [asked, setAsked] = useState(0)
   useEffect(() => {
     if (demo) return
     let live = true
-    fetchSession().then(
-      (answer) => live && setSession(answer),
-      () => live && setSession(undefined),
-    )
+    const settle = (answer?: UiSession) => {
+      if (!live) return
+      setSession(answer)
+      setAnswered(true)
+    }
+    fetchSession().then(settle, () => settle())
     return () => {
       live = false
     }
@@ -535,7 +609,7 @@ function useSession(demo: boolean): {
     await signOut(session.logout)
     setSession({ ...session, user: null })
   }, [session])
-  return { session: demo ? undefined : session, onSignOut, refresh }
+  return { session: demo ? DEMO_SESSION : session, answered: demo || answered, onSignOut, refresh }
 }
 
 function EmptyProjects() {
@@ -544,7 +618,12 @@ function EmptyProjects() {
       <h1>No projects yet</h1>
       <p>
         A project is the whole story of a piece of software: who uses it, what it is made of, and who is working on it.
-        When one is added to the cluster, it shows up here by itself.
+        When one is added, it shows up here by itself.
+      </p>
+      <p>
+        <ButtonLink variant="primary" href={hrefFor({ area: 'settings', tab: 'setup' })}>
+          See what is missing
+        </ButtonLink>
       </p>
     </div>
   )

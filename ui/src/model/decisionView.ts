@@ -11,7 +11,7 @@
 // decided in place (step 8, #574): only OIDC names the person design.md's
 // Spec asks for, never the UI's own ServiceAccount.
 
-import type { UiSession } from '../k8s/session'
+import { signInState, type UiSession } from '../k8s/session'
 import type { Crew, Problem, Project, Task } from '../k8s/types'
 import { DECISION_KINDS, ofCluster, type Decision, type DecisionKind } from './decisions'
 import { runningTasks } from './factory'
@@ -80,8 +80,8 @@ function targetOf(d: Decision): ActionTarget {
  */
 export function inPlaceOf(d: Decision, session: UiSession | undefined): 'decide' | 'signIn' | 'link' {
   if ((d.kind !== 'specReview' && d.kind !== 'heldChange') || !d.awaitsAt) return 'link'
-  if (!session?.actions || session.mode !== 'oidc') return 'link'
-  return session.user ? 'decide' : 'signIn'
+  if (!session?.actions) return 'link'
+  return ({ in: 'decide', out: 'signIn', none: 'link' } as const)[signInState(session)]
 }
 
 /** The word for where the decision is seen in the UI, never a kind name: "Open the app". */

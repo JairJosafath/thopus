@@ -35,6 +35,7 @@ import {
   CpuIcon,
   DashboardIcon,
   FileTextIcon,
+  HumanIcon,
   InboxIcon,
   InfoIcon,
   PlusIcon,
@@ -43,6 +44,7 @@ import {
   RepoIcon,
   RocketIcon,
   SearchIcon,
+  SettingsIcon,
   ShieldCheckIcon,
   TerminalIcon,
   type IconProps,
@@ -79,6 +81,8 @@ const AREA_ICONS: Record<Area, Icon> = {
   cost: CoinsIcon,
   kubernetes: CodeIcon,
   about: InfoIcon,
+  settings: SettingsIcon,
+  account: HumanIcon,
 }
 
 const KIND_ICONS: Record<string, Icon> = {

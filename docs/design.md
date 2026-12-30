@@ -2816,7 +2816,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   address and *Search or jump*. The role is a browser preference like the
   theme, applied before the first paint; the first visit asks which, once
   (*Not now* keeps today's areas), and nothing enforces it: anyone picks any
-  role. **Advanced mode**, a switch in Settings, per browser and open to
+  role. **Advanced mode**, a switch in Account settings, per browser and open to
   anyone, is where Kubernetes shows (kinds, conditions, namespaces, `kubectl`
   lines): with it on, the operator's sidebar gains *Advanced ▸ Kubernetes*,
   a project's custom resources by kind, each opening its object page. One
@@ -3054,8 +3054,10 @@ file and Unit and a line for each link.
 
 ### Settings and Account settings
 
-*Planned* (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)),
-built step by step; what stands elsewhere in this section holds until its step lands.
+Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
+The two pages and *What is missing* are there (#933); the forms but the model
+keys', and the built-in account, are *planned*. What stands elsewhere in this
+section holds until its step lands.
 **No user of thopus touches Kubernetes:** from the setup to the last everyday step, what a
 person has to do is done in the UI, and a `kubectl` line stands only under
 Advanced, with a sentence that says it is at the reader's own risk.
@@ -3064,8 +3066,13 @@ Advanced, with a sentence that says it is at the reader's own risk.
   model keys, projects and their budgets, agents, Git hosts, environments,
   chat and access. **Account settings** is the person's: who they are signed in
   as, the browser's preferences, and the outside agents that act for them. Both
-  are areas, reached from every page.
-- **What is missing is worked out from the resources,** and stored nowhere.
+  are areas, reached from every page. A section without a form shows what
+  exists, read only, and says who changes it today.
+- **What is missing is worked out from the resources,** and stored nowhere
+  (`ui/src/model/setup.ts`). Until it is done, *Set up* is where a signed-in
+  person lands, and a line on each role's home says how many steps are left.
+  Reading which keys are set makes a missing Secret, so the page asks for them
+  only for a signed-in person, or with Settings open.
 - **The built-in account.** Without OIDC and on `localhost` only, one account,
   the user `thopus:owner`, signs in with a password. Its first sign-in takes a
   setup code that works once, for 24 hours, which the UI's server makes in a Secret
@@ -3125,8 +3132,8 @@ request on the Git host. The signed-in person needs `patch` on `tasks`, which th
 
 **Model keys, write-only** (`ui/credentials.mjs`; [plans/hosted-dedicated.md](plans/hosted-dedicated.md), decision 8).
 With OIDC, the Secrets `ui.credentials` names in the release namespace
-(by default `claude-credentials`) take a model key from the *Agents & models*
-area's *Model keys* tab: `POST /ui/credentials/<name>` with one key and its
+(by default `claude-credentials`) take a model key from *Settings*, section
+*Model keys*: `POST /ui/credentials/<name>` with one key and its
 value, sent as a JSON merge patch of that key alone, impersonating the person,
 so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
 grants `patch` on those names only, bound in the release namespace to

@@ -1,3 +1,4 @@
+import { ACCOUNT_SECTIONS, SETTINGS_SECTIONS } from './areas'
 import { describe, expect, it } from 'vitest'
 import { emptyFactory, emptyStory } from '../k8s/sources'
 import type { Project } from '../k8s/types'
@@ -153,8 +154,26 @@ describe('matching a query', () => {
   })
 
   it('lists everything in order for an empty query, up to the limit', () => {
-    expect(matchPalette('  ', items()).map((i) => i.label)).toEqual(items().map((i) => i.label))
+    const listed = items().filter((i) => !i.onQuery)
+    expect(matchPalette('  ', items()).map((i) => i.key)).toEqual(
+      [...listed.filter((i) => !i.rank), ...listed.filter((i) => i.rank)].map((i) => i.key),
+    )
     expect(matchPalette('', items(), 3)).toHaveLength(3)
+  })
+})
+
+describe('the sections of the settings pages (#933)', () => {
+  const sections = [
+    ...SETTINGS_SECTIONS.map((s) => ['settings', s] as const),
+    ...ACCOUNT_SECTIONS.map((s) => ['account', s] as const),
+  ]
+  it.each(sections)('finds %s’s section $label by its name, and not before something is typed', (area, section) => {
+    for (const role of ['unset', 'owner', 'approver', 'operator'] as RoleChoice[]) {
+      const all = paletteItems({ projects: [], area: 'decisions', role })
+      const found = matchPalette(section.label, all).filter((i) => i.target.area === area)
+      expect(found.map((i) => i.target.tab)).toContain(section.key)
+      expect(matchPalette('', all).some((i) => i.target.tab === section.key)).toBe(false)
+    }
   })
 })
 
@@ -288,7 +307,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'unset',
       false,
       [
-        `Areas: ${[...today, 'About'].join(' | ')}`,
+        `Areas: ${[...today, 'About', 'Settings', 'Account settings'].join(' | ')}`,
         'Projects: Webshop',
         'Apps, parts and work: App checkout | Part orders-api | Part storefront | Crew orders | Agent implementer | Task orders-api-21',
         'Actions: New app | Retry the scaffold',
@@ -298,7 +317,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'unset',
       true,
       [
-        `Areas: ${[...today, 'Kubernetes', 'About'].join(' | ')}`,
+        `Areas: ${[...today, 'Kubernetes', 'About', 'Settings', 'Account settings'].join(' | ')}`,
         'Projects: Webshop',
         'Objects: Problem checkout | Unit orders-api | Unit storefront | Crew orders | Agent implementer | Task orders-api-21 | Standard go-service',
         'Actions: New app | Retry the scaffold',
@@ -308,7 +327,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'owner',
       false,
       [
-        'Places: My apps | Shipped | Decisions | Health | Agents & models | Cost & performance | About',
+        'Places: My apps | Shipped | Decisions | Health | Agents & models | Cost & performance | About | Settings | Account settings',
         'Apps, parts and work: App checkout | Part orders-api | Part storefront | Crew orders | Agent implementer | Task orders-api-21',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',
@@ -318,7 +337,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'owner',
       true,
       [
-        'Places: My apps | Shipped | Decisions | Health | Agents & models | Cost & performance | Kubernetes | About',
+        'Places: My apps | Shipped | Decisions | Health | Agents & models | Cost & performance | Kubernetes | About | Settings | Account settings',
         'Objects: Problem checkout | Unit orders-api | Unit storefront | Crew orders | Agent implementer | Task orders-api-21 | Standard go-service',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',
@@ -328,7 +347,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'approver',
       false,
       [
-        'Places: Decisions | My apps | Shipped | Health | Agents & models | Cost & performance | About',
+        'Places: Decisions | My apps | Shipped | Health | Agents & models | Cost & performance | About | Settings | Account settings',
         'Actions: Retry the scaffold | New app',
         // What waits on a person first: the part that failed to scaffold.
         'Apps, parts and work: Part storefront | App checkout | Part orders-api | Crew orders | Agent implementer | Task orders-api-21',
@@ -339,7 +358,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'approver',
       true,
       [
-        'Places: Decisions | My apps | Shipped | Health | Agents & models | Cost & performance | Kubernetes | About',
+        'Places: Decisions | My apps | Shipped | Health | Agents & models | Cost & performance | Kubernetes | About | Settings | Account settings',
         'Actions: Retry the scaffold | New app',
         'Objects: Unit storefront | Problem checkout | Unit orders-api | Crew orders | Agent implementer | Task orders-api-21 | Standard go-service',
         'Projects: Webshop',
@@ -349,7 +368,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'operator',
       false,
       [
-        'Places: Health | Agents & models | Cost & performance | My apps | Shipped | Decisions | About',
+        'Places: Health | Agents & models | Cost & performance | My apps | Shipped | Decisions | About | Settings | Account settings',
         'Apps, parts and work: Crew orders | Agent implementer | Task orders-api-21 | App checkout | Part orders-api | Part storefront',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',
@@ -359,7 +378,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'operator',
       true,
       [
-        'Places: Health | Agents & models | Cost & performance | Kubernetes | My apps | Shipped | Decisions | About',
+        'Places: Health | Agents & models | Cost & performance | Kubernetes | My apps | Shipped | Decisions | About | Settings | Account settings',
         'Objects: Crew orders | Agent implementer | Task orders-api-21 | Standard go-service | Problem checkout | Unit orders-api | Unit storefront',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',

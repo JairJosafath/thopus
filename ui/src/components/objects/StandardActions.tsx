@@ -10,6 +10,7 @@ import { useContext, useId, useRef, useState, type FormEvent } from 'react'
 import type { StandardWriter } from '../../k8s/standards'
 import type { Unit, Standard } from '../../k8s/types'
 import { choicesOf } from '../../model/choices'
+import { signInState } from '../../k8s/session'
 import { SessionContext } from '../../lib/hooks'
 import { SignInLink } from '../Account'
 import { writeError, type WriteError } from '../problems/errors'
@@ -47,7 +48,7 @@ export function StandardActions({
       <h2 className="panel-title small-title" id="standard-actions">
         Act on it
       </h2>
-      {session.mode === 'oidc' && !session.user ? (
+      {signInState(session) === 'out' ? (
         <p className="panel-text">
           Sign in to bump its ref. <SignInLink />
         </p>

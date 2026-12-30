@@ -4,12 +4,13 @@
 // memory, so the Problem box and its Pause button work without a cluster.
 
 import { problemManifest, type ProblemOptions, type ProblemSettings, type ProblemWriter } from '../k8s/problems'
+import type { Credentials, CredentialSecret } from '../k8s/credentials'
 import type { FactoryHealth } from '../k8s/health'
 import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8s/sources'
 import type { Condition, ProblemContextChange, Project } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
-import { demoStory } from './fixture'
+import { DEMO_KEYS_SECRET, demoStory } from './fixture'
 import { PROBLEM_LIMITS, isProblemName } from './limits'
 
 const DEMO_CONNECTION: Connection = { phase: 'demo', loaded: true, troubles: [] }
@@ -201,6 +202,35 @@ export class DemoFactorySource extends StaticSource<FactoryData> {
 export class DemoHealthSource extends StaticSource<FactoryHealth | undefined> {
   constructor(now = Date.now()) {
     super(demoHealth(now))
+  }
+}
+
+/** The person the demo shows signed in. */
+const DEMO_PERSON = 'ada@example.com'
+
+/**
+ * The demo's model keys, in memory: which one is set, when and by whom, as the
+ * UI server answers. A key typed into the demo is forgotten at once.
+ */
+export class DemoKeyStore {
+  private secret: CredentialSecret = {
+    name: DEMO_KEYS_SECRET,
+    exists: true,
+    keys: [
+      {
+        key: 'CLAUDE_CODE_OAUTH_TOKEN',
+        setAt: new Date(Date.now() - 26 * 3600 * 1000).toISOString(),
+        setBy: DEMO_PERSON,
+      },
+    ],
+  }
+
+  load = async (): Promise<Credentials> => ({ namespace: 'thopus-system', secrets: [this.secret] })
+
+  set = async (_secret: string, key: string): Promise<CredentialSecret> => {
+    const others = this.secret.keys.filter((k) => k.key !== key)
+    this.secret = { ...this.secret, keys: [...others, { key, setAt: new Date().toISOString(), setBy: DEMO_PERSON }] }
+    return this.secret
   }
 }
 
