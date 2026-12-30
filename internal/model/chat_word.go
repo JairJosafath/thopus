@@ -190,6 +190,14 @@ func ChatStrangerRefusal(sender, chat, field string) string {
 		"to its %s", sender, chat, field)
 }
 
+// ChatOtherServerRefusal is the one line a sender gets for a command when
+// their entry in field, the Chat's list of people, was made while the Chat
+// was on another server: nothing is run until they add themselves here.
+func ChatOtherServerRefusal(sender, field string) string {
+	return fmt.Sprintf("The entry of %s was made for another server, so nothing was done; take it out of %s, and "+
+		"then add yourself again", sender, field)
+}
+
 // ChatRefused is what thopus-chat posts when the API server refuses a
 // person's request: its words, as the person's RBAC or the CRDs decided.
 func ChatRefused(user string, code int, message string) string {

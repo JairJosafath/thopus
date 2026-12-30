@@ -1,11 +1,13 @@
 // Git hosts in Settings (#940): where each project keeps its code, whether it works, and the
-// forms that connect one, replace its token or change its address.
+// forms that connect one, replace its token, change its address or remove it (#983).
 
+import { whyKept } from '../../../settings-uses.mjs'
 import { readOf, troublesOf } from '../../k8s/sources'
 import { RESOURCES, type GitProvider } from '../../k8s/types'
 import { useAdvanced } from '../../lib/prefs'
 import { USUAL_HOST } from '../../model/appHost'
 import { gitHostName, isBuiltIn } from '../../model/gitHost'
+import { removeGitHost } from '../../model/removal'
 import { SECTION_GUIDES } from '../../model/settings'
 import { gitHostState } from '../../model/settingsState'
 import { gitHubApp, gitToken } from '../../model/settingsTokens'
@@ -14,6 +16,7 @@ import { Button } from '../ui/kit'
 import { mayIn, NEW_ADDRESS, NEW_TOKEN, projectField, StateOf, TokenNeeds, WhoChanges } from './entries'
 import { SettingsCard } from './layout'
 import { projectTitle, Table, type SectionProps } from './Lists'
+import { RemoveForm } from './RemoveForm'
 import { SettingForm, type SettingField, type Values } from './SettingForm'
 import { useOpenForm } from './useOpenForm'
 import type { SettingsAccess } from './useSettings'
@@ -25,7 +28,7 @@ const HOSTS = [
 ]
 const PLACES: Record<string, string> = { github: 'Organization', gitlab: 'Group', gitea: 'Organization' }
 
-type Open = { act: 'connect' } | { act: 'token' | 'address'; host: GitProvider }
+type Open = { act: 'connect' } | { act: 'token' | 'address'; host: GitProvider } | { act: 'remove'; host: GitProvider }
 
 export function GitHostsSection({ data, connection, access }: SectionProps & { access: SettingsAccess }) {
   const { open, done, doneRef, show, close } = useOpenForm<Open>()
@@ -60,6 +63,11 @@ export function GitHostsSection({ data, connection, access }: SectionProps & { a
                             Change the address<span className="visually-hidden"> of {p.metadata.name}</span>
                           </Button>
                         )}
+                        {whyKept('git-hosts', p) ? null : (
+                          <Button variant="ghost" size="s" onClick={() => show({ act: 'remove', host: p })}>
+                            Remove<span className="visually-hidden"> {p.metadata.name}</span>
+                          </Button>
+                        )}
                       </span>
                     ) : null}
                   </th>
@@ -78,7 +86,10 @@ export function GitHostsSection({ data, connection, access }: SectionProps & { a
             })}
           </Table>
           {data.gitProviders.some((p) => isBuiltIn(p) && access.may(p.metadata.namespace) === 'act') ? (
-            <p className="settings-how">The built-in Git host came with thopus, which keeps its token itself.</p>
+            <p className="settings-how">
+              The built-in Git host came with thopus, which keeps its token itself. It can’t be removed here: the next
+              upgrade would bring it back. Whoever installed thopus can leave it out.
+            </p>
           ) : null}
         </PanelState>
         {more.map((p) => (
@@ -100,9 +111,9 @@ export function GitHostsSection({ data, connection, access }: SectionProps & { a
           access={access}
           projects={data.projects}
           guide={SECTION_GUIDES.git}
-          what="connect a Git host or replace a token"
+          what="connect or remove a Git host, or replace a token"
         >
-          Whoever installed thopus connects GitHub, GitLab or another Gitea, or replaces a token.
+          Whoever installed thopus connects or removes GitHub, GitLab or another Gitea, or replaces a token.
         </WhoChanges>
       </SettingsCard>
       {open?.act === 'connect' ? (
@@ -139,6 +150,18 @@ export function GitHostsSection({ data, connection, access }: SectionProps & { a
           sendingLabel="Connecting…"
           onDone={() => close('Connected. thopus signs in there now, and the list says whether it worked.')}
           onCancel={() => close()}
+        />
+      ) : open?.act === 'remove' ? (
+        <RemoveForm
+          key={`remove/${open.host.metadata.uid}`}
+          removal={removeGitHost(
+            open.host,
+            data.gitProviders.filter((p) => p.metadata.namespace === open.host.metadata.namespace).length < 2,
+          )}
+          entry={open.host}
+          data={data}
+          access={access}
+          onClose={close}
         />
       ) : open ? (
         <HostForm key={`${open.act}/${open.host.metadata.uid}`} open={open} access={access} onClose={close} />
@@ -212,7 +235,7 @@ function HostForm({
   access,
   onClose,
 }: {
-  open: Extract<Open, { host: GitProvider }>
+  open: { act: 'token' | 'address'; host: GitProvider }
   access: SettingsAccess
   onClose: (said?: string) => void
 }) {
@@ -284,8 +307,8 @@ function CiAndPackages({ host }: { host: GitProvider }) {
     <div className="settings-entry">
       <h3 className="panel-title small-title">CI and packages of {host.metadata.name}</h3>
       <p className="panel-text">
-        Whoever runs the cluster sets these and this host’s address, not this page: they say which machines run your
-        code, and where tokens go.
+        Whoever runs the cluster sets these and this host’s address, and removes the host, not this page: they say which
+        machines run your code, and where tokens go.
       </p>
       <dl className="settings-facts">
         {rows.map(([key, value]) => (

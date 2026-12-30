@@ -2,7 +2,7 @@
 // one Git host, one environment and one chat connected against the fake API; a token that is
 // nowhere on the page, in its storage or its address once sent; what a refusal half way says;
 // an agent changed and taken back, and one's own outside agent from its registration to its stop
-// (#942); and the sections for who may not write. Every token is made at run time.
+// (#942); a chat disconnected once what stops is read, and another connected (#983); and the sections for who may not write. Every token is made at run time.
 //
 // Needs a build and Chromium:  npm run test:e2e
 // THOPUS_UI_SHOTS=DIR also saves pictures of each section and form in DIR, at 1440 and
@@ -351,6 +351,87 @@ describe('The forms of Settings and Account settings (#940, #942)', () => {
     await row.getByText('no crew gives it any').waitFor()
   })
 
+  it('disconnects a chat once what stops is read, and connects another (#983)', async () => {
+    const page = await open('chat')
+    await button(page, 'Disconnect the chat of').click()
+    await page.getByText('This can’t be undone.').waitFor()
+    const form = page.locator('.settings-body form')
+    for (const words of [
+      'Stops now',
+      'thopus posts nothing in these rooms any more',
+      'Is lost',
+      '2 people',
+      'Stays',
+      'What waits for a person still waits',
+      'Its token',
+    ])
+      await form.getByText(words).first().waitFor()
+    // Reading it changes nothing, and neither does leaving it.
+    await button(page, 'Cancel').click()
+    assert.ok(api.get('chats', 'webshop'))
+    assert.equal(api.writes.length, 0)
+
+    // The operator writes its status meanwhile, which is no reason to refuse.
+    await button(page, 'Disconnect the chat of').click()
+    api.changeBeforeNextWrite('chats', 'webshop')
+    await button(page, 'Disconnect the chat').last().click()
+    await page.getByRole('status').filter({ hasText: 'what still waits for a person is asked there' }).waitFor()
+    assert.equal(api.get('chats', 'webshop'), undefined)
+    assert.ok(api.writes.every((w) => w.method === 'DELETE' && w.as === OWNER))
+
+    await button(page, 'Connect another chat').click()
+    await page.getByLabel('Start of the channels’ names').fill('shop')
+    await page.getByLabel('Bot token').fill(token())
+    await page.getByLabel('App token').fill(token())
+    await button(page, 'Connect').last().click()
+    await page.getByRole('status').filter({ hasText: 'Connected.' }).waitFor()
+    assert.equal(api.get('chats', 'chat').spec.host, 'slack')
+    await button(page, 'Disconnect the chat of').waitFor()
+    await forgotten(page)
+  })
+
+  /** An environment that nothing goes to yet. */
+  const SPARE = {
+    apiVersion: 'factory.thopus.io/v1beta1',
+    kind: 'DeployTarget',
+    metadata: { name: 'spare', namespace: NS, uid: 'e2e-spare', generation: 1 },
+    spec: { github: { repository: 'shop/spare' }, tier: 'development', credentialsSecretRef: { name: 'spare' } },
+  }
+
+  it('names what uses an entry instead of removing it, and lets go once nothing does (#983)', async () => {
+    api.add('deploytargets', SPARE)
+    const page = await open('environments')
+    await button(page, 'Remove prod').click()
+    await page.getByText('It can’t be removed now, as it is still used:').waitFor()
+    const uses = page.locator('.settings-uses li')
+    assert.ok((await uses.count()) > 0)
+    assert.match(await uses.first().innerText(), /^The part /)
+    assert.ok(await uses.first().getByRole('link').getAttribute('href'))
+    assert.equal(await button(page, 'Remove prod').count(), 1, 'only the one in the list')
+    await button(page, 'Cancel').click()
+
+    // One that starts to be used between the page and the server is refused with its name too.
+    await button(page, 'Remove spare').click()
+    await page.getByText('This can’t be undone.').waitFor()
+    await page.route('**/spare/remove', async (route) => {
+      const { spec } = api.get('units', 'orders-api')
+      const { deploy } = spec
+      spec.deploy = [...deploy, { target: 'spare' }]
+      const answer = await route.fetch()
+      spec.deploy = deploy
+      await route.fulfill({ response: answer })
+    })
+    await button(page, 'Remove spare').last().click()
+    await page.getByRole('alert').filter({ hasText: 'still used by the part' }).waitFor()
+    assert.ok(api.get('deploytargets', 'spare'))
+    await page.unroute('**/spare/remove')
+
+    await button(page, 'Remove spare').last().click()
+    await page.getByRole('status').filter({ hasText: 'spare is removed.' }).waitFor()
+    assert.equal(api.get('deploytargets', 'spare'), undefined)
+    assert.ok(api.get('deploytargets', 'prod'))
+  })
+
   it('works by the keyboard alone', async () => {
     const page = await open('git')
     await button(page, 'Connect a Git host').focus()
@@ -383,7 +464,7 @@ describe('The forms of Settings and Account settings (#940, #942)', () => {
 
   it('shows everything and no button to who may not write: Sign in, or who may', async () => {
     api.grantSettings(OWNER, false)
-    const forms = /^(Connect|Add|Replace|Change)/
+    const forms = /^(Connect|Disconnect|Add|Replace|Change|Remove)/
     for (const tab of ['git', 'environments', 'chat', 'agents']) {
       const page = await open(tab)
       await page.getByText('You may look at these and not change them').first().waitFor()
@@ -400,27 +481,33 @@ describe('The forms of Settings and Account settings (#940, #942)', () => {
         ['connect', 'Connect a Git host'],
         ['token', 'Replace the token of'],
         ['address', 'Change the address of lab'],
+        ['remove', 'Remove lab'],
       ],
       environments: [
         ['connect', 'Add an environment'],
         ['change', /^Change (?!the place)/],
         ['token', 'Replace the token of'],
         ['address', 'Change the place of'],
+        ['remove', 'Remove spare'],
+        ['remove-used', 'Remove prod'],
       ],
       chat: [
         ['me', /entry|Add me/],
         ['digest', 'How often news comes'],
         ['token', 'Replace the token of'],
+        ['remove', 'Disconnect the chat of'],
       ],
       agents: [
         ['add', 'Add an agent'],
         ['change', 'Change builder'],
         ['release', 'Back to the release’s choice of builder'],
+        ['remove', /^Remove /],
       ],
     }
     fromRelease('builder', RELEASE)
     Object.assign(api.get('agents', 'builder').spec, { harness: 'codex', model: 'gpt-6-codex', maxRounds: 5 })
     const found = []
+    api.add('deploytargets', SPARE)
     // A host of one's own beside the built-in one, whose forms never show; the demo has the rest.
     api.add('gitproviders', {
       apiVersion: 'factory.thopus.io/v1beta1',
@@ -508,6 +595,7 @@ describe('The forms of Settings and Account settings (#940, #942)', () => {
         ['file', 'Set up its folder (laptop)'],
         ['change', 'Change (laptop)'],
         ['stop', 'Stop its work (laptop)'],
+        ['remove-used', 'Remove (laptop)'],
       ],
     }
     for (const size of sizes) await Promise.all(['light', 'dark'].map((theme) => look(size, theme, mine, 'account')))

@@ -278,9 +278,9 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | --- | --- | --- | --- |
 | 1 | Where an app goes (**done**) | – | – |
 | 2 | Go back | 1, 3 | – |
-| 3 | The rights, the policies and what ran before | – | `dist/chart/` |
+| 3 | The rights, the policies and what ran before (**done**) | – | `dist/chart/` |
 | 4 | What waits for you, on the app | 2, 3 | – |
-| 5 | Remove a chat, an environment, a Git host, an agent (closes #983) | 3 | – |
+| 5 | Remove a chat, an environment, a Git host, an agent (closes #983) (**done**) | 3 | – |
 | 6 | Remove an app, a project | 4, 5 | – |
 | 7 | A crew's own rules, who helps, who takes which label, cost | 4 | – |
 | 8 | Release schedule and schedules | 7 | – |
@@ -320,6 +320,8 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 3. The rights, the policies and what ran before
 
+**Done.**
+
 - **What:** `<ui>-settings` gets `delete` on agents, chats, deploytargets, gitproviders, problems, units,
   testenvironments and its own namespace, and `create`, `patch`, `delete` on alertsources; `<ui>-reader` reads
   alertsources; `bind` for the operator; policy `approval-rules-by-settings`; `DELETE` in
@@ -331,6 +333,13 @@ and its step 1 the CRDs: each goes in where the chain is free.
 - **Done when:** the rows on rights of [the tests](#tests-without-a-cluster) pass, an operator with the old policy gives
   no grant, and `before` has a version once it ran and was replaced. The release note says that with OIDC changing a
   rule now takes `settingsGroups`.
+- **Chosen while building:**
+  - The policy also holds what loosens a rule without touching it: a Crew's label `problem` and annotation
+    `problem-crew-defaults`, a Task's label `crew`, and the ownerReferences of a Problem and a Crew. A missing owner
+    makes the cluster delete the Crew, and a Task without one has no rules.
+  - It excepts no ServiceAccount, unlike the other settings policies: nothing thopus installs writes rules.
+  - `bind` is a ClusterRole of its own next to `<ui>-settings`, on that one name.
+  - `before` keeps ten versions, the latest first.
 
 ### 4. What waits for you
 
@@ -342,6 +351,8 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 5. Remove an entry of Settings
 
+**Done.**
+
 - **What:** the four rows of the table, *Connect another* after a chat.
 - **Files:** `ui/settings.mjs`, `ui/settings-agents.mjs`,
   `ui/src/components/settings/{entries,Chats,Environments,GitHosts,Agents}.tsx`, `ui/src/model/settings.ts`, `ui/test/`,
@@ -349,6 +360,20 @@ and its step 1 the CRDs: each goes in where the chain is free.
 - **Done when:** the e2e test disconnects a chat after reading what stops and connects another; somebody without the
   grant sees why they can't; an entry in use is refused with the names. A Go test of `internal/chatbot` shows that a new
   Chat asks what still waits, and only that.
+- **Chosen while building:**
+  - The page sends the `uid` and the `generation` it showed, not the `resourceVersion`: the operator writes a status all
+    the time, which would refuse a person for nothing. The server's delete names the `uid` and the `resourceVersion` it
+    just read, and looks again, at the uses too, when that moved.
+  - It is `POST .../<name>/remove`, as the module's other verbs are, since a proxy may drop the body of a `DELETE`.
+  - One module says what uses an entry, for the page and the server (`ui/settings-uses.mjs`). A list that can't be read
+    counts as in use.
+  - Not offered, beside what the install made: a Git host with `ci` or `packages` and an Argo CD environment. The page
+    could not bring them back.
+  - An outside agent goes in *Account settings*, by the person it acts for alone, as its other forms.
+  - A comparison counts until it is done, out of budget or without its part; a task until it is merged, approved or
+    failed.
+- **Left:** a Scorer's judge isn't named, as the UI may not read Scorers. An agent that an app or a crew names is freed
+  in step 7. The outside agent of somebody who left is removed by whoever runs the cluster.
 
 ### 6. Remove an app or a project
 

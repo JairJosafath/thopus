@@ -49,11 +49,12 @@ type gitea struct {
 }
 
 var (
-	_ ports.GitHost     = (*gitea)(nil)
-	_ ports.Issues      = (*gitea)(nil)
-	_ ports.CI          = (*gitea)(nil)
-	_ ports.AgentAccess = (*gitea)(nil)
-	_ ports.Registry    = (*gitea)(nil)
+	_ ports.GitHost       = (*gitea)(nil)
+	_ ports.Issues        = (*gitea)(nil)
+	_ ports.CI            = (*gitea)(nil)
+	_ ports.AgentAccess   = (*gitea)(nil)
+	_ ports.AgentAccounts = (*gitea)(nil)
+	_ ports.Registry      = (*gitea)(nil)
 )
 
 func newGitea(cfg ports.Config, client *http.Client) (*gitea, error) {

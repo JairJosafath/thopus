@@ -106,7 +106,7 @@ func TestGiteaOIDCSignInIntegration(t *testing.T) {
 		env := make([]string, 0, 8)
 		env = append(env,
 			"OIDC_NAME="+sourceName, "OIDC_ISSUER_URL="+issuer.url, "OIDC_CLIENT_ID=gitea",
-			"OIDC_CLIENT_SECRET=gitea-secret", "OIDC_SCOPES=openid email profile groups",
+			"OIDC_CLIENT_SECRET="+issuer.secret, "OIDC_SCOPES=openid email profile groups",
 			"OIDC_GROUPS_CLAIM=groups", "OIDC_GROUP_TEAM_MAP="+teamMap,
 		)
 		source := regexp.MustCompile(`(?i)sign-in ` + sourceName + ` \(source (\d+)\)`)
@@ -373,6 +373,8 @@ type fakeIssuer struct {
 	url    string
 	key    *rsa.PrivateKey
 	person claims
+	// secret is what Gitea's client signs in with.
+	secret string
 
 	mu     sync.Mutex
 	codes  map[string]bool
@@ -385,7 +387,7 @@ func newFakeIssuer(t *testing.T, person claims) *fakeIssuer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &fakeIssuer{key: key, person: person, codes: map[string]bool{}}
+	f := &fakeIssuer{key: key, person: person, secret: rand.Text(), codes: map[string]bool{}}
 	server := httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(server.Close)
 	f.url = server.URL
@@ -460,7 +462,7 @@ func (f *fakeIssuer) serve(w http.ResponseWriter, r *http.Request) {
 			f.tokens++
 		}
 		f.mu.Unlock()
-		if id != "gitea" || secret != "gitea-secret" || !valid {
+		if id != "gitea" || secret != f.secret || !valid {
 			http.Error(w, `{"error":"invalid_grant"}`, http.StatusBadRequest)
 			return
 		}

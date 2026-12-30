@@ -76,6 +76,7 @@ only 69 MiB to spare, so it goes with the higher limit and doesn't replace it.
    `config/runner/base.yaml`, which mirrors it. Done; `TestBaseRunnerHasRoomForAPythonCheck953` in `test/chart` holds
    both and the projects' pool to it.
 3. The next version of `python-standard`: `MYPY_CACHE_DIR=/dev/null` in its check workflow, for Gitea Actions and
-   the other CI systems.
+   the other CI systems. Done in v1.19.0 ([#967](https://github.com/JairJosafath/thopus/issues/967)); the other
+   Standards need no change ([mypy-cache-967.md](../screenshots/mypy-cache-967.md)).
 
 Done when the check of the issue's project passes on a default install.

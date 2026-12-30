@@ -738,6 +738,15 @@ spec:
                 items:
                   description: UnitDeployStatus is what runs at one of a Unit's targets.
                   properties:
+                    before:
+                      description: |-
+                        before are the versions that ran there before this one, the last to run
+                        first and each once: what a person can go back to. It keeps the last ten.
+                      items:
+                        type: string
+                      maxItems: 10
+                      type: array
+                      x-kubernetes-list-type: atomic
                     callerRoles:
                       description: |-
                         callerRoles are the IAM roles the running release's stack made for the

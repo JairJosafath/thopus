@@ -18,6 +18,7 @@ package model
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -117,6 +118,32 @@ type DeployRun struct {
 type DeployReport struct {
 	Target, Version, WantedVersion, Phase, Health, URL, Image, Reason, Message string
 	CallerRoles                                                                CallerRoles
+	// Before are the versions that ran there before Version, the last first.
+	Before []string
+}
+
+// deployBeforeKept is how many versions DeployBefore keeps, the most
+// status.deploys[].before holds.
+const deployBeforeKept = 10
+
+// DeployBefore is the Before of an entry that runs version now and reported
+// prev last, nil for a new entry. The version that ran goes in front once
+// another, or nothing, runs in its place; one that runs again leaves the
+// list, so each version is there once.
+func DeployBefore(prev *DeployReport, version string) []string {
+	if prev == nil {
+		return nil
+	}
+	var before []string
+	if prev.Version != "" && prev.Version != version {
+		before = append(before, prev.Version)
+	}
+	for _, v := range prev.Before {
+		if v != version && !slices.Contains(before, v) {
+			before = append(before, v)
+		}
+	}
+	return before[:min(len(before), deployBeforeKept)]
 }
 
 // DeployShipFailure is how shipping a version failed.

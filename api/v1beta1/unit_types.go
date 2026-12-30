@@ -359,6 +359,13 @@ type UnitDeployStatus struct {
 	// +optional
 	Version string `json:"version,omitempty"`
 
+	// before are the versions that ran there before this one, the last to run
+	// first and each once: what a person can go back to. It keeps the last ten.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=10
+	// +optional
+	Before []string `json:"before,omitempty"`
+
 	// wantedVersion is the version the entry should run: its pin, else the
 	// newest release.
 	// +optional

@@ -916,6 +916,27 @@ agents' code too and is fenced the same way (*Test environments*); the
 sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
 
+**The operator uses only the accounts it made** on Gitea, for a Unit's agents and for a
+Problem's planner. A person who signs in to that Gitea keeps their account, whatever its name.
+
+- *How it knows them.* By what only a site administrator or Gitea itself writes of an account,
+  never its holder: it is a local one (`source_id` 0), restricted, with its own name as
+  `login_name`; nobody ever signed in to it (`last_login`, which Gitea sets at each sign-in and
+  never clears); and it has no SSH key. Every release since v0.32.0 made its accounts so and kept
+  their passwords nowhere, so an upgrade asks nothing. An account that somebody signs in to
+  is never an agent's, whatever else Gitea says of it.
+- *Where that is kept.* In Gitea's own row of the account, and nowhere else. A backup of Gitea
+  holds the account and the proof together, so whichever is restored, they agree. A note in the cluster,
+  such as Gitea's ID of the account, could outlive the account it was about: a Gitea restored from an
+  older backup gives the same IDs again. The Secret with the bot's token is no proof either, so
+  the operator asks Gitea before each run.
+- *Any other account* of that name stays as it is: no password, right, token or
+  deletion. No run of that Unit starts, and its Task says `AgentAccountNotOurs` with what to do; a Problem is
+  `NeedsInput`. Other Units go on. Once the account has another name or is gone, the
+  operator makes its own, with a new token. A deleted Problem leaves such an account behind.
+- *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
+  no account whose name somebody else could have.
+
 A cluster can take a NetworkPolicy and ignore it, so the operator looks (#778,
 [plans/done/fence-noticed.md](plans/done/fence-noticed.md)): at its start, each hour
 (`--fence-check-interval`) and when the nodes change, three short-lived pods of
@@ -1409,6 +1430,25 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   issue starts from the labels its earlier Tasks kept and the host's record.
   The `status/` labels, which the operator moves itself, count only while
   they are on the issue.
+  A label that asks for less counts when a person put it on: a rule that is
+  for a change only by its labels, and asks for less than a rule after it
+  that is for the same file (`None` before `Reviewer` or `Person`, `Reviewer`
+  before `Person`), spares the change that only when a person with write
+  access to the repository put one of those labels on, by the host's record.
+  The last to put it on decides, and who counts is as for taking a label off.
+  Otherwise the stricter rule holds, or the reviewer where no other rule is
+  for the file, and the reason in `status.approval` names the label and who
+  put it on, or says that the host doesn't say. Labels a plan or a triager
+  asks for are an agent's choice, so they don't count, though the operator
+  puts them on: no person approves a plan's labels. The labels only the
+  operator gives, to issues it files by its own rules, count as a person's:
+  `kind/bump`, `kind/release`, `kind/schedule`, `kind/onboarding` and
+  `source/monitor`. A plan's issue is filed without them. The size of the
+  change and its paths need nobody's word. An account counts as whoever the
+  host says it is: what an external Agent does with a person's own account is
+  that person's, so an Agent gets an account of its own; and what a person
+  does with the account the operator works as is the operator's, as for an
+  approval.
 
 A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
 
@@ -2161,7 +2201,8 @@ deleting it deletes them.
   no rules under an app that has some says so with the one rule
   `require: Reviewer`. Removing a default takes it off the Crews that follow
   it. A Problem without defaults writes neither field, and a Crew the Problem
-  didn't make is never touched. The planner can't set them.
+  didn't make is never touched. The planner can't set them, and only a person
+  with the settings grant changes the rules, here or on a Crew (#994).
 - **Releases when the plan says so** (`plan/releases.yaml`, or `spec.releases`
   naming a Unit with a GitHub repository and token Secret), on the
   cadence `spec.releaseCadence` says (default `every: Day`, `at: 18:00`,
@@ -3211,9 +3252,23 @@ Advanced, with a sentence that says it is at the reader's own risk.
   empty by default. RBAC, the CRDs and the admission policies decide; the forms enforce
   nothing. The operator binds ClusterRole `<ui>-settings` in each project's namespace
   (`--ui-settings-role`), and only while a dry run shows that the API server enforces
-  all four policies of `config/policy/settings_*.yaml`; it asks again every five minutes, and
+  all five policies of `config/policy/settings_*.yaml`; it asks again every five minutes, and
   empties the binding when one is missing. The Project's condition `SettingsGranted` says so. The
   ClusterRole is the install's, so an uninstall or a rollback ends the grant.
+  The operator may `bind` that one ClusterRole (`<ui>-settings-operator`), so it need not hold every
+  right it hands out.
+- **The grant removes what a person made** (#994): agents, chats, environments, Git hosts, test
+  environments, units and problems of a project, and the project's own namespace. A RoleBinding
+  reaches only its own namespace, and policy `projects-in-their-own-namespaces` lets the grant delete
+  one only when it has the label `made-in=ui`. It also makes, changes and removes AlertSources,
+  which everyone who sees the UI reads.
+- **Approval rules are a setting, not daily work** (#994). Policy `approval-rules-by-settings`
+  lets `crewDefaults.approval` of a Problem, and `approval` and `specApproval` of a Crew, be set,
+  changed or taken away, at create too, only by who may `use` `settings.ui.thopus.io` in the namespace or
+  can `get` its Secrets. The same holds for what would loosen a rule without touching it: the
+  label and annotation by which a Crew follows its Problem's rules, the label by which a Task finds its Crew,
+  and the ownerReferences of a Problem and a Crew. No ServiceAccount is excepted; the operator has `use`, to
+  copy a Problem's rules to its Crews.
 - **A credential is written and never read.** In a project's namespace the
   person may only create a Secret, never read or change one, and a policy refuses a new
   address for a stored credential unless the same write brings a new one. The Secret is
@@ -3226,7 +3281,8 @@ Advanced, with a sentence that says it is at the reader's own risk.
   `packages`, whose tokens follow its address. Another `owner`, `repository` or `project` on the same host needs a new
   Secret too, as a stored token may reach further than what it was used for.
 - **Who the policies hold** is who can't `get` the namespace's Secrets. ServiceAccounts
-  and nodes are held only with the grant, as the seed writes the same kinds.
+  and nodes are held only with the grant, as the seed writes the same kinds; the policy on approval
+  rules holds them like anyone, and lets the grant through.
 - **The forms** (#940) go through `/ui/settings` of the UI's server (`ui/settings.mjs`), only where people
   sign in. It takes a fixed list of paths and fields, and writes as the person. The order is: a dry run
   of the entry, the annotation on the Project, the Secret, the entry. Cut short, nothing uses the new token and
@@ -3234,8 +3290,23 @@ Advanced, with a sentence that says it is at the reader's own risk.
   starts over with a new Secret. *Replace the token* names the address the page showed and is refused when it has
   changed since; a new address always takes its token again, since a stored one goes only to the address it was
   given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
-  read only; a chat has no form for another server. A person adds
+  read only; a chat has no form for another server: it is disconnected, and another connected. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **Removing an entry** (#983, `ui/settings-remove.mjs`) can't be undone, so the page first says what stops, what is
+  lost, what stays and what becomes of the token, and the button is a second click. A chat, an environment, a Git host
+  and an agent go this way, and one's own outside agent in *Account settings*.
+  - *One in use is refused, with the names of what uses it*: a part that ships to the environment, an app or part on the
+    Git host, an app, crew, comparison or task that names the agent. A comparison or task that is over doesn't count.
+    The page and the server read the same rule (`ui/settings-uses.mjs`); the server lists afresh, and refuses when it
+    can't. This is a help and no guard, as no policy can look at other objects.
+  - *Only what the person read about goes*: the request names the `uid` and `generation` the page showed, and the delete
+    the `uid` and `resourceVersion` the server just read. The operator writes a status at any time, so a conflict is
+    looked at again, uses included, a few times.
+  - *Not offered* is what the next upgrade makes again (the install's agents and Git host), and what the page couldn't
+    bring back: a Git host with `ci` or `packages`, and an Argo CD environment.
+  - A chat that is connected next is a new Chat, so `thopus-chat` starts clean: it asks in the new rooms what still
+    waits for a person, and tells no history. No resource is changed by a removal but the one that goes, and its token
+    follows the rule for unused ones below.
 - **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.
   With one it asks nothing and uses it, whatever its name. With several it asks, and says which is chosen first: the
   one named `gitea`, the CRD's default, while it works, else the first that works. One that doesn't work can still be
@@ -3397,9 +3468,9 @@ carries a Secret's data, and an API message that echoes the patch is replaced.
 The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
-Out of reach: deletes, Secrets but the model keys above, the Git host and editing
+Out of reach of an action: deletes (an entry of *Settings* goes with the settings grant, #983, above), Secrets but the model keys above, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
-either: they are changed with the settings grant (#942, above), which replaces
+either: they are changed with the settings grant (#942, above), as approval rules are, which replaces
 decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).
 
 ## Chat: the factory in chat
@@ -3531,6 +3602,22 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   are written only by a person, never a `system:` identity (the operator's
   ServiceAccount, `thopus-chat`'s acting as itself, an agent's), and each
   `-by` names the writer. The operator counts a word only with its `-by`.
+- **A Chat's people belong to its server.** The same ID on another server may
+  be another person, so the first of those policies refuses a change of
+  `homeserver`, set or unset included, while an entry from before is listed,
+  the writer's own too: the change takes everybody off, and each person adds
+  themselves again after. It is refused, not done for the writer, since an
+  admission policy only judges, and so nobody goes unnoticed. `thopus-chat`
+  holds the same for itself, on every host: its ConfigMap keeps the server
+  each entry was first seen on, and an entry of another server gets a
+  one-line refusal until it is taken out and added again. That covers what no
+  policy sees, a Chat without a `homeserver` whose operator is given another
+  `--chat-homeserver`. On another server it also starts over with the rooms,
+  as for a new Chat: it runs nothing said there before and tells no history.
+- **`thopus-chat` waits until the operator has read a changed Chat.** It
+  connects only while `Ready` is of the Chat's current generation, so the
+  address in `status.homeserver` and the Secret that `spec` names belong
+  together; until then it posts and reads nothing, and it misses nothing.
 - **Matrix and Slack are behind the ChatHost port;** the Matrix adapter
   speaks the client-server API over `net/http`, with no SDK, and tests run on
   a fake homeserver (`internal/adapters/matrix/matrixtest`) and, with
@@ -3671,8 +3758,9 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   Deployment or Framework rendered at scaffold; a Unit without them is
   `Incompatible` there.
 - **Reports:** `status.deploys[]` per target (version running and wanted,
-  phase, the tool's health, URL, the image a `github` target copied),
-  summed by `Deployed`.
+  phase, the tool's health, URL, the image a `github` target copied, and
+  `before`: up to ten versions that ran there earlier, the latest first, which are what a
+  person can go back to), summed by `Deployed`.
 - **Monitor** ([plans/done/sdlc-loop.md](plans/done/sdlc-loop.md)): when an entry's
   health turns `Degraded`, or its deploy `Failed`, for the version shipped,
   the operator files one issue in the Unit's repository: `Deploy

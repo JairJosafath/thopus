@@ -25,8 +25,8 @@ aws-lambda-py v1.9.0
 aws-queue-ts v1.6.0
 aws-schedule-ts v1.6.0
 aws-static-site-ts v1.3.0
-aws-standard v1.48.0
-python-standard v1.18.0
+aws-standard v1.49.0
+python-standard v1.19.0
 gitea-release v1.20.0
 hello v1.2.0
 hello-standard v1.7.0

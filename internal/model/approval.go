@@ -57,13 +57,16 @@ type ApprovalRule struct {
 // request's changed files (TooManyFiles when the Git host lists only some),
 // the lines it adds and deletes, and its issue's labels. Held are the labels
 // that go on asking for a person of it (HeldLabels), on the issue or not: a
-// rule reads one as if it were on the issue.
+// rule reads one as if it were on the issue. NoPersonPut are the labels no
+// person put on it, by who did (LabelsNoPersonPut): a rule that is for the
+// change only by them can't spare it what a stricter rule after it asks.
 type ApprovalChange struct {
 	Files        []string
 	TooManyFiles bool
 	Lines        int
 	Labels       []string
 	Held         []string
+	NoPersonPut  map[string]string
 }
 
 // ApprovalNeed is what a Crew's rules ask of a change: Require, the rule
@@ -174,7 +177,9 @@ func asks(require string) string {
 // ApprovalFor is what rules ask of change c. The rules that are for the
 // change (its labels, its size) are tried in order on each changed file: the
 // first that matches the file says what the file needs, and a file none
-// matches needs the reviewer. The change needs the strictest of that. With
+// matches needs the reviewer (fileNeed, which reads on past a rule that only
+// labels no person put on make it for). The change needs the strictest of
+// that. With
 // no rules it needs nothing said: the zero ApprovalNeed. A pull request with
 // more files than the Git host lists, or none listed, is never ApprovalNone:
 // it needs a person when a rule for the change asks for one, else the
@@ -188,19 +193,7 @@ func ApprovalFor(rules []ApprovalRule, c ApprovalChange) ApprovalNeed {
 	}
 	need := ApprovalNeed{Require: ApprovalNone, Rule: -1}
 	for _, file := range c.Files {
-		got := ApprovalNeed{Require: ApprovalReviewer, Why: "no approval rule matches " + file}
-		for i, rule := range rules {
-			if !rule.isFor(c) || !rule.matches(file) {
-				continue
-			}
-			got = ApprovalNeed{Require: rule.Require, Rule: i + 1,
-				Why: fmt.Sprintf("approval rule %d %s %s", i+1, rule.describe(), asks(rule.Require))}
-			if len(rule.Paths) > 0 {
-				got.Why += " for " + file
-			}
-			got.Why += rule.labelGone(c)
-			break
-		}
+		got := fileNeed(rules, c, file)
 		if need.Rule < 0 || approvalRank(got.Require) > approvalRank(need.Require) {
 			need = got
 		}

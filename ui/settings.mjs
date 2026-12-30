@@ -11,6 +11,7 @@
 //   PATCH /ui/settings/<project>/chats/<name>           how long the news waits
 //   POST  /ui/settings/<project>/chats/<name>/me        the person's own entry among a chat's people
 //   ...   /ui/settings/<project>/agents, outside-agents   settings-agents.mjs (#942); neither takes a token
+//   POST  /ui/settings/<project>/<kind>/<name>/remove   settings-remove.mjs (#983): removes one that nothing uses
 //
 // <kind> is git-hosts, environments or chats. A request says what a person chose, never a
 // Kubernetes object: this module reads the fields listed here, refuses any other, and
@@ -32,6 +33,7 @@ import { randomBytes } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { createAgentRoutes } from './settings-agents.mjs'
 import { createProjectRoutes } from './settings-projects.mjs'
+import { createRemoval } from './settings-remove.mjs'
 import { invalid, isObject, matching, NAME, oneOf, read, REASONS, Refused, statusOf } from './settings-read.mjs'
 
 /** The Project's annotations that name the Secrets made here (api/v1beta1, AnnotationUISecretPrefix). */
@@ -404,6 +406,7 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
 
   const agents = createAgentRoutes({ request, write, answer, fail, log, credentials })
   const newProjects = createProjectRoutes({ request, write, answer, fail, log, wait })
+  const removal = createRemoval({ request, answer, fail, log })
 
   /** The projects whose settings the person may change: the question the policies ask, asked for each as them. */
   async function projects(res, as) {
@@ -585,24 +588,27 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     if (!parts.length && req.method === 'GET') return projects(res, as)
     const [namespace, plural, name, verb] = parts
     const type = Object.hasOwn(KINDS, plural ?? '') ? KINDS[plural] : undefined
+    const removes = verb === 'remove' && removal.takes(plural)
     const other = agents.route(plural, name, verb) ?? newProjects.route(parts)
     const run =
-      !(type || other) ||
+      !(type || other || removes) ||
       parts.length > 4 ||
       (parts.length && !NAME.test(namespace)) ||
       (name !== undefined && !NAME.test(name))
         ? undefined
-        : other
-          ? { [other.method]: other.run }
-          : name === undefined
-            ? { POST: 'connect' }
-            : verb === undefined
-              ? type.change && { PATCH: 'change' }
-              : verb === 'token' || (verb === 'address' && type.address)
-                ? { POST: verb }
-                : verb === 'me' && type.kind === 'Chat'
-                  ? { POST: 'me' }
-                  : undefined
+        : removes
+          ? { POST: 'remove' }
+          : other
+            ? { [other.method]: other.run }
+            : name === undefined
+              ? { POST: 'connect' }
+              : verb === undefined
+                ? type.change && { PATCH: 'change' }
+                : verb === 'token' || (verb === 'address' && type.address)
+                  ? { POST: verb }
+                  : verb === 'me' && type.kind === 'Chat'
+                    ? { POST: 'me' }
+                    : undefined
     if (!run) return sendStatus(res, 404, 'NotFound', 'The UI sets nothing there')
     const does = Object.hasOwn(run, req.method) ? run[req.method] : undefined
     const allow = parts.length ? Object.keys(run)[0] : 'GET, POST'
@@ -619,6 +625,7 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     }
     if (!isObject(body)) throw new Refused(400, 'Send a JSON object')
 
+    if (removes) return removal.remove(res, { kind: plural, namespace, name, as, body })
     if (other) return other.run(res, { namespace, name, as, body })
     const at = { type, namespace, name, as, body }
     if (does === 'connect') return connect(res, at)

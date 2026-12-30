@@ -32,23 +32,36 @@ import (
 const (
 	settingsRole         = uiName + "-settings"
 	settingsProjectsRole = settingsRole + "-projects"
+	settingsOperatorRole = settingsRole + "-operator"
 	settingsGroupsSet    = "ui.auth.oidc.settingsGroups={factory-admins,leads}"
 )
 
 // settingsRules are the grant's part in a project, and settingsProjectsRules its part
-// in the cluster. Neither reads a Secret, or changes or deletes one.
+// in the cluster. Neither reads a Secret, or changes or deletes one, and the part in the
+// cluster deletes nothing (#994). settingsOperatorRules let the operator bind the first,
+// and nothing else.
 var (
 	settingsRules = []rbacv1.PolicyRule{
 		{APIGroups: []string{""}, Resources: []string{"secrets"}, Verbs: []string{"create"}},
 		{APIGroups: []string{"factory.thopus.io"},
 			Resources: []string{"agents", "chats", "deploytargets", "gitproviders", "projects"},
 			Verbs:     []string{"create", "patch"}},
+		{APIGroups: []string{"factory.thopus.io"}, Resources: []string{"alertsources"},
+			Verbs: []string{"create", "patch", "delete"}},
+		{APIGroups: []string{"factory.thopus.io"},
+			Resources: []string{"agents", "chats", "deploytargets", "gitproviders", "problems", "units", "testenvironments"},
+			Verbs:     []string{"delete"}},
+		{APIGroups: []string{""}, Resources: []string{"namespaces"}, Verbs: []string{"delete"}},
 		{APIGroups: []string{"ui.thopus.io"}, Resources: []string{"settings"}, Verbs: []string{"use"}},
 	}
 	settingsProjectsRules = []rbacv1.PolicyRule{
 		{APIGroups: []string{""}, Resources: []string{"namespaces"}, Verbs: []string{"create"}},
 		{APIGroups: []string{"ui.thopus.io"}, Resources: []string{"projects"}, Verbs: []string{"use"}},
 	}
+	settingsOperatorRules = []rbacv1.PolicyRule{{APIGroups: []string{rbacv1.GroupName},
+		Resources: []string{"clusterroles"}, ResourceNames: []string{settingsRole}, Verbs: []string{"bind"}}}
+	settingsRoles = map[string][]rbacv1.PolicyRule{settingsRole: settingsRules,
+		settingsProjectsRole: settingsProjectsRules, settingsOperatorRole: settingsOperatorRules}
 )
 
 // settingsOf is what a render has of the grant: the rules of its two ClusterRoles,
@@ -93,20 +106,20 @@ func settingsOf(objs map[string]runtime.Object) (rules map[string][]rbacv1.Polic
 func TestSettingsGrant(t *testing.T) {
 	t.Parallel()
 	helm := helmBinary(t)
-	roles := map[string][]rbacv1.PolicyRule{settingsRole: settingsRules, settingsProjectsRole: settingsProjectsRules}
 	none := map[string][]rbacv1.PolicyRule{}
 	const to = "ClusterRoleBinding " + settingsProjectsRole + " "
+	const operator = "ClusterRoleBinding " + settingsOperatorRole + " ServiceAccount/" + release + "-controller-manager"
 	for name, c := range map[string]struct {
 		sets        []string
 		rules       map[string][]rbacv1.PolicyRule
 		bound, args []string
 	}{
-		"the built-in account": {rules: roles, bound: []string{to + "User/" + uiOwner},
+		"the built-in account": {rules: settingsRoles, bound: []string{operator, to + "User/" + uiOwner},
 			args: []string{"--ui-settings-user=" + uiOwner, "--ui-settings-role=" + settingsRole}},
 		"OIDC":                {sets: withOIDC(), rules: none},
 		"OIDC, an empty list": {sets: withOIDC("ui.auth.oidc.settingsGroups=null"), rules: none},
-		"OIDC, two groups": {sets: withOIDC(settingsGroupsSet), rules: roles,
-			bound: []string{to + "Group/oidc:factory-admins", to + "Group/oidc:leads"},
+		"OIDC, two groups": {sets: withOIDC(settingsGroupsSet), rules: settingsRoles,
+			bound: []string{operator, to + "Group/oidc:factory-admins", to + "Group/oidc:leads"},
 			args: []string{"--ui-settings-group=oidc:factory-admins", "--ui-settings-group=oidc:leads",
 				"--ui-settings-role=" + settingsRole}},
 		"groups with the actions off": {sets: append(slices.Clone(uiAuthOIDC), settingsGroupsSet), rules: none},
@@ -131,15 +144,15 @@ func TestSettingsGrant(t *testing.T) {
 }
 
 // TestSettingsGrantIsConfigUIs: config/ui, which envtest runs the operator with, has
-// the same two roles (#939).
+// the same roles (#939).
 func TestSettingsGrantIsConfigUIs(t *testing.T) {
 	t.Parallel()
 	rules, bound, _ := settingsOf(configUI(t))
-	want := map[string][]rbacv1.PolicyRule{settingsRole: settingsRules, settingsProjectsRole: settingsProjectsRules}
-	if !reflect.DeepEqual(rules, want) {
-		t.Errorf("got %+v\nwant %+v", rules, want)
+	if !reflect.DeepEqual(rules, settingsRoles) {
+		t.Errorf("got %+v\nwant %+v", rules, settingsRoles)
 	}
-	if w := []string{"ClusterRoleBinding " + settingsProjectsRole + " User/" + uiOwner}; !slices.Equal(bound, w) {
+	if w := []string{"ClusterRoleBinding " + settingsOperatorRole + " ServiceAccount/thopus-controller-manager",
+		"ClusterRoleBinding " + settingsProjectsRole + " User/" + uiOwner}; !slices.Equal(bound, w) {
 		t.Errorf("bound %q, want %q", bound, w)
 	}
 	manager := readFile(t, "../../config/manager", "manager.yaml")
@@ -184,5 +197,33 @@ func TestSettingsAgentPolicyNamesTheSharedKey(t *testing.T) {
 		if i < 0 || policy.Spec.Variables[i].Expression != want {
 			t.Errorf("%s: variables %+v, want shared %s", set, policy.Spec.Variables, want)
 		}
+	}
+}
+
+// TestUIKnowsWhereAlertsGo: the UI's server gets the address that senders of alerts use
+// only where the receiver listens and somebody gave it a public name (#994).
+func TestUIKnowsWhereAlertsGo(t *testing.T) {
+	t.Parallel()
+	helm := helmBinary(t)
+	for name, c := range map[string]struct {
+		sets []string
+		want string
+	}{
+		"no public name": {},
+		"an address":     {[]string{"alerts.url=https://factory.example.com/hooks/"}, "https://factory.example.com/hooks"},
+		"no listener":    {[]string{"alerts.url=https://factory.example.com", "gitEvents.enabled=false"}, ""},
+		"the alert host's": {[]string{"alerts.ingress.enabled=true", "alerts.ingress.host=alerts.example.com",
+			"alerts.from[0].podSelector.matchLabels.app=ingress"}, "https://alerts.example.com"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := renderUI(t, helm, c.sets...)
+			if got := r.env["UI_ALERTS_URL"].Value; got != c.want {
+				t.Errorf("UI_ALERTS_URL %q, want %q", got, c.want)
+			}
+			if _, set := r.env["UI_ALERTS_URL"]; set != (c.want != "") {
+				t.Errorf("UI_ALERTS_URL is set: %v", set)
+			}
+		})
 	}
 }

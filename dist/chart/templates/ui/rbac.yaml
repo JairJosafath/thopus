@@ -39,6 +39,7 @@ rules:
   - chats
   - benchmarks
   - testenvironments
+  - alertsources
   verbs: [get, list, watch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -443,7 +444,8 @@ subjects:
 {{- with include "thopus.uiSettings" . }}
 ---
 # The settings grant (docs/plans/settings-in-the-ui.md, step 8): what a person may
-# change of a project from the UI. No ClusterRoleBinding: the operator binds it in
+# change of a project from the UI, and remove (docs/plans/everyday-settings-in-the-ui.md,
+# "Remove"). No ClusterRoleBinding: the operator binds it in
 # each project namespace, and only while the cluster enforces the admission policies
 # that bound it (--ui-settings-role). create on Secrets reads none; that a Secret is
 # a token of the person's own, and no ServiceAccount's, is the policies' part.
@@ -462,9 +464,49 @@ rules:
 - apiGroups: [factory.thopus.io]
   resources: [agents, chats, deploytargets, gitproviders, projects]
   verbs: [create, patch]
+- apiGroups: [factory.thopus.io]
+  resources: [alertsources]
+  verbs: [create, patch, delete]
+- apiGroups: [factory.thopus.io]
+  resources: [agents, chats, deploytargets, gitproviders, problems, units, testenvironments]
+  verbs: [delete]
+# Kubernetes asks for this in the namespace itself, so a RoleBinding there gives that
+# one and no other; which ones may go is the policies' part.
+- apiGroups: [""]
+  resources: [namespaces]
+  verbs: [delete]
 - apiGroups: [ui.thopus.io]
   resources: [settings]
   verbs: [use]
+---
+# The operator doesn't hold all of ClusterRole {{ include "thopus.uiName" $ }}-settings itself, so it needs
+# this to bind it: that one and no other.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "thopus.uiName" $ }}-settings-operator
+  labels:
+    {{- include "thopus.uiLabels" $ | nindent 4 }}
+rules:
+- apiGroups: [rbac.authorization.k8s.io]
+  resources: [clusterroles]
+  resourceNames: [{{ include "thopus.uiName" $ }}-settings]
+  verbs: [bind]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "thopus.uiName" $ }}-settings-operator
+  labels:
+    {{- include "thopus.uiLabels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "thopus.uiName" $ }}-settings-operator
+subjects:
+- kind: ServiceAccount
+  name: {{ include "thopus.serviceAccountName" $ }}
+  namespace: {{ $.Release.Namespace }}
 ---
 # The rest of the grant, in the whole cluster: a namespace of its own for a new
 # project. The policy projects-in-their-own-namespaces says how it looks, and knows

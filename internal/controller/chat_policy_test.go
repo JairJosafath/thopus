@@ -217,6 +217,53 @@ var _ = Describe("Chat admission policies", func() {
 		Expect(chat.Spec.People).To(Equal([]factoryv1beta1.ChatPerson{adaEntry, bobEntry}))
 	})
 
+	It("keeps a Chat's people to the homeserver they were added on", func() {
+		ns := newProjectNamespace()
+		ada, bob := "ada-"+ns+"@example.com", "bob-"+ns+"@example.com"
+		grant(ada, roleChatPeople)
+		grant(bob, roleChatPeople)
+		adaEntry := factoryv1beta1.ChatPerson{MatrixID: "@ada:example.org", User: ada}
+		bobEntry := factoryv1beta1.ChatPerson{MatrixID: "@bob:example.org", User: bob}
+		const first, second = "https://first.example.org", "https://second.example.org"
+		chat := newChat(ns, "chat", "matrix-bot", adaEntry)
+		chat.Spec.Homeserver = first
+		Expect(asUser(ada).Create(ctx, chat)).To(Succeed())
+		// try sends a change of the Chat as c's user, as a dry run.
+		try := func(c client.Client, change func(*factoryv1beta1.Chat)) error {
+			GinkgoHelper()
+			Expect(k8sClient.Get(ctx, key(ns, "chat"), chat)).To(Succeed())
+			tried := chat.DeepCopy()
+			return patchAs(c, tried, func() { change(tried) }, client.DryRunAll)
+		}
+		belongs := MatchError(And(ContainSubstring("spec.people belong to the homeserver they were added on"),
+			ContainSubstring("@ada:example.org as "+ada)))
+
+		By("refusing another homeserver, or none, while the people of the first are listed")
+		for _, to := range []string{second, ""} {
+			Expect(try(k8sClient, func(c *factoryv1beta1.Chat) { c.Spec.Homeserver = to })).To(belongs)
+			Expect(try(asUser(bob), func(c *factoryv1beta1.Chat) {
+				c.Spec.Homeserver, c.Spec.People = to, append(c.Spec.People, bobEntry)
+			})).To(belongs)
+		}
+
+		By("refusing it to the person listed too: they add themselves again after")
+		Expect(try(asUser(ada), func(c *factoryv1beta1.Chat) { c.Spec.Homeserver = second })).To(belongs)
+
+		By("taking it with everybody off, or with the writer newly added in their place")
+		Expect(try(k8sClient, func(c *factoryv1beta1.Chat) { c.Spec.Homeserver, c.Spec.People = second, nil })).
+			To(Succeed())
+		Expect(try(asUser(bob), func(c *factoryv1beta1.Chat) {
+			c.Spec.Homeserver, c.Spec.People = second, []factoryv1beta1.ChatPerson{bobEntry}
+		})).To(Succeed())
+
+		By("refusing a homeserver where none was named, and taking the person again on the new one")
+		Expect(k8sClient.Get(ctx, key(ns, "chat"), chat)).To(Succeed())
+		Expect(patch(chat, func() { chat.Spec.Homeserver, chat.Spec.People = "", nil })).To(Succeed())
+		Expect(patchAs(asUser(ada), chat, func() { chat.Spec.People = []factoryv1beta1.ChatPerson{adaEntry} })).
+			To(Succeed())
+		Expect(try(k8sClient, func(c *factoryv1beta1.Chat) { c.Spec.Homeserver = second })).To(belongs)
+	})
+
 	It("lets each person map only themselves into a Slack Chat's people (#158)", func() {
 		ns := newProjectNamespace()
 		ada, bob := "ada-"+ns+"@example.com", "bob-"+ns+"@example.com"
