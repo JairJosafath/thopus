@@ -114,6 +114,7 @@ const (
 	BenchmarkFinished        = "Finished"
 	BenchmarkOverBudget      = "OverBudget"
 	BenchmarkUnitNotFound    = "UnitNotFound"
+	BenchmarkUnitNotReady    = "UnitNotReady"
 	BenchmarkIssueUnreadable = "IssueUnreadable"
 )
 

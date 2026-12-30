@@ -298,7 +298,8 @@ func (r *GitProviderReconciler) setCondition(ctx context.Context, gp *factoryv1b
 // (ports.EventHook.Repositories), which a host whose owner is a user's
 // account hooks one by one. without are the others a Unit names, which it
 // may yet be made in, and the first name of a Problem that has another
-// (ports.EventHook.Without).
+// (ports.EventHook.Without); one a Problem's spec.adopt asks for is in neither
+// until its file says yes.
 func (r *GitProviderReconciler) hookRepositories(ctx context.Context, gp *factoryv1beta1.GitProvider) (
 	repos, without []string, err error) {
 	var units factoryv1beta1.UnitList
@@ -316,7 +317,11 @@ func (r *GitProviderReconciler) hookRepositories(ctx context.Context, gp *factor
 		if name := madeIn(&c); name != "" {
 			repos = append(repos, name)
 		}
-		if !madeWhereNamed(&c) {
+		// Not even an old hook is looked for before the file says yes (#994).
+		waits := awaitsFile(&c) && slices.ContainsFunc(problems.Items, func(p factoryv1beta1.Problem) bool {
+			return p.Name == c.Spec.ProblemRef.Name && askedToAdopt(&c, &p)
+		})
+		if !waits && !madeWhereNamed(&c) {
 			without = append(without, c.Repository())
 		}
 	}

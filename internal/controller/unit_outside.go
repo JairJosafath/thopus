@@ -370,6 +370,7 @@ func (r *UnitReconciler) holdForOutside(ctx context.Context, unit *factoryv1beta
 func (r *UnitReconciler) recordOutside(ctx context.Context, unit *factoryv1beta1.Unit,
 	status *factoryv1beta1.UnitStatus) error {
 	status.ObservedGeneration = unit.Generation
+	keepContext(unit, status)
 	orig := unit.DeepCopy()
 	unit.Status = *status
 	if err := r.Status().Patch(ctx, unit, client.MergeFromWithOptions(orig, client.MergeFromWithOptimisticLock{})); err != nil {

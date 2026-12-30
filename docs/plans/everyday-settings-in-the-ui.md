@@ -453,6 +453,18 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 - **What:** `Problem.spec.adopt`, immutable, not with `idea`; the Unit and Crew as `thopus-session adopt` writes them; a
   condition for "the file isn't there yet" and one for the checks it proposes.
+- **Names, for step 13:**
+  - `Problem.spec.adopt`: `repository` (a bare name, which the Unit and the Crew get too), `checkCommand`,
+    `checkContexts`; with `spec.gitProviderRef` for the Git host.
+  - `Problem.status.adoption`: `repositoryURL` (its page, for a link), `identity` (the text of `.thopus.yaml` to show),
+    `checkContexts` (the proposal, empty when there is none).
+  - Condition `Adopted`: `True` `Adopted`; `False` `WaitingForFile`, `NameTaken`, `UnitDeleted`, `Adopting`, or the
+    Unit's own reason.
+  - Condition `ChecksProposed`: `True` `ChecksProposed`; `False` `ChecksFound`, `NoChecksToPropose`. Absent until the
+    repository is adopted. A person takes the proposal by a patch of the Unit's `spec.checkContexts`.
+- **Decisions:** the operator doesn't take its own proposal, since that chooses what guards somebody's `main`. A missing
+  repository, an empty one and another project's all read `WaitingForFile`, so a Problem tells nobody which private
+  repositories an owner has. The rest is in [the design](../design.md), "Adopting from the Problem".
 - **Files:** `api/v1beta1/problem_types.go`, `config/crd/`, new `internal/controller/problem_adopt.go`,
   `internal/model/`, `dist/chart/templates/crd/` (a copy), `docs/design.md`.
 - **Done when:** envtest goes from the Problem to a Unit that waits for the file, then works; a repository without the

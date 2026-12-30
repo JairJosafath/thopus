@@ -74,6 +74,30 @@ to `main`, and check the workflow that tags your releases.
 
 Every feature waits for you now (`require: Person`). [Start with one issue](../guides/adopt.md#3-start-with-one-issue).
 
+## Or let thopus make the model
+
+If you may create a Problem but no Unit or Crew, one Problem does steps 1 and 3:
+
+```yaml
+apiVersion: factory.thopus.io/v1beta1
+kind: Problem
+metadata: {name: invoices, namespace: webshop}
+spec:
+  displayName: invoices
+  gitProviderRef: {name: github}
+  adopt:
+    repository: invoices
+    checkCommand: cargo test
+```
+
+thopus makes the Unit and the Crew, and touches nothing in the repository until somebody commits the file it asks for:
+
+```bash
+kubectl -n webshop get problem invoices -o jsonpath='{.status.adoption.identity}'
+```
+
+After that, it proposes the checks it sees. [What each condition says](../reference/conditions.md#a-repository-you-have).
+
 ## Watch the money
 
 A repository that you brought belongs to no planned app. Limit [the day of its

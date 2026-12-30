@@ -308,3 +308,44 @@ func TestAdoptionProposal(t *testing.T) {
 		})
 	}
 }
+
+// #994: the operator proposes the checks of a pull request that main reports.
+func TestProposeChecks994(t *testing.T) {
+	t.Parallel()
+	const both = "name: ci\non: [push, pull_request]\njobs:\n  test: {}\n  lint: {}\n"
+	tests := []struct {
+		name, host      string
+		files, reported map[string]string
+		want            []string
+		message         string
+	}{
+		{name: "those of a pull request that main reports", host: ProviderGitHub,
+			files: map[string]string{".github/workflows/ci.yml": both,
+				".github/workflows/release.yml": "name: release\non: push\njobs:\n  build: {}\n"},
+			reported: map[string]string{"test": "success", "build": "success"},
+			want:     []string{"test*"}, message: "main reports test*"},
+		{name: "none that main doesn't report", host: ProviderGitHub,
+			files:   map[string]string{".github/workflows/ci.yml": both},
+			message: "main's head reports none of them: let them run on a push to main too"},
+		{name: "no workflow", host: ProviderGitHub, reported: map[string]string{"test": "success"},
+			message: "It has no workflow under .github/workflows/"},
+		{name: "a name no Unit takes", host: ProviderGitHub,
+			files: map[string]string{".github/workflows/ci.yml": "on: pull_request\njobs:\n  a:\n    name: " +
+				strings.Repeat("x", 255) + "\n"},
+			reported: map[string]string{strings.Repeat("x", 255): "success"}, message: "reports none of them"},
+		{name: "a host that has no workflows", host: "gitlab", message: "name them in the Unit's spec.checkContexts"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ci, err := HostCI(tt.host)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, message := ProposeChecks(ci, tt.files, tt.reported)
+			if !slices.Equal(got, tt.want) || !strings.Contains(message, tt.message) {
+				t.Errorf("ProposeChecks() = %v, %q; want %v, %q", got, message, tt.want, tt.message)
+			}
+		})
+	}
+}

@@ -443,7 +443,7 @@ check "#938: and when its code was made" "$(grep -c 'made 2026-01-02T03:04:05Z, 
 check "#938: the code is in no argument" "$(hidden "$code")" 0
 install -f "$EXAMPLE" -f "$T/account.yaml"
 check "#938: without a terminal the code stays in the cluster" \
-  "$?/$(grep -cF "$code" "$T/out")/$(grep -c 'setup-code"}} ' "$T/log")/$(grep -c 'only printed on a terminal' "$T/out")" 0/0/0/1
+  "$?/$(grep -cF -e "$code" "$T/out")/$(grep -c 'setup-code"}} ' "$T/log")/$(grep -c 'only printed on a terminal' "$T/out")" 0/0/0/1
 echo claimed >"$S/account"
 at_terminal "" -f "$EXAMPLE" -f "$T/account.yaml"
 check "#938: with a password set there is no link" "$?/$(grep -c 'setup=' "$T/out")/$(grep -c "^The UI's password is set" "$T/out")" 0/0/1

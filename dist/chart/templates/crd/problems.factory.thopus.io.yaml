@@ -77,6 +77,60 @@ spec:
           spec:
             description: spec holds the idea, the prompts and the Agents
             properties:
+              adopt:
+                description: |-
+                  adopt names a repository you have, for a crew to work on as it is: the
+                  operator makes the Unit that adopts it and its Crew, both named after
+                  it, once. Nothing touches the repository until its main holds the
+                  .thopus.yaml that status.adoption.identity gives, which somebody who
+                  may write there commits. It can't change, and not with an idea.
+                properties:
+                  checkCommand:
+                    description: |-
+                      checkCommand is the Unit's checkCommand: what checks a change in the
+                      agent's workspace, run with no shell. Unset, it is make check.
+                    maxLength: 256
+                    minLength: 1
+                    type: string
+                    x-kubernetes-validations:
+                    - message: checkCommand starts and ends with a word
+                      rule: '!self.startsWith('' '') && !self.endsWith('' '')'
+                  checkContexts:
+                    description: |-
+                      checkContexts are the Unit's checkContexts: the status checks main
+                      requires, as patterns. Unset, they are the CI system's own, check*;
+                      where main reports none of those, status.adoption.checkContexts
+                      proposes the ones it does.
+                    items:
+                      maxLength: 255
+                      minLength: 1
+                      type: string
+                    maxItems: 8
+                    minItems: 1
+                    type: array
+                    x-kubernetes-list-type: set
+                  repository:
+                    description: |-
+                      repository is the repository's name, without its owner: it is always one
+                      of the owner that gitProviderRef's GitProvider names. The Unit and the
+                      Crew get this name too, so it is a DNS label.
+                    maxLength: 63
+                    minLength: 1
+                    type: string
+                    x-kubernetes-validations:
+                    - message: 'repository must be a DNS label, without its owner:
+                        lowercase letters, digits and ''-'''
+                      rule: self.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')
+                    - message: 'repository can''t start with problem-: that is where
+                        a Problem''s planner works'
+                      rule: '!self.startsWith(''problem-'')'
+                required:
+                - repository
+                type: object
+                x-kubernetes-validations:
+                - message: adopt is immutable; the Unit's checkCommand and checkContexts
+                    can change
+                  rule: self == oldSelf
               agents:
                 default: {}
                 description: agents names the Agents the Problem works with.
@@ -964,9 +1018,44 @@ spec:
                 only while its work is paused'
               rule: '!has(self.pauseRuns) || !self.pauseRuns || (has(self.paused)
                 && self.paused)'
+            - message: adopt is set at creation or never
+              rule: has(self.adopt) == has(oldSelf.adopt)
+            - message: 'adopt is for a Problem without an idea: a planned Problem''s
+                Units are its planner''s'
+              rule: '!(has(self.adopt) && has(self.idea))'
           status:
             description: status defines the observed state of Problem
             properties:
+              adoption:
+                description: |-
+                  adoption is what a person needs to finish the adoption spec.adopt asks
+                  for: the file to commit, and the checks to choose.
+                properties:
+                  checkContexts:
+                    description: |-
+                      checkContexts are the checks the operator proposes for the Unit's
+                      spec.checkContexts, while main reports none for one it names now: the
+                      checks its workflows run on a pull request that main's head reports. A
+                      person takes them by writing them there.
+                    items:
+                      maxLength: 255
+                      type: string
+                    maxItems: 8
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  identity:
+                    description: |-
+                      identity is the text of the .thopus.yaml to commit to the repository's
+                      main: how its people say that this project may work there.
+                    maxLength: 1024
+                    type: string
+                  repositoryURL:
+                    description: |-
+                      repositoryURL is the repository's page on its Git host, by its name
+                      alone: it says nothing of whether the repository is there.
+                    maxLength: 2048
+                    type: string
+                type: object
               apps:
                 description: |-
                   apps has a line per Unit the Problem made, then one per spec.releases
