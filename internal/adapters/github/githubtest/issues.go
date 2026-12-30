@@ -376,6 +376,7 @@ func (s *Server) issuesList(w http.ResponseWriter, r *http.Request, kept *repo) 
 		}
 		kept.issues = append(kept.issues, i)
 		s.issueEvent(kept, i, "opened", nil)
+		s.labelEvents(kept, i, nil)
 		reply(w, http.StatusCreated, s.issueJSON(kept, i))
 	default:
 		s.notServed(w, r)
