@@ -14,23 +14,13 @@
 // release and its runs) and Related (its Tasks, links).
 
 import type { ProblemWriter } from '../../k8s/problems'
+import type { SettingsWriter } from '../../k8s/settings'
 import { RUN_SCHEDULE, problemTarget, type CrewWriter } from '../../k8s/crews'
-import type {
-  Agent,
-  ApprovalRule,
-  Problem,
-  Unit,
-  Crew,
-  CrewRelease,
-  CrewSchedule,
-  Standard,
-  Task,
-} from '../../k8s/types'
-import { useEffect, useId, useRef, useState } from 'react'
+import type { Agent, Problem, Project, Unit, Crew, CrewRelease, CrewSchedule, Standard, Task } from '../../k8s/types'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useActs } from '../../lib/hooks'
-import { approvalAsks, approvalRuleFor, crewSummary, issueList, type CrewRouteSummary } from '../../model/crews'
+import { crewSummary, issueList } from '../../model/crews'
 import { PUBLISH_MIGRATION_URL, RELEASE_RUN, publishFailure } from '../../model/releases'
-import { agentRole, type AgentRole } from '../../model/factory'
 import { crewOutside, describeAccess, type CrewOutside } from '../../model/outside'
 import { absoluteTime } from '../../model/format'
 import { crewNextStep } from '../../model/lifecycle'
@@ -38,6 +28,7 @@ import { scheduleProposals, writtenZone, type ScheduleField, type SchedulePropos
 import { AgentName, OutsideLosses, OutsideMark, Said, When } from '../bits'
 import { ExternalLinkIcon } from '../icons'
 import { ObjectHeader, type OutLink } from '../ObjectHeader'
+import { CrewChoices, CrewCost } from '../crews/CrewChoices'
 import { CantAct, OwnRisk } from '../WhoActs'
 import {
   CrewPauseButton,
@@ -62,8 +53,11 @@ export function CrewPage({
   units,
   standards,
   problems,
+  project,
+  changes,
   writer,
   problemWriter,
+  settings,
 }: {
   crew: Crew
   agents: Agent[]
@@ -71,8 +65,12 @@ export function CrewPage({
   units: Unit[]
   standards: Standard[]
   problems: Problem[]
+  project: Project | undefined
+  /** Its work under way, for what a new choice lets go; unset where it can't be read. */
+  changes: Task[] | undefined
   writer: CrewWriter
   problemWriter?: ProblemWriter
+  settings: SettingsWriter
 }) {
   const acts = useActs()
   const ns = crew.metadata.namespace ?? ''
@@ -93,7 +91,9 @@ export function CrewPage({
     <CrewOverview
       crew={crew}
       agents={agents}
+      problems={problems}
       writer={writer}
+      choices={<CrewChoices {...{ crew, agents, units, problems, project, changes, writer, settings }} />}
       summary={summary}
       proposals={proposals}
       outside={outside}
@@ -151,22 +151,25 @@ export function CrewPage({
 function CrewOverview({
   crew,
   agents,
+  problems,
   writer,
+  choices,
   summary,
   proposals,
   outside,
 }: {
   crew: Crew
   agents: Agent[]
+  problems: Problem[]
   writer: CrewWriter
+  /** What waits for a person, who helps and who takes which label (#994). */
+  choices: ReactNode
   summary: ReturnType<typeof crewSummary>
   proposals: ScheduleProposals
   outside?: CrewOutside
 }) {
   const acts = useActs()
   const ns = crew.metadata.namespace ?? ''
-  const specWriter = crew.spec.specWriter && agentRole(agents, ns, crew.spec.specWriter.name)
-  const triager = crew.spec.triager && agentRole(agents, ns, crew.spec.triager.name)
   return (
     <>
       {acts === 'sign-in' ? (
@@ -189,22 +192,6 @@ function CrewOverview({
           <dd>
             <AgentName role={summary.reviewer} href={pageHref(ns, 'Agent', summary.reviewer.name)} />
           </dd>
-          {specWriter ? (
-            <>
-              <dt>Writes specs</dt>
-              <dd>
-                <AgentName role={specWriter} href={pageHref(ns, 'Agent', specWriter.name)} />
-              </dd>
-            </>
-          ) : null}
-          {triager ? (
-            <>
-              <dt>Triages</dt>
-              <dd>
-                <AgentName role={triager} href={pageHref(ns, 'Agent', triager.name)} />
-              </dd>
-            </>
-          ) : null}
           <dt>Places</dt>
           <dd>
             {crew.spec.parallel
@@ -241,11 +228,11 @@ function CrewOverview({
           <dd>{summary.lastPolled ? <When at={summary.lastPolled} full /> : 'not yet'}</dd>
         </dl>
         {acts === 'act' ? <ParallelForm crew={crew} writer={writer} /> : null}
+        <CrewCost crew={crew} agents={agents} problems={problems} act={acts === 'act'} writer={writer} />
       </section>
 
       {outside ? <OutsidePanel outside={outside} /> : null}
-      {summary.routes.length ? <RoutesPanel routes={summary.routes} /> : null}
-      {crew.spec.approval?.length ? <ApprovalPanel rules={crew.spec.approval} /> : null}
+      {choices}
       {crew.spec.schedules?.length ? <SchedulesPanel crew={crew} writer={acts === 'act' ? writer : undefined} /> : null}
       {proposals.offered.length || proposals.inUse.length ? (
         <ProposalsPanel crew={crew} proposals={proposals} writer={acts === 'act' ? writer : undefined} />
@@ -308,30 +295,6 @@ function OutsidePanel({ outside }: { outside: CrewOutside }) {
         factory’s as for any Task. In place of the sandbox:
       </p>
       <OutsideLosses />
-    </section>
-  )
-}
-
-/** Which of the Crew's changes wait for a person, and which merge on CI alone. */
-function ApprovalPanel({ rules }: { rules: ApprovalRule[] }) {
-  return (
-    <section className="panel" aria-labelledby="crew-approval">
-      <h2 className="panel-title small-title" id="crew-approval">
-        Who approves a change
-      </h2>
-      <p className="panel-text">
-        Each file a pull request changes takes the first rule that matches it, and the change needs the strictest of
-        what its files need. A file no rule matches merges on the reviewer’s approval.
-      </p>
-      <ol className="routes">
-        {rules.map((rule, i) => (
-          <li key={i}>
-            <span className="mono">{approvalRuleFor(rule)}</span>
-            <span className="muted"> · </span>
-            {approvalAsks(rule.require)}
-          </li>
-        ))}
-      </ol>
     </section>
   )
 }
@@ -636,44 +599,6 @@ function CrewReleasePanel({
         <ReleaseForm crew={crew} writer={writer} problem={setBy} problemWriter={problemWriter} />
       ) : null}
     </section>
-  )
-}
-
-/**
- * The Crew's routes by label, in order: for each role, the first route whose
- * label the issue has and that names an Agent decides, else the Crew's own
- * Agent, shown here as "the Crew's".
- */
-function RoutesPanel({ routes }: { routes: CrewRouteSummary[] }) {
-  return (
-    <section className="panel" aria-labelledby="crew-routes">
-      <h2 className="panel-title small-title" id="crew-routes">
-        Routes by label
-      </h2>
-      <p className="panel-text">
-        Issues with a label go to these Agents instead; the first route an issue matches decides each role.
-      </p>
-      <ol className="routes">
-        {routes.map((r) => (
-          <li key={r.label}>
-            <span className="mono">{r.label}</span>
-            <span className="muted"> · implemented by </span>
-            <RouteAgent role={r.implementer} named={r.names.implementer} />
-            <span className="muted"> · reviewed by </span>
-            <RouteAgent role={r.reviewer} named={r.names.reviewer} />
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
-function RouteAgent({ role, named }: { role: AgentRole; named: boolean }) {
-  return (
-    <>
-      <AgentName role={role} />
-      {named ? null : <span className="muted"> (the Crew’s)</span>}
-    </>
   )
 }
 

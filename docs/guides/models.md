@@ -55,7 +55,7 @@ A route sends the issues with a label to another agent, and leaves the rest wher
 ![How a label chooses the agent. An issue with the label hard goes to implementer-strong, and an issue without it to the implementer. The same reviewer judges both.](../drawings/routes.svg)
 
 A route has no form in the UI yet: whoever runs the cluster [sets it from a
-file](../advanced/crew.md#send-some-issues-to-another-agent). The crew's page shows it, under *Routes by label*.
+file](../advanced/crew.md#send-some-issues-to-another-agent). The crew's page shows it, under *Who takes which label*.
 
 ## A model you host
 

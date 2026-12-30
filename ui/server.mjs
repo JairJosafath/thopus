@@ -918,7 +918,8 @@ async function writeTemplateAnswer({ res, upstream, log, apiPath, namespace, nam
 }
 
 const APPROVAL_PATH = '/spec/crewDefaults/approval'
-/** Most rules an app has, and most paths or labels one rule names: the CRD's caps, held here too. */
+const CREW_APPROVAL_PATH = '/spec/approval'
+/** Most rules an app or a crew has, and most paths or labels one rule names: the CRD's caps, held here too. */
 const MAX_APPROVAL_RULES = 16
 const REVIEWS = '/apis/authorization.k8s.io/v1/selfsubjectaccessreviews'
 
@@ -938,47 +939,96 @@ function isApprovalRule(rule) {
   )
 }
 
+/** Whether `list` is a list of approval rules, within the CRD's cap. */
+const isApproval = (list) => Array.isArray(list) && list.length <= MAX_APPROVAL_RULES && list.every(isApprovalRule)
+
 /**
- * A JSON patch of an app's approval rules (#994): a `test` of the whole list as
- * the page read it ([] for none), then an `add` of the whole new list, which
- * differs from it. No other path or operation passes, and no other field in a
- * rule: one this server doesn't know is refused, never dropped.
- * Returns the patch, or undefined.
+ * A JSON patch of an app's or a crew's approval rules (#994), at `path`: a
+ * `test` of the whole list as the page read it ([] for none), then an `add` of
+ * the whole new list, which differs from it. No other path or operation passes,
+ * and no other field in a rule: one this server doesn't know is refused, never
+ * dropped. Returns the patch, or undefined.
  */
-function setsApproval(body) {
-  if (!Array.isArray(body) || body.length !== 2) return undefined
-  const is = (op, name) =>
-    isObject(op) &&
-    op.op === name &&
-    op.path === APPROVAL_PATH &&
-    Object.keys(op).sort().join() === 'op,path,value' &&
-    Array.isArray(op.value) &&
-    op.value.length <= MAX_APPROVAL_RULES &&
-    op.value.every(isApprovalRule)
-  const [test, set] = body
-  return is(test, 'test') && is(set, 'add') && !isDeepStrictEqual(test.value, set.value) ? body : undefined
+function setsApproval(path) {
+  return (body) => {
+    if (!Array.isArray(body) || body.length !== 2) return undefined
+    const is = (op, name) =>
+      isObject(op) &&
+      op.op === name &&
+      op.path === path &&
+      Object.keys(op).sort().join() === 'op,path,value' &&
+      isApproval(op.value)
+    const [test, set] = body
+    return is(test, 'test') && is(set, 'add') && !isDeepStrictEqual(test.value, set.value) ? body : undefined
+  }
+}
+
+/** Most labels a Crew sends to other agents: the CRD's cap, held here too. */
+const MAX_ROUTES = 20
+const ROUTE_AGENTS = ['implementer', 'reviewer', 'verifier']
+
+/** Whether `list` is a Crew's table of labels, each with at least one of the agents it goes to, by name. */
+function isRoutes(list) {
+  const route = (r) =>
+    isObject(r) &&
+    typeof r.label === 'string' &&
+    Object.keys(r).length > 1 &&
+    Object.entries(r).every(([k, v]) => k === 'label' || (ROUTE_AGENTS.includes(k) && isRef(v)))
+  return Array.isArray(list) && list.length <= MAX_ROUTES && list.every(route)
+}
+
+/** What a page chooses of a Crew's helpers (#994), and what each may be. An Agent goes by its name alone. */
+const CREW_CHOICES = {
+  '/spec/triager': isRef,
+  '/spec/specWriter': isRef,
+  '/spec/specApproval': (v) => v === 'Person' || v === 'Reviewer',
+  '/spec/verifier': isRef,
+  '/spec/routes': isRoutes,
 }
 
 /**
- * Writes an app's approval rules, as the person signed in: only for one who may
- * change the project's settings, as they say who guards the app. The policy
- * config/policy/settings_approval_policy.yaml holds that in the cluster; asked
- * here first, the refusal is in words.
- *
- * The stored list is compared with the one the page read, so a stale page never
- * undoes a rule somebody else set. The page's test doesn't go upstream: a path
- * or a label with `&` in it would fail there every time (writeSourceAnswer). A
- * test of the generation does, for what lands in between; when it was another
- * field that changed, as a prompt that somebody added, it is tried again.
+ * A JSON patch of who helps a Crew and who takes which label (#994): for each
+ * path of CREW_CHOICES it changes a `test` of the value the page read, null for
+ * none, and then an `add` of another value or a `remove`. All the tests come
+ * first, then the changes, in the same order; no path twice, and no other path.
+ * Returns the patch, or undefined.
  */
-async function writeApproval({ res, upstream, log, apiPath, namespace, name, body, as }) {
-  const [{ value: seen }, { value: wanted }] = body
-  if (!as) return sendStatus(res, 403, 'Forbidden', 'Only a person signed in says what waits for a person')
-  const passOn = (answer) => send(res, answer.status, `${JSON.stringify(answer.body)}\n`, JSON_TYPE)
+function setsHelpers(body) {
+  if (!Array.isArray(body) || !body.length || body.length % 2) return undefined
+  const half = body.length / 2
+  const paths = body.slice(0, half).map((op) => (isObject(op) ? op.path : undefined))
+  if (new Set(paths).size !== half || !paths.every((p) => typeof p === 'string' && Object.hasOwn(CREW_CHOICES, p)))
+    return undefined
+  const pair = (path, i) => {
+    const [test, set] = [body[i], body[half + i]]
+    const is = CREW_CHOICES[path]
+    if (test.op !== 'test' || Object.keys(test).sort().join() !== 'op,path,value') return false
+    if (test.value !== null && !is(test.value)) return false
+    if (!isObject(set) || set.path !== path) return false
+    if (set.op === 'remove') return Object.keys(set).sort().join() === 'op,path' && test.value !== null
+    const adds = set.op === 'add' && Object.keys(set).sort().join() === 'op,path,value' && is(set.value)
+    return adds && !isDeepStrictEqual(test.value, set.value)
+  }
+  return paths.every(pair) ? body : undefined
+}
+
+/**
+ * Why `as` may not change who guards an app, as a status and a body, or
+ * undefined when they may: it takes a person signed in who may change the
+ * project's settings, and the object itself. The policy
+ * config/policy/settings_approval_policy.yaml holds the rules in the cluster;
+ * asked here first, the refusal is in words.
+ */
+async function refuseGuard({ upstream, namespace, name, as }, resource, what) {
+  const refused = (message) => ({
+    status: 403,
+    body: { kind: 'Status', apiVersion: 'v1', status: 'Failure', reason: 'Forbidden', code: 403, message },
+  })
+  if (!as) return refused(`Only a person signed in says ${what}`)
   const asked = await Promise.all(
     [
       { group: 'ui.thopus.io', resource: 'settings', verb: 'use', namespace },
-      { group: 'factory.thopus.io', resource: 'problems', verb: 'patch', namespace, name },
+      { group: 'factory.thopus.io', resource, verb: 'patch', namespace, name },
     ].map((resourceAttributes) =>
       requestJson(upstream, REVIEWS, {
         method: 'POST',
@@ -989,29 +1039,34 @@ async function writeApproval({ res, upstream, log, apiPath, namespace, name, bod
     ),
   )
   const failed = asked.find((answer) => answer.status !== 201 && answer.status !== 200)
-  if (failed) return passOn(failed)
-  const [settings, apps] = asked.map((answer) => answer.body?.status?.allowed === true)
-  if (!settings || !apps) {
-    const why = settings
-      ? 'You may change the settings of this project, but not its apps'
-      : 'Only someone who may change the settings of this project says what waits for a person'
-    return sendStatus(res, 403, 'Forbidden', `${why}, so nothing was saved. Whoever installed thopus gives that right`)
-  }
+  if (failed) return failed
+  const [settings, objects] = asked.map((answer) => answer.body?.status?.allowed === true)
+  if (settings && objects) return undefined
+  const why = settings
+    ? 'You may change the settings of this project, but not its apps'
+    : `Only someone who may change the settings of this project says ${what}`
+  return refused(`${why}, so nothing was saved. Whoever installed thopus gives that right`)
+}
+
+/**
+ * Writes what `change` makes of the stored object, or undefined where that isn't
+ * what the page read any more, which is a Conflict: a stale page never undoes
+ * what somebody else set. The page's tests don't go upstream: a path or a label
+ * with `&` in it would fail there every time (writeSourceAnswer). A test of the
+ * generation does, for what lands in between; when it was another field that
+ * changed, as a prompt that somebody added, it is tried again.
+ */
+async function writeAsRead({ res, upstream, log, apiPath, as, dryRun }, change, doing, changed) {
   const TRIES = 5
   for (let left = TRIES; left > 0; left--) {
     const current = await requestJson(upstream, apiPath)
-    if (current.status !== 200) return passOn(current)
-    const defaults = current.body?.spec?.crewDefaults
+    if (current.status !== 200) return sendAnswer(res, current)
     const generation = current.body?.metadata?.generation
-    if (!Number.isInteger(generation) || !isDeepStrictEqual(defaults?.approval ?? [], seen)) break
-    const set = !wanted.length
-      ? { op: 'remove', path: APPROVAL_PATH }
-      : defaults
-        ? { op: 'add', path: APPROVAL_PATH, value: wanted }
-        : { op: 'add', path: '/spec/crewDefaults', value: { approval: wanted } }
-    log(`Setting what waits for a person in Problem ${namespace}/${name}${by(as)}`)
-    const patch = [{ op: 'test', path: GENERATION_PATH, value: generation }, set]
-    const answer = await writeUpstream(upstream, 'PATCH', apiPath, JSON_PATCH, patch, as)
+    const ops = Number.isInteger(generation) ? change(current.body) : undefined
+    if (!ops) break
+    if (!dryRun) log(`${doing}${by(as)}`)
+    const patch = [{ op: 'test', path: GENERATION_PATH, value: generation }, ...ops]
+    const answer = await writeUpstream(upstream, 'PATCH', apiPath, JSON_PATCH, patch, as, dryRun)
     if (answer.status !== 422) return sendAnswer(res, answer)
     // The API server's refusal of a failed test doesn't say that the object changed.
     const now = await requestJson(upstream, apiPath)
@@ -1021,9 +1076,84 @@ async function writeApproval({ res, upstream, log, apiPath, namespace, name, bod
     res,
     409,
     'Conflict',
-    `What waits for you in ${name} changed since this page showed it, so nothing was saved: ` +
+    `${changed} changed since this page showed it, so nothing was saved: ` +
       'look at it as it is now and make the change again',
   )
+}
+
+/** Writes an app's approval rules, as the person signed in: they say who guards the app. */
+async function writeApproval(args) {
+  const { res, namespace, name, body } = args
+  const [{ value: seen }, { value: wanted }] = body
+  const refused = await refuseGuard(args, 'problems', 'what waits for a person')
+  if (refused) return sendAnswer(res, refused)
+  const change = ({ spec }) => {
+    const defaults = spec?.crewDefaults
+    if (!isDeepStrictEqual(defaults?.approval ?? [], seen)) return undefined
+    if (!wanted.length) return [{ op: 'remove', path: APPROVAL_PATH }]
+    return defaults
+      ? [{ op: 'add', path: APPROVAL_PATH, value: wanted }]
+      : [{ op: 'add', path: '/spec/crewDefaults', value: { approval: wanted } }]
+  }
+  const doing = `Setting what waits for a person in Problem ${namespace}/${name}`
+  return writeAsRead(args, change, doing, `What waits for you in ${name}`)
+}
+
+/**
+ * Writes one Crew's own approval rules, as the person signed in. An empty list
+ * takes them away: a Crew that an app made then follows the app's again.
+ */
+async function writeCrewApproval(args) {
+  const { res, namespace, name, body } = args
+  const [{ value: seen }, { value: wanted }] = body
+  const refused = await refuseGuard(args, 'crews', 'what waits for a person')
+  if (refused) return sendAnswer(res, refused)
+  const change = ({ spec }) => {
+    if (!isDeepStrictEqual(spec?.approval ?? [], seen)) return undefined
+    return [
+      wanted.length
+        ? { op: 'add', path: CREW_APPROVAL_PATH, value: wanted }
+        : { op: 'remove', path: CREW_APPROVAL_PATH },
+    ]
+  }
+  const doing = `Setting what waits for a person in Crew ${namespace}/${name}`
+  return writeAsRead(args, change, doing, `What waits for you in ${name}`)
+}
+
+/**
+ * Writes who helps a Crew and who takes which label, as the person signed in:
+ * the agents an app works with are its settings. The API server judges the
+ * whole Crew, as that a spec's approval needs a spec writer.
+ */
+async function writeHelpers(args) {
+  const { res, namespace, name, body } = args
+  const refused = await refuseGuard(args, 'crews', 'which agents help')
+  if (refused) return sendAnswer(res, refused)
+  const half = body.length / 2
+  const change = ({ spec }) =>
+    body.slice(0, half).every(({ path, value }) => {
+      const stored = spec?.[path.split('/').pop()]
+      return isDeepStrictEqual(Array.isArray(stored) && !stored.length ? null : (stored ?? null), value)
+    })
+      ? body.slice(half)
+      : undefined
+  return writeAsRead(args, change, `Setting who helps Crew ${namespace}/${name}`, `Who helps in ${name}`)
+}
+
+/**
+ * A merge patch of exactly the budget of one attempt, a whole number or null for
+ * none, at the end of `keys`. A merge patch makes the objects above it, and
+ * leaves what else they have. Returns the patch, or undefined.
+ */
+function setsTaskBudget(...keys) {
+  return (body) => {
+    let value = body
+    for (const key of ['spec', ...keys, 'taskBudgetUSD']) {
+      if (!isObject(value) || Object.keys(value).join() !== key) return undefined
+      value = value[key]
+    }
+    return value === null || Number.isInteger(value) ? body : undefined
+  }
 }
 
 const ACTIONS = [
@@ -1099,8 +1229,47 @@ const ACTIONS = [
     method: 'PATCH',
     path: resourcePath('problems', true),
     type: JSON_PATCH,
-    check: setsApproval,
+    check: setsApproval(APPROVAL_PATH),
     write: writeApproval,
+  },
+  {
+    what: 'set what one attempt at an issue may cost in all of a Problem’s Crews (a merge patch of spec.crewDefaults.taskBudgetUSD, a whole number, or null for no limit)',
+    method: 'PATCH',
+    path: resourcePath('problems', true),
+    type: MERGE_PATCH,
+    check: setsTaskBudget('crewDefaults'),
+  },
+  {
+    what:
+      `set what waits for a person in one Crew (a test of the whole list at ${CREW_APPROVAL_PATH} as it was read, ` +
+      'then an add of the whole new one; an empty one takes it away), only as a person signed in who may change the ' +
+      'project’s settings',
+    personOnly: true,
+    method: 'PATCH',
+    path: resourcePath('crews', true),
+    type: JSON_PATCH,
+    check: setsApproval(CREW_APPROVAL_PATH),
+    write: writeCrewApproval,
+  },
+  {
+    what:
+      `set who helps a Crew (${Object.keys(CREW_CHOICES).join(', ')}: a test of each as it was read, null for none, ` +
+      'then an add or a remove of each), only as a person signed in who may change the project’s settings, or try it ' +
+      'with ?dryRun=All',
+    personOnly: true,
+    method: 'PATCH',
+    path: resourcePath('crews', true),
+    type: JSON_PATCH,
+    check: setsHelpers,
+    write: writeHelpers,
+    dryRun: true,
+  },
+  {
+    what: 'set what one attempt at an issue may cost in a Crew (a merge patch of spec.taskBudgetUSD, a whole number, or null to take it away)',
+    method: 'PATCH',
+    path: resourcePath('crews', true),
+    type: MERGE_PATCH,
+    check: setsTaskBudget(),
   },
   {
     what: `set a Crew's /spec/paused, /spec/pauseRuns, /spec/parallel, /spec/tagReleases, /spec/prepareReleases, ${PUBLISH_PATH} (or remove it; ${PUBLISH_PATH} after a test of ${RV_PATH})`,

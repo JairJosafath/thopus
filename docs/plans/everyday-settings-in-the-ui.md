@@ -282,7 +282,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 4 | What waits for you, on the app (**done**) | 2, 3 | – |
 | 5 | Remove a chat, an environment, a Git host, an agent (closes #983) (**done**) | 3 | – |
 | 6 | Remove an app, a project | 4, 5 | – |
-| 7 | A crew's own rules, who helps, who takes which label, cost | 4 | – |
+| 7 | A crew's own rules, who helps, who takes which label, cost (**done**) | 4 | – |
 | 8 | Release schedule and schedules | 7 | – |
 | 9 | The project's house rules, and a yes after a no | 6 | – |
 | 10 | Linear and Jira | 8, 9 | – |
@@ -414,11 +414,31 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 7. The crew
 
+**Done.**
+
 - **What:** [The crew](#the-crew), and its own rules with step 4's component.
-- **Files:** `ui/server.mjs`, `ui/src/k8s/crews.ts`, `objects/{CrewPage,CrewActions}.tsx`,
-  `problems/ProblemSettings.tsx`, `ui/src/model/crews.ts`, `ui/test/`. [approvals, models, write-issues, cost, crews]
+- **Files:** `ui/server.mjs`, `ui/src/k8s/{crews,problems}.ts`, new `ui/src/model/crewHelpers.ts` and
+  `ui/src/components/crews/`, `problems/{AppCrews,GiveTriager,ProblemSettings,WhatWaits}.tsx`,
+  `objects/CrewPage.tsx`, `ui/test/`, `internal/controller/{problem_crew_defaults,task_controller}.go`,
+  `docs/design.md`. [approvals, models, write-issues, cost, crews]
 - **Done when:** each field can be set, changed and taken away, for one crew and for all; *Use the app's again* clears
   the field.
+- **Chosen while building:**
+  - A crew's own rules take the same right as the app's. So do who helps and the labels, as agents are a setting. Cost
+    per attempt takes the right to act, as the daily budget beside it.
+  - *Use the app's again* counts at once. A crew whose own rules or limit were taken away had none until the operator
+    wrote the app's on it, and a change could merge in between; its tasks now go by the app's meanwhile.
+  - *Use the app's again* shows the app's rules first, and names the changes that wait now and would merge.
+  - No rules on a crew means the app's. A person who turns all of them off for one crew, under an app that has some,
+    saves one rule that says so: the reviewer is enough.
+  - Taking away the agent that writes plans takes who approves them with it. *The reviewer is enough* names the plans
+    that wait for you now and go ahead, and asks a second time.
+  - For all crews a choice that differs opens as *As it is now in each*, and only what a person chooses anew is
+    written. One table of labels takes the place of all; the form names the crews that lose lines by it.
+  - The page of a crew shows the agent that tries the result for a label, which it left out.
+  - The button that gives a triager, step 4's rest, stands under *What is called risky*, for the crews without one.
+- **Left:** a Scorer's judge isn't named among an agent's uses, as the UI may not read Scorers: that right is in
+  `dist/chart/`, and goes with step 14. The words of the guides are step 17's.
 
 ### 8. Schedules
 

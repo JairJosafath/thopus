@@ -460,8 +460,9 @@ func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, s
 
 // crewFacts adds the cost cap and the pause of the Crew that started the Task:
 // a Crew's Task stops at the Crew's cost cap (#1893), and its runs pause with
-// the Crew's. It returns the Crew's approval rules, for ruleFacts. A Crew
-// that is gone caps and pauses nothing, and has no rules.
+// the Crew's. It returns the Crew's approval rules, for ruleFacts, or its
+// Problem's while it has none of its own (followedDefaults). A Crew that is
+// gone caps and pauses nothing, and has no rules.
 func (r *TaskReconciler) crewFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	facts *model.TaskFacts) ([]model.ApprovalRule, error) {
 	crewName := task.Labels[LabelCrew]
@@ -474,6 +475,9 @@ func (r *TaskReconciler) crewFacts(ctx context.Context, task *factoryv1beta1.Tas
 	case err != nil:
 		return nil, err
 	default:
+		if err := followedDefaults(ctx, r.Client, &crew); err != nil {
+			return nil, err
+		}
 		facts.BudgetMilliUSD = int64(crew.Spec.TaskBudgetUSD) * 1000
 		facts.CostMilliUSD = status.CostMilliUSD
 		facts.Pause = crewPause(&crew)

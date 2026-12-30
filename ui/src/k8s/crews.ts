@@ -1,7 +1,8 @@
 // A Crew's writes from its page (design.md, UI actions): pause or resume it or
 // its running Tasks, its parallel and release settings, a re-run of its failed release runs,
 // a run of one of its schedules now, and one more schedule: a proposal of its
-// Unit's Standard, taken.
+// Unit's Standard, taken. And who works on what (#994): its own approval rules,
+// who helps, who takes which label, and what an attempt may cost.
 // server.mjs passes on only these requests; the CRD's rules decide whether they
 // are accepted, so this file copies none of them: a refused write shows the API
 // server's message.
@@ -12,13 +13,14 @@ import {
   RESOURCES,
   findCondition,
   resourcePath,
+  type ApprovalRule,
   type Problem,
   type ProblemRelease,
   type Crew,
   type CrewSchedule,
   type PublishSource,
 } from './types'
-import { errorFromResponse } from './watch'
+import { ApiError, errorFromResponse } from './watch'
 
 /** The annotation that asks the operator to re-run a failed release's runs, once per value. */
 export const RERUN_RELEASE = 'factory.thopus.io/rerun-release'
@@ -203,6 +205,79 @@ export function addSchedulePatch(schedule: CrewSchedule): Op[] {
   return [{ op: 'add', path: '/spec/schedules/-', value: schedule }]
 }
 
+/** The fields that say who helps a Crew and who takes which label. */
+export type CrewChoices = Pick<Crew['spec'], 'triager' | 'specWriter' | 'specApproval' | 'verifier' | 'routes'>
+
+/** What to make of some of them: null takes one away, and one left out stays as it is. */
+export type CrewChange = { [K in keyof CrewChoices]?: NonNullable<CrewChoices[K]> | null }
+
+/** What a Crew has of one choice; undefined for none. The API server keeps an empty list as one. */
+function chosen<K extends keyof CrewChoices>(crew: CrewChoices, key: K): CrewChoices[K] {
+  const value = crew[key]
+  return Array.isArray(value) && !value.length ? undefined : value
+}
+
+/**
+ * The JSON patch that makes `change` of the Crew the page read, `was`: a test of each field that differs, null
+ * for none, then what it becomes. server.mjs compares the tests with what is stored, so a stale page never undoes
+ * a choice. Who approves a plan goes with the agent that writes it. Empty when nothing differs.
+ */
+export function choicesPatch(was: CrewChoices, change: CrewChange): Op[] {
+  const writer = change.specWriter === undefined ? was.specWriter : change.specWriter
+  const next: CrewChange = writer ? change : { ...change, specApproval: null }
+  const keys = (Object.keys(next) as (keyof CrewChoices)[]).filter(
+    (key) => next[key] !== undefined && JSON.stringify(next[key]) !== JSON.stringify(chosen(was, key) ?? null),
+  )
+  return [
+    ...keys.map((key): Op => ({ op: 'test', path: `/spec/${key}`, value: chosen(was, key) ?? null })),
+    ...keys.map((key): Op =>
+      next[key] === null
+        ? { op: 'remove', path: `/spec/${key}` }
+        : { op: 'add', path: `/spec/${key}`, value: next[key] },
+    ),
+  ]
+}
+
+/** A Crew that wasn't changed, and why; `stale` when somebody changed it meanwhile. */
+export interface CrewFailure {
+  name: string
+  error: unknown
+  stale: boolean
+}
+
+/**
+ * Makes `change` of several Crews. With more than one, each is tried first, and when the API server would refuse
+ * one, none is written (`tried`); then each is written, and one that fails keeps what it had.
+ */
+export async function setChoicesOfAll(
+  writer: CrewWriter,
+  crews: Crew[],
+  change: CrewChange,
+): Promise<{ failed: CrewFailure[]; tried: boolean }> {
+  const patches = crews
+    .map(({ metadata, spec }) => ({
+      ns: metadata.namespace ?? '',
+      name: metadata.name,
+      ops: choicesPatch(spec, change),
+    }))
+    .filter((p) => p.ops.length)
+  const send = async (dryRun: boolean) => {
+    const answers = await Promise.all(
+      patches.map(async ({ ns, name, ops }): Promise<CrewFailure | undefined> => {
+        try {
+          await writer.setChoices(ns, name, ops, dryRun)
+          return undefined
+        } catch (error) {
+          return { name, error, stale: error instanceof ApiError && error.code === 409 }
+        }
+      }),
+    )
+    return answers.filter((f) => f !== undefined)
+  }
+  const refused = patches.length > 1 ? await send(true) : []
+  return refused.length ? { failed: refused, tried: true } : { failed: await send(false), tried: false }
+}
+
 /** Pauses, sets and re-runs a Crew; each rejects with the API's message when it refuses. */
 export interface CrewWriter {
   /**
@@ -222,6 +297,15 @@ export interface CrewWriter {
   runSchedule(namespace: string, name: string, schedule: string): Promise<void>
   /** Adds `schedule` to the Crew's spec.schedules, sent as given so the API server judges it. */
   addSchedule(namespace: string, name: string, schedule: CrewSchedule): Promise<void>
+  /**
+   * Sends a JSON patch of choicesPatch; with `dryRun` the API server only says whether it would take it. The UI
+   * server takes it only from a person signed in who may change the project's settings.
+   */
+  setChoices(namespace: string, name: string, ops: Op[], dryRun?: boolean): Promise<void>
+  /** Sets the Crew's own approval rules, from those the page read (`was`), by the same right; none takes them away. */
+  setApproval(namespace: string, name: string, was: ApprovalRule[], rules: ApprovalRule[]): Promise<void>
+  /** Sets what one attempt at an issue may cost, sent as given; null takes the Crew's own limit away. */
+  setTaskBudget(namespace: string, name: string, usd: number | string | null): Promise<void>
 }
 
 /** Writes through the /k8s proxy, relative to the page like the watches. */
@@ -268,8 +352,23 @@ export class LiveCrewWriter implements CrewWriter {
     return this.patch(namespace, name, 'application/json-patch+json', addSchedulePatch(schedule))
   }
 
-  private async patch(namespace: string, name: string, type: string, body: unknown): Promise<void> {
-    const path = `${resourcePath(RESOURCES.crews, namespace)}/${encodeURIComponent(name)}`
+  setChoices(namespace: string, name: string, ops: Op[], dryRun = false): Promise<void> {
+    return this.patch(namespace, name, 'application/json-patch+json', ops, dryRun)
+  }
+
+  setApproval(namespace: string, name: string, was: ApprovalRule[], rules: ApprovalRule[]): Promise<void> {
+    return this.patch(namespace, name, 'application/json-patch+json', [
+      { op: 'test', path: '/spec/approval', value: was },
+      { op: 'add', path: '/spec/approval', value: rules },
+    ])
+  }
+
+  setTaskBudget(namespace: string, name: string, usd: number | string | null): Promise<void> {
+    return this.patch(namespace, name, 'application/merge-patch+json', { spec: { taskBudgetUSD: usd } })
+  }
+
+  private async patch(namespace: string, name: string, type: string, body: unknown, dryRun = false): Promise<void> {
+    const path = `${resourcePath(RESOURCES.crews, namespace)}/${encodeURIComponent(name)}${dryRun ? '?dryRun=All' : ''}`
     const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
       method: 'PATCH',
       headers: { 'Content-Type': type, Accept: 'application/json' },

@@ -162,6 +162,20 @@ describe('server.mjs', () => {
         ruled.set = set
         return json(200, stored())
       }
+      if (url.pathname.endsWith('/crews/ruled')) {
+        const stored = () => ({
+          kind: 'Crew',
+          metadata: { name: 'ruled', generation: ruled.generation },
+          spec: ruled.spec,
+        })
+        if (req.method === 'GET') return json(200, stored())
+        ruled.meanwhile?.()
+        const [test, ...set] = seen.at(-1).body
+        if (ruled.refuses || test.value !== ruled.generation)
+          return json(422, { kind: 'Status', code: 422, reason: 'Invalid', message: ruled.refuses ?? 'rejected' })
+        ruled.set = set
+        return json(200, stored())
+      }
       if ((req.method === 'POST' || req.method === 'PATCH') && url.pathname.endsWith('/denied')) {
         return json(422, { kind: 'Status', code: 422, reason: 'Invalid', message: 'spec.parallel: must be at least 1' })
       }
@@ -881,7 +895,7 @@ describe('server.mjs', () => {
     it('says on /ui/session that actions are on, made as the ServiceAccount, with every write', async () => {
       const answer = await (await fetch(`${actionBase}/ui/session`)).json()
       assert.deepEqual([answer.actions, answer.mode, answer.user], [true, 'service-account', null])
-      assert.equal(answer.writes.length, 19)
+      assert.equal(answer.writes.length, 21)
       assert.ok(!JSON.stringify(answer).includes(browserToken))
     })
 
@@ -902,6 +916,28 @@ describe('server.mjs', () => {
         JP,
         [{ op: 'remove', path: '/spec/dailyBudgetUSD' }],
       ],
+      [
+        'what an attempt may cost in all of a Problem’s Crews (#994)',
+        'PATCH',
+        '/problems/lens',
+        MP,
+        { spec: { crewDefaults: { taskBudgetUSD: 20 } } },
+      ],
+      [
+        'that limit taken off (#994)',
+        'PATCH',
+        '/problems/lens',
+        MP,
+        { spec: { crewDefaults: { taskBudgetUSD: null } } },
+      ],
+      [
+        'what an attempt may cost in one Crew (#994)',
+        'PATCH',
+        '/crews/orders-api',
+        MP,
+        { spec: { taskBudgetUSD: 20 } },
+      ],
+      ['a Crew’s own limit taken away (#994)', 'PATCH', '/crews/orders-api', MP, { spec: { taskBudgetUSD: null } }],
       ['a Problem pause alone', 'PATCH', '/problems/lens', JP, [add('/spec/paused', false)]],
       [
         'a Problem runs pause',
@@ -1631,7 +1667,7 @@ describe('server.mjs', () => {
         '/problems/templated',
         MP,
         { spec: { templateAnswer: { digest: DRAFT, answer: 'Yes' } } },
-        415,
+        403,
       ],
       [
         'what waits for a person, which only a person signed in says (#994)',
@@ -1644,6 +1680,36 @@ describe('server.mjs', () => {
         ],
         403,
       ],
+      [
+        'what waits for a person in a Crew, by the same rule (#994)',
+        'PATCH',
+        '/crews/orders-api',
+        JP,
+        [
+          { op: 'test', path: '/spec/approval', value: [] },
+          { op: 'add', path: '/spec/approval', value: [{ require: 'Person' }] },
+        ],
+        403,
+      ],
+      [
+        'who helps a Crew, by the same rule (#994)',
+        'PATCH',
+        '/crews/orders-api',
+        JP,
+        [
+          { op: 'test', path: '/spec/triager', value: null },
+          { op: 'add', path: '/spec/triager', value: { name: 'claude' } },
+        ],
+        403,
+      ],
+      ...[
+        ['a limit that is text', '/crews/orders-api', { taskBudgetUSD: '20' }],
+        ['half a dollar', '/crews/orders-api', { taskBudgetUSD: 1.5 }],
+        ['a limit and another field', '/crews/orders-api', { taskBudgetUSD: 5, triager: { name: 'x' } }],
+        ['rules beside an app’s limit', '/problems/lens', { crewDefaults: { taskBudgetUSD: 5, approval: null } }],
+        ['a limit where the app has none', '/problems/lens', { taskBudgetUSD: 5 }],
+        ['all that a crew starts with', '/problems/lens', { crewDefaults: null }],
+      ].map(([what, path, spec]) => [`${what} (#994)`, 'PATCH', path, MP, { spec }, 403]),
       ['a patch of a Connector', 'PATCH', '/connectors/shop', JP, [add('/spec/x', 1)], 405],
       ['a patch of an Agent', 'PATCH', '/agents/claude', JP, [add('/spec/model', 'x')], 405],
       ['a POST of a Crew', 'POST', '/crews', 'application/json', { kind: 'Crew' }, 405],
@@ -2298,7 +2364,7 @@ describe('server.mjs', () => {
         '/problems/sourced',
         MP,
         { spec: { requestSources: [] } },
-        415,
+        403,
       ],
       [
         'a request source answer on a Crew',
@@ -2903,6 +2969,152 @@ describe('server.mjs', () => {
           store(was)
           assert.equal((await put(cookie, rules(was, next), { base })).status, 401, why)
           assert.equal(seen.length, 0, why)
+        }
+      })
+    })
+
+    describe('a crew’s own rules and who helps it (#994)', () => {
+      const put = (cookie, body, { query = '', type = 'application/json-patch+json', base = oidcBase } = {}) =>
+        fetch(`${base}${api}/crews/ruled${query}`, {
+          method: 'PATCH',
+          headers: { 'content-type': type, ...(cookie ? { cookie } : {}) },
+          body: JSON.stringify(body),
+        })
+      const store = (spec, more = {}) => {
+        seen.length = 0
+        ruled = { mayNot: [], generation: 4, spec, ...more }
+      }
+      const test = (path, value) => ({ op: 'test', path, value })
+      const add = (path, value) => ({ op: 'add', path, value })
+      const remove = (path) => ({ op: 'remove', path })
+      const at = '/spec/approval'
+      const was = [{ paths: ['*a & b/<x>*'], require: 'Person' }]
+      const next = [...was, { require: 'Reviewer' }]
+      const ada = { name: 'ada' }
+      const routes = [{ label: 'R&D', implementer: ada, verifier: { name: 'bob' } }]
+
+      it('gives a crew rules of its own, and takes them away', async () => {
+        const { cookie } = await signIn()
+        store({ approval: was })
+        assert.equal((await put(cookie, [test(at, was), add(at, next)])).status, 200)
+        assert.deepEqual(ruled.set, [add(at, next)])
+        assert.deepEqual(
+          seen.slice(0, 2).map((r) => r.body.spec.resourceAttributes.resource),
+          ['settings', 'crews'],
+        )
+        assert.equal(seen.at(-1).headers['impersonate-user'], 'oidc:alice@example.com')
+        store({ approval: was })
+        assert.equal((await put(cookie, [test(at, was), add(at, [])])).status, 200)
+        assert.deepEqual(ruled.set, [remove(at)])
+      })
+
+      it('sets, changes and takes away who helps and the labels in one write, after a test of the generation', async () => {
+        const { cookie } = await signIn()
+        store({ specWriter: ada, specApproval: 'Reviewer', routes: [] })
+        const body = [
+          test('/spec/triager', null),
+          test('/spec/specWriter', ada),
+          test('/spec/specApproval', 'Reviewer'),
+          test('/spec/routes', null),
+          add('/spec/triager', ada),
+          remove('/spec/specWriter'),
+          remove('/spec/specApproval'),
+          add('/spec/routes', routes),
+        ]
+        assert.equal((await put(cookie, body)).status, 200)
+        assert.deepEqual(seen.at(-1).body, [test('/metadata/generation', 4), ...body.slice(4)])
+      })
+
+      it('only tries it with ?dryRun=All', async () => {
+        const { cookie } = await signIn()
+        store({})
+        const body = [test('/spec/triager', null), add('/spec/triager', ada)]
+        assert.equal((await put(cookie, body, { query: '?dryRun=All' })).status, 200)
+        assert.match(seen.at(-1).url, /dryRun=All/)
+      })
+
+      it('refuses who may not change the settings, or not the crews, before it reads anything', async () => {
+        const { cookie } = await signIn()
+        for (const mayNot of ['ui.thopus.io/settings/use', 'factory.thopus.io/crews/patch'])
+          for (const body of [
+            [test(at, was), add(at, next)],
+            [test('/spec/triager', null), add('/spec/triager', ada)],
+          ]) {
+            store({ approval: was }, { mayNot: [mayNot] })
+            const res = await put(cookie, body)
+            assert.equal(res.status, 403)
+            assert.match((await res.json()).message, /settings of this project/)
+            assert.ok(seen.every((r) => r.method === 'POST'))
+          }
+      })
+
+      it('never undoes what somebody else chose, before the write or during it', async () => {
+        const { cookie } = await signIn()
+        const body = [test('/spec/triager', null), add('/spec/triager', ada)]
+        for (const [spec, more] of [
+          [{ triager: { name: 'eve' } }, {}],
+          [
+            {},
+            {
+              meanwhile: () => {
+                ruled.generation = 5
+                ruled.spec = { triager: { name: 'eve' } }
+              },
+            },
+          ],
+        ]) {
+          store(spec, more)
+          const res = await put(cookie, body)
+          assert.equal(res.status, 409)
+          assert.match((await res.json()).message, /changed since this page showed it, so nothing was saved/)
+          assert.equal(ruled.set, undefined)
+        }
+      })
+
+      it('refuses every other field, value, shape and path, unasked', async () => {
+        const { cookie } = await signIn()
+        const p = '/spec/triager'
+        const one = (value) => [test(p, null), add(p, value)]
+        const table = (value) => [test('/spec/routes', null), add('/spec/routes', value)]
+        for (const [why, body, options] of [
+          ['no test', [add(p, ada)]],
+          ['the test last', [add(p, ada), test(p, null)]],
+          ['another path tested', [test('/spec/verifier', null), add(p, ada)]],
+          ['the same path twice', [test(p, null), test(p, null), add(p, ada), add(p, ada)]],
+          ['the agent that builds', [test('/spec/implementer', null), add('/spec/implementer', ada)]],
+          ['the reviewer', [test('/spec/reviewer', ada), add('/spec/reviewer', { name: 'bob' })]],
+          ['the rules among them', [test(p, null), test(at, []), add(p, ada), add(at, next)]],
+          ['the record of the app’s', [test('/metadata/annotations', null), add('/metadata/annotations', {})]],
+          ['a field of every object', [test('constructor', null), add('constructor', ada)]],
+          ['nothing new', [test(p, ada), add(p, ada)]],
+          ['a remove of nothing', [test(p, null), remove(p)]],
+          ['an agent elsewhere', one({ name: 'ada', namespace: 'other' })],
+          ['an agent with no name', one({})],
+          ['an agent that is text', one('ada')],
+          ['another word', [test('/spec/specApproval', null), add('/spec/specApproval', 'None')]],
+          ['a label for nobody', table([{ label: 'x' }])],
+          ['a label that names another field', table([{ label: 'x', triager: ada }])],
+          ['no label', table([{ implementer: ada }])],
+          ['21 labels', table(Array.from({ length: 21 }, (_, i) => ({ label: `l${i}`, implementer: ada })))],
+          ['a merge patch', { spec: { triager: ada } }, { type: 'application/merge-patch+json' }],
+        ]) {
+          store({})
+          assert.equal((await put(cookie, body, options)).status, 403, why)
+          assert.equal(seen.length, 0, why)
+        }
+      })
+
+      it('refuses it with nobody signed in', async () => {
+        for (const [cookie, base] of [
+          [undefined, oidcBase],
+          [undefined, bareBase],
+        ]) {
+          store({})
+          assert.equal(
+            (await put(cookie, [test('/spec/triager', null), add('/spec/triager', ada)], { base })).status,
+            401,
+          )
+          assert.equal(seen.length, 0)
         }
       })
     })

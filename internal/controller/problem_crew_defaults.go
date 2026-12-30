@@ -19,6 +19,7 @@ package controller
 import (
 	"context"
 
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
@@ -58,6 +59,29 @@ func setCrewDefaults(crew *factoryv1beta1.Crew, problem *factoryv1beta1.Problem)
 		crew.Annotations[factoryv1beta1.AnnotationProblemCrewDefaults] = record
 	}
 	return step, step.SetApproval || step.SetTaskBudget || record != before
+}
+
+// followedDefaults fills in, on crew as read and nowhere else, the approval
+// rules and the task budget its Problem is about to give it: a Crew that has
+// none follows its Problem's. A person who clears a Crew's own leaves it
+// without any until the Problem's next reconcile, and a change that waits for
+// a person must not merge in between (#994).
+func followedDefaults(ctx context.Context, c client.Reader, crew *factoryv1beta1.Crew) error {
+	name := crew.Labels[factoryv1beta1.LabelProblem]
+	if name == "" || (len(crew.Spec.Approval) > 0 && crew.Spec.TaskBudgetUSD > 0) {
+		return nil
+	}
+	var problem factoryv1beta1.Problem
+	if err := c.Get(ctx, client.ObjectKey{Namespace: crew.Namespace, Name: name}, &problem); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	if len(crew.Spec.Approval) == 0 {
+		crew.Spec.Approval = problem.Spec.CrewDefaults.DeepCopy().Approval
+	}
+	if crew.Spec.TaskBudgetUSD == 0 {
+		crew.Spec.TaskBudgetUSD = problem.Spec.CrewDefaults.TaskBudgetUSD
+	}
+	return nil
 }
 
 // logCrewDefaults says what setCrewDefaults set on a Crew, once it is written.

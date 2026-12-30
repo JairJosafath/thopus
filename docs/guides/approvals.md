@@ -43,7 +43,7 @@ A rule says which changes wait. With the strictest one, every change of the app 
 ![One change on its way to main, with approval required. The implementer writes it, the checks run, the reviewer judges it. Then it waits for you, and thopus merges it after your yes.](../drawings/one-change.svg)
 
 Rules have no form in the UI yet: whoever runs the cluster [sets them from a file](../advanced/rules.md). A crew's page
-shows the ones it has, under *Who approves a change*. A rule on the app holds for every part, also later ones. A
+shows the ones it has, under *What waits for you*. A rule on the app holds for every part, also later ones. A
 rule on one crew replaces the app's for that part.
 
 ## Require approval for risky changes
@@ -104,7 +104,7 @@ that [you brought](adopt.md) belongs to no app: pause its crew.
 | *Decisions* asks you to sign in | Do: an approval needs a name |
 | Your approval on the pull request changes nothing | Approve the newest commit, with an account that isn't thopus's |
 | You approved, and your account was deleted before the merge | Someone else has to approve |
-| A change merged without you | Look at *Who approves a change* on the crew's page: its own rules replace the app's |
+| A change merged without you | Look at *What waits for you* on the crew's page: its own rules replace the app's |
 
 ## Next steps
 
