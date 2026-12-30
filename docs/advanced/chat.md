@@ -110,6 +110,9 @@ A project has one Chat, on one host.
 come from a group, list it under `groups`. A user or a group that starts with `system:`
 is refused.
 
+**People belong to the homeserver they were added on.** To change `homeserver`, take
+everyone out of `people` in the same change. Then each person adds themselves again.
+
 ## Give people the right
 
 A command needs a right in the cluster:

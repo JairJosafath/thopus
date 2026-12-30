@@ -3531,6 +3531,22 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   are written only by a person, never a `system:` identity (the operator's
   ServiceAccount, `thopus-chat`'s acting as itself, an agent's), and each
   `-by` names the writer. The operator counts a word only with its `-by`.
+- **A Chat's people belong to its server.** The same ID on another server may
+  be another person, so the first of those policies refuses a change of
+  `homeserver`, set or unset included, while an entry from before is listed,
+  the writer's own too: the change takes everybody off, and each person adds
+  themselves again after. It is refused, not done for the writer, since an
+  admission policy only judges, and so nobody goes unnoticed. `thopus-chat`
+  holds the same for itself, on every host: its ConfigMap keeps the server
+  each entry was first seen on, and an entry of another server gets a
+  one-line refusal until it is taken out and added again. That covers what no
+  policy sees, a Chat without a `homeserver` whose operator is given another
+  `--chat-homeserver`. On another server it also starts over with the rooms,
+  as for a new Chat: it runs nothing said there before and tells no history.
+- **`thopus-chat` waits until the operator has read a changed Chat.** It
+  connects only while `Ready` is of the Chat's current generation, so the
+  address in `status.homeserver` and the Secret that `spec` names belong
+  together; until then it posts and reads nothing, and it misses nothing.
 - **Matrix and Slack are behind the ChatHost port;** the Matrix adapter
   speaks the client-server API over `net/http`, with no SDK, and tests run on
   a fake homeserver (`internal/adapters/matrix/matrixtest`) and, with

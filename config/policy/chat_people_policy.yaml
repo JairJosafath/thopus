@@ -7,9 +7,18 @@
 # nobody can make a Matrix account act as someone else, and thopus-chat's
 # right to impersonate reaches only who added themselves. A Slack Chat's
 # spec.slack.people, keyed by slackID, is held the same way
-# (docs/plans/done/requests-and-chat.md, decision 10). The chart's copy,
-# dist/chart/templates/extras/chat-people-are-themselves.yaml, is kept by
-# hand: change both.
+# (docs/plans/done/requests-and-chat.md, decision 10).
+#
+# A Matrix Chat's people belong to its homeserver: the same ID on another
+# server may be another person. So a change of spec.homeserver, unset
+# included, is refused while an entry from before is listed, the writer's own
+# too; take everybody off with it, and each person adds themselves again. A
+# Slack Chat has no homeserver, and spec.host never changes (the CRD).
+# thopus-chat keeps which server each entry was made for and holds the same
+# where only the operator's own address changed (internal/chatbot/state.go).
+#
+# The chart's copy, dist/chart/templates/extras/chat-people-are-themselves.yaml,
+# is kept by hand: change both.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -45,6 +54,15 @@ spec:
         (has(o.groups) ? o.groups : []) == (has(p.groups) ? p.groups : [])) &&
         !(p.user == request.userInfo.username &&
         (!has(p.groups) || p.groups.all(g, g in request.userInfo.groups))))
+    # The entries that stay though the homeserver changes.
+    - name: elsewhere
+      expression: >-
+        oldObject != null &&
+        (has(object.spec.homeserver) ? object.spec.homeserver : '') !=
+        (has(oldObject.spec.homeserver) ? oldObject.spec.homeserver : '') &&
+        has(object.spec.people) ?
+        object.spec.people.filter(p, variables.old.exists(o, o.matrixID == p.matrixID && o.user == p.user &&
+        (has(o.groups) ? o.groups : []) == (has(p.groups) ? p.groups : []))) : []
   validations:
     - expression: "size(variables.foreign) == 0"
       messageExpression: >-
@@ -57,6 +75,12 @@ spec:
         'spec.slack.people may name only the writer, ' + request.userInfo.username +
         ', and groups the writer is in; each person adds themselves: ' +
         variables.foreignSlack.map(p, p.slackID + ' as ' + p.user).join(', ')
+      reason: Forbidden
+    - expression: "size(variables.elsewhere) == 0"
+      messageExpression: >-
+        'spec.people belong to the homeserver they were added on; take them off to change it, and each person adds
+        themselves again after: ' +
+        variables.elsewhere.map(p, p.matrixID + ' as ' + p.user).join(', ')
       reason: Forbidden
 ---
 apiVersion: admissionregistration.k8s.io/v1
