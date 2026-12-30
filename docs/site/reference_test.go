@@ -551,7 +551,7 @@ var noCondition = map[string]string{
 	"ReasonAgentStopped":   plannedConnected,
 }
 
-const plannedConnected = "an Agent's Connected, which nothing sets yet (#962, step 7 of docs/plans/plan-with-your-own-ai.md)"
+const plannedConnected = "an Agent's Connected, which nothing sets before step 7 of docs/plans/plan-with-your-own-ai.md"
 
 // A reader who sees a reason in a condition finds it on the page of conditions:
 // one that is a constant called Reason, and one that is written as a text right
