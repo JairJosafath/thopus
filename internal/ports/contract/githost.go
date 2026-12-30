@@ -108,6 +108,7 @@ func GitHost(t *testing.T, env GitHostEnv) {
 // gitHostTests are GitHost's subtests, by name.
 var gitHostTests = []subtest[suite]{
 	{"makes a repository once, empty", suite.makesRepository},
+	{"says what a repository was made as", suite.describesRepository},
 	{"pushes the initial commit once", suite.pushesInitialCommit},
 	{"reads files, directories and missing paths", suite.readsFiles},
 	{"reads the default branch as it was", suite.readsMainAt},
@@ -146,6 +147,20 @@ func (s suite) seeded(t *testing.T) (ports.GitHost, ports.Repository, string) {
 	repo := must(h.EnsureRepository(s.ctx, contractRepo, "the GitHost contract suite"))(t)
 	head := must(h.PushInitialCommit(s.ctx, repo, seedFiles, "Scaffold\n", contractAuthor))(t)
 	return h, repo, head
+}
+
+func (s suite) describesRepository(t *testing.T) {
+	const name = contractRepo + "-described"
+	h := s.env.New(t)
+	if _, err := h.RepositoryDescription(s.ctx, h.Repository(name)); !errors.Is(err, ports.ErrRepositoryNotFound) {
+		t.Errorf("RepositoryDescription() of no repository = %v, want ErrRepositoryNotFound", err)
+	}
+	const first = "Problem acme/shop: the planner's workspace"
+	repo := must(h.EnsureRepository(s.ctx, name, first))(t)
+	must(h.EnsureRepository(s.ctx, name, "another"))(t)
+	if got := must(h.RepositoryDescription(s.ctx, repo))(t); got != first {
+		t.Errorf("RepositoryDescription() = %q, want the first one, %q", got, first)
+	}
 }
 
 func (s suite) makesRepository(t *testing.T) {

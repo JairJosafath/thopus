@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   LiveUnitWriter,
   STALE_APPROVAL,
+  STALE_VERSION,
   checksPatch,
   deployPatch,
   retryPatch,
@@ -139,6 +140,26 @@ describe('LiveUnitWriter', () => {
     await expect(
       writer.approveDeploy('webshop', 'orders-api', 1, { target: 'prod', approved: 'v1.2.0' }, 'v1.3.0'),
     ).rejects.toThrow(STALE_APPROVAL)
+  })
+
+  it('keeps a place on a version, and says somebody changed it meanwhile (#994)', async () => {
+    const entry = { target: 'prod', after: 'staging', approved: 'v0.4.0' }
+    const fetchImpl = vi.fn(async () => respond(200, {}))
+    await new LiveUnitWriter('k8s', fetchImpl).setVersion('webshop', 'orders-api', 1, entry, 'v0.3.1')
+    expect(fetchImpl).toHaveBeenCalledWith('k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/units/orders-api', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
+      body: JSON.stringify([
+        { op: 'test', path: '/spec/deploy/1', value: entry },
+        { op: 'add', path: '/spec/deploy/1/version', value: 'v0.3.1' },
+        { op: 'add', path: '/spec/deploy/1/approved', value: 'v0.3.1' },
+      ]),
+    })
+    const message = 'the server rejected our request due to an error in our request'
+    const stale = vi.fn(async () => respond(422, { kind: 'Status', code: 422, reason: 'Invalid', message }))
+    await expect(new LiveUnitWriter('k8s', stale).setVersion('webshop', 'orders-api', 1, entry)).rejects.toThrow(
+      STALE_VERSION,
+    )
   })
 
   it('passes on the API server’s refusal of the approval itself', async () => {

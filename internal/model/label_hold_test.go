@@ -95,6 +95,17 @@ func TestAppAccount(t *testing.T) {
 	}
 }
 
+// A Git host shows what a deleted account did as by its ghost user.
+func TestDeletedAccount(t *testing.T) {
+	t.Parallel()
+	for login, want := range map[string]bool{"Ghost": true, "ghost": true, "ghost1": true, "ghost12": true, "": true,
+		"ada": false, "ghostwriter": false, "ada-ghost": false, "ghost-1": false, "ghosts": false} {
+		if got := DeletedAccount(login); got != want {
+			t.Errorf("DeletedAccount(%q) = %v, want %v", login, got, want)
+		}
+	}
+}
+
 func TestPersonLabelsMessage(t *testing.T) {
 	t.Parallel()
 	labels := []string{"risk/high", `a "quoted", label`, `back\slash`, "größe: XL"}

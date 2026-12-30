@@ -33,6 +33,7 @@ const writer: UnitWriter = {
   setChecks: async () => undefined,
   approveDeploy: async () => undefined,
   setDeploy: async () => undefined,
+  setVersion: async () => undefined,
   answerStandard: async () => undefined,
   startTask: async () => 'orders-api-x7k2p',
   startBenchmark: async () => 'orders-api-b4n7q',

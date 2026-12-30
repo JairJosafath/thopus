@@ -247,6 +247,7 @@ func (s *Server) orgSecretsAPI(w http.ResponseWriter, r *http.Request, a *orgAct
 //
 //	GET    /repos/{owner}/{repo}/actions/secrets/public-key    the key a secret is sealed with
 //	PUT    /repos/{owner}/{repo}/actions/secrets/{name}        make one (201) or replace it (204)
+//	DELETE /repos/{owner}/{repo}/actions/secrets/{name}        remove one (204), 404 without it
 //
 // to the repository's administrator; 403 to an installation token, 404 for
 // a repository that isn't there.
@@ -306,6 +307,14 @@ func (s *Server) serveRepoSecrets(w http.ResponseWriter, r *http.Request) {
 		} else {
 			reply(w, http.StatusCreated, nil)
 		}
+	case r.Method == http.MethodDelete:
+		name := strings.ToUpper(m[3])
+		if _, exists := s.repoSecrets[key][name]; !exists {
+			reply(w, http.StatusNotFound, message("Not Found"))
+			return
+		}
+		delete(s.repoSecrets[key], name)
+		reply(w, http.StatusNoContent, nil)
 	default:
 		s.notServed(w, r)
 	}

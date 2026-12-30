@@ -489,6 +489,8 @@ describe('the explorer', () => {
     open(SIX, DESK, async (page) => {
       await page.getByText('The same as a list').click()
       const list = page.locator('.exp-list')
+      // The page draws the list once the browser says it opened, which is after the click.
+      await list.getByRole('heading').first().waitFor()
       assert.deepEqual(await list.getByRole('heading').allTextContents(), [
         'Why',
         'Who',

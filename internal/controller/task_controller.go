@@ -224,10 +224,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	case factoryv1beta1.TaskScore:
 		return r.reconcileScore(ctx, &task)
 	}
-	status := task.Status.DeepCopy()
-	if status.Phase == "" {
-		status.Phase = factoryv1beta1.TaskPending
-	}
+	status := startedStatus(&task)
 
 	var unit factoryv1beta1.Unit
 	err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.UnitRef.Name}, &unit)
@@ -248,10 +245,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 	// Adopting reads the Task back with a newer resourceVersion: take its status
 	// too, or a status written since the read would be overwritten (#591).
-	status = task.Status.DeepCopy()
-	if status.Phase == "" {
-		status.Phase = factoryv1beta1.TaskPending
-	}
+	status = startedStatus(&task)
 	if isFinal(status.Phase) {
 		r.returnFinalLeases(ctx, &task, status)
 		if status.Phase == factoryv1beta1.TaskFailed {
@@ -277,6 +271,14 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		if status.MergeCommit == "" {
 			result.RequeueAfter = mergeCommitRetryAfter(status.CompletedAt, r.now())
 		}
+		return result, r.writeStatus(ctx, &task, status)
+	}
+
+	if awaitsFile(&unit) {
+		// Nothing of the Task's issue is read before its repository says yes
+		// (#994); the Unit's phase moving wakes the Task.
+		result := r.wait(ctx, &task, status, model.TaskStep{Action: model.ActionWait,
+			Message: "Waiting for Unit " + unit.Name + " to be Ready"})
 		return result, r.writeStatus(ctx, &task, status)
 	}
 
@@ -346,6 +348,15 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	return soonerRequeue(turn.result, r.renewRunToken(ctx, status, &unit)), nil
 }
 
+// startedStatus is a copy of the Task's status, Pending when it has no phase.
+func startedStatus(task *factoryv1beta1.Task) *factoryv1beta1.TaskStatus {
+	status := task.Status.DeepCopy()
+	if status.Phase == "" {
+		status.Phase = factoryv1beta1.TaskPending
+	}
+	return status
+}
+
 // queueForSlot keeps the Task's place in the queue for an agent slot while its
 // step waits for one, and gives it up otherwise.
 func (r *TaskReconciler) queueForSlot(status *factoryv1beta1.TaskStatus, step model.TaskStep, result *ctrl.Result) {
@@ -372,7 +383,7 @@ func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, s
 		Unit:      unit.Name,
 		Round:     int(status.Round),
 		MaxRounds: int(agent.Spec.MaxRounds),
-		UnitReady: unit.Status.Phase == factoryv1beta1.UnitReady,
+		UnitReady: madeWhereNamed(unit),
 		// #97: a Standard an adopted repository hasn't merged yet brings main no
 		// checks: the Task waits for it, as for an adopted repository's own.
 		Protected:      model.Protected(standardOnMain(unit), adoptedChecks(unit)),
@@ -414,8 +425,7 @@ func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, s
 		facts.MaxRounds = 3
 	}
 
-	rules, err := r.crewFacts(ctx, task, status, &facts)
-	if err != nil {
+	if err := r.crewFacts(ctx, task, status, &facts); err != nil {
 		return facts, err
 	}
 
@@ -433,7 +443,7 @@ func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, s
 		}
 	}
 
-	if err := r.ruleFacts(ctx, task, status, unit, rules, &facts); err != nil {
+	if err := r.ruleFacts(ctx, task, status, unit, &facts); err != nil {
 		return facts, err
 	}
 	if err := r.pullFacts(ctx, task, unit, status, &facts); err != nil {
@@ -449,27 +459,27 @@ func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, s
 
 // crewFacts adds the cost cap and the pause of the Crew that started the Task:
 // a Crew's Task stops at the Crew's cost cap (#1893), and its runs pause with
-// the Crew's. It returns the Crew's approval rules, for ruleFacts. A Crew
-// that is gone caps and pauses nothing, and has no rules.
+// the Crew's. A Crew that is gone caps and pauses nothing, and neither holds for
+// a Task a person started: they limit what the Crew does by itself. Who approves a
+// spec is the Crew's word on its own Unit's specs alone; without it a person does.
+// The approval rules hold whoever started the Task (changeRules).
 func (r *TaskReconciler) crewFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
-	facts *model.TaskFacts) ([]model.ApprovalRule, error) {
+	facts *model.TaskFacts) error {
 	crewName := task.Labels[LabelCrew]
 	if crewName == "" {
-		return nil, nil
+		return nil
 	}
 	var crew factoryv1beta1.Crew
-	switch err := r.Get(ctx, types.NamespacedName{Namespace: task.Namespace, Name: crewName}, &crew); {
-	case apierrors.IsNotFound(err):
-	case err != nil:
-		return nil, err
-	default:
-		facts.BudgetMilliUSD = int64(crew.Spec.TaskBudgetUSD) * 1000
-		facts.CostMilliUSD = status.CostMilliUSD
-		facts.Pause = crewPause(&crew)
-		facts.SpecApproval = string(crew.Spec.SpecApproval)
-		return approvalRules(&crew), nil
+	if err := r.Get(ctx, types.NamespacedName{Namespace: task.Namespace, Name: crewName}, &crew); err != nil {
+		return client.IgnoreNotFound(err)
 	}
-	return nil, nil
+	facts.BudgetMilliUSD = int64(crew.Spec.TaskBudgetUSD) * 1000
+	facts.CostMilliUSD = status.CostMilliUSD
+	facts.Pause = crewPause(&crew)
+	if crew.Spec.UnitRef == task.Spec.UnitRef {
+		facts.SpecApproval = string(crew.Spec.SpecApproval)
+	}
+	return nil
 }
 
 // turnFacts reads, for a Pending Task, whether an earlier Task on its
@@ -513,9 +523,13 @@ func (r *TaskReconciler) baseFacts(ctx context.Context, unit *factoryv1beta1.Uni
 	if err != nil {
 		return err
 	}
+	repo, err := unitRepository(git.provider, unit)
+	if err != nil {
+		return err
+	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	return engine.ReadBase(gitCtx, git.provider, git.provider.Repository(unit.Repository()),
+	return engine.ReadBase(gitCtx, git.provider, repo,
 		unitCIOf(git.ci, unit).CheckContexts, facts)
 }
 
@@ -539,7 +553,11 @@ func (r *TaskReconciler) checkFacts(ctx context.Context, task *factoryv1beta1.Ta
 	if status.PhaseChangedAt != nil {
 		in.CheckingSince = status.PhaseChangedAt.Time
 	}
-	checks, err := engine.ReadChecks(gitCtx, provider, provider.Repository(unit.Repository()), in, facts)
+	repo, err := unitRepository(provider, unit)
+	if err != nil {
+		return err
+	}
+	checks, err := engine.ReadChecks(gitCtx, provider, repo, in, facts)
 	if err != nil {
 		return err
 	}
@@ -1022,7 +1040,8 @@ func (r *TaskReconciler) gitRepo(ctx context.Context, unit *factoryv1beta1.Unit)
 		return nil, ports.Repository{}, err
 	}
 	provider = forUnit(provider, unit)
-	return provider, provider.Repository(unit.Repository()), nil
+	repo, err := unitRepository(provider, unit)
+	return provider, repo, err
 }
 
 func (r *TaskReconciler) gitTimeout() time.Duration {

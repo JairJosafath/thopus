@@ -392,7 +392,7 @@ func (r *ProblemReconciler) adoptStrayWork(ctx context.Context, run *roundApply)
 		if err != nil {
 			return err
 		}
-		if c.Labels[factoryv1beta1.LabelProblem] != run.problem.Name || c.Status.Phase != factoryv1beta1.UnitReady {
+		if c.Labels[factoryv1beta1.LabelProblem] != run.problem.Name || !madeWhereNamed(&c) {
 			continue
 		}
 		if err := r.adoptUnitWork(ctx, &c); err != nil {
@@ -408,7 +408,10 @@ func (r *ProblemReconciler) adoptUnitWork(ctx context.Context, c *factoryv1beta1
 		return err
 	}
 	provider = forUnit(provider, c)
-	repo := provider.Repository(c.Repository())
+	repo, err := unitRepository(provider, c)
+	if err != nil {
+		return err
+	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	first, err := releaseTakingWork(gitCtx, provider, repo)

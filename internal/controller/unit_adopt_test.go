@@ -176,7 +176,9 @@ var _ = Describe("Unit adoption without the catalog", func() {
 		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)).To(And(
 			HaveField("Reason", factoryv1beta1.ReasonNothingToAdopt),
 			HaveField("Message", ContainSubstring("has no commits to adopt"))))
-		Expect(unit.Status.RepositoryURL).NotTo(BeEmpty(), "the operator made the repository to push to")
+		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionRepositoryCreated).Message).To(
+			ContainSubstring("/"+ns+"/orders-api"), "the operator made the repository to push to, and says where")
+		Expect(unit.Status.RepositoryURL).To(BeEmpty(), "it is the Unit's once adopted")
 		Expect(gitFake.Repo(ns, "orders-api").Commits).To(BeEmpty())
 
 		gitFake.SeedRepoFiles(ns, "orders-api", "Import orders-api\n", rustService(ns))

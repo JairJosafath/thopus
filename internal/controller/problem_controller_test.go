@@ -32,6 +32,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
 // newProblem makes a multirepo Problem whose autopilot is Off, so a handed-back issue starts
@@ -178,6 +179,93 @@ var _ = Describe("Problem", func() {
 			Expect(string(secret.Data["repository"])).To(ContainSubstring("/" + moved + "/" + repo))
 		})
 
+		// own is the name of cel-lens's repository where another has the first.
+		own := func() string { return model.ProblemRepositoryApart(ns, "cel-lens") }
+		preparedIn := func(name string) {
+			GinkgoHelper()
+			problem := &factoryv1beta1.Problem{}
+			Eventually(func(g Gomega) {
+				g.Expect(k8sClient.Get(ctx, key(ns, "cel-lens"), problem)).To(Succeed())
+				g.Expect(problem.Status.RepositoryURL).To(HaveSuffix("/" + ns + "/" + name))
+			}).Should(Succeed())
+			secret := &corev1.Secret{}
+			Expect(k8sClient.Get(ctx, key(ns, "problem-cel-lens-git"), secret)).To(Succeed())
+			Expect(string(secret.Data["repository"])).To(HaveSuffix("/" + ns + "/" + name + ".git"))
+			Expect(gitFake.AgentUser(ns, name)).To(Equal(model.AgentUsername(ns, repo)))
+			rule, _ := gitFake.BranchRule(ns, name)
+			Expect(rule.OperatorPushes).To(BeTrue())
+			Expect(gitFake.MainFiles(ns, name)).To(HaveKey(model.ProblemFile))
+		}
+
+		It("has a name of its own where the operator didn't make the repository of its name", func() {
+			createFactory(ns)
+			files := scaffold.Tree{"README.md": {Data: []byte("# Ours\n")}}
+			gitFake.SeedRepoFiles(ns, repo, "Ours\n", files)
+			mustCreate(newProblem(ns, "cel-lens"))
+			preparedIn(own())
+			Expect(gitFake.MainFiles(ns, repo)).To(Equal(files))
+			Expect(gitFake.AgentUser(ns, repo)).To(BeEmpty())
+			Expect(gitFake.HistoryCount(ns, repo)).To(BeZero(), "it isn't read either")
+
+			By("staying there when the first name is free again")
+			gitFake.RemoveRepo(ns, repo)
+			problem := &factoryv1beta1.Problem{}
+			Expect(k8sClient.Get(ctx, key(ns, "cel-lens"), problem)).To(Succeed())
+			Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Support VAP files first."} })).To(Succeed())
+			Eventually(func() string { return string(gitFake.MainFiles(ns, own())[model.ProblemFile].Data) }).
+				Should(ContainSubstring("Support VAP files first."))
+			Expect(gitFake.CommitCount(ns, repo)).To(BeZero())
+		})
+
+		It("has a name of its own where another project's Problem has the repository", func() {
+			createFactory(ns)
+			gitFake.SeedRepoFiles(ns, repo, "Update\n", scaffold.Tree{})
+			gitFake.Describe(ns, repo, model.ProblemRepositoryDescription("another", "cel-lens"))
+			mustCreate(newProblem(ns, "cel-lens"))
+			preparedIn(own())
+			Expect(gitFake.CommitCount(ns, repo)).To(Equal(1))
+		})
+
+		It("asks a person where both names are taken, in the same words", func() {
+			createFactory(ns)
+			gitFake.SeedRepoFiles(ns, repo, "Ours\n", scaffold.Tree{})
+			gitFake.SeedRepoFiles(ns, own(), "Ours\n", scaffold.Tree{})
+			gitFake.Describe(ns, own(), model.ProblemRepositoryDescription("another", "cel-lens"))
+			mustCreate(newProblem(ns, "cel-lens"))
+			Eventually(func(g Gomega) {
+				problem := &factoryv1beta1.Problem{}
+				g.Expect(k8sClient.Get(ctx, key(ns, "cel-lens"), problem)).To(Succeed())
+				g.Expect(problem.Status.RepositoryURL).To(BeEmpty())
+				g.Expect(condition(problem.Status.Conditions, factoryv1beta1.ConditionNeedsInput)).To(HaveField("Message",
+					ContainSubstring("Repositories "+repo+" and "+own()+" exist and weren't made for this Problem")))
+			}).Should(Succeed())
+			Expect(gitFake.CommitCount(ns, repo)).To(Equal(1))
+			Expect(gitFake.CommitCount(ns, own())).To(Equal(1))
+		})
+
+		It("keeps the repository an earlier release made, whatever its description says now", func() {
+			createFactory(ns)
+			problem := newProblem(ns, "cel-lens")
+			mustCreate(problem)
+			preparedIn(repo)
+			gitFake.Describe(ns, repo, "Where we plan the linter")
+			Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Support VAP files first."} })).To(Succeed())
+			Eventually(func() int { return gitFake.CommitCount(ns, repo) }).Should(Equal(2))
+			preparedIn(repo)
+		})
+
+		It("leaves a repository the operator didn't make, and takes its bot along", func() {
+			createFactory(ns)
+			problem := newProblem(ns, "cel-lens")
+			mustCreate(problem)
+			preparedIn(repo)
+			gitFake.SeedRepoFiles(ns, repo, "Ours\n", scaffold.Tree{})
+			Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Support VAP files first."} })).To(Succeed())
+			preparedIn(own())
+			Expect(gitFake.CommitCount(ns, repo)).To(Equal(1))
+			Expect(gitFake.AgentUser(ns, repo)).To(BeEmpty())
+		})
+
 		It("won't share a Unit's repository", func() {
 			createFactory(ns)
 			mustCreate(newHandProblem(ns, "webshop-core"),
@@ -206,7 +294,8 @@ var _ = Describe("Problem", func() {
 			By("going on by itself once it is gone")
 			Expect(k8sClient.Get(ctx, key(ns, repo), unit)).To(Succeed())
 			Expect(patch(unit, func() { controllerutil.RemoveFinalizer(unit, "example.com/held") })).To(Succeed())
-			Eventually(func() string { return gitFake.AgentUser(ns, repo) }).ShouldNot(BeEmpty())
+			Eventually(func() string { return gitFake.AgentUser(ns, own()) }).ShouldNot(BeEmpty(),
+				"what the Unit left isn't the Problem's")
 		})
 
 		It("deletes its bot when deleted, and keeps its repository (B16)", func() {
@@ -262,6 +351,34 @@ var _ = Describe("Problem", func() {
 					Not(ContainSubstring("Delete the user there by hand")))))
 			}).Should(Succeed())
 			Expect(gitFake.AgentUser(ns, repo)).To(Equal(user))
+		})
+
+		It("has an account of its own where a Unit of another project has the name, and deletes only that", func() {
+			other := newProjectNamespaceNamed(ns + "-problem")
+			readyUnit(other)
+			shared := model.AgentUsername(other, "orders-api")
+			Expect(shared).To(Equal(model.AgentUsername(ns, "problem-orders-api")))
+			mustCreate(newAgent(other, 3), newTask(other, "add-crop", "Add crop"))
+			Eventually(func(g Gomega) { sandboxExists(g, other, "add-crop-r1-implement") }).Should(Succeed())
+			Expect(gitFake.AgentUser(other, "orders-api")).To(Equal(shared))
+
+			createFactory(ns)
+			problem := newProblem(ns, "orders-api")
+			mustCreate(problem)
+			own := model.AgentUsernames(ns, "problem-orders-api")[1]
+			Eventually(func() string { return gitFake.AgentUser(ns, "problem-orders-api") }).Should(Equal(own))
+			Eventually(func(g Gomega) {
+				var secret corev1.Secret
+				g.Expect(k8sClient.Get(ctx, key(ns, problemGitSecret("orders-api")), &secret)).To(Succeed())
+				g.Expect(string(secret.Data["username"])).To(Equal(own))
+			}).Should(Succeed())
+
+			Expect(k8sClient.Delete(ctx, problem)).To(Succeed())
+			Eventually(func() bool {
+				return apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api"), &factoryv1beta1.Problem{}))
+			}).Should(BeTrue(), "the finalizer held the Problem")
+			Expect(gitFake.AgentUser(ns, "problem-orders-api")).To(BeEmpty(), "the Problem's bot is still there")
+			Expect(gitFake.AgentUser(other, "orders-api")).To(Equal(shared), "the Unit's bot went")
 		})
 
 		It("goes without deleting its bot when its GitProvider is gone", func() {

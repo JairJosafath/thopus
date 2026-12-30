@@ -1,0 +1,85 @@
+An app's approval rules hold for every change to its parts: docs/plans/done/rules-hold-for-every-change.md
+
+$ go test ./internal/model -run "TestRulesFor|TestChangeRulesNeed" -v
+--- PASS: TestChangeRulesNeed (0.00s)
+    --- PASS: TestChangeRulesNeed/nothing_holds (0.00s)
+    --- PASS: TestChangeRulesNeed/a_rule_asks_for_nobody (0.00s)
+    --- PASS: TestChangeRulesNeed/no_rules,_other_judges (0.00s)
+    --- PASS: TestChangeRulesNeed/a_rule_leaves_it_to_the_reviewer (0.00s)
+    --- PASS: TestChangeRulesNeed/a_rule_asks_for_a_person (0.00s)
+--- PASS: TestRulesFor (0.00s)
+    --- PASS: TestRulesFor/by_hand,_with_the_judges_of_one_of_two_Crews (0.00s)
+    --- PASS: TestRulesFor/by_hand,_with_the_Crew's_judges (0.00s)
+    --- PASS: TestRulesFor/a_Crew's_own_Task:_its_rules (0.00s)
+    --- PASS: TestRulesFor/no_Crew_and_no_app_rules (0.00s)
+    --- PASS: TestRulesFor/by_hand:_the_Crew's_rules (0.00s)
+    --- PASS: TestRulesFor/the_Crew_that_started_it_is_gone:_the_app's (0.00s)
+    --- PASS: TestRulesFor/by_hand,_with_a_Crew's_label_that_is_not_the_Unit's (0.00s)
+    --- PASS: TestRulesFor/a_Crew's_own_Task_keeps_the_judges_it_started_with (0.00s)
+    --- PASS: TestRulesFor/by_hand,_without_the_Crew's_verifier (0.00s)
+    --- PASS: TestRulesFor/no_Crew:_the_app's (0.00s)
+    --- PASS: TestRulesFor/by_hand,_with_another_reviewer (0.00s)
+    --- PASS: TestRulesFor/a_Crew's_own_Task_beside_another_Crew (0.00s)
+    --- PASS: TestRulesFor/a_Crew_without_rules:_the_app's (0.00s)
+    --- PASS: TestRulesFor/by_hand,_where_two_Crews_have_other_rules (0.00s)
+PASS
+ok  	github.com/JairJosafath/thopus/internal/model	0.013s
+
+$ go test ./internal/controller -run TestSpecApprovalIsTheUnitsCrews -v
+--- PASS: TestSpecApprovalIsTheUnitsCrews (0.00s)
+    --- PASS: TestSpecApprovalIsTheUnitsCrews/a_Crew_gone (0.07s)
+    --- PASS: TestSpecApprovalIsTheUnitsCrews/another_Unit's (0.07s)
+    --- PASS: TestSpecApprovalIsTheUnitsCrews/its_own_Unit's (0.07s)
+    --- PASS: TestSpecApprovalIsTheUnitsCrews/by_hand (0.07s)
+ok  	github.com/JairJosafath/thopus/internal/controller	0.095s
+
+$ go test ./internal/controller -run TestControllers -ginkgo.focus "Approval rules, by"   # the state and name of each spec, from its JSON report
+passed Approval rules, by who may change settings (#994) an app's are refused to who only acts: a rule made looser
+passed Approval rules, by who may change settings (#994) an app's are refused to who only acts: a rule taken away
+passed Approval rules, by who may change settings (#994) an app's are refused to who only acts: a rule put before another
+passed Approval rules, by who may change settings (#994) an app's are refused to who only acts: the paths of one
+passed Approval rules, by who may change settings (#994) an app's are refused to who only acts: the list taken away
+passed Approval rules, by who may change settings (#994) an app's are refused to who only acts: the list taken away, with another default set
+passed Approval rules, by who may change settings (#994) an app's are refused to who only acts: the whole field taken away
+passed Approval rules, by who may change settings (#994): who reviews an app's later parts is refused to who only acts
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: a rule made looser
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: a rule taken away
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the rules in another order
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the list taken away
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: who approves a plan
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: who approves a plan, taken away
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the app it follows
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: that it follows an app
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the record that makes its own rules look like the app's
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: an owner that isn't there, which deletes it
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: another reviewer
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: another verifier
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: no verifier
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: another triager
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: no triager
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: another reviewer for a label
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: another verifier for a label
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: a route with a reviewer, taken away
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the label of a route with a reviewer
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: a reviewer on a route that had none
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the routes with a judge in another order
+passed Approval rules, by who may change settings (#994): an owner that isn't there is refused on a part, whose crew is deleted with it
+passed Approval rules, by who may change settings (#994): an update of the whole object is refused as a patch is
+passed Approval rules, by who may change settings (#994): are refused to who only acts in a new app and a new crew, where they would win over the app's
+passed Approval rules, by who may change settings (#994): hold for a Task whatever its label is changed to
+passed Approval rules, by who may change settings (#994): hold for a new Task: who only acts names no crew and no protected file, and starts it from a goal
+passed Approval rules, by who may change settings (#994): leave who acts the rest of an app, a crew and a task
+passed Approval rules, by who may change settings (#994): reach the crews when who may change settings writes the app's, and a round leaves them (#994)
+passed Approval rules, by the Unit a change is for: holds a Task made by hand to the app's rules, until a person approves it
+passed Approval rules, by the Unit a change is for: holds a Task made by hand to its Unit's Crew's own rules
+passed Approval rules, by the Unit a change is for: merges a Task made by hand where the Crew's own rules leave it to the reviewer, whatever the app's say
+passed Approval rules, by the Unit a change is for: holds the Tasks of a Crew without rules to the app's, also of one the app didn't make
+passed Approval rules, by the Unit a change is for: holds a Task whose label names the Crew of another Unit to its own Unit's rules
+passed Approval rules, by the Unit a change is for: holds a Task whose Crew is gone to the app's rules
+passed Approval rules, by the Unit a change is for: merges a Task made by hand on the Crew's reviewer where nobody set a rule
+passed Approval rules, by the Unit a change is for: holds a Task made by hand that another Agent reviews than the Crew's
+passed Approval rules, by the Unit a change is for: holds a Task made by hand that the Crew's verifier doesn't verify
+passed Approval rules, by the Unit a change is for: leaves the Crew's cost cap and pause to the Crew's own Tasks
+
+$ go test ./test/chart -run "AdmissionPolicies|Settings"
+ok  	github.com/JairJosafath/thopus/test/chart	1.508s

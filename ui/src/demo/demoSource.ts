@@ -24,7 +24,16 @@ import {
 } from '../k8s/settings'
 import { usesOf } from '../../settings-uses.mjs'
 import { releaseOf } from '../model/agentSettings'
-import type { Chat, Condition, Crew, ExternalRole, K8sObject, ProblemContextChange, Project } from '../k8s/types'
+import type {
+  ApprovalRule,
+  Chat,
+  Condition,
+  Crew,
+  ExternalRole,
+  K8sObject,
+  ProblemContextChange,
+  Project,
+} from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
 import { DEMO_KEYS_SECRET, demoStory } from './fixture'
@@ -170,6 +179,16 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
     const contextChanges = [...(problem.spec.contextChanges ?? []), change]
     const changed = { ...problem, spec: { ...problem.spec, contextChanges } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
+  }
+
+  /** Sets the rules on the app; the demo has no operator to give them to its crews. */
+  async setApproval(_namespace: string, name: string, _was: ApprovalRule[], rules: ApprovalRule[]): Promise<void> {
+    const data = this.snapshot.data
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const crewDefaults = { ...problem.spec.crewDefaults, approval: rules }
+    const changed = { ...problem, spec: { ...problem.spec, crewDefaults } }
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 

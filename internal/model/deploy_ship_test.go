@@ -131,6 +131,19 @@ func TestNextDeploy(t *testing.T) {
 		{name: "a pin still waits for approval", change: func(f *DeployFacts) {
 			f.Version, f.Approval, f.Approved = "v0.9.0", DeployApprovalRequired, "v1.1.0"
 		}, phase: DeployPhaseWaiting, reason: DeployWaitingForApproval, cause: DeployWaitingForApproval},
+		// What the UI's one write leaves in the entry (#994).
+		{name: "going back in production ships at once: the pin and its approval in one write (#994)",
+			change: func(f *DeployFacts) {
+				f.Approval, f.Version, f.Approved = DeployApprovalRequired, "v0.9.0", "v0.9.0"
+				f.After, f.Previous = "dev", deployed("dev", "v1.1.0")
+				f.Run.Version, f.Run.Health = "v1.1.0", DeployHealthDegraded
+			}, ship: "v0.9.0", phase: DeployPhaseDeploying, reason: DeployDeploying, cause: DeployDeploying,
+			version: "v1.1.0"},
+		{name: "following new versions again in production waits for approval (#994)",
+			change: func(f *DeployFacts) {
+				f.Approval, f.Approved, f.Run.Version = DeployApprovalRequired, "v0.9.0", "v0.9.0"
+			}, phase: DeployPhaseWaiting, reason: DeployWaitingForApproval, cause: DeployWaitingForApproval,
+			version: "v0.9.0"},
 		{name: "a target that can't be read keeps the last phase",
 			change: func(f *DeployFacts) {
 				f.TargetUnread, f.Run = "timeout", nil

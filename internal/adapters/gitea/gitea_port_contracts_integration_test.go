@@ -61,12 +61,17 @@ func (e contractEnv) provider(t *testing.T) ports.Provider {
 	createOrg(t, e.base, owner, e.creds.Token)
 	// Cleanups run last first: the repositories go before their organization.
 	t.Cleanup(func() {
-		var repos []struct {
-			Name string `json:"name"`
-		}
-		giteaJSON(t, e.base, e.creds.Token, http.MethodGet, "/api/v1/orgs/"+owner+"/repos?limit=50", nil, &repos)
-		for _, r := range repos {
-			deleteRepo(t, e.base, owner, r.Name, e.creds.Token)
+		for range 10 { // a page at a time
+			var repos []struct {
+				Name string `json:"name"`
+			}
+			giteaJSON(t, e.base, e.creds.Token, http.MethodGet, "/api/v1/orgs/"+owner+"/repos?limit=50", nil, &repos)
+			for _, r := range repos {
+				deleteRepo(t, e.base, owner, r.Name, e.creds.Token)
+			}
+			if len(repos) == 0 {
+				break
+			}
 		}
 	})
 	p, err := (Client{}).Provider(ports.Config{URL: e.base, Owner: owner, Credentials: e.creds})
@@ -218,6 +223,7 @@ func TestAgentAccessContractIntegration(t *testing.T) {
 			}
 			return err
 		},
+		Keep: func(t *testing.T, user string) { ownsRepository(t, e, user) },
 	})
 }
 
@@ -242,4 +248,13 @@ func TestRegistryContractIntegration(t *testing.T) {
 			})
 		},
 	})
+}
+
+// ownsRepository gives account a repository of its own, which Gitea deletes no
+// account with, until t ends.
+func ownsRepository(t *testing.T, e contractEnv, account string) {
+	t.Helper()
+	giteaJSON(t, e.base, e.creds.Token, http.MethodPost, "/api/v1/admin/users/"+account+"/repos",
+		map[string]any{"name": "kept", "private": true}, nil)
+	t.Cleanup(func() { deleteRepo(t, e.base, account, "kept", e.creds.Token) })
 }

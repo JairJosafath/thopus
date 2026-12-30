@@ -212,3 +212,28 @@ func offerMinutes(offer Marker, key string, def time.Duration, minimum, maximum 
 	}
 	return time.Duration(n) * time.Minute
 }
+
+// PlanNotOffered says why a Plan Task's run is never offered outside, "" when it
+// may be: only the plan of a prompt's round is, as a person approves that one
+// (docs/plans/plan-with-your-own-ai.md). step is the Task's, "" for the round's
+// own plan.
+func PlanNotOffered(tending bool, step PassStep) string {
+	switch {
+	case tending:
+		return "a tending round decides failed issues with no person after it, so it isn't offered outside the cluster"
+	case step.Drafts() || step.Proves():
+		return "a template is drafted and proven only inside the cluster"
+	case step != "":
+		return "a pass over a plan runs only inside the cluster: nobody can show that a reader outside starts fresh"
+	}
+	return ""
+}
+
+// TendMode is the autopilot a Problem's failed issues are tended by: Off when its
+// planner is outside, whatever the Problem says, so they wait for the person.
+func TendMode(mode string, plannerOutside bool) string {
+	if plannerOutside {
+		return AutopilotOff
+	}
+	return AutopilotMode(mode)
+}

@@ -222,12 +222,15 @@ func (r *ProblemReconciler) failedToCheck(ctx context.Context, problem *factoryv
 		if err != nil {
 			return nil, fmt.Errorf("reading Unit %s: %w", f.Unit, err)
 		}
+		if madeIn(&c) == "" {
+			continue
+		}
 		provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, c.Namespace, c.Spec.GitProviderRef.Name)
 		if err != nil {
 			return nil, err
 		}
 		provider = forUnit(provider, &c)
-		repo := provider.Repository(c.Repository())
+		repo := provider.Repository(madeIn(&c))
 		issue, err := provider.GetIssue(gitCtx, repo, f.Number)
 		if errors.Is(err, ports.ErrIssueNotFound) {
 			continue
@@ -388,12 +391,15 @@ func (r *ProblemReconciler) openFailed(ctx, gitCtx context.Context, problem *fac
 	if err != nil {
 		return answering{}, false, fmt.Errorf("reading Unit %s: %w", a.Unit, err)
 	}
+	if madeIn(&c) == "" {
+		return answering{}, false, nil
+	}
 	provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, c.Namespace, c.Spec.GitProviderRef.Name)
 	if err != nil {
 		return answering{}, false, err
 	}
 	provider = forUnit(provider, &c)
-	repo := provider.Repository(c.Repository())
+	repo := provider.Repository(madeIn(&c))
 	issue, err := provider.GetIssue(gitCtx, repo, a.Issue)
 	if errors.Is(err, ports.ErrIssueNotFound) {
 		return answering{}, false, nil // deleted on the Git host: nothing waits

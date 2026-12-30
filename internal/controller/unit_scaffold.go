@@ -143,7 +143,6 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 	if err != nil {
 		return r.retry(ctx, unit, status, factoryv1beta1.ConditionRepositoryCreated, err)
 	}
-	status.RepositoryURL = repo.WebURL
 	r.condition(unit, status, factoryv1beta1.ConditionRepositoryCreated, metav1.ConditionTrue,
 		factoryv1beta1.ReasonCreated, "Repository "+repo.WebURL)
 	if unit.Path() != "" {
@@ -161,7 +160,8 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 	switch model.ScaffoldHistory(len(commits), info.Unit, unit.Namespace+"/"+unit.Name,
 		unit.Spec.Adopt) {
 	case model.HistoryAdopt:
-		return r.adopt(ctx, gitCtx, unit, status, res, view, provider, repo)
+		id, reason, message, err := adoptedIdentity(gitCtx, unit, provider, repo)
+		return r.adoptIdentified(ctx, gitCtx, unit, status, res, view, provider, repo, id, reason, message, err)
 	case model.HistoryNothingToAdopt:
 		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonNothingToAdopt,
 			fmt.Sprintf("Repository %s has no commits to adopt; spec.adopt takes over an existing repository, "+
@@ -180,7 +180,7 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 				Standard: b.Standard, Compute: b.Compute, Deployment: b.Deployment}
 			standard = b.Standard
 		}
-		return r.ready(ctx, unit, status, standard, model.ScaffoldedRef(info.ScaffoldedFrom, standard),
+		return r.ready(ctx, unit, status, repo, standard, model.ScaffoldedRef(info.ScaffoldedFrom, standard),
 			info.ScaffoldedFrom, info.Domains, info.Connectors, info.Checks, info.RenderedCIImages(),
 			modelfacts.FrameworkEntry(res.Entries).ReadsOperations,
 			"Found the initial commit from an earlier attempt")
@@ -230,15 +230,15 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 	}
 	log.Info("Scaffolded repository", "url", repo.WebURL, "files", len(result.Files),
 		"scaffoldedFrom", result.ScaffoldedFrom)
-	return r.ready(ctx, unit, status, res.Choices.Standard, model.ScaffoldedRef(result.ScaffoldedFrom, res.Choices.Standard),
+	return r.ready(ctx, unit, status, repo, res.Choices.Standard, model.ScaffoldedRef(result.ScaffoldedFrom, res.Choices.Standard),
 		result.ScaffoldedFrom, render.Input.Domains, res.Connectors, render.Input.Checks, r.ciImages(),
 		modelfacts.FrameworkEntry(res.Entries).ReadsOperations,
 		fmt.Sprintf("Pushed the initial commit with %d files", len(result.Files)))
 }
 
 // adopt takes over a repository that already has commits (#1888, spec.adopt).
-// Nothing is written: main must exist and carry a .thopus.yaml naming this project
-// and Unit. When it also carries every file of the Unit's Standard
+// Nothing is written: id is main's .thopus.yaml, which names this project
+// and Unit (adoptedIdentity). When main also carries every file of the Unit's Standard
 // with the content the Standard renders for it at its ref, main is protected
 // and the Unit is Ready, its Standard recorded at that ref. When it
 // doesn't, the Unit is Ready on its identity, its Standard unrecorded
@@ -247,7 +247,7 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 // is recorded as it is now, as a recovered scaffold's is.
 func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1.Unit,
 	status *factoryv1beta1.UnitStatus, res modelfacts.Resolved, view *factoryv1beta1.Unit, provider ports.GitHost,
-	repo ports.Repository) (ctrl.Result, error) {
+	repo ports.Repository, id scaffold.Identity) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 	// Only the Standard is checked, rendered from what a later Standard update
 	// renders an adopted Unit with: no Framework ref and no Connectors
@@ -269,34 +269,6 @@ func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1
 	ci, err := modelfacts.CI(res.Provider)
 	if err != nil {
 		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonFailed, err.Error())
-	}
-	onMain, _, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, []string{scaffold.IdentityPath})
-	if errors.Is(err, ports.ErrBranchNotFound) {
-		// #1908: the commits History found are on another branch; no retry
-		// makes main appear.
-		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonNoDefaultBranch,
-			fmt.Sprintf("Repository %s has commits but no %s branch; an adopted repository names its project and "+
-				"Unit and carries its Standard's files on %s, so rename its default branch to %s first",
-				repo.WebURL, ports.DefaultBranch, ports.DefaultBranch, ports.DefaultBranch))
-	}
-	if err != nil {
-		return r.retry(ctx, unit, status, factoryv1beta1.ConditionScaffolded, err)
-	}
-	identity, found := onMain[scaffold.IdentityPath]
-	if !found {
-		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonIdentityMismatch,
-			fmt.Sprintf("Repository %s has no %s on %s; an adopted repository names its project and Unit there",
-				repo.WebURL, scaffold.IdentityPath, ports.DefaultBranch))
-	}
-	id, err := scaffold.ParseIdentity(identity.Data)
-	if err != nil {
-		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonIdentityMismatch,
-			fmt.Sprintf("Repository %s: %v", repo.WebURL, err))
-	}
-	if id.Project != unit.Namespace || id.Unit != unit.Name {
-		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonIdentityMismatch,
-			fmt.Sprintf("Repository %s: %s names project %q and unit %q, not %s/%s",
-				repo.WebURL, scaffold.IdentityPath, id.Project, id.Unit, unit.Namespace, unit.Name))
 	}
 	// The Standard renders with the license the identity records, as a later
 	// Standard update renders it (docs/plans/done/license.md, decision 5).
@@ -334,7 +306,7 @@ func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1
 			paths[p] = true
 		}
 	}
-	onMain, _, err = provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, slices.Sorted(maps.Keys(paths)))
+	onMain, _, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, slices.Sorted(maps.Keys(paths)))
 	if err != nil {
 		return r.retry(ctx, unit, status, factoryv1beta1.ConditionScaffolded, err)
 	}
@@ -356,7 +328,7 @@ func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1
 		domains := domainSets[model.ClosestRender(differ)]
 		log.Info("Adopted repository without its Standard's files", "url", repo.WebURL,
 			"standard", res.Choices.Standard, "ref", standardRef, "domains", domains)
-		return r.ready(ctx, unit, status, "", "", nil, domains, nil, checks, r.ciImages(),
+		return r.ready(ctx, unit, status, repo, "", "", nil, domains, nil, checks, r.ciImages(),
 			modelfacts.FrameworkEntry(res.Entries).ReadsOperations, fmt.Sprintf(
 				"Adopted repository %s; the files of its Standard %s arrive as a pull request", repo.WebURL,
 				res.Choices.Standard))
@@ -368,7 +340,7 @@ func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1
 	}
 	log.Info("Adopted repository", "url", repo.WebURL, "standard", res.Choices.Standard, "ref", standardRef,
 		"domains", domains)
-	return r.ready(ctx, unit, status, res.Choices.Standard, standardRef, nil, domains, nil, checks, r.ciImages(),
+	return r.ready(ctx, unit, status, repo, res.Choices.Standard, standardRef, nil, domains, nil, checks, r.ciImages(),
 		modelfacts.FrameworkEntry(res.Entries).ReadsOperations, fmt.Sprintf("Adopted repository %s", repo.WebURL))
 }
 
@@ -392,7 +364,8 @@ func (r *UnitReconciler) adoptionDomains(ctx context.Context, ns string, scaffol
 	return model.AdoptionDomains(scaffoldedFrom, func(name string) bool { return domains[name] }, systemDomains), nil
 }
 
-// ready records a finished scaffold. From here on the factory only reports.
+// ready records a finished scaffold in repo, which counts as the project's
+// from here on (madeIn). From here on the factory only reports.
 // standardRef is the ref the Standard's files on main are at: the one the
 // scaffold pinned, or the one an adopted repository was checked against; empty
 // records no Standard. checks is when CI runs the full check as the scaffold
@@ -404,10 +377,14 @@ func (r *UnitReconciler) adoptionDomains(ctx context.Context, ns string, scaffol
 // block recorded, so a Framework that doesn't read it never reports it
 // applied.
 func (r *UnitReconciler) ready(ctx context.Context, unit *factoryv1beta1.Unit,
-	status *factoryv1beta1.UnitStatus, standard, standardRef string, from, domains []string,
+	status *factoryv1beta1.UnitStatus, repo ports.Repository, standard, standardRef string, from, domains []string,
 	connectors []string, checks string, images model.CIImages, readsOperations bool,
 	message string) (ctrl.Result, error) {
+	if err := r.leaveOldPlace(ctx, unit, status); err != nil {
+		return r.retry(ctx, unit, status, factoryv1beta1.ConditionScaffolded, err)
+	}
 	status.Phase = factoryv1beta1.UnitReady
+	status.RepositoryURL = repo.WebURL
 	status.ScaffoldedPlace = &factoryv1beta1.UnitPlace{Repository: unit.Repository(), Path: unit.Path()}
 	status.ScaffoldedFrom = from
 	status.ScaffoldedDomains = domains

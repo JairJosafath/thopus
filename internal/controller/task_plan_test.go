@@ -83,14 +83,23 @@ var _ = Describe("Plan Task", func() {
 		Expect(k8sClient.Create(ctx, defaulted)).To(MatchError(ContainSubstring("problemRef needs kind Plan")))
 	})
 
-	It("has no reviewer and no issue", func() {
+	It("has no reviewer, and a goal or an issue at most (#962)", func() {
 		reviewed := newPlanTask(ns, "reviewed")
 		reviewed.Spec.ReviewerRef = &factoryv1beta1.LocalRef{Name: "reviewer"}
 		Expect(k8sClient.Create(ctx, reviewed)).To(MatchError(ContainSubstring("a Plan Task has no reviewerRef")))
 
+		both := newPlanTask(ns, "both")
+		both.Spec.Goal, both.Spec.Issue = "Plan the idea.", 2
+		Expect(k8sClient.Create(ctx, both)).To(MatchError(ContainSubstring("a Plan Task has at most one")))
+
 		issue := newPlanTask(ns, "issue")
 		issue.Spec.Issue = 2
-		Expect(k8sClient.Create(ctx, issue)).To(MatchError(ContainSubstring("a Plan Task has no issue")))
+		mustCreate(issue, newPlanTask(ns, "neither"))
+		Expect(patch(issue, func() { issue.Spec.Issue = 3 })).
+			To(MatchError(ContainSubstring("issue is immutable; create a new Task")))
+		Expect(k8sClient.Get(ctx, key(ns, issue.Name), issue)).To(Succeed())
+		Expect(patch(issue, func() { issue.Spec.Issue = 0 })).
+			To(MatchError(ContainSubstring("goal and issue are immutable; create a new Task")))
 	})
 
 	It("keeps its kind and its Problem for life", func() {

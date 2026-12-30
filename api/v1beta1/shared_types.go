@@ -245,6 +245,10 @@ const (
 	// ReasonIdentityMismatch: an adopted repository's main has no
 	// .thopus.yaml, or one naming another project or Unit.
 	ReasonIdentityMismatch = "IdentityMismatch"
+	// ReasonWaitingForFile: the Unit its Problem's spec.adopt asked for waits
+	// for the .thopus.yaml that says this project may work in the repository.
+	// Nothing touches the repository meanwhile.
+	ReasonWaitingForFile = "WaitingForFile"
 	// ReasonStandardFilesDiffer: the pull request that brought a Standard's
 	// files into an adopted repository merged, and main still holds a file
 	// the Standard protects with other content than the Standard renders for

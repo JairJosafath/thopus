@@ -37,8 +37,11 @@ type AgentAccess interface {
 	// a fresh token for it.
 	EnsureAgentAccess(ctx context.Context, repo Repository, user string) (Credentials, error)
 	// RemoveAgentAccess takes away what EnsureAgentAccess gave user on repo: a
-	// host where user is a bot account deletes it, and its tokens with it. A
-	// user already gone is no error.
+	// host where user is a bot account deletes it, and its tokens with it. One
+	// that the host won't delete loses both all the same and is locked, stays
+	// the operator's (AgentAccounts), and works again after EnsureAgentAccess,
+	// with its new token alone. A call that failed can be done again. A user
+	// already gone is no error.
 	RemoveAgentAccess(ctx context.Context, repo Repository, user string) error
 	// RevokeOldAgentTokens revokes the tokens EnsureAgentAccess made for user
 	// before an upgrade changed their scopes, and keeps the current one. A user
@@ -56,6 +59,28 @@ type AgentAccounts interface {
 	// HasAgentAccount reports whether the host has the account user that
 	// EnsureAgentAccess made. For one it didn't make it returns that error.
 	HasAgentAccount(ctx context.Context, user string) (bool, error)
+	// ClaimAgentAccount returns the account holder's agents work as on repo:
+	// the one holder has already, else the first of its Users that is free,
+	// which it makes, or that only holder has worked as. The host notes whose
+	// it is, where no agent can change it, so no two holders get the same.
+	// live says whether current, the credential kept from before, is that
+	// account's and still writes to repo; EnsureAgentAccess mints another
+	// if not. When none can be had, or the first is an account the
+	// operator didn't make, it returns an *AgentAccessUnavailable.
+	ClaimAgentAccount(ctx context.Context, repo Repository, holder AgentHolder, current Credentials) (user string,
+		live bool, err error)
+	// FindAgentAccount returns the account holder has on repo, "" for none,
+	// and changes nothing.
+	FindAgentAccount(ctx context.Context, repo Repository, holder AgentHolder) (user string, err error)
+}
+
+// AgentHolder is whose agents work as an account: one Unit, or one Problem.
+type AgentHolder struct {
+	// Name is the holder's alone.
+	Name string
+	// Users are the names its account may have, best first. Another holder
+	// may have the first of them too; the rest are this holder's alone.
+	Users []string
 }
 
 // AgentAccessUnavailable is the error of an AgentAccess that can't mint a
@@ -105,6 +130,9 @@ type ReadAccess interface {
 type RepositoryActions interface {
 	// SetRepositoryActionsSecret creates or updates repo's secret name.
 	SetRepositoryActionsSecret(ctx context.Context, repo Repository, name, value string) error
+	// DeleteRepositoryActionsSecret removes repo's secret name; one that
+	// isn't there, or whose repository isn't, is removed already.
+	DeleteRepositoryActionsSecret(ctx context.Context, repo Repository, name string) error
 }
 
 // The reasons of a provider's agent access that every host shares; a host

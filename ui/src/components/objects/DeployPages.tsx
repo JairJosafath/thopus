@@ -5,7 +5,7 @@
 // spec.deploy entry: the version running and wanted, phase, health and URL.
 // A version waiting for approval shows the kubectl line that approves it, or
 // with UI actions on an Approve button: one JSON patch of that entry's
-// approved. The CRD and RBAC decide whether it lands; the page shows the API
+// approved. GoBack, beside it, keeps a place on an earlier version. The CRD and RBAC decide whether it lands; the page shows the API
 // server's answer.
 
 import { useContext, useRef, useState, type ReactNode } from 'react'
@@ -43,6 +43,8 @@ import { CantAct, OwnRisk } from '../WhoActs'
 import { pageHref, projectCrumb } from './links'
 import { ReadTrouble } from './ReadTrouble'
 import { compareText } from '../../model/order'
+import { canGoBack } from '../../model/goBack'
+import { GoBack } from './GoBack'
 import { Badge, Button } from '../ui/kit'
 import { useAdvanced, usePlain } from '../../lib/prefs'
 
@@ -339,10 +341,12 @@ export function UnitDeploys({
   /** What changes the list (PartGoes); without it, a Unit that ships nowhere has no section. */
   goes?: ReactNode
 }) {
+  const session = useContext(SessionContext)
   const rows = deploysOf(unit)
   if (!rows.length && !goes) return null
   const ns = unit.metadata.namespace ?? ''
   const newest = unit.status?.newestRelease
+  const can = canWrite(session, 'setting')
   return (
     <section className="panel" aria-labelledby="unit-deploys">
       <h2 className="panel-title small-title" id="unit-deploys">
@@ -351,8 +355,8 @@ export function UnitDeploys({
       <p className="panel-text">
         {newest ? (
           <>
-            The newest release whose runs succeeded is <span className="mono">{newest}</span>; an entry without a pin
-            follows it.
+            The newest release whose runs succeeded is <span className="mono">{newest}</span>. It goes to each place
+            that isn’t kept on another version.
           </>
         ) : (
           <span className="muted">No release whose runs succeeded yet.</span>
@@ -365,11 +369,15 @@ export function UnitDeploys({
             ns={ns}
             unit={unit}
             row={row}
-            known={targets.some((t) => t.metadata.name === row.target)}
+            rows={rows}
+            known={targets.find((t) => t.metadata.name === row.target)}
             writer={writer}
           />
         ))}
       </ul>
+      {can !== 'act' && rows.some((r) => r.pinned || canGoBack(r, targets)) ? (
+        <CantAct can={can} what="go back to an earlier version" />
+      ) : null}
       {goes}
     </section>
   )
@@ -379,13 +387,16 @@ function DeployItem({
   ns,
   unit,
   row,
+  rows,
   known,
   writer,
 }: {
   ns: string
   unit: Unit
   row: DeployRow
-  known: boolean
+  /** Every place of the part. */
+  rows: DeployRow[]
+  known: DeployTarget | undefined
   writer: UnitWriter
 }) {
   const s = row.status
@@ -418,7 +429,7 @@ function DeployItem({
         <dt>Wanted</dt>
         <dd className="mono">
           {s?.wantedVersion || <span className="muted">none yet</span>}
-          {row.pinned ? <span className="muted"> (pinned)</span> : null}
+          {row.pinned ? <span className="muted"> (kept)</span> : null}
         </dd>
         {row.after ? (
           <>
@@ -475,6 +486,7 @@ function DeployItem({
           writer={writer}
         />
       ) : null}
+      <GoBack unit={unit} row={row} rows={rows} target={known} writer={writer} />
     </li>
   )
 }

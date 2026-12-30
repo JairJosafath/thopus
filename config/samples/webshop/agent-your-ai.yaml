@@ -1,0 +1,25 @@
+# The AI a person already has, such as a Claude Code session on their
+# subscription, as the planner of an app (docs/plans/plan-with-your-own-ai.md).
+# Planned (#962): the API takes it, and the operator refuses an external
+# planner, ExternalNotAllowed, until that plan's steps are in. codeSecretRef is
+# the Secret with the one-time code its person connects it with, under the key
+# code; the operator deletes that Secret, so its name can be no other's. Set
+# stopped to end the connection: any person who may change Agents may set
+# it, and only delegateOf may take it away. Not in this sample's
+# kustomization, as agent-external.yaml says: a person registers it, as
+# themselves.
+apiVersion: factory.thopus.io/v1beta1
+kind: Agent
+metadata:
+  name: jane-ai
+spec:
+  description: Jane's own AI, which plans the apps that name it.
+  harness: external
+  external:
+    account: webshop-jane-ai
+    roles:
+    - planner
+    delegateOf: jane@example.com
+    codeSecretRef:
+      name: ui-onetimecode
+    stopped: false

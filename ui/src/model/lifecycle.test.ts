@@ -225,6 +225,14 @@ describe('unitNextStep', () => {
     expect(unitNextStep(c)?.link).toEqual({ href: 'https://git.example/shop/api', label: 'Open the repository' })
   })
 
+  it('links the repository its condition names while the Unit has none', () => {
+    const at = { ...cond('RepositoryCreated', 'True', 'Created'), message: 'Repository https://git.example/shop/api' }
+    const c = unit({ phase: 'Failed', conditions: [at, cond('Scaffolded', 'False', 'NothingToAdopt')] })
+    expect(unitNextStep(c)?.link).toEqual({ href: 'https://git.example/shop/api', label: 'Open the repository' })
+    const bare = unit({ phase: 'Failed', conditions: [cond('Scaffolded', 'False', 'NothingToAdopt')] })
+    expect(unitNextStep(bare)?.link).toBeUndefined()
+  })
+
   const update = {
     ref: 'v1.3.0',
     pullRequest: 7,

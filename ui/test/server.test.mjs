@@ -113,6 +113,8 @@ describe('server.mjs', () => {
   let dist
   // Counts the reads of an object named "moving": its resourceVersion.
   let moves = 0
+  /** The app whose approval rules are written (#994), and what the person may not: `meanwhile` lands before a patch. */
+  let ruled
 
   before(async () => {
     upstream = http.createServer(async (req, res) => {
@@ -136,6 +138,29 @@ describe('server.mjs', () => {
         const name = url.pathname.slice(units.length)
         const generation = name === 'moving' && seen.some((r) => r.method === 'PATCH') ? 8 : 7
         return json(200, { kind: 'Unit', metadata: { name, generation }, spec: { deploy: SHIPS } })
+      }
+      if (url.pathname === '/apis/authorization.k8s.io/v1/selfsubjectaccessreviews') {
+        const { group, resource, verb } = seen.at(-1).body.spec.resourceAttributes
+        return json(201, { status: { allowed: !ruled.mayNot.includes(`${group}/${resource}/${verb}`) } })
+      }
+      if (url.pathname.endsWith('/problems/ruled')) {
+        const stored = () => ({
+          kind: 'Problem',
+          metadata: { name: 'ruled', generation: ruled.generation },
+          spec: ruled.spec,
+        })
+        if (req.method === 'GET') return json(200, stored())
+        ruled.meanwhile?.()
+        const [test, set] = seen.at(-1).body
+        if (ruled.refuses || test.value !== ruled.generation)
+          return json(422, {
+            kind: 'Status',
+            code: 422,
+            reason: 'Invalid',
+            message: ruled.refuses ?? 'rejected our request',
+          })
+        ruled.set = set
+        return json(200, stored())
       }
       if ((req.method === 'POST' || req.method === 'PATCH') && url.pathname.endsWith('/denied')) {
         return json(422, { kind: 'Status', code: 422, reason: 'Invalid', message: 'spec.parallel: must be at least 1' })
@@ -688,6 +713,16 @@ describe('server.mjs', () => {
         415,
         'application/merge-patch+json',
       ],
+      [
+        'what waits for a person, which only a person signed in says (#994)',
+        'PATCH',
+        `${problemsPath}/lens`,
+        [
+          { op: 'test', path: '/spec/crewDefaults/approval', value: [] },
+          { op: 'add', path: '/spec/crewDefaults/approval', value: [{ require: 'Person' }] },
+        ],
+        403,
+      ],
       ['a PUT of a Problem', 'PUT', `${problemsPath}/lens`, problem, 405],
       ['a DELETE of a Problem', 'DELETE', `${problemsPath}/lens`, undefined, 405],
       ['a DELETE of the Problem list', 'DELETE', problemsPath, undefined, 405],
@@ -846,7 +881,7 @@ describe('server.mjs', () => {
     it('says on /ui/session that actions are on, made as the ServiceAccount, with every write', async () => {
       const answer = await (await fetch(`${actionBase}/ui/session`)).json()
       assert.deepEqual([answer.actions, answer.mode, answer.user], [true, 'service-account', null])
-      assert.equal(answer.writes.length, 18)
+      assert.equal(answer.writes.length, 19)
       assert.ok(!JSON.stringify(answer).includes(browserToken))
     })
 
@@ -1092,6 +1127,64 @@ describe('server.mjs', () => {
           assert.equal((await write('PATCH', '/units/shipping', body, JP)).status, 403, what)
           assert.equal(seen.length, 0, what)
         }
+      })
+    })
+
+    describe('going back to a version (#994)', () => {
+      const entry = { target: 'prod', after: 'staging', approved: 'v0.4.0' }
+      const kept = { ...entry, version: 'v0.3.1', approved: 'v0.3.1' }
+      const test = (value, n = 1) => ({ op: 'test', path: `/spec/deploy/${n}`, value })
+      const version = add('/spec/deploy/1/version', 'v0.3.1')
+      const approved = add('/spec/deploy/1/approved', 'v0.3.1')
+      const gone = { op: 'remove', path: '/spec/deploy/1/version' }
+
+      it('passes on a version with its approval, and new versions followed again, each after its test', async () => {
+        for (const body of [
+          [test(entry), version, approved],
+          [test(kept), gone],
+        ]) {
+          seen.length = 0
+          assert.equal((await write('PATCH', '/units/orders-api', body, JP)).status, 200)
+          assert.deepEqual(
+            seen.map((r) => [r.method, r.body]),
+            [['PATCH', body]],
+          )
+        }
+      })
+
+      it('refuses anything else, unread', async () => {
+        for (const [what, body] of [
+          ['a version without a test', [version, approved]],
+          ['a version without its approval', [test(entry), version]],
+          ['an approval alone', [test(entry), approved]],
+          ['an approval of another version', [test(entry), version, { ...approved, value: 'v0.4.0' }]],
+          ['the approval first', [test(entry), approved, version]],
+          ['a test of the target alone', [{ ...test('prod'), path: '/spec/deploy/1/target' }, version, approved]],
+          ['a test of another entry', [test(entry, 0), version, approved]],
+          ['an approval of another entry', [test(entry), version, { ...approved, path: '/spec/deploy/0/approved' }]],
+          ['a test of an entry without a target', [test({ version: 'v1' }), version, approved]],
+          ['a test of an unknown field', [test({ ...entry, x: 'y' }), version, approved]],
+          ['a test of no entry', [test([entry]), version, approved]],
+          ['a leading zero', [{ ...test(entry), path: '/spec/deploy/01' }, version, approved]],
+          ['a version that is no string', [test(entry), { ...version, value: 1 }, { ...approved, value: 1 }]],
+          ['an empty version', [test(entry), { ...version, value: '' }, { ...approved, value: '' }]],
+          ['an extra key', [test(entry), { ...version, from: '/x' }, approved]],
+          ['a fourth operation', [test(entry), version, approved, add('/spec/checks', 'BeforeRelease')]],
+          ['a remove without a test', [gone]],
+          ['a remove where no version was kept', [test(entry), gone]],
+          ['a remove of the approval', [test(kept), { ...gone, path: '/spec/deploy/1/approved' }]],
+          ['a remove of the entry', [test(kept), { ...gone, path: '/spec/deploy/1' }]],
+          ['a remove and an approval of a new version', [test(kept), gone, add('/spec/deploy/1/approved', 'v0.5.0')]],
+        ]) {
+          seen.length = 0
+          assert.equal((await write('PATCH', '/units/orders-api', body, JP)).status, 403, what)
+          assert.equal(seen.length, 0, what)
+        }
+        assert.equal(
+          (await write('PATCH', '/units/orders-api?dryRun=All', [test(entry), version, approved], JP)).status,
+          400,
+        )
+        assert.equal((await write('PATCH', '/crews/orders-api', [test(entry), version, approved], JP)).status, 403)
       })
     })
 
@@ -1539,6 +1632,17 @@ describe('server.mjs', () => {
         MP,
         { spec: { templateAnswer: { digest: DRAFT, answer: 'Yes' } } },
         415,
+      ],
+      [
+        'what waits for a person, which only a person signed in says (#994)',
+        'PATCH',
+        '/problems/lens',
+        JP,
+        [
+          { op: 'test', path: '/spec/crewDefaults/approval', value: [] },
+          { op: 'add', path: '/spec/crewDefaults/approval', value: [{ require: 'Person' }] },
+        ],
+        403,
       ],
       ['a patch of a Connector', 'PATCH', '/connectors/shop', JP, [add('/spec/x', 1)], 405],
       ['a patch of an Agent', 'PATCH', '/agents/claude', JP, [add('/spec/model', 'x')], 405],
@@ -2614,6 +2718,192 @@ describe('server.mjs', () => {
       it('lists it on /ui/session with OIDC', async () => {
         const answer = await (await fetch(`${oidcBase}/ui/session`)).json()
         assert.ok(answer.writes.some((w) => w.method === 'PATCH' && w.what.includes(approve)))
+      })
+    })
+
+    describe('what waits for a person in an app (#994)', () => {
+      const PATCH = 'application/json-patch+json'
+      const at = '/spec/crewDefaults/approval'
+      // Signs that the API server escapes, which a test of the text sent upstream would trip over.
+      const was = [
+        { paths: ['*a & b/<x>*'], labels: ['R&D'], changedLinesOver: 7, require: 'Person' },
+        { paths: ['*.md'], require: 'None' },
+      ]
+      const next = [was[0], { require: 'Reviewer' }]
+      const rules = (seenRules, wanted) => [
+        { op: 'test', path: at, value: seenRules },
+        { op: 'add', path: at, value: wanted },
+      ]
+      const put = (cookie, body, { name = 'ruled', type = PATCH, base = oidcBase } = {}) =>
+        fetch(`${base}${api}/problems/${name}`, {
+          method: 'PATCH',
+          headers: { 'content-type': type, ...(cookie ? { cookie } : {}) },
+          body: JSON.stringify(body),
+        })
+      const writes = () => seen.filter((r) => r.method === 'PATCH')
+      const store = (approval, more = {}) => {
+        seen.length = 0
+        ruled = {
+          mayNot: [],
+          generation: 4,
+          spec: { idea: 'x', ...(approval && { crewDefaults: { approval } }) },
+          ...more,
+        }
+      }
+
+      it('asks what the person may, then writes the whole list as the person, after a test of the generation', async () => {
+        const { cookie } = await signIn()
+        store(was)
+        assert.equal((await put(cookie, rules(was, next))).status, 200)
+        const person = 'oidc:alice@example.com'
+        assert.deepEqual(
+          seen.map((r) => [r.method, r.headers['impersonate-user']]),
+          [
+            ['POST', person],
+            ['POST', person],
+            ['GET', undefined],
+            ['PATCH', person],
+          ],
+        )
+        assert.deepEqual(
+          seen.slice(0, 2).map((r) => r.body.spec.resourceAttributes),
+          [
+            { group: 'ui.thopus.io', resource: 'settings', verb: 'use', namespace: 'webshop' },
+            { group: 'factory.thopus.io', resource: 'problems', verb: 'patch', namespace: 'webshop', name: 'ruled' },
+          ],
+        )
+        assert.deepEqual(writes()[0].body, [
+          { op: 'test', path: '/metadata/generation', value: 4 },
+          { op: 'add', path: at, value: next },
+        ])
+      })
+
+      it('makes the first rules of an app that has none, beside a cost limit or alone, and takes the last away', async () => {
+        const { cookie } = await signIn()
+        store(undefined)
+        assert.equal((await put(cookie, rules([], next))).status, 200)
+        assert.deepEqual(ruled.set, { op: 'add', path: '/spec/crewDefaults', value: { approval: next } })
+        store(undefined, { spec: { crewDefaults: { taskBudgetUSD: 5 } } })
+        assert.equal((await put(cookie, rules([], next))).status, 200)
+        assert.deepEqual(ruled.set, { op: 'add', path: at, value: next })
+        store(was)
+        assert.equal((await put(cookie, rules(was, []))).status, 200)
+        assert.deepEqual(ruled.set, { op: 'remove', path: at })
+      })
+
+      it('refuses who may not change the settings, or not the apps, and says which', async () => {
+        const { cookie } = await signIn()
+        for (const [mayNot, words] of [
+          ['ui.thopus.io/settings/use', /Only someone who may change the settings of this project/],
+          ['factory.thopus.io/problems/patch', /may change the settings of this project, but not its apps/],
+        ]) {
+          store(was, { mayNot: [mayNot] })
+          const res = await put(cookie, rules(was, next))
+          assert.equal(res.status, 403, mayNot)
+          assert.match((await res.json()).message, words)
+          assert.ok(seen.every((r) => r.method === 'POST'))
+        }
+      })
+
+      it('never saves over a list that changed since the page read it, before the write or during it', async () => {
+        const { cookie } = await signIn()
+        for (const [why, stored, more, tried] of [
+          ['another rule', [was[0]], {}, 0],
+          ['another order', [was[1], was[0]], {}, 0],
+          ['none any more', undefined, {}, 0],
+          [
+            'a rule set between the read and the write',
+            was,
+            {
+              meanwhile: () => {
+                ruled.generation = 5
+                ruled.spec = { crewDefaults: { approval: [{ require: 'Person' }] } }
+              },
+            },
+            1,
+          ],
+        ]) {
+          store(stored, more)
+          const res = await put(cookie, rules(was, next))
+          assert.equal(res.status, 409, why)
+          assert.match((await res.json()).message, /changed since this page showed it, so nothing was saved/)
+          assert.equal(writes().length, tried, why)
+          assert.equal(ruled.set, undefined, why)
+        }
+      })
+
+      it('tries again when only something else of the app changed meanwhile, and not for ever', async () => {
+        const { cookie } = await signIn()
+        store(was, { meanwhile: () => (ruled.generation += ruled.generation < 6 ? 1 : 0) })
+        assert.equal((await put(cookie, rules(was, next))).status, 200)
+        assert.deepEqual(
+          writes().map((r) => r.body[0].value),
+          [4, 5, 6],
+        )
+        store(was, { meanwhile: () => (ruled.generation += 1) })
+        assert.equal((await put(cookie, rules(was, next))).status, 409)
+        assert.equal(writes().length, 5)
+      })
+
+      it('passes on what the CRD says of a rule', async () => {
+        const { cookie } = await signIn()
+        store(was, { refuses: 'paths are relative to the repository’s root: no leading /' })
+        const res = await put(cookie, rules(was, [{ paths: ['/x'], require: 'Person' }]))
+        assert.equal(res.status, 422)
+        assert.match((await res.json()).message, /no leading/)
+        assert.equal(writes().length, 1)
+      })
+
+      it('refuses every other field, value, shape and path, unasked', async () => {
+        const { cookie } = await signIn()
+        const [test, add] = rules(was, next)
+        const set = (rule) => rules(was, [rule])
+        for (const [why, body, status = 403, options = {}] of [
+          ['no test', [add]],
+          ['the test last', [add, test]],
+          ['a test of the generation', [{ op: 'test', path: '/metadata/generation', value: 4 }, add]],
+          ['a third operation', [test, add, { op: 'add', path: '/spec/paused', value: true }]],
+          ['one rule alone', [test, { op: 'add', path: `${at}/0`, value: next[0] }]],
+          ['a remove', [test, { op: 'remove', path: at }]],
+          ['all that a crew starts with', [test, { op: 'add', path: '/spec/crewDefaults', value: { approval: next } }]],
+          ['what one task may cost', [test, { op: 'add', path: '/spec/crewDefaults/taskBudgetUSD', value: 9 }]],
+          ['a crew’s spec approval', [test, { op: 'add', path: '/spec/specApproval', value: 'Reviewer' }]],
+          ['an extra key', [test, { ...add, from: '/x' }]],
+          ['the list as it was', rules(was, was)],
+          ['a list that is none', rules(was, null)],
+          ['17 rules', rules(was, Array(17).fill({ require: 'Person' }))],
+          ['a rule that asks nothing', set({ paths: ['x'] })],
+          ['a rule that asks another word', set({ require: 'person' })],
+          ['a rule with another field', set({ require: 'Person', name: 'x' })],
+          ['a rule with a field of every object', set({ require: 'Person', constructor: 'x' })],
+          ['a path that is no text', set({ require: 'Person', paths: [1] })],
+          ['labels that are no list', set({ require: 'Person', labels: 'x' })],
+          ['17 labels', set({ require: 'Person', labels: Array.from({ length: 17 }, (_, i) => `l${i}`) })],
+          ['no lines', set({ require: 'Person', changedLinesOver: 0 })],
+          ['half a line', set({ require: 'Person', changedLinesOver: 1.5 })],
+          [
+            'a merge patch',
+            { spec: { crewDefaults: { approval: next } } },
+            403,
+            { type: 'application/merge-patch+json' },
+          ],
+        ]) {
+          store(was)
+          assert.equal((await put(cookie, body, options)).status, status, why)
+          assert.equal(seen.length, 0, why)
+        }
+      })
+
+      it('refuses it with nobody signed in', async () => {
+        for (const [why, cookie, base] of [
+          ['no session', undefined, oidcBase],
+          ['a made-up session', '__Host-c4ui_session=made-up', oidcBase],
+          ['no OIDC settings', undefined, bareBase],
+        ]) {
+          store(was)
+          assert.equal((await put(cookie, rules(was, next), { base })).status, 401, why)
+          assert.equal(seen.length, 0, why)
+        }
       })
     })
 

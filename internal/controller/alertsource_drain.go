@@ -147,7 +147,7 @@ func (r *AlertSourceReconciler) newAlertPass(ctx context.Context, src *factoryv1
 	}
 	for i := range units.Items {
 		c := &units.Items[i]
-		if !c.DeletionTimestamp.IsZero() {
+		if !c.DeletionTimestamp.IsZero() || awaitsFile(c) {
 			continue
 		}
 		p.units[c.Name] = c
@@ -173,7 +173,11 @@ func (p *alertPass) host(ctx context.Context, unit string) (alertHost, error) {
 		return alertHost{}, fmt.Errorf("reaching the Git host of Unit %s: %w", unit, err)
 	}
 	provider = forUnit(provider, c)
-	h := alertHost{issues: provider, repo: provider.Repository(c.Repository())}
+	repo, err := unitRepository(provider, c)
+	if err != nil {
+		return alertHost{}, err
+	}
+	h := alertHost{issues: provider, repo: repo}
 	p.hosts[unit] = h
 	return h, nil
 }

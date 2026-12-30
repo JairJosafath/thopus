@@ -51,6 +51,22 @@ Deployed  WaitingForApproval  v0.2.0 waits for a person's approval to ship to pr
 | `Paused` | `Paused` True. The message names Tasks still running. |
 | `Resumed` | `Paused` False. It goes on. |
 
+### A repository you have
+
+On the conditions `Adopted` and `ChecksProposed` of a Problem with `spec.adopt`. `Adopted` can also have a reason of
+[the Unit](#unit).
+
+| Reason | Meaning and fix |
+| --- | --- |
+| `Adopted` | `Adopted` True. The crew may work there once `main` is protected. |
+| `WaitingForFile` | `Adopted` False. Commit `status.adoption.identity` as `.thopus.yaml` on the repository's `main`. If it is there, check the repository's name, and that thopus may read it. |
+| `NameTaken` | `Adopted` False. Another Unit has this name. Delete that one, or this Problem. |
+| `UnitDeleted` | `Adopted` False. Somebody deleted the Unit. Delete the Problem and make a new one. |
+| `Adopting` | `Adopted` False. Not looked at yet. Waits. |
+| `ChecksProposed` | `ChecksProposed` True. Put `status.adoption.checkContexts`, or those a change must pass, in the Unit's `checkContexts`. |
+| `ChecksFound` | `ChecksProposed` False. `main` requires the checks the Unit names. |
+| `NoChecksToPropose` | `ChecksProposed` False. The message says what lacks: a workflow on pull requests, or one on pushes to `main`. |
+
 ### Requests of a Problem
 
 On the condition `Requests`, for [requests from your users](../guides/requests.md).
@@ -79,10 +95,11 @@ On the condition `Requests`, for [requests from your users](../guides/requests.m
 | `UnsupportedFramework` | `ChoicesValid`, `StandardUpdated` False. The Standard or another template doesn't support the Framework. Choose another. |
 | `DeploysItself` | `ChoicesValid` False. This Framework deploys itself: use Deployment `gitea-release`. |
 | `NotWired` | `ChoicesValid` False. The Framework lacks code for a named Connector. |
-| `Created` | `RepositoryCreated` True. The repository exists. |
+| `Created` | `RepositoryCreated` True. The repository exists, at the address in the message. It counts as the Unit's, in `status.repositoryURL`, once the Unit is scaffolded or adopted there. |
 | `Settling` | `Scaffolded` False. Waits a moment for what's applied with it. |
 | `Scaffolding`, `Moving` | `Scaffolded` False. Files are being written; for a move, in the new place. |
 | `WaitingForRepository` | `Scaffolded` False. Another Unit makes the shared repository first. Waits. |
+| `WaitingForFile` | `Scaffolded` False. The [repository you have](#a-repository-you-have) lacks its `.thopus.yaml`. Looks again each minute. |
 | `Scaffolded` | `Scaffolded` True. The first commit is in place. |
 | `GitError` | Several, False. The Git host failed; retried. If it stays, check the GitProvider. |
 | `WaitingForScaffold` | `Applied` Unknown. Connectors go in with the first commit. Waits. |
@@ -441,6 +458,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Running`, `Finished` | Benchmark `Done` False, True. It is under way, or has its result. |
 | `OverBudget` | Benchmark `Done` False: the budget is spent. Make a new Benchmark with more; this one can't change. |
 | `UnitNotFound`, `IssueUnreadable` | Benchmark `Done` False: the message names what it can't find or read. |
+| `UnitNotReady` | Benchmark `Done` False: the Unit hasn't adopted its repository yet. Waits. |
 | `Judging` | Scorer `Ready` True. It judges what finishes. |
 | `JudgeNotFound` | Scorer `Ready` False: make `judgeRef`'s Agent. |
 | `Paused` | Scorer `Ready` False: `samplePercent` 0, judges only Benchmarks. |

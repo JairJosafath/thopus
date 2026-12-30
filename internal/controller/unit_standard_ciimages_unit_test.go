@@ -454,7 +454,7 @@ func TestRecoveredScaffoldRecordsItsCommitsCIImages287(t *testing.T) {
 			r := &UnitReconciler{CIImages: imagesB,
 				Client: fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(c.unit).
 					WithStatusSubresource(c.unit).Build()}
-			if _, err := r.ready(ctx, c.unit, c.status, "go-standard",
+			if _, err := r.ready(ctx, c.unit, c.status, ports.Repository{}, "go-standard",
 				model.ScaffoldedRef(info.ScaffoldedFrom, "go-standard"), info.ScaffoldedFrom, info.Domains,
 				info.Connectors, info.Checks, info.RenderedCIImages(), false, "recovered"); err != nil {
 				t.Fatal(err)

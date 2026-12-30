@@ -147,6 +147,9 @@ repository's collaborators.
 
 thopus then makes its own account, within about a minute.
 
+An account such as `webshop-orders-api-1a2b3c4d-agent` is no fault: a part of another project had the
+shorter name first.
+
 ## A release has no files
 
 The run of the version tag passed, and the repository has no release of it. The crew's

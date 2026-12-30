@@ -6,6 +6,7 @@ import type { ProblemWriter } from '../../k8s/problems'
 import type { UnitWriter } from '../../k8s/units'
 import type { CrewWriter } from '../../k8s/crews'
 import type { StandardWriter } from '../../k8s/standards'
+import type { SettingsWriter } from '../../k8s/settings'
 import { RESOURCES, type K8sObject, type Problem } from '../../k8s/types'
 import { readOf, troublesOf, type Connection, type StoryData } from '../../k8s/sources'
 import type { LifecycleKind } from '../../model/lifecycle'
@@ -15,6 +16,7 @@ import { ProblemPage } from './ProblemPage'
 import { AppPage } from './AppPage'
 import { LiveNow } from '../Shipped'
 import { PartGoes, WhereItGoes } from '../problems/WhereItGoes'
+import { WhatWaits } from '../problems/WhatWaits'
 import { AgentPage } from './AgentPage'
 import { BundlePage, CatalogPage, DomainPage, GitProviderPage } from './CatalogPages'
 import { UnitPage } from './UnitPage'
@@ -60,6 +62,7 @@ export function ObjectPage({
   unitWriter,
   crewWriter,
   standardWriter,
+  settingsWriter,
   appPage = false,
   decisions,
 }: {
@@ -71,13 +74,26 @@ export function ObjectPage({
   unitWriter: UnitWriter
   crewWriter: CrewWriter
   standardWriter: StandardWriter
+  settingsWriter: SettingsWriter
   /** A Problem shows as the idea owner's app page (#570): the owner's role, with Advanced mode off. */
   appPage?: boolean
   /** Every decision, the list Decisions shows (#569): the app page pins its app's next one. */
   decisions?: Decision[]
 }) {
   const [advanced, setAdvanced] = useAdvanced()
-  const page = pageFor(kind, name, data, connection, writer, unitWriter, crewWriter, standardWriter, appPage, decisions)
+  const page = pageFor(
+    kind,
+    name,
+    data,
+    connection,
+    writer,
+    unitWriter,
+    crewWriter,
+    standardWriter,
+    settingsWriter,
+    appPage,
+    decisions,
+  )
   // A kind without a word is the factory's own setup: its page is Advanced's (#572, D1).
   if (!advanced && !hasPage(kind)) return <AdvancedPage kind={kind} name={name} onTurnOn={() => setAdvanced(true)} />
   if (page) return page
@@ -139,6 +155,7 @@ function pageFor(
   unitWriter: UnitWriter,
   crewWriter: CrewWriter,
   standardWriter: StandardWriter,
+  settingsWriter: SettingsWriter,
   appPage: boolean,
   decisions: Decision[] | undefined,
 ) {
@@ -148,6 +165,20 @@ function pageFor(
   const goesBy = { places, placesRead: readOf(connection, RESOURCES.deployTargets), writer: unitWriter, crewWriter }
   const appGoes = (problem: Problem) => (
     <WhereItGoes problem={problem} units={unitsOf(problem, data.units)} crews={data.crews} {...goesBy} />
+  )
+  const changesRead =
+    readOf(connection, RESOURCES.tasks, RESOURCES.crews) &&
+    !troublesOf(connection, RESOURCES.tasks, RESOURCES.crews).length
+  const appWaits = (problem: Problem) => (
+    <WhatWaits
+      problem={problem}
+      project={data.project}
+      units={unitsOf(problem, data.units)}
+      crews={data.crews}
+      tasks={changesRead ? data.tasks : undefined}
+      writer={writer}
+      settings={settingsWriter}
+    />
   )
   switch (kind) {
     case 'Problem': {
@@ -161,6 +192,7 @@ function pageFor(
             writer={writer}
             sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
             goes={appGoes(problem)}
+            waits={appWaits(problem)}
             shipped={
               <LiveNow
                 problem={problem}
@@ -181,6 +213,7 @@ function pageFor(
             sessions={data.sessions}
             sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
             goes={appGoes(problem)}
+            waits={appWaits(problem)}
             writer={writer}
           />
         )

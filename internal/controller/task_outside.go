@@ -113,7 +113,11 @@ func (w *outsideWorkers) reach(ctx context.Context) error {
 		return fmt.Errorf("the Git host of GitProvider %s reads no issue comments, which an outside run is read from",
 			unit.Spec.GitProviderRef.Name)
 	}
-	w.host, w.repo = host, host.Repository(unit.Repository())
+	repo, err := unitRepository(host, unit)
+	if err != nil {
+		return err
+	}
+	w.host, w.repo = host, repo
 	w.operator = cmp.Or(git.gitProvider.Status.OperatorLogin, git.creds.Username)
 	return nil
 }

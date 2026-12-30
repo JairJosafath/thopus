@@ -294,31 +294,50 @@ func (r *GitProviderReconciler) setCondition(ctx context.Context, gp *factoryv1b
 }
 
 // hookRepositories are the GitProvider's repositories the operator works
-// in: its Units' and its Problems', sorted (ports.EventHook.Repositories),
-// which a host whose owner is a user's account hooks one by one.
-func (r *GitProviderReconciler) hookRepositories(ctx context.Context, gp *factoryv1beta1.GitProvider) ([]string, error) {
+// in: those its Units and its Problems were made in, sorted
+// (ports.EventHook.Repositories), which a host whose owner is a user's
+// account hooks one by one. without are the others a Unit names, which it
+// may yet be made in, and the first name of a Problem that has another
+// (ports.EventHook.Without); one a Problem's spec.adopt asks for is in neither
+// until its file says yes.
+func (r *GitProviderReconciler) hookRepositories(ctx context.Context, gp *factoryv1beta1.GitProvider) (
+	repos, without []string, err error) {
 	var units factoryv1beta1.UnitList
 	if err := r.List(ctx, &units, client.InNamespace(gp.Namespace)); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var problems factoryv1beta1.ProblemList
 	if err := r.List(ctx, &problems, client.InNamespace(gp.Namespace)); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var repos []string
 	for _, c := range units.Items {
-		if c.Spec.GitProviderRef.Name == gp.Name && !slices.Contains(repos, c.Repository()) {
-			repos = append(repos, c.Repository())
+		if c.Spec.GitProviderRef.Name != gp.Name {
+			continue
+		}
+		if name := madeIn(&c); name != "" {
+			repos = append(repos, name)
+		}
+		// Not even an old hook is looked for before the file says yes (#994).
+		waits := awaitsFile(&c) && slices.ContainsFunc(problems.Items, func(p factoryv1beta1.Problem) bool {
+			return p.Name == c.Spec.ProblemRef.Name && askedToAdopt(&c, &p)
+		})
+		if !waits && !madeWhereNamed(&c) {
+			without = append(without, c.Repository())
 		}
 	}
 	for _, b := range problems.Items {
-		// A Problem written by hand has no repository.
-		if planned(&b) && b.Spec.GitProviderRef.Name == gp.Name {
-			repos = append(repos, model.ProblemRepository(b.Name))
+		// A Problem written by hand has no repository, and a new one none yet.
+		if planned(&b) && b.Spec.GitProviderRef.Name == gp.Name && b.Status.RepositoryURL != "" {
+			repos = append(repos, problemRepository(&b))
+			without = append(without, model.ProblemRepository(b.Name))
 		}
 	}
 	slices.Sort(repos)
-	return slices.Compact(repos), nil
+	repos = slices.Compact(repos)
+	slices.Sort(without)
+	return repos, slices.DeleteFunc(slices.Compact(without), func(name string) bool {
+		return slices.Contains(repos, name)
+	}), nil
 }
 
 // ensureEvents is Reconcile's work on the event hook, which writes status.
@@ -345,13 +364,14 @@ func (r *GitProviderReconciler) ensureEvents(ctx context.Context, gp *factoryv1b
 		return err
 	}
 	hookURL := model.GitEventsURL(r.GitEventsURL, gp.Namespace, gp.Name)
-	repos, err := r.hookRepositories(ctx, gp)
+	repos, without, err := r.hookRepositories(ctx, gp)
 	if err != nil {
 		return err
 	}
 	hostCtx, cancel := context.WithTimeout(ctx, eventsHostTimeout)
 	defer cancel()
-	changed, err := events.EnsureEventHook(hostCtx, ports.EventHook{URL: hookURL, Secret: secret, Repositories: repos})
+	changed, err := events.EnsureEventHook(hostCtx, ports.EventHook{URL: hookURL, Secret: secret, Repositories: repos,
+		Without: without})
 	if err != nil {
 		r.setEvents(ctx, gp, status, metav1.ConditionFalse, factoryv1beta1.ReasonEventsRegisterFailed,
 			fmt.Sprintf("Could not register the hook to %s on %s: %v", hookURL, gp.Spec.Owner, err))

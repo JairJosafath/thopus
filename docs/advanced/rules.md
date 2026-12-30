@@ -41,7 +41,15 @@ kubectl patch crew storefront -n webshop --type merge --patch-file own-rules.yam
 
 ![One rule and one cost limit on the app webshop, and what its crews have. The crew of orders-api has none of its own and takes the app's. So does the crew of a part that comes later, from its first change. The crew of storefront has its own, set by hand, and keeps them.](../drawings/crew-defaults.svg)
 
-`approval: null` on the crew gives it the app's again. A crew you wrote yourself has only its own.
+`approval: null` on the crew gives it the app's again. A crew you wrote yourself has the app's too, until it has its own
+([`after v0.34.1`](../reference/status.md)).
+
+Work you start by hand, with *Start a task* or a `Task` from a file, follows the rules of its part. It also waits for you
+when it names another reviewer than the part's crew has, or leaves out the crew's verifier
+([`after v0.34.1`](../reference/status.md)).
+
+Setting rules, naming who reviews, verifies or triages, and making a crew take the right to
+[change settings](../operate/access.md).
 
 ## Require approval for risky changes
 

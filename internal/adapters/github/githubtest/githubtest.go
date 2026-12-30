@@ -98,6 +98,9 @@ type Server struct {
 	// (apps.go).
 	tokens map[string]string
 	admin  string
+	// archived are the repositories SetArchived archived, and ownTokens the
+	// accounts SetToken gave a token (own.go).
+	archived, ownTokens map[string]bool
 	// accounts are AddAccount's, which hold no token (accounts.go).
 	accounts map[string]bool
 	acting   string
@@ -308,7 +311,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}{s.acting})
 	case r.Method == http.MethodGet && userPath.MatchString(r.URL.Path):
 		s.serveUser(w, userPath.FindStringSubmatch(r.URL.Path)[1])
-	case r.Method == http.MethodPost && r.URL.Path == "/api/v3/user/repos":
+	case r.Method == http.MethodGet && r.URL.Path == ownReposPath:
+		s.listOwnRepos(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == ownReposPath:
 		s.createRepo(w, r, s.acting)
 	case r.Method == http.MethodGet && orgRepos.MatchString(r.URL.Path):
 		s.listOrgRepos(w, orgRepos.FindStringSubmatch(r.URL.Path)[1])

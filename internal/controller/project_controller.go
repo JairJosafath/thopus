@@ -327,6 +327,7 @@ func (r *ProjectReconciler) rollUp(status *factoryv1beta1.ProjectStatus) {
 }
 
 func (r *ProjectReconciler) writeStatus(ctx context.Context, project *factoryv1beta1.Project, status *factoryv1beta1.ProjectStatus) error {
+	keepProjectDay(project, status)
 	if equality.Semantic.DeepEqual(&project.Status, status) {
 		return nil
 	}

@@ -18,6 +18,7 @@ const writer: ProblemWriter = {
   setSettings: async () => {},
   answerSourceRequest: async () => {},
   answerTemplate: async () => undefined,
+  setApproval: async () => undefined,
   addContextChange: async () => {},
 }
 
