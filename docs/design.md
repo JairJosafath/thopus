@@ -958,6 +958,27 @@ agents' code too and is fenced the same way (*Test environments*); the
 sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
 
+**The operator uses only the accounts it made** on Gitea, for a Unit's agents and for a
+Problem's planner. A person who signs in to that Gitea keeps their account, whatever its name.
+
+- *How it knows them.* By what only a site administrator or Gitea itself writes of an account,
+  never its holder: it is a local one (`source_id` 0), restricted, with its own name as
+  `login_name`; nobody ever signed in to it (`last_login`, which Gitea sets at each sign-in and
+  never clears); and it has no SSH key. Every release since v0.32.0 made its accounts so and kept
+  their passwords nowhere, so an upgrade asks nothing. An account that somebody signs in to
+  is never an agent's, whatever else Gitea says of it.
+- *Where that is kept.* In Gitea's own row of the account, and nowhere else. A backup of Gitea
+  holds the account and the proof together, so whichever is restored, they agree. A note in the cluster,
+  such as Gitea's ID of the account, could outlive the account it was about: a Gitea restored from an
+  older backup gives the same IDs again. The Secret with the bot's token is no proof either, so
+  the operator asks Gitea before each run.
+- *Any other account* of that name stays as it is: no password, right, token or
+  deletion. No run of that Unit starts, and its Task says `AgentAccountNotOurs` with what to do; a Problem is
+  `NeedsInput`. Other Units go on. Once the account has another name or is gone, the
+  operator makes its own, with a new token. A deleted Problem leaves such an account behind.
+- *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
+  no account whose name somebody else could have.
+
 A cluster can take a NetworkPolicy and ignore it, so the operator looks (#778,
 [plans/done/fence-noticed.md](plans/done/fence-noticed.md)): at its start, each hour
 (`--fence-check-interval`) and when the nodes change, three short-lived pods of
@@ -3311,8 +3332,23 @@ Advanced, with a sentence that says it is at the reader's own risk.
   starts over with a new Secret. *Replace the token* names the address the page showed and is refused when it has
   changed since; a new address always takes its token again, since a stored one goes only to the address it was
   given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
-  read only; a chat has no form for another server. A person adds
+  read only; a chat has no form for another server: it is disconnected, and another connected. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **Removing an entry** (#983, `ui/settings-remove.mjs`) can't be undone, so the page first says what stops, what is
+  lost, what stays and what becomes of the token, and the button is a second click. A chat, an environment, a Git host
+  and an agent go this way, and one's own outside agent in *Account settings*.
+  - *One in use is refused, with the names of what uses it*: a part that ships to the environment, an app or part on the
+    Git host, an app, crew, comparison or task that names the agent. A comparison or task that is over doesn't count.
+    The page and the server read the same rule (`ui/settings-uses.mjs`); the server lists afresh, and refuses when it
+    can't. This is a help and no guard, as no policy can look at other objects.
+  - *Only what the person read about goes*: the request names the `uid` and `generation` the page showed, and the delete
+    the `uid` and `resourceVersion` the server just read. The operator writes a status at any time, so a conflict is
+    looked at again, uses included, a few times.
+  - *Not offered* is what the next upgrade makes again (the install's agents and Git host), and what the page couldn't
+    bring back: a Git host with `ci` or `packages`, and an Argo CD environment.
+  - A chat that is connected next is a new Chat, so `thopus-chat` starts clean: it asks in the new rooms what still
+    waits for a person, and tells no history. No resource is changed by a removal but the one that goes, and its token
+    follows the rule for unused ones below.
 - **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.
   With one it asks nothing and uses it, whatever its name. With several it asks, and says which is chosen first: the
   one named `gitea`, the CRD's default, while it works, else the first that works. One that doesn't work can still be
@@ -3433,6 +3469,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Unit | `PATCH`, JSON patch | the whole `spec.deploy`, after a `test` of `metadata.generation` as the page read it: at most five entries, each only a `target` and an `after`. The server reads the Unit, refuses a generation that moved as a `409`, and puts back each entry's stored `version` and `approved`, so this write approves and pins nothing; one that carries either is refused. With `?dryRun=All` the API server only judges it; every other write refuses a dry run (#994) |
+| Unit | `PATCH`, JSON patch | going back to a version at one `spec.deploy` entry, and following new versions again: after a `test` of the whole entry as the page read it, its `version` and its `approved`, both the same version, or the `remove` of its `version`. An approval of another version is refused, and the `remove` approves nothing, so the newest waits for a yes again where one is needed (#994) |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
 | Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and links to *Settings*, *Agents*, which makes and changes them |
@@ -3474,7 +3511,7 @@ carries a Secret's data, and an API message that echoes the patch is replaced.
 The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
-Out of reach of an action: deletes, Secrets but the model keys above, the Git host and editing
+Out of reach of an action: deletes (an entry of *Settings* goes with the settings grant, #983, above), Secrets but the model keys above, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
 either: they are changed with the settings grant (#942, above), as approval rules are, which replaces
 decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).
@@ -4067,7 +4104,8 @@ reads, and opening a merge request would take the scope of the whole API,
   `thopus connect` turns the code into a token on the person's machine, which
   thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token.
 - **Implementer, spec writer and triager only.** An external Agent lists
-  the roles it may fill, and the CRD's enum holds no other: the reviewer
+  the roles it may fill, and the CRD's enum holds one other, `planner`, which
+  the operator refuses until #962 is built: the reviewer
   and the verifier decide the merge, a plan has no reviewer (a person, once #962 is
   built), and a judge's
   and a Benchmark's numbers are the measure. The operator runs a role
@@ -4091,7 +4129,9 @@ reads, and opening a merge request would take the scope of the whole API,
 - **A person registers it, as themselves.** The admission policy refuses a
   ServiceAccount's or a node's write that sets or changes an Agent's
   `external` block, and the block names the person whose delegate the
-  Agent is, in the API server's words.
+  Agent is, in the API server's words. One change is open to every person who may
+  change Agents: `stopped` to true, with the rest of the block as it was, since it
+  only takes access away. Only the delegate starts it again.
 - **Where the agent reaches the host.** The chart's Gitea answers in the
   cluster, on a port-forward, which a person runs, and at
   `gitea.externalURL` where one is set (#121), and registration is

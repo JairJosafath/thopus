@@ -33,6 +33,23 @@ describe('Settings in the demo (#940)', () => {
     expect(people()).toHaveLength(1)
     expect(JSON.stringify(data())).not.toContain(token)
   })
+  it('removes what nothing uses, and connects another chat (#983)', async () => {
+    const factory = new DemoFactorySource()
+    const settings = new DemoSettings(factory)
+    const data = () => factory.getSnapshot().data
+    const chat = data().chats.find((c) => c.metadata.name === 'webshop')!
+    const project = chat.metadata.namespace!
+    await settings.remove('chats', chat)
+    expect(data().chats).not.toContainEqual(chat)
+    await settings.connect(project, 'chats', { host: 'slack' })
+    expect(data().chats.some((c) => c.metadata.namespace === project)).toBe(true)
+
+    const used = data().deployTargets.find((t) =>
+      data().units.some((u) => u.spec.deploy?.some((d) => d.target === t.metadata.name)),
+    )!
+    await expect(settings.remove('environments', used)).rejects.toThrow('still used')
+    expect(data().deployTargets).toContainEqual(used)
+  })
   it('sets a new project up in a moment, with agents and a Git host (#945)', async () => {
     vi.useFakeTimers()
     try {

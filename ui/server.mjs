@@ -240,6 +240,8 @@ function requestJson(upstream, apiPath, { method = 'GET', search = '', contentTy
     )
     req.setTimeout(10_000, () => req.destroy(new Error(`${apiPath} took longer than 10 s`)))
     req.on('error', reject)
+    // Node says how long a body is for every method but DELETE (#983).
+    if (body !== undefined) req.setHeader('content-length', Buffer.byteLength(JSON.stringify(body)))
     req.end(body === undefined ? undefined : JSON.stringify(body))
   })
 }
@@ -439,6 +441,41 @@ function approvesDeploy(body) {
   const index = op(body[0], 'test', 'target')
   if (index === undefined || op(body[2], 'add', 'approved') !== index) return undefined
   return op(body[1], 'test', 'approved') === index || op(body[1], 'test', undefined, entry) === index ? body : undefined
+}
+
+/**
+ * A JSON patch of the version one spec.deploy entry stays on (#994): a `test`
+ * of the whole entry at index N as the page read it, then either an `add` of
+ * its version and one of its approved, both the same string, or a `remove` of
+ * the version the entry had. All on the same N. The one write goes back where
+ * a version needs a person's yes, as whoever sends it may give that yes too;
+ * an approval of another version is refused, so nothing is let in unseen. The
+ * test keeps a stale page from undoing what somebody else chose or approved.
+ * Returns the patch, or undefined.
+ */
+function keepsVersion(body) {
+  if (!Array.isArray(body) || (body.length !== 2 && body.length !== 3)) return undefined
+  const [test, ...writes] = body
+  if (!isObject(test) || test.op !== 'test' || Object.keys(test).sort().join() !== 'op,path,value') return undefined
+  const at = typeof test.path === 'string' ? /^\/spec\/deploy\/(?:0|[1-9][0-9]?)$/.exec(test.path)?.[0] : undefined
+  const entry = test.value
+  if (at === undefined || !isObject(entry) || typeof entry.target !== 'string') return undefined
+  const known = ['target', 'after', 'version', 'approved']
+  if (!Object.entries(entry).every(([k, v]) => known.includes(k) && typeof v === 'string')) return undefined
+  if (writes.length === 1) {
+    const [gone] = writes
+    const removes = isObject(gone) && gone.op === 'remove' && gone.path === `${at}/version`
+    return removes && Object.keys(gone).sort().join() === 'op,path' && entry.version ? body : undefined
+  }
+  const adds = (op, field) =>
+    isObject(op) &&
+    op.op === 'add' &&
+    op.path === `${at}/${field}` &&
+    Object.keys(op).sort().join() === 'op,path,value' &&
+    typeof op.value === 'string' &&
+    op.value !== ''
+  const [version, approved] = writes
+  return adds(version, 'version') && adds(approved, 'approved') && version.value === approved.value ? body : undefined
 }
 
 const DEPLOY_PATH = '/spec/deploy'
@@ -1021,6 +1058,16 @@ const ACTIONS = [
     path: resourcePath('units', true),
     type: JSON_PATCH,
     check: approvesDeploy,
+  },
+  {
+    what:
+      "keep one of a Unit's /spec/deploy entries on a version (a test of the whole entry /spec/deploy/N, then an add " +
+      'at its version and an add of the same version at its approved), or follow new versions again (the test, then a ' +
+      'remove of its version)',
+    method: 'PATCH',
+    path: resourcePath('units', true),
+    type: JSON_PATCH,
+    check: keepsVersion,
   },
   {
     what:

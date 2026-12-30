@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { useAdvanced } from '../../lib/prefs'
 import { failureOf, type Failure } from '../../model/settingsFailure'
 import { FormError } from '../problems/PromptForm'
-import { Button } from '../ui/kit'
+import { Button, type ButtonVariant } from '../ui/kit'
 import { SettingsCard } from './layout'
 
 export interface SettingField {
@@ -33,17 +33,22 @@ const isSecret = (f: SettingField) => f.type === 'secret' || f.type === 'file'
 export function SettingForm({
   title,
   about,
+  children,
   fields,
   initial = {},
   send,
   sendLabel,
   sendingLabel,
   sendingNote,
+  sendVariant = 'primary',
+  blocked = false,
   onDone,
   onCancel,
 }: {
   title: string
   about?: ReactNode
+  /** Read before the fields, where a line of text isn't enough. */
+  children?: ReactNode
   /** The fields for what is chosen so far. */
   fields: (values: Values) => SettingField[]
   initial?: Values
@@ -53,6 +58,9 @@ export function SettingForm({
   sendingLabel: string
   /** What happens meanwhile, for a write that takes longer than a moment. */
   sendingNote?: string
+  sendVariant?: ButtonVariant
+  /** Nothing can be sent now, and the text says why: only Cancel is there. */
+  blocked?: boolean
   onDone: () => void
   onCancel: () => void
 }) {
@@ -72,7 +80,7 @@ export function SettingForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (missing || sending) return
+    if (missing || sending || blocked) return
     const out: Values = {}
     for (const f of shown) if (values[f.key]?.trim()) out[f.key] = values[f.key].trim()
     const secrets = shown.filter(isSecret)
@@ -92,6 +100,7 @@ export function SettingForm({
   return (
     <SettingsCard small title={title} about={about}>
       <form ref={form} className="crew-form" onSubmit={submit} autoComplete="off" tabIndex={-1}>
+        {children}
         {shown.map((f) => {
           const at = `${id}-${f.key}`
           const common = {
@@ -193,9 +202,11 @@ export function SettingForm({
           )
         })}
         <div className="settings-form-actions">
-          <Button variant="primary" type="submit" disabled={sending || missing}>
-            {sending ? sendingLabel : sendLabel}
-          </Button>
+          {blocked ? null : (
+            <Button variant={sendVariant} type="submit" disabled={sending || missing}>
+              {sending ? sendingLabel : sendLabel}
+            </Button>
+          )}
           <Button variant="ghost" onClick={onCancel} disabled={sending}>
             Cancel
           </Button>

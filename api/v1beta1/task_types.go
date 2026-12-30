@@ -49,7 +49,7 @@ const (
 // TaskSpec is a goal for one Unit, done by an Agent: written here, or in an
 // issue of the Unit's repository. A Plan Task is a planning round of a
 // Problem instead: it names the Problem, and the Problem's repository holds the goal.
-// +kubebuilder:validation:XValidation:rule="has(self.kind) && self.kind == 'Plan' ? !has(self.issue) : has(self.goal) != has(self.issue)",message="set exactly one of goal and issue; a Plan Task has no issue"
+// +kubebuilder:validation:XValidation:rule="has(self.kind) && self.kind == 'Plan' ? !(has(self.goal) && has(self.issue)) : has(self.goal) != has(self.issue)",message="set exactly one of goal and issue; a Plan Task has at most one"
 // +kubebuilder:validation:XValidation:rule="has(self.unitRef) != has(self.problemRef)",message="set exactly one of unitRef and problemRef"
 // +kubebuilder:validation:XValidation:rule="!has(self.problemRef) || (has(self.kind) && self.kind == 'Plan')",message="problemRef needs kind Plan"
 // +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind != 'Plan' || has(self.problemRef)",message="a Plan Task needs a problemRef"
@@ -125,7 +125,10 @@ type TaskSpec struct {
 
 	// issue is the number of an issue in the Unit's repository whose title
 	// and body are the goal. The operator reads it before each run, labels it with
-	// the Task's progress, and closes it when the Task merges. It can't change.
+	// the Task's progress, and closes it when the Task merges. A Plan Task's is
+	// the round's issue in the Problem's repository, where the round is offered
+	// to an external planner; planned (#962), and nothing reads it yet. It
+	// can't change.
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="issue is immutable; create a new Task"
 	// +optional
@@ -680,7 +683,9 @@ type TaskSpecResult struct {
 }
 
 // TaskApproval is what a Crew's approval rules (its spec.approval) ask of a
-// Task's change, and who met it.
+// Task's change, and who met it. A Plan Task that ran outside the cluster needs
+// one whatever the rules say, planned (#962): require Person, commit the plan's
+// that waits, and approvedBy the person who approved exactly that commit.
 type TaskApproval struct {
 	// require is what the change needs before it merges: Person, a person's
 	// approval of its pull request after the agents'; Reviewer, the agents'

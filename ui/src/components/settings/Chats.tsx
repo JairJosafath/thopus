@@ -1,10 +1,12 @@
 // Chat in Settings (#940): each project's Slack or Matrix, whether it works, its people, and
-// the forms that connect one, replace its token or add the person themselves.
+// the forms that connect one, replace its token, add the person themselves or disconnect it, and then
+// connect another (#983).
 
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import { readOf, troublesOf } from '../../k8s/sources'
 import { RESOURCES, type Chat } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
+import { removeChat } from '../../model/removal'
 import { SECTION_GUIDES } from '../../model/settings'
 import { chatState } from '../../model/settingsState'
 import { chatToken } from '../../model/settingsTokens'
@@ -14,6 +16,7 @@ import { Button } from '../ui/kit'
 import { mayIn, NEW_TOKEN, projectField, StateOf, TokenNeeds, WhoChanges } from './entries'
 import { SettingsCard } from './layout'
 import { projectTitle, type SectionProps } from './Lists'
+import { RemoveForm } from './RemoveForm'
 import { SettingForm, type SettingField } from './SettingForm'
 import { useOpenForm } from './useOpenForm'
 import type { SettingsAccess } from './useSettings'
@@ -23,7 +26,8 @@ const HOSTS = [
   { value: 'matrix', label: 'Matrix' },
 ]
 
-type Open = { act: 'connect' } | { act: 'token' | 'digest' | 'me'; chat: Chat }
+type Open =
+  { act: 'connect'; project?: string } | { act: 'token' | 'digest' | 'me'; chat: Chat } | { act: 'remove'; chat: Chat }
 
 const isSlack = (chat: Chat) => chat.spec.host === 'slack'
 
@@ -37,11 +41,15 @@ function peopleOf(chat: Chat): { id: string; user: string }[] {
 export function ChatSection({ data, connection, access }: SectionProps & { access: SettingsAccess }) {
   const { open, done, doneRef, show, close } = useOpenForm<Open>()
   const me = useContext(SessionContext)?.user?.name
+  // The project whose chat was just disconnected: the next one is most likely for it.
+  const [left, setLeft] = useState<string>()
   const troubles = troublesOf(connection, RESOURCES.chats).filter((t) => t.code !== 404)
   // A project has one chat.
   const without = mayIn(access, data.projects).filter(
     (p) => !data.chats.some((c) => c.metadata.namespace === p.metadata.namespace),
   )
+  const another = without.some((p) => p.metadata.namespace === left) ? left : undefined
+  const project = (open?.act === 'connect' && open.project) || (without[0]?.metadata.namespace ?? '')
   return (
     <>
       <SettingsCard title="Chat" about="Slack or Matrix, where people get questions and approvals and answer them.">
@@ -87,6 +95,9 @@ export function ChatSection({ data, connection, access }: SectionProps & { acces
                     <Button variant="ghost" size="s" onClick={() => show({ act: 'token', chat: c })}>
                       Replace the token<span className="visually-hidden"> of {title}</span>
                     </Button>
+                    <Button variant="ghost" size="s" onClick={() => show({ act: 'remove', chat: c })}>
+                      Disconnect<span className="visually-hidden"> the chat of {title}</span>
+                    </Button>
                   </div>
                 ) : null}
               </div>
@@ -100,8 +111,8 @@ export function ChatSection({ data, connection, access }: SectionProps & { acces
         ) : null}
         {without.length ? (
           <div className="settings-form-actions">
-            <Button variant="secondary" size="s" onClick={() => show({ act: 'connect' })}>
-              Connect a chat
+            <Button variant="secondary" size="s" onClick={() => show({ act: 'connect', project: another })}>
+              {another ? 'Connect another chat' : 'Connect a chat'}
             </Button>
           </div>
         ) : null}
@@ -109,9 +120,9 @@ export function ChatSection({ data, connection, access }: SectionProps & { acces
           access={access}
           projects={data.projects}
           guide={SECTION_GUIDES.chat}
-          what="connect a chat or add yourself to one"
+          what="connect or disconnect a chat, or add yourself to one"
         >
-          Whoever installed thopus connects a chat and says who is who in it.
+          Whoever installed thopus connects or disconnects a chat and says who is who in it.
         </WhoChanges>
       </SettingsCard>
       {open?.act === 'connect' ? (
@@ -119,7 +130,7 @@ export function ChatSection({ data, connection, access }: SectionProps & { acces
           key="connect"
           title="Connect a chat"
           about="A project has one chat. Which app and server it is on, and how its rooms are named, can’t change later."
-          initial={{ project: without[0]?.metadata.namespace ?? '', host: 'slack' }}
+          initial={{ project, host: 'slack' }}
           fields={(v) => [
             ...projectField(without),
             { key: 'host', label: 'Which one', options: HOSTS },
@@ -134,15 +145,8 @@ export function ChatSection({ data, connection, access }: SectionProps & { acces
             ...tokenFields(v.host),
             { ...idField(v.host === 'slack'), optional: true },
           ]}
-          send={({
-            project = without[0]?.metadata.namespace ?? '',
-            host,
-            homeserver,
-            aliasPrefix,
-            me: id,
-            ...credential
-          }) =>
-            access.writer.connect(project, 'chats', {
+          send={({ project: chosen = project, host, homeserver, aliasPrefix, me: id, ...credential }) =>
+            access.writer.connect(chosen, 'chats', {
               host,
               ...(homeserver ? { homeserver } : {}),
               ...(aliasPrefix ? { aliasPrefix } : {}),
@@ -154,6 +158,18 @@ export function ChatSection({ data, connection, access }: SectionProps & { acces
           sendingLabel="Connecting…"
           onDone={() => close('Connected. thopus makes the rooms now, and invites the people listed.')}
           onCancel={() => close()}
+        />
+      ) : open?.act === 'remove' ? (
+        <RemoveForm
+          key={`remove/${open.chat.metadata.uid}`}
+          removal={removeChat(open.chat, projectTitle(data, open.chat))}
+          entry={open.chat}
+          data={data}
+          access={access}
+          onClose={(said) => {
+            if (said) setLeft(open.chat.metadata.namespace)
+            close(said)
+          }}
         />
       ) : open ? (
         <ChatForm key={`${open.act}/${open.chat.metadata.uid}`} open={open} access={access} me={me} onClose={close} />
@@ -203,7 +219,7 @@ function ChatForm({
   me,
   onClose,
 }: {
-  open: Extract<Open, { chat: Chat }>
+  open: { act: 'token' | 'digest' | 'me'; chat: Chat }
   access: SettingsAccess
   me: string | undefined
   onClose: (said?: string) => void
@@ -259,8 +275,8 @@ function ChatForm({
               nowhere else.
             </>
           )}{' '}
-          A chat can’t move to another server, as the people in it trust who runs this one: whoever installed thopus can
-          take it away, and then you connect a new one.
+          A chat can’t move to another server, as the people in it trust who runs this one: disconnect it, and connect
+          another.
         </>
       }
       fields={() => tokenFields(host)}

@@ -3,7 +3,7 @@
 // no answer holds it.
 
 import { signedFetch } from './account'
-import type { ExternalRole } from './types'
+import type { ExternalRole, K8sObject } from './types'
 import { ApiError } from './watch'
 
 export type SettingsKind = 'git-hosts' | 'environments' | 'chats'
@@ -12,10 +12,11 @@ export type EntryKind = SettingsKind | 'agents' | 'outside-agents'
 
 /**
  * Where a write stopped: before anything was sent on (form, read, check), at one of its three steps, or at a
- * crew. A new project's are its place, thopus letting the person into it, and the project itself.
+ * crew. A new project's are its place, thopus letting the person into it, and the project itself; `remove` is
+ * the one step of a removal.
  */
 export type SettingsStep =
-  'form' | 'read' | 'check' | 'note' | 'token' | 'entry' | 'crew' | 'place' | 'opened' | 'project'
+  'form' | 'read' | 'check' | 'note' | 'token' | 'entry' | 'crew' | 'place' | 'opened' | 'project' | 'remove'
 
 const STEPS: readonly string[] = [
   'form',
@@ -28,6 +29,7 @@ const STEPS: readonly string[] = [
   'place',
   'opened',
   'project',
+  'remove',
 ] satisfies SettingsStep[]
 
 /** A refused write, with the step it stopped at when the server said. */
@@ -88,6 +90,8 @@ export interface SettingsWriter {
   giveWork: (project: string, agent: string, work: Work) => Promise<void>
   /** Takes it off every crew of the project; `instead` says who does a job that a crew can't go without. */
   stopWork: (project: string, agent: string, instead: Partial<Record<ExternalRole, string>>) => Promise<void>
+  /** Removes the entry the page showed, for good: one that changed since, or that something uses, is refused. */
+  remove: (kind: EntryKind, entry: K8sObject) => Promise<void>
 }
 
 async function send(method: string, path: string, body?: object, fetchImpl: typeof fetch = signedFetch) {
@@ -133,4 +137,6 @@ export const LIVE_SETTINGS: SettingsWriter = {
     void (await send('POST', at(project, 'outside-agents', agent, 'work'), work)),
   stopWork: async (project, agent, instead) =>
     void (await send('POST', at(project, 'outside-agents', agent, 'stop'), { instead })),
+  remove: async (kind, { metadata: { namespace = '', name, uid, generation } }) =>
+    void (await send('POST', at(namespace, kind, name, 'remove'), { uid, generation })),
 }

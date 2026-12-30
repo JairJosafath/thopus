@@ -9,6 +9,7 @@ import { canWrite } from '../../k8s/session'
 import type { Crew, Problem, Unit } from '../../k8s/types'
 import { setDeploys, type DeployChange, type DeployFailure, type UnitWriter } from '../../k8s/units'
 import { SessionContext } from '../../lib/hooks'
+import { deploysOf } from '../../model/deploys'
 import { titleOf } from '../../model/describe'
 import { environmentState } from '../../model/settingsState'
 import {
@@ -159,6 +160,7 @@ export function WhereItGoes({
           />
         ) : null}
         <Faults stops={route.stops} places={places} />
+        <Kept ns={ns} units={units} />
         {!route.stops.length && !(first.length && last.length) ? (
           <p className="field-hint">
             For staging, then production you need one environment for each: there is none for{' '}
@@ -373,6 +375,19 @@ function Faults({ stops, places: { targets } }: { stops: Stop[]; places: Places 
       {clash ? <p className="where-fault">{clashWords(clash)}</p> : null}
     </>
   )
+}
+
+/** The parts that a person keeps on a version (GoBack), so that nobody forgets that newer ones wait. */
+function Kept({ ns, units }: { ns: string; units: Unit[] }) {
+  const kept = units.flatMap((unit) => deploysOf(unit).flatMap((d) => (d.pinned ? [{ unit, ...d }] : [])))
+  return kept.map(({ unit, target, pinned }) => (
+    <p key={`${unit.metadata.name}/${target}`} className="where-fault">
+      {titleOf(unit)} is kept on {pinned} in {target}: newer versions wait.{' '}
+      <a href={pageHref(ns, 'Unit', unit.metadata.name)}>
+        Change that on its page<span className="visually-hidden">: {titleOf(unit)}</span>
+      </a>
+    </p>
+  ))
 }
 
 const clashWords = ([a, b]: [string, string]) =>

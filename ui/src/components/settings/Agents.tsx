@@ -1,8 +1,9 @@
 // Agents in Settings (#942): who plans, builds and reviews, with the forms that change one, make one and
-// take one back to the release's choice. An outside agent is listed; who it acts for has
+// take one back to the release's choice or remove it (#983). An outside agent is listed; who it acts for has
 // its forms, in Account settings.
 
 import { useContext } from 'react'
+import { whyKept } from '../../../settings-uses.mjs'
 import { signInState } from '../../k8s/session'
 import { readOf, troublesOf } from '../../k8s/sources'
 import { RESOURCES, type Agent } from '../../k8s/types'
@@ -16,6 +17,7 @@ import {
   TOOL_OPTIONS,
   type AgentField,
 } from '../../model/agentSettings'
+import { removeAgent } from '../../model/removal'
 import { limitsOf, SECTION_GUIDES, toolOf } from '../../model/settings'
 import { accountHref, settingsHref } from '../objects/links'
 import { PanelState } from '../PanelState'
@@ -23,12 +25,13 @@ import { Button } from '../ui/kit'
 import { mayIn, projectField, WhoChanges } from './entries'
 import { SettingsCard } from './layout'
 import { projectTitle, Table, type SectionProps } from './Lists'
+import { RemoveForm } from './RemoveForm'
 import { checked, SettingForm, type SettingField, type Values } from './SettingForm'
 import { useOpenForm } from './useOpenForm'
 import type { SettingsAccess } from './useSettings'
 
 /** `agent` is the one the form opened on: its version goes along, so a later change is not written over. */
-type Open = { act: 'add' } | { act: 'change' | 'release'; agent: Agent }
+type Open = { act: 'add' } | { act: 'change' | 'release' | 'remove'; agent: Agent }
 
 const RUNS_AFTER = 'A run under way keeps what it started with; the next one takes this.'
 
@@ -73,6 +76,11 @@ export function AgentsSection({ data, connection, pageHref, access }: SectionPro
                             Back to the release’s choice<span className="visually-hidden"> of {a.metadata.name}</span>
                           </Button>
                         ) : null}
+                        {whyKept('agents', a) ? null : (
+                          <Button variant="ghost" size="s" onClick={() => show({ act: 'remove', agent: a })}>
+                            Remove<span className="visually-hidden"> {name}</span>
+                          </Button>
+                        )}
                       </span>
                     ) : null}
                   </th>
@@ -103,10 +111,13 @@ export function AgentsSection({ data, connection, pageHref, access }: SectionPro
           {projects.length ? (
             <p className="settings-how">
               Whoever runs the cluster sets what an agent’s machine has on it and where it runs.
+              {data.agents.some((a) => access.may(a.metadata.namespace) === 'act' && whyKept('agents', a))
+                ? ' The agents that came with thopus can’t be removed here: the next upgrade would bring them back. Whoever installed thopus can leave them out.'
+                : null}
               {data.agents.some((a) => a.spec.harness === 'external') ? (
                 <>
                   {' '}
-                  An agent outside thopus is changed by the person it acts for, in{' '}
+                  An agent outside thopus is changed or removed by the person it acts for, in{' '}
                   <a href={accountHref('agents')}>Account settings</a>.
                 </>
               ) : null}
@@ -129,9 +140,9 @@ export function AgentsSection({ data, connection, pageHref, access }: SectionPro
           access={access}
           projects={data.projects}
           guide={SECTION_GUIDES.agents}
-          what="change an agent or add one"
+          what="change, add or remove an agent"
         >
-          Whoever installed thopus changes an agent or adds one.
+          Whoever installed thopus changes, adds or removes an agent.
         </WhoChanges>
         {signedIn ? (
           <p className="settings-how">
@@ -172,6 +183,15 @@ export function AgentsSection({ data, connection, pageHref, access }: SectionPro
         />
       ) : open?.act === 'change' ? (
         <ChangeForm key={`change/${open.agent.metadata.uid}`} agent={open.agent} access={access} onClose={close} />
+      ) : open?.act === 'remove' ? (
+        <RemoveForm
+          key={`remove/${open.agent.metadata.uid}`}
+          removal={removeAgent(open.agent)}
+          entry={open.agent}
+          data={data}
+          access={access}
+          onClose={close}
+        />
       ) : open ? (
         <ReleaseForm key={`release/${open.agent.metadata.uid}`} agent={open.agent} access={access} onClose={close} />
       ) : null}
