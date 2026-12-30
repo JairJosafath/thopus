@@ -279,6 +279,44 @@ lacks "the key is on no command line" "$(cat "$T/calls")" "Authorization"
 page 'R\\&amp;D'
 holds "a label the page changed fails (#370)" "$out" "FAIL Accept is saved, with the label as it was"
 
+# --- a failed check saves what the cluster was doing, and nothing of a Secret (#1023)
+hidden=$(LC_ALL=C tr -dc 'a-zA-Z0-9' </dev/urandom | head -c 32); export hidden
+state_arms='*"get secrets -A"*) [ ! -f "$T/no-secrets" ] || exit 1
+    printf "{\"items\":[{\"type\":\"Opaque\",\"data\":{\"token\":\"%s\",\"user\":\"%s\"}}]}" "$(printf %s "$hidden" | base64 | tr -d "\n")" "$(printf admin | base64)" ;;
+  *"logs deployment/thopus-controller-manager"*) echo "admin made a pod with $hidden, twice $hidden." ;;
+  *"get pods -l factory.thopus.io/ci-runner"*) echo pod/ci-gitea-go-abc ;;
+  *"logs pod/ci-gitea-go-abc"*) echo "runner is not registered $hidden" ;;
+  *"get pods -A"*) echo "{\"items\":[{\"metadata\":{\"namespace\":\"webshop\",\"name\":\"ci-gitea-go-abc\",\"annotations\":{\"factory.thopus.io/runner-fate\":\"lost\"}},\"spec\":{\"containers\":[{\"env\":[{\"name\":\"A\",\"value\":\"of-the-spec\"}]}]},\"status\":{\"phase\":\"Running\",\"containerStatuses\":[{\"name\":\"runner\",\"restartCount\":1,\"lastState\":{\"terminated\":{\"reason\":\"OOMKilled\",\"exitCode\":137}}}]}}]}" ;;
+  *"get events -A"*) echo "FailedScheduling $hidden" ;;
+  *"get projects.factory.thopus.io,"*) echo "kind: List" ;;'
+state_curl='*actions/jobs?status=queued*) echo "{\"jobs\":[{\"id\":7,\"name\":\"check\",\"status\":\"queued\",\"labels\":[\"go\"]}]}" ;;
+  *actions/runners*) echo "{\"runners\":[{\"id\":3,\"name\":\"ci-gitea-go-abc\",\"status\":\"offline\",\"busy\":false,\"token\":\"of-the-runner\",\"labels\":[{\"name\":\"go\"}]}]}" ;;
+  *3300/api*) ;; *) exit 7 ;;'
+left="*'get pvc -A'*) echo '{\"items\":[{\"metadata\":{\"namespace\":\"webshop\",\"name\":\"c4-go-cache-ci\"}}]}' ;; *'get pv '*) echo '{\"items\":[]}' ;;"
+saved=$T/evidence/project-gone-failed
+rm -rf "$T/evidence"; new; answers "$secret_arms $state_arms $left" "$state_curl"
+EVIDENCE=$T/evidence run project-gone
+check "saving the state leaves the check failed" "$code" 1
+holds "it says where the state is" "$out" "what the cluster was doing is in project-gone-failed"
+holds "the operator's log, without the Secret's value" "$(cat "$saved/operator.log")" "admin made a pod with <hidden>, twice <hidden>."
+holds "the CI runner's log" "$(cat "$saved/runner-ci-gitea-go-abc.log")" "runner is not registered <hidden>"
+holds "of the container that holds no token" "$(cat "$T/calls")" "logs pod/ci-gitea-go-abc -c runner"
+check "how a pod's container ended before" "$(jq -r '.[0] | "\(.runner | to_entries[0].value) \(.containers[0].lastState.terminated.reason)"' "$saved/pods.json")" "lost OOMKilled"
+holds "the events" "$(cat "$saved/events.txt")" "FailedScheduling"
+holds "the project's objects" "$(cat "$saved/objects.yaml")" "kind: List"
+holds "Gitea's queue" "$(cat "$saved/queue.txt")" '"name":"check","status":"queued","labels":["go"]'
+holds "and its runners" "$(cat "$saved/queue.txt")" '"name":"ci-gitea-go-abc","status":"offline","busy":false'
+for word in "$hidden" of-the-spec of-the-runner; do
+  check "no file holds a credential or a pod's spec" "$(grep -rlF "$word" "$T/evidence" | wc -l | tr -d ' ')" 0
+done
+lacks "a Secret's value is on no command line" "$(cat "$T/calls")" "$hidden"
+rm -rf "$T/evidence"; : >"$T/no-secrets"
+EVIDENCE=$T/evidence run project-gone
+check "Secrets that can't be read: no state, the check still failed" "$code $(find "$T/evidence" -type f 2>/dev/null | wc -l | tr -d ' ')" "1 0"
+rm "$T/no-secrets"; new; answers "$secret_arms $state_arms *'get pvc -A'*|*'get pv '*) echo '{\"items\":[]}' ;;" "$state_curl"
+EVIDENCE=$T/evidence run project-gone
+check "a check that passes saves nothing" "$code $(find "$T/evidence" -type f 2>/dev/null | wc -l | tr -d ' ')" "0 0"
+
 # --- the library: a password goes to curl on stdin, quoted
 (
   # shellcheck disable=SC2030
