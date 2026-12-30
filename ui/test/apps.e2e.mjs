@@ -71,7 +71,8 @@ describe('the idea owner’s home: My apps and the app page (#570)', () => {
   it('lands on My apps: a card per app with its status sentence, and New idea its one primary action', async () => {
     await page.goto(`${base}/`)
     await myApps().waitFor({ timeout: 10000 })
-    assert.equal(new URL(page.url()).searchParams.get('area'), 'problems')
+    // The page shows at once; the address names it once the server has said who is signed in (#933).
+    await page.waitForURL(/[?&]area=problems/, { timeout: 10000 })
     await card('loyalty-points').getByText('The planner has a question for you.').waitFor({ timeout: 10000 })
     assert.match(await card('loyalty-points').textContent(), /Next\s*Answer it: your answer starts round 2\./)
     assert.match(await card('loyalty-points').textContent(), /\$0\.10 so far/)

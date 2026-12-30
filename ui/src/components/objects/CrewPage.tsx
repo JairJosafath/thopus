@@ -38,6 +38,7 @@ import { scheduleProposals, writtenZone, type ScheduleField, type SchedulePropos
 import { AgentName, OutsideLosses, OutsideMark, Said, When } from '../bits'
 import { ExternalLinkIcon } from '../icons'
 import { ObjectHeader, type OutLink } from '../ObjectHeader'
+import { CantAct, OwnRisk } from '../WhoActs'
 import {
   CrewPauseButton,
   CrewPauseRunsButton,
@@ -83,6 +84,7 @@ export function CrewPage({
   const problem = unit?.spec.problemRef.name
   const madeBy = problems.find((b) => b.status?.created?.some((c) => c.kind === 'Crew' && c.name === name))
   const release = crew.status?.lastRelease
+  const next = crewNextStep(crew, problems)
   const links: OutLink[] = []
   if (unit?.status?.repositoryURL) links.push({ href: unit.status.repositoryURL, label: 'Its repository' })
   if (release?.runURL) links.push({ href: release.runURL, label: `Release ${release.tag}’s CI run` })
@@ -123,10 +125,18 @@ export function CrewPage({
         childrenTitle="Its Tasks"
         children={crewTasks(crew, tasks)}
         links={links}
-        next={crewNextStep(crew, problems)}
+        next={next}
         actions={
-          acts === 'act' ? (
+          acts !== 'act' && next?.action ? (
+            <CantAct
+              can={acts === 'sign-in' ? 'signIn' : 'off'}
+              what={next.action === 'rerun' ? 're-run its failed runs' : 'resume this crew'}
+            />
+          ) : acts === 'act' ? (
             <>
+              {next?.action === 'rerun' ? (
+                <RerunButton key={`${release?.tag}|${release?.rerunTime ?? ''}`} crew={crew} writer={writer} />
+              ) : null}
               <CrewPauseRunsButton crew={crew} writer={writer} />
               <CrewPauseButton crew={crew} writer={writer} />
             </>
@@ -452,6 +462,7 @@ export function ProposalsPanel({
   const result = useRef<HTMLParagraphElement>(null)
   const listed = taken !== undefined && inUse.some((u) => u.proposal.name === taken)
   const [advanced] = useAdvanced()
+  const acts = useActs()
   useEffect(() => {
     if (!listed) return
     // Only focus that went with the row: a person who moved on meanwhile stays where they are.
@@ -485,13 +496,22 @@ export function ProposalsPanel({
       {offered.length ? (
         <>
           <h3 className="object-section">Not in use by this Crew</h3>
-          <p className="panel-text">
-            {writer
-              ? 'Taking one adds it to the Crew’s schedules as it is written here. A proposal is written for no one place, so you say which time zone its cron is read in.'
-              : advanced
-                ? `To take one, add it to this Crew’s spec.schedules under its name, with the time zone its cron is read in (kubectl edit crew ${crew.metadata.name} -n ${ns}).`
-                : 'This page takes one once whoever runs thopus turns its actions on; until then, ask them to.'}
-          </p>
+          {writer ? (
+            <p className="panel-text">
+              {
+                'Taking one adds it to the Crew’s schedules as it is written here. A proposal is written for no one place, so you say which time zone its cron is read in.'
+              }
+            </p>
+          ) : (
+            <CantAct can={acts === 'sign-in' ? 'signIn' : 'off'} what="take one" />
+          )}
+          {!writer && advanced ? (
+            <OwnRisk>
+              <p className="panel-text">
+                {`To take one, add it to this Crew’s spec.schedules under its name, with the time zone its cron is read in (kubectl edit crew ${crew.metadata.name} -n ${ns}).`}
+              </p>
+            </OwnRisk>
+          ) : null}
           {writer ? <TimeZoneList id={zones} /> : null}
           <ol className="routes">
             {offered.map((p) => (
@@ -612,9 +632,6 @@ function CrewReleasePanel({
       ) : (
         <p className="muted small">No release yet.</p>
       )}
-      {acts === 'act' && release?.run === 'Failed' ? (
-        <RerunButton key={`${release.tag}|${release.rerunTime ?? ''}`} crew={crew} writer={writer} />
-      ) : null}
       {acts === 'act' ? (
         <ReleaseForm crew={crew} writer={writer} problem={setBy} problemWriter={problemWriter} />
       ) : null}

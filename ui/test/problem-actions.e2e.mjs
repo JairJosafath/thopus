@@ -150,7 +150,7 @@ describe('the Problem page’s actions', () => {
     const add = settings().getByRole('form', { name: "Publish an app's releases" })
     await add.getByLabel('App', { exact: true }).selectOption('storefront')
     await add.getByLabel(/^GitHub repository/).fill('webshop-co/storefront')
-    await add.getByLabel(/^Token Secret/).fill('github-token')
+    await add.getByLabel(/^Token secret/).fill('github-token')
     await add.getByLabel(/^Tag prefix/).fill('web-')
     const entry = {
       unit: 'storefront',

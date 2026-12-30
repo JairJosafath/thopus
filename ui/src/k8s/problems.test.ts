@@ -224,6 +224,20 @@ describe('LiveProblemWriter', () => {
     expect(init.body).toBe('[{"op":"add","path":"/spec/prompts/-","value":"Add a weekly summary"}]')
   })
 
+  it.each(['Yes', 'No'] as const)(
+    'PATCHes a person’s %s to the template with the files shown (#935)',
+    async (answer) => {
+      const fetchImpl = vi.fn(async () => respond(200, {}))
+      const digest = `sha256:${'0a1b2c3d'.repeat(8)}`
+      await new LiveProblemWriter('k8s', fetchImpl).answerTemplate('webshop', 'plant-care', digest, answer)
+      const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+      expect(url).toBe('k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems/plant-care')
+      expect(init.method).toBe('PATCH')
+      expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/merge-patch+json')
+      expect(JSON.parse(init.body as string)).toEqual({ spec: { templateAnswer: { digest, answer } } })
+    },
+  )
+
   it.each([true, false])('PATCHes spec.paused to %s', async (paused) => {
     const fetchImpl = vi.fn(async () => respond(200, {}))
     await new LiveProblemWriter('k8s', fetchImpl).setPaused('webshop', 'plant-care', paused)

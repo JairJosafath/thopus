@@ -694,7 +694,7 @@ describe('deploys (#1163)', () => {
     )
   })
 
-  it('shows a Unit’s deploys, and the kubectl line that approves the version waiting, with actions off', () => {
+  it('shows a Unit’s deploys, and who may approve the version waiting, with actions off (#935)', () => {
     const html = page('Unit', 'orders-api')
     const t = text(html)
     expect(t).toContain('Where it ships')
@@ -702,7 +702,10 @@ describe('deploys (#1163)', () => {
     expect(html).toContain('href="https://github.com/webshop-co/orders-staging/releases/tag/v0.2.0"')
     expect(t).toContain('prod Waiting Healthy')
     expect(t).toContain('Runs v0.1.0 Wanted v0.2.0 Approved v0.1.0')
-    expect(t).toContain('v0.2.0 waits for a person’s approval to ship to prod. To approve it, run:')
+    expect(t).toContain('v0.2.0 waits for a person’s approval to ship to prod.')
+    expect(t).toContain('This page can’t approve it: changes are turned off here. See who may change things')
+    // These specs read the pages in Advanced mode: the line stands under whose risk it is.
+    expect(t).toMatch(/For people who know Kubernetes, at your own risk\. kubectl -n webshop patch unit orders-api/)
     expect(html).toContain('/spec/deploy/1/approved')
     expect(html).not.toContain('Approve v0.2.0')
   })
@@ -716,7 +719,7 @@ describe('deploys (#1163)', () => {
     const t = text(page('Unit', 'orders-api', story))
     expect(t).toContain('Runs v0.1.0 Wanted v0.2.0 After staging Approved v0.1.0')
     expect(t).toContain(message)
-    expect(t).not.toContain('To approve it, run:')
+    expect(t).not.toContain('waits for a person’s approval')
   })
 
   it('offers the approval as a button with actions on', () => {
@@ -730,7 +733,7 @@ describe('deploys (#1163)', () => {
     expect(html).not.toContain('kubectl -n webshop patch')
   })
 
-  it('asks a person signed out to sign in, and still gives the kubectl line', () => {
+  it('asks a person signed out to sign in, with the kubectl line under whose risk it is (#935)', () => {
     const html = page('Unit', 'orders-api', demoStory(NOW), LIVE, {
       actions: true,
       mode: 'oidc',
@@ -738,8 +741,8 @@ describe('deploys (#1163)', () => {
       login: '/ui/login',
       logout: '/ui/logout',
     })
-    expect(text(html)).toContain('Sign in to approve it here, or run:')
-    expect(html).toContain('kubectl -n webshop patch unit orders-api')
+    expect(text(html)).toContain('Sign in to approve it.')
+    expect(text(html)).toMatch(/at your own risk\. kubectl -n webshop patch unit orders-api/)
   })
 
   it('shows no deploys on a Unit that names no target', () => {

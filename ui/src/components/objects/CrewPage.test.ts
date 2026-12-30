@@ -82,7 +82,9 @@ describe('the Crew page’s actions', () => {
 
   it('says to sign in instead, with OIDC and nobody signed in', () => {
     const html = render(SIGNED_OUT, crew('Failed'))
-    expect(html).toContain('Sign in to pause this Crew')
+    // The failed run is what to do now; pausing and the settings ask for the same sign-in.
+    expect(html).toContain('to re-run its failed runs.')
+    expect(render(SIGNED_OUT, crew('Succeeded'))).toContain('to pause this crew or change its settings.')
     expect(html).toContain('href="/ui/login?return=%2F"')
     for (const control of CONTROLS) expect(html).not.toContain(control)
   })

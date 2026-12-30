@@ -18,6 +18,7 @@ const writer: ProblemWriter = {
   setPauseRuns: async () => {},
   setSettings: async () => {},
   answerSourceRequest: async () => {},
+  answerTemplate: async () => undefined,
   addContextChange: async () => {},
 }
 const NOW = Date.parse('2026-12-08T12:00:00Z')
@@ -130,7 +131,9 @@ describe('the app page (#570)', () => {
   it('answers a request with Accept and Decline only with actions on, and never says kubectl', () => {
     const off = page('product-feedback', OFF)
     expect(off).not.toContain('>Accept<')
-    expect(text(off)).toContain('once whoever runs thopus turns its actions on')
+    expect(text(off)).toContain(
+      'This page can’t accept or decline it: changes are turned off here. See who may change things',
+    )
     const on = page('product-feedback', ACTING)
     expect(on).toMatch(/<button[^>]*>Accept<\/button>/)
     expect(on).toMatch(/<button[^>]*>Decline<\/button>/)

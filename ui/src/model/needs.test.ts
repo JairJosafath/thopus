@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Problem, Condition, Unit, Crew, Project, StandardFile, Task } from '../k8s/types'
 import { byProject, kindCounts, needs, type Need, type NeedsInput } from './needs'
+import { docs } from './versions'
 
+const RELEASES_GUIDE = docs('guides/publish-releases.md')
 const T = '2026-06-01T10:00:00Z'
 const cond = (type: string, status: Condition['status'], reason: string, message: string): Condition => ({
   type,
@@ -157,7 +159,7 @@ describe('needs', () => {
         kind: 'Unit',
         reason: 'NoMatchingCheck',
         message: 'main’s head reports no check matching check*; it reports ci / test (push)',
-        links: ['https://git.example/shop/api'],
+        links: ['https://git.example/shop/api', docs('guides/adopt.md')],
         place: 'Unit',
       },
     },
@@ -405,6 +407,7 @@ describe('needs', () => {
         kind: 'Crew',
         reason: 'WaitsForRelease',
         message: 'Waits for the tag engine/v0.15.1 on acme/cel-lens: Unauthorized, GitHub refused the token',
+        links: [RELEASES_GUIDE],
         place: 'Crew',
       },
     },
@@ -513,7 +516,7 @@ describe('needs', () => {
         kind: 'Crew',
         reason,
         message: 'The Go proxy says: not found',
-        links: ['https://github.com/acme/lens/tree/engine/v0.2.0'],
+        links: ['https://github.com/acme/lens/tree/engine/v0.2.0', RELEASES_GUIDE],
         place: 'Crew',
       },
     })),
