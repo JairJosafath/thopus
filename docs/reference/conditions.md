@@ -357,7 +357,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | --- | --- |
 | `NoCIResult` | No result: no run or runner for 30 minutes, 6 hours queued, or over 3h15 running. |
 | `RunnerOutOfSpace` | Disk full. |
-| `RunnerOutOfMemory` | Killed for memory three times in a round. |
+| `RunnerOutOfMemory` | Killed for memory three times in a round: raise `runners.<label>.resources.limits.memory`, or free memory on the node. |
 | `RunnerLost` | Runner stopped mid-job three times in a round. |
 | `ApprovalRanOut` | CI keeps outlasting a protected-files approval. |
 

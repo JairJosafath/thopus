@@ -1,0 +1,38 @@
+alt: >-
+  Your own AI plans an app. You enter an idea. thopus offers the work on the Git host. Your AI, on your laptop, claims
+  it and pushes a plan. thopus checks the plan; one that breaks a rule goes back with the reasons. One that passes waits
+  for you: you ask for changes, or approve it, and then thopus makes the parts, the first issues and the context.
+draw:
+  - row:
+      - {box: Your idea, id: idea, role: you, icon: person}
+      - {box: Offer, id: offer, role: git, icon: gitea, text: A comment on the Git host.}
+      - {box: Your AI, id: ai, role: you, icon: claude-code, text: On your laptop. Your own login.}
+    gap: 90
+  - row:
+      - {box: App, id: app, role: operator, icon: operator, text: "Parts, first issues, context."}
+      - {box: You approve, id: approve, role: you, icon: person, text: Nothing is made before.}
+      - {box: Check, id: check, role: operator, icon: operator, text: Every rule of an inside plan.}
+    gap: 90
+links:
+  - idea -> offer
+  - "offer -> ai: claimed"
+  - "ai -> check: plan pushed"
+  - {check -> ai: refused, role: fence, style: dashed}
+  - "check -> approve: passed"
+  - {approve -> ai: changes asked, style: dashed}
+  - "approve -> app: approved"
+phone:
+  draw:
+    - {box: Your idea, id: idea, role: you, icon: person}
+    - {box: Offer, id: offer, role: git, icon: gitea, text: A comment on the Git host.}
+    - {box: Your AI, id: ai, role: you, icon: claude-code, text: On your laptop. Your own login.}
+    - {box: Check, id: check, role: operator, icon: operator, text: Every rule of an inside plan.}
+    - {box: You approve, id: approve, role: you, icon: person, text: Nothing is made before.}
+    - {box: App, id: app, role: operator, icon: operator, text: "Parts, first issues, context."}
+  links:
+    - idea -> offer
+    - "offer -> ai: claimed"
+    - "ai -> check: plan pushed"
+    - {check -> ai: refused, role: fence, style: dashed}
+    - "check -> approve: passed"
+    - "approve -> app: approved"

@@ -39,6 +39,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ontology"
 	"github.com/JairJosafath/thopus/internal/ports"
 	portsfake "github.com/JairJosafath/thopus/internal/ports/fake"
 )
@@ -634,6 +635,87 @@ func TestARefusedIssueRecordFilesTheIssueOnce(t *testing.T) {
 	}
 }
 
+// #956: an issue is filed, and its record refused because someone else wrote the
+// Problem between the two (the Project that adopts it, a person's prompt). Main
+// has moved on when the next reconcile finds the issue by its marker. The record
+// holds the commit the issue's text names, not the newer one.
+func TestARefusedIssueRecordKeepsTheCommitItWasCutFrom956(t *testing.T) {
+	t.Parallel()
+	const cutAt, movedTo = "5a01", "5a02"
+	changed := false
+	c, r, git, key, ready, issues := issueRound(t, interceptor.Funcs{SubResourcePatch: func(ctx context.Context,
+		c client.Client, sub string, obj client.Object, patch client.Patch,
+		opts ...client.SubResourcePatchOption) error {
+		if !changed {
+			changed = true
+			adopted := &factoryv1beta1.Problem{}
+			if err := c.Get(ctx, client.ObjectKeyFromObject(obj), adopted); err != nil {
+				return err
+			}
+			adopted.Labels = map[string]string{factoryv1beta1.LabelProject: adopted.Namespace}
+			if err := c.Update(ctx, adopted); err != nil {
+				return err
+			}
+		}
+		return c.SubResource(sub).Patch(ctx, obj, patch, opts...)
+	}})
+	issues[0].About, issues[0].Check = []string{"lint"}, "make check passes"
+	reading := model.ReadContext(model.ReadContextDir(map[string]string{model.ContextDir + "/lint.md": lintAction},
+		model.ContextDir), []ontology.Unit{{Name: "linter"}})
+	file := func(commit string) error {
+		problem := readProblem(t, c, key)
+		orig := problem.DeepCopy()
+		problem.Status.ContextCommit = commit
+		return r.fileIssues(t.Context(), &roundApply{problem: problem, orig: orig, round: "1", context: reading}, ready, issues)
+	}
+	if err := file(cutAt); !errors.Is(err, errStaleProblem) {
+		t.Fatalf("fileIssues on a Problem adopted meanwhile = %v, want errStaleProblem", err)
+	}
+	if err := file(movedTo); err != nil {
+		t.Fatal(err)
+	}
+	open := git.OpenIssues(key.Namespace, "linter")
+	if len(open) != 1 || !strings.Contains(open[0].Body, " at commit "+cutAt+".") {
+		t.Fatalf("open issues = %+v, want one, cut at %s", open, cutAt)
+	}
+	got := readProblem(t, c, key).Status.Issues
+	if len(got) != 1 || got[0].Cut == nil {
+		t.Fatalf("issues = %+v, want the one, with its cut", got)
+	}
+	if got[0].Cut.Context != cutAt || got[0].Cut.Compared != cutAt {
+		t.Errorf("recorded as cut from %s and compared with %s; the issue says %s", got[0].Cut.Context,
+			got[0].Cut.Compared, cutAt)
+	}
+}
+
+// #956: an issue that waited for what it uses is written anew when that is
+// published, with the commit main is at by then, so its record takes that one.
+// An issue whose lines are there already keeps its text, and the commit in it.
+func TestPinningWhatAnIssueUsesSaysTheTextItHas956(t *testing.T) {
+	t.Parallel()
+	_, r, git, key, _, _ := issueRound(t, interceptor.Funcs{})
+	repo := ports.Repository{Owner: key.Namespace, Name: "linter"}
+	uses := []model.UsedPackage{{Ecosystem: model.EcosystemNpm, Name: "rules", Version: "1.2.0"}}
+	const text = "Cut from `lint`, in `context/` of `problem-cel-lens` at commit "
+	number := git.AddIssue(repo.Owner, repo.Name, "Lint", text+"5a01.", nil)
+	for _, tc := range []struct{ name, cutAt string }{
+		{"not pinned yet", "5a02"}, {"pinned, and main moved on", "5a03"},
+	} {
+		filed, err := git.GetIssue(t.Context(), repo, number)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := r.pinUses(t.Context(), git, repo, filed, text+tc.cutAt+".\n\n"+model.UsesLine(uses[0]), uses)
+		if err != nil {
+			t.Fatal(err)
+		}
+		has := git.Issue(repo.Owner, repo.Name, number).Body
+		if body != has || model.CutCommit(has) != "5a02" {
+			t.Errorf("%s: pinUses() = %q, want what the issue has, cut at 5a02: %q", tc.name, body, has)
+		}
+	}
+}
+
 // #791: a tending round whose last status write is refused is applied again.
 // The answer it gave is not given twice: the issue's next Task may have failed
 // meanwhile, and another retry would try the issue once more than the plan
@@ -763,6 +845,45 @@ func TestStartRoundLocksOnTheVersionTheReconcileLastWrote(t *testing.T) {
 	}
 	if got := readProblem(t, c, client.ObjectKeyFromObject(problem)); got.Status.Round != 1 {
 		t.Errorf("round = %d, want 1", got.Status.Round)
+	}
+}
+
+// #956: the write that starts a round says it is planning. The phase came only
+// with the reconcile's last write, so a Problem whose new round had begun said
+// Planned until then, or for longer when that write was refused.
+func TestStartingARoundSaysItIsPlanning956(t *testing.T) {
+	t.Parallel()
+	for name, tend := range map[string]bool{"a prompt's round": false, "a tending round": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			framework := &factoryv1beta1.Framework{ObjectMeta: objectMeta("apps", "python-fastapi")}
+			planner := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "planner")}
+			problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens"), Spec: factoryv1beta1.ProblemSpec{
+				Idea: "A linter.", Agents: factoryv1beta1.ProblemAgents{Planner: factoryv1beta1.LocalRef{Name: "planner"}}}}
+			problem.Status.Round, problem.Status.Phase = 1, factoryv1beta1.ProblemPlanned
+			problem.Status.History = []factoryv1beta1.ProblemRound{{Round: 1, Outcome: model.ReasonApplied}}
+			var first *factoryv1beta1.ProblemStatus
+			scheme := problemScheme(t)
+			c := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(problem).
+				WithObjects(framework, planner, problem).
+				WithInterceptorFuncs(interceptor.Funcs{SubResourcePatch: func(ctx context.Context, c client.Client,
+					sub string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption) error {
+					err := c.SubResource(sub).Patch(ctx, obj, patch, opts...)
+					if b, ok := obj.(*factoryv1beta1.Problem); ok && first == nil {
+						first = b.Status.DeepCopy()
+					}
+					return err
+				}}).Build()
+			r := &ProblemReconciler{Client: c, APIReader: c, Scheme: scheme, Git: fakeGitClient{portsfake.New()}}
+			read := readProblem(t, c, client.ObjectKeyFromObject(problem))
+			err := r.startRound(t.Context(), read, read.DeepCopy(), tend)
+			if first == nil {
+				t.Fatalf("startRound() = %v and wrote no status", err)
+			}
+			if first.Round != 2 || first.Phase != factoryv1beta1.ProblemPlanning {
+				t.Errorf("the write that starts the round says round %d, %s; want round 2, Planning", first.Round, first.Phase)
+			}
+		})
 	}
 }
 

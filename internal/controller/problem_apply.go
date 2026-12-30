@@ -17,6 +17,7 @@ limitations under the License.
 package controller
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -639,7 +640,7 @@ func (r *ProblemReconciler) fileIssue(ctx context.Context, run *roundApply, repo
 				repo.Owner, repo.Name, filed.Number, strings.Join(uses.waits, " and ")))
 			return nil // readied once the releases have published, so not recorded yet
 		}
-		if err := r.pinUses(gitCtx, provider, repo, filed, model.ProblemIssueBodyFor(issue, problem.Name, round,
+		if filed.Body, err = r.pinUses(gitCtx, provider, repo, filed, model.ProblemIssueBodyFor(issue, problem.Name, round,
 			buildsOn, uses.packages, run.issueRequests(issue.N)), uses.packages); err != nil {
 			return err
 		}
@@ -726,8 +727,11 @@ func (r *ProblemReconciler) recordIssue(ctx context.Context, run *roundApply, re
 	}
 	var cut *factoryv1beta1.ProblemIssueCut
 	if len(planned.About) > 0 {
-		cut = &factoryv1beta1.ProblemIssueCut{Unit: planned.Unit, About: planned.About,
-			Context: status.ContextCommit, Compared: status.ContextCommit}
+		// An issue an earlier reconcile filed names the commit main was at then,
+		// and its builder may have begun: main has moved since when that
+		// reconcile's record was refused (#956). markIssues compares from there.
+		from := cmp.Or(model.CutCommit(issue.Body), status.ContextCommit)
+		cut = &factoryv1beta1.ProblemIssueCut{Unit: planned.Unit, About: planned.About, Context: from, Compared: from}
 	}
 	status.Issues = model.KeepNewest(append(status.Issues, factoryv1beta1.ProblemIssue{
 		Repository: repository, Number: int32(issue.Number), URL: issue.URL, Title: model.Clip(issue.Title, 255),

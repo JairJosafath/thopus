@@ -19,6 +19,7 @@ package model
 import (
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -231,6 +232,19 @@ func (c IssueCut) Text() string {
 	}
 	b.WriteString(".")
 	return b.String()
+}
+
+// cutCommit is the line of IssueCut.Text that names the commit.
+var cutCommit = regexp.MustCompile("(?m)^Cut from .+, in `" + ContextDir + "/` of `.+` at commit ([0-9a-f]{1,64})\\.\r?$")
+
+// CutCommit is the commit an issue's text says it was cut from, "" when it names
+// none. The operator's line comes after what the planner wrote, so the last counts.
+func CutCommit(body string) string {
+	all := cutCommit.FindAllStringSubmatch(body, -1)
+	if len(all) == 0 {
+		return ""
+	}
+	return all[len(all)-1][1]
 }
 
 // CutRecord is what a Problem's status keeps of an issue that was cut.

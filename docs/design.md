@@ -670,7 +670,9 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `FenceNotEnforced` | the install holds agents (`--unfenced-agents=hold`) and no check found the cluster's NetworkPolicies enforced | waits for a check that does; one needs-you item per install; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
-  a person cancelled costs the round.
+  a person cancelled costs the round. A job killed for memory hit its
+  runner's own limit or a full machine; nothing the operator reads tells
+  which, so the message names both ([plan](plans/runner-memory.md)).
 - **A run continues from a checkpoint.** Each agent sandbox has a 1Gi
   volume of its own (`volumeClaimTemplates`, `checkpoint`, at `/checkpoint`)
   that outlives its pod, and a pod grace period of 60 seconds. The volume's
@@ -2064,6 +2066,10 @@ deleting it deletes them.
   saying how to fetch it (`go get`, `npm install --save-exact`, `uv add`
   pinned to the Git host's index). A settled release that published nothing
   keeps the issue waiting, and the Problem says why.
+- **An outside planner's plan waits for a person,** *planned* (#962): see
+  [Agents outside the cluster](#agents-outside-the-cluster). With no model key, the
+  parts, issues and context are made on that approval, and building waits for a
+  reviewer that has a model.
 - **It asks only for what costs money or touches access.** Agents, models,
   GitProviders and credentials are never the planner's; it says what it needs
   in `NeedsInput`. The Crews' `parallel` (`spec.parallel`, else a prompt's
@@ -2653,7 +2659,7 @@ other, and adds the rest itself when it files the issue:
 | What was asked and answered, and what to assume where nobody has answered | the `question` files |
 | That what two parts send each other is written nowhere, so the builder says what they assumed | an action or a use that crosses from one Unit to another with no `rule` on it (#805) |
 | Which text wins: the rules, then the acceptance criteria | one line, always the same: a builder that isn't told picks a side and doesn't say so (#804) |
-| The commit of `problem-<name>` it was cut from | the round |
+| The commit of `problem-<name>` it was cut from, the one `status.issues[].cut.context` holds | the round |
 
 - **No facts are added** (#804), so a question that was looked up in the world
   isn't in the issue either. The rule that rests on it is.
@@ -3116,6 +3122,10 @@ Advanced, with a sentence that says it is at the reader's own risk.
   person lands, and a line on each role's home says how many steps are left.
   Reading which keys are set makes a missing Secret, so the page asks for them
   only for a signed-in person, or with Settings open.
+- **An AI instead of a key,** *planned* (#962): *Set up* takes a model key or
+  the person's own AI for a first plan, and says that building needs an inside
+  reviewer, so a key or a model server. What it says of that AI is the last
+  sign the operator saw; it never says that it runs.
 - **The built-in account.** Without OIDC and on `localhost` only, one account,
   the user `thopus:owner`, signs in with a password. Its first sign-in takes a
   setup code that works once, for 24 hours, which the UI's server puts in a Secret
@@ -3730,9 +3740,27 @@ reads, and opening a merge request would take the scope of the whole API,
   an interrupted sandbox again: twice in a round at no cost, then the
   round fails. The branch keeps the commits for the next claim. An offer
   nobody claims waits, and becomes a Needs-you item.
+- **A planner too, *planned* (#962,
+  [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md)).** What
+  the points around this one say holds until its steps land. For each round the Problem opens an
+  issue in its planning repository, and the round's Plan Task is offered there. The operator
+  reads `plan/` alone, at the commit that `done` names, and checks it as an
+  inside plan. No pass follows: what one would look up stays an open
+  question, and an outside plan can call no fact `checked` and have no
+  template drafted. A plan that passes waits, `AwaitingApproval`, for **a
+  person's approval of that commit**, in every round and whatever the autopilot;
+  `Problem.status.proposal` says what it would make, and applying
+  demands the approval once more. Asked changes are the next offer's
+  feedback. A tending round is never offered outside.
+- **Connected by its person, *planned* (#962).** In *Account settings* a person gets a code
+  that works once, for an hour. On the chart's Gitea the operator makes a
+  restricted account with it, and never touches one it didn't make;
+  `thopus connect` turns the code into a token on the person's machine, which
+  thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token.
 - **Implementer, spec writer and triager only.** An external Agent lists
   the roles it may fill, and the CRD's enum holds no other: the reviewer
-  and the verifier decide the merge, a plan has no reviewer, and a judge's
+  and the verifier decide the merge, a plan has no reviewer (a person, once #962 is
+  built), and a judge's
   and a Benchmark's numbers are the measure. The operator runs a role
   outside only for an Agent that lists it; an external Agent named in any
   other spot stops the Crew or the Task, `ExternalNotAllowed`.
