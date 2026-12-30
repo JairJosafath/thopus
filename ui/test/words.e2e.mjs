@@ -256,7 +256,7 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
     [
       'the agent comparison form',
       'project=webshop&ns=webshop&kind=Unit&name=orders-api',
-      'See the agents, and how to add one',
+      'See the agents, change one or add one',
     ],
     ['a crew one may change', 'project=webshop&ns=webshop&kind=Crew&name=orders-api', 'Pause crew'],
     [
@@ -296,6 +296,7 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
       ['git', ['Connect a Git host']],
       ['environments', ['Add an environment', 'Change prod', 'Replace the token of prod', 'Change the place of prod']],
       ['chat', ['Change my entry', 'How often news comes', 'Replace the token of']],
+      ['agents', ['Add an agent', 'Change claude-reviewer']],
     ])
       for (const form of forms) {
         await page.goto(`${base}/?demo=1&area=settings&tab=${tab}`)
@@ -308,6 +309,28 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
           if (hits.length) failures.push(`${tab}, ${form}, ${i}: ${hits.join('; ')}`)
         }
       }
+    // One's own outside agent, whose forms come after it is registered (#942).
+    await page.goto(`${base}/?demo=1&area=account&tab=agents`)
+    const look = async (what) => {
+      const hits = found(await page.locator('.settings-body').innerText(), patterns)
+      if (hits.length) failures.push(`account, ${what}: ${hits.join('; ')}`)
+    }
+    const press = (name) => page.getByRole('button', { name }).last().click()
+    await press('Register an agent of yours')
+    await look('register')
+    await page.getByLabel('Its name here').fill('my-laptop')
+    await page.getByLabel('Its account on the Git host').fill('jane-agent')
+    await press('Register')
+    await press('Give it work')
+    await look('work')
+    await page.getByLabel('Issues with the label').fill('jane')
+    await press('Give it the work')
+    for (const form of ['Set up its folder', 'Change', 'Stop its work']) {
+      await press(form)
+      await page.locator('.settings-body form').waitFor()
+      await look(form)
+      await page.getByRole('button', { name: 'Cancel' }).click()
+    }
     await page.context().close()
     assert.deepEqual(failures, [])
   })
