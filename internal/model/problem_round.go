@@ -128,7 +128,9 @@ func ProblemPhaseOf(f ProblemRoundFacts) string {
 
 // ProblemIssueLabels are the labels a plan's issue is filed with: the planner's,
 // with every status/* replaced by status/ready, each once (B11); a by-hand
-// issue's by status/needs-human, since no Crew may pick it.
+// issue's by status/needs-human, since no Crew may pick it. The labels only the
+// operator gives (operatorLabels) are left out: a planner's issue isn't one it
+// files itself.
 func ProblemIssueLabels(labels []string) []string {
 	out := []string{LabelReady}
 	if IsByHand(labels) {
@@ -136,7 +138,8 @@ func ProblemIssueLabels(labels []string) []string {
 	}
 	for _, l := range labels {
 		l = strings.TrimSpace(l)
-		if l == "" || strings.HasPrefix(l, "status/") || slices.Contains(out, l) {
+		if l == "" || strings.HasPrefix(l, "status/") || slices.Contains(operatorLabels, l) ||
+			slices.Contains(out, l) {
 			continue
 		}
 		out = append(out, l)

@@ -1,6 +1,6 @@
 // Agents acting for you (#933, #942): the outside agents whose delegateOf is the person signed in
 // (docs/guides/external-agents.md), with the forms that register one, give it work of a crew, make the
-// file its machine reads and stop its work. Its token is its holder's: this page never
+// file its machine reads, stop its work and remove it (#983). Its token is its holder's: this page never
 // takes or shows one, and says where to end it.
 
 import { useContext, useState } from 'react'
@@ -15,18 +15,20 @@ import { handOvers, JOBS, underWay, workOf, workText } from '../../model/agentSe
 import { titleOf } from '../../model/describe'
 import { gitHostName } from '../../model/gitHost'
 import { describeAccess } from '../../model/outside'
+import { removeAgent } from '../../model/removal'
 import { delegatesOf, OUTSIDE_AGENTS_GUIDE, spotsOf } from '../../model/settings'
 import { ExternalLinkIcon } from '../icons'
 import { PanelState } from '../PanelState'
 import { mayIn, projectField, WhoChanges } from '../settings/entries'
 import { HowToChange, SettingsCard } from '../settings/layout'
 import { Table, type SectionProps } from '../settings/Lists'
+import { RemoveForm } from '../settings/RemoveForm'
 import { checked, SettingForm, type SettingField, type Values } from '../settings/SettingForm'
 import { useOpenForm } from '../settings/useOpenForm'
 import type { SettingsAccess } from '../settings/useSettings'
 import { Button } from '../ui/kit'
 
-type Act = 'change' | 'work' | 'file' | 'stop'
+type Act = 'change' | 'work' | 'file' | 'stop' | 'remove'
 type Open = { act: 'register' } | { act: Act; agent: Agent }
 type FormProps = {
   agent: Agent
@@ -100,6 +102,7 @@ export function DelegatedAgents({
                           {work.length ? button(a, 'file', 'Set up its folder') : null}
                           {button(a, 'change', 'Change')}
                           {work.length ? button(a, 'stop', 'Stop its work') : null}
+                          {button(a, 'remove', 'Remove')}
                         </span>
                       ) : null}
                     </th>
@@ -187,6 +190,14 @@ export function DelegatedAgents({
           agent={open.agent}
           onClose={close}
           onMade={setFolder}
+        />
+      ) : open?.act === 'remove' ? (
+        <RemoveForm
+          key={`remove/${open.agent.metadata.uid}`}
+          removal={removeAgent(open.agent)}
+          entry={open.agent}
+          {...{ data, access }}
+          onClose={close}
         />
       ) : open ? (
         <StopForm key={`stop/${open.agent.metadata.uid}`} {...{ data, access }} agent={open.agent} onClose={close} />

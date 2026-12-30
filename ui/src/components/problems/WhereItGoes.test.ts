@@ -121,6 +121,16 @@ describe('where an app goes (#994)', () => {
     expect(document.activeElement).toBe(host.querySelector('[role=status]'))
   })
 
+  it('names a part that is kept on a version, with the way to its page', async () => {
+    const kept = part('api', structuredClone(both))
+    kept.spec.deploy![1].version = 'v0.3.1'
+    await show([kept, part('web', both)], [staging, live])
+    expect(said()).toContain('api is kept on v0.3.1 in live: newer versions wait.')
+    const way = [...host.querySelectorAll('a')].find((a) => a.textContent?.startsWith('Change that on its page'))
+    expect(way?.getAttribute('href')).toContain('name=api')
+    expect(said()).not.toContain('web is kept')
+  })
+
   it('asks which when there are two of a kind', async () => {
     const { sent } = await show([part('api')], [staging, env('test'), live])
     expect(find('Send it to')).toBeUndefined()

@@ -184,13 +184,18 @@ func (r *ProblemReconciler) prepareWorkspace(ctx context.Context, problem *facto
 	if err := r.holdForBot(ctx, problem); err != nil {
 		return "", err
 	}
-	if _, err := ensureAgentSecret(ctx, r.Client, r.APIReader, problem, problemGitSecret(problem.Name),
-		map[string]string{factoryv1beta1.LabelProject: problem.Namespace, factoryv1beta1.LabelProblem: problem.Name},
-		map[string]string{"repository": repo.CloneURL}, r.now(),
-		func() (ports.Credentials, error) {
-			return provider.EnsureAgentAccess(gitCtx, repo,
-				model.AgentUsername(problem.Namespace, model.ProblemRepository(problem.Name)))
-		}); err != nil {
+	user := model.AgentUsername(problem.Namespace, model.ProblemRepository(problem.Name))
+	gone, err := agentAccountGone(gitCtx, provider, user)
+	if err == nil {
+		_, err = ensureAgentSecret(ctx, r.Client, r.APIReader, problem, problemGitSecret(problem.Name),
+			map[string]string{factoryv1beta1.LabelProject: problem.Namespace, factoryv1beta1.LabelProblem: problem.Name},
+			map[string]string{"repository": repo.CloneURL}, r.now(), gone,
+			func() (ports.Credentials, error) { return provider.EnsureAgentAccess(gitCtx, repo, user) })
+	}
+	if refused, ok := errors.AsType[*ports.AgentAccessUnavailable](err); ok {
+		return "", errNeedsInput{refused.Message}
+	}
+	if err != nil {
 		return "", err
 	}
 	return repo.WebURL, nil
@@ -251,7 +256,12 @@ func (r *ProblemReconciler) deleteBot(ctx context.Context, problem *factoryv1bet
 		gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 		err := provider.RemoveAgentAccess(gitCtx, provider.Repository(model.ProblemRepository(problem.Name)), user)
 		cancel()
-		if err == nil {
+		if refused, ok := errors.AsType[*ports.AgentAccessUnavailable](err); ok {
+			// Not an account the operator made: nobody is told to delete it.
+			log.Info("Left an account that isn't the operator's on the Git host", "user", user, "reason", refused.Message)
+			r.event(problem, corev1.EventTypeWarning, eventBotLeft, "LeaveBot", fmt.Sprintf(
+				"Left account %s on the Git host as it is: %s.", user, refused.Message))
+		} else if err == nil {
 			log.Info("Deleted the Problem's bot", "user", user)
 		} else if why := r.giveUpOnBot(ctx, problem); why != "" {
 			r.leaveBot(ctx, problem, user, fmt.Sprintf("deleting it failed (%v), and %s", err, why))
@@ -591,6 +601,19 @@ func installedBundles(ctx context.Context, c client.Reader, ns string) ([]model.
 // minted again before then.
 const agentTokenExpires = "expires"
 
+// agentAccountGone reports whether the Git host has no account user any more, so
+// a Secret of its token is out of date, such as once a person renamed or deleted
+// it. An account of that name that the operator didn't make is the host's
+// *ports.AgentAccessUnavailable. False for a host whose agents have no account.
+func agentAccountGone(ctx context.Context, access ports.AgentAccess, user string) (bool, error) {
+	accounts, ok := access.(ports.AgentAccounts)
+	if !ok {
+		return false, nil
+	}
+	there, err := accounts.HasAgentAccount(ctx, user)
+	return !there, err
+}
+
 // ensureAgentSecret returns Secret name holding a bot's Git credentials, owned
 // by owner, making the bot with access and the Secret the first time, and
 // again when the Secret's data lacks any of extra, such as the repository the
@@ -598,13 +621,14 @@ const agentTokenExpires = "expires"
 // bot's older tokens may still be live, in sandboxes started before now. The
 // Secret is read and written without the cache: the operator doesn't watch
 // Secrets. A token that runs out (agentTokenExpires) is minted again once
-// it is near its end (model.TokenExpiring).
+// it is near its end (model.TokenExpiring), and one whose account is gone at
+// once.
 func ensureAgentSecret(ctx context.Context, c client.Client, apiReader client.Reader, owner client.Object,
-	name string, labels, extra map[string]string, now time.Time,
+	name string, labels, extra map[string]string, now time.Time, gone bool,
 	access func() (ports.Credentials, error)) (string, error) {
 	var secret corev1.Secret
 	err := apiReader.Get(ctx, client.ObjectKey{Namespace: owner.GetNamespace(), Name: name}, &secret)
-	current := err == nil && len(secret.Data["token"]) > 0 && !model.TokenExpiring(string(secret.Data[agentTokenExpires]), now)
+	current := !gone && err == nil && len(secret.Data["token"]) > 0 && !model.TokenExpiring(string(secret.Data[agentTokenExpires]), now)
 	for k, v := range extra {
 		current = current && string(secret.Data[k]) == v
 	}

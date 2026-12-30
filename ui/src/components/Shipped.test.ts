@@ -54,6 +54,19 @@ function shipped(change?: (d: StoryData) => void): string {
   )
 }
 
+describe('a version somebody keeps in place (#994)', () => {
+  it('is said on Shipped and on the app, so nobody forgets that newer ones wait', () => {
+    const d = demoStory(NOW)
+    const unit = d.units.find((u) => u.metadata.name === 'orders-api')!
+    unit.spec.deploy = [{ target: 'staging', version: 'v0.2.0' }, { target: 'prod' }]
+    expect(text(shipped((s) => void (s.units = d.units)))).toContain('Kept on v0.2.0: newer versions wait')
+    const problem = d.problems.find((p) => p.metadata.name === unit.spec.problemRef.name)!
+    expect(text(render(createElement(LiveNow, { ...d, problem })))).toContain(
+      'On staging it is kept on v0.2.0: newer versions wait.',
+    )
+  })
+})
+
 describe('Shipped (#573)', () => {
   const html = shipped()
   const t = text(html)

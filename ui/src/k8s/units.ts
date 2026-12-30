@@ -3,6 +3,7 @@
 // Standard's files left out through factory.thopus.io/standard-take or
 // factory.thopus.io/standard-keep, set when CI runs the full check (spec.checks),
 // approve the version waiting at one of its deploy targets (spec.deploy[i].approved),
+// go back to a version there and follow new ones again (spec.deploy[i].version, #994),
 // set where it ships and in what order (spec.deploy, #994),
 // start a Task from a goal with the Unit's Crew, and start a Benchmark on it
 // (docs/plans/done/harness-choice.md, step 11). server.mjs passes on
@@ -12,6 +13,7 @@
 import { signedFetch } from './account'
 import type { NewBenchmark } from '../model/benchmarkForm'
 import { approvePatch } from '../model/deploys'
+import { versionPatch } from '../model/goBack'
 import type { Stop } from '../model/whereItGoes'
 import {
   GROUP,
@@ -29,6 +31,10 @@ import { ApiError, errorFromResponse, PATCH_REJECTED } from './watch'
 /** What the UI says when the approval's tests fail: the entry changed since the page read it (#1461). */
 export const STALE_APPROVAL =
   'The page is out of date: this deploy changed since it was read, perhaps approved by someone else. Look again and approve once more if it still waits.'
+
+/** What the UI says when the entry a person goes back at changed since the page read it (#994). */
+export const STALE_VERSION =
+  'Somebody changed where this goes meanwhile, so nothing was saved. Look again at how it is now.'
 
 /** The annotation whose new value makes the operator try a Failed Unit's scaffold again. */
 export const RETRY_ANNOTATION = 'factory.thopus.io/retry'
@@ -154,6 +160,12 @@ export interface UnitWriter {
    */
   approveDeploy(namespace: string, name: string, index: number, entry: UnitDeploy, version: string): Promise<void>
   /**
+   * Keeps spec.deploy's entry `index` on `version`, approved in the same
+   * write, or without one lets it follow new versions again. The entry must
+   * still be as the page read it; rejects with STALE_VERSION when it isn't.
+   */
+  setVersion(namespace: string, name: string, index: number, entry: UnitDeploy, version?: string): Promise<void>
+  /**
    * Sets where the Unit ships, whole, if its spec is still at `generation`; the
    * server keeps each entry's pin and approval. With `dryRun` the API server
    * only says whether it would take it.
@@ -211,19 +223,11 @@ export class LiveUnitWriter implements UnitWriter {
     entry: UnitDeploy,
     version: string,
   ): Promise<void> {
-    const path = `${resourcePath(RESOURCES.units, namespace)}/${encodeURIComponent(name)}`
-    try {
-      await this.send(`${this.baseUrl}${path}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
-        body: JSON.stringify(approvePatch(index, entry, version)),
-      })
-    } catch (err) {
-      if (err instanceof ApiError && err.code === 422 && err.message === PATCH_REJECTED) {
-        throw new ApiError(err.code, STALE_APPROVAL)
-      }
-      throw err
-    }
+    await this.patchEntry(namespace, name, approvePatch(index, entry, version), STALE_APPROVAL)
+  }
+
+  async setVersion(namespace: string, name: string, index: number, entry: UnitDeploy, version?: string): Promise<void> {
+    await this.patchEntry(namespace, name, versionPatch(index, entry, version), STALE_VERSION)
   }
 
   async setDeploy(namespace: string, name: string, generation: number, stops: Stop[], dryRun = false): Promise<void> {
@@ -254,6 +258,23 @@ export class LiveUnitWriter implements UnitWriter {
     })
     const created = (await res.json()) as Benchmark
     return created.metadata.name
+  }
+
+  /** Patches one spec.deploy entry, saying `stale` when a test of what the page read fails. */
+  private async patchEntry(namespace: string, name: string, patch: object[], stale: string): Promise<void> {
+    const path = `${resourcePath(RESOURCES.units, namespace)}/${encodeURIComponent(name)}`
+    try {
+      await this.send(`${this.baseUrl}${path}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
+        body: JSON.stringify(patch),
+      })
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 422 && err.message === PATCH_REJECTED) {
+        throw new ApiError(err.code, stale)
+      }
+      throw err
+    }
   }
 
   private async send(url: string, init: RequestInit): Promise<Response> {

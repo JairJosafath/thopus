@@ -140,9 +140,9 @@ func raiseForReviewer(ctx context.Context, status *factoryv1beta1.TaskStatus, ru
 
 // askRules reads the Task's pull request, its changed files and its issue's
 // labels, and records in status.approval what rules ask of them and of held,
-// the labels that go on asking for a person. What the
-// head's reviewer raised (raiseForReviewer) stays while the rules leave the
-// change to the reviewer.
+// the labels that go on asking for a person. One that asks for less counts by
+// who put it on (labelsNoPersonPut). What the head's reviewer raised
+// (raiseForReviewer) stays while the rules leave the change to the reviewer.
 func (r *TaskReconciler) askRules(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	unit *factoryv1beta1.Unit, rules []model.ApprovalRule, held []string, key string) error {
 	provider, repo, err := r.gitRepo(ctx, unit)
@@ -174,6 +174,9 @@ func (r *TaskReconciler) askRules(ctx context.Context, task *factoryv1beta1.Task
 			return err
 		})
 		if err != nil && !errors.Is(err, ports.ErrIssueNotFound) {
+			return err
+		}
+		if change.NoPersonPut, err = r.labelsNoPersonPut(ctx, task, unit, rules, change.Labels); err != nil {
 			return err
 		}
 	}

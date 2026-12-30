@@ -313,7 +313,7 @@ On the condition `Progressing`, or `Paused` where said.
 | `UnitNotFound`, `AgentNotFound`, `ProblemNotFound` | The message names what's missing. |
 | `AgentImageUnknown` | The Agent names no image and the operator has none to give it. Set the Agent's `spec.image`, or the operator's `--agent-image`, which the chart sets. |
 | `CredentialsNotFound` | The Agent's Secret is missing, or the namespace isn't [labelled for the shared one](../help/troubleshooting.md#nothing-happens-after-you-describe-an-app). |
-| `NeedsGitHubApp`, `GitHubAppInvalid`, `NeedsProjectAccessTokens`, `CheckFailed` | The [GitProvider](#connections) can't give agents a credential. |
+| `NeedsGitHubApp`, `GitHubAppInvalid`, `NeedsProjectAccessTokens`, `AgentAccountNotOurs`, `CheckFailed` | The [GitProvider](#connections) can't give agents a credential. |
 
 With an [outside agent](../guides/external-agents.md#when-it-doesnt-work):
 
@@ -372,6 +372,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Available` | GitProvider `AgentAccess` True. Agents can get a credential. |
 | `NeedsGitHubApp`, `GitHubAppInvalid` | GitProvider `AgentAccess` False. [Make the agents' GitHub App](../guides/github.md#use-github-as-the-git-host), or fix its Secret. No Task starts. |
 | `NeedsProjectAccessTokens` | Task `Progressing` False. GitLab refused the [project access token](../guides/github.md#use-gitlab-as-the-git-host); the message has its answer. Check the plan, and that the account is a maintainer. thopus asks again each minute. |
+| `AgentAccountNotOurs` | Task `Progressing` False. Gitea has an account of the agent's name that the operator didn't make. [Rename or delete it](../help/troubleshooting.md#an-agents-name-is-taken-in-gitea). thopus asks again each minute. |
 | `CheckFailed` | GitProvider `AgentAccess` False. thopus couldn't find out. Waits. |
 | `Complete` | GitProvider `Capabilities` True. Nothing is missing. |
 | `Missing` | GitProvider `Capabilities` False. The message names what's lacking. |

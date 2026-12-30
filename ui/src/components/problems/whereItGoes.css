@@ -105,3 +105,23 @@
 .where-ticks legend {
   margin-bottom: var(--space-8);
 }
+
+/* Going back to a version at one place (GoBack.tsx). */
+.go-back {
+  margin-top: var(--space-12);
+}
+
+.where-list-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-12);
+}
+
+.go-back-means {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-left: var(--space-20);
+  list-style: disc;
+  font: var(--type-body-s);
+}

@@ -163,13 +163,22 @@ func (s *state) issueState() *issueStore {
 
 // AddIssue files an issue as a person would, and returns its number.
 func (g *Git) AddIssue(owner, name, title, body string, labels []string, blockers ...string) int {
+	return g.addIssue(Reporter, owner, name, title, body, labels, blockers...)
+}
+
+// addIssue files an issue as login, which the record of its labels names.
+func (g *Git) addIssue(login, owner, name, title, body string, labels []string, blockers ...string) int {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
 	s := g.s.issueState()
 	key := owner + "/" + name
 	n := len(s.issues[key]) + 1
-	s.issues[key] = append(s.issues[key], &Issue{Issue: ports.Issue{Number: n, Title: title, Body: body,
-		State: stateOpen, Labels: labels, URL: fmt.Sprintf("http://forge/%s/issues/%d", key, n)}, Blockers: blockers})
+	i := &Issue{Issue: ports.Issue{Number: n, Title: title, Body: body,
+		State: stateOpen, Labels: labels, URL: fmt.Sprintf("http://forge/%s/issues/%d", key, n)}, Blockers: blockers}
+	for _, l := range labels {
+		i.LabelChanges = append(i.LabelChanges, ports.LabelChange{Label: l, By: login, At: s.clock()})
+	}
+	s.issues[key] = append(s.issues[key], i)
 	g.s.deliver(ports.Repository{Owner: owner, Name: name}, EventIssue, n)
 	return n
 }
@@ -597,8 +606,9 @@ func (g *Git) CreateIssue(ctx context.Context, repo ports.Repository, title, bod
 		}
 		milestoneTitle = s.milestones[key][milestone-1]
 	}
+	login := g.loginLocked()
 	g.s.mu.Unlock()
-	n := g.AddIssue(repo.Owner, repo.Name, title, body, labels)
+	n := g.addIssue(login, repo.Owner, repo.Name, title, body, labels)
 	g.s.mu.Lock()
 	filed := s.find(key, n)
 	filed.InMilestone = milestoneTitle

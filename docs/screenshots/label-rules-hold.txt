@@ -39,3 +39,50 @@ ok  	github.com/JairJosafath/thopus/internal/adapters/gitlab	3.348s
 
 $ go test ./internal/controller -run TestControllers -ginkgo.focus "Crew approval rules by label"
 ok  	github.com/JairJosafath/thopus/internal/controller	20.649s
+
+$ go test ./internal/model -run "SparingLabels|NoPersonPut|ProblemIssueLabels" -v
+--- PASS: TestSparingLabels (0.00s)
+--- PASS: TestProblemIssueLabels (0.00s)
+    --- PASS: TestProblemIssueLabels/none (0.00s)
+    --- PASS: TestProblemIssueLabels/by_hand,_for_a_person (0.00s)
+    --- PASS: TestProblemIssueLabels/the_operator's_own_left_out (0.00s)
+    --- PASS: TestProblemIssueLabels/each_once (0.00s)
+    --- PASS: TestProblemIssueLabels/every_status_replaced (0.00s)
+    --- PASS: TestProblemIssueLabels/the_planner's_kept (0.00s)
+--- PASS: TestLabelsNoPersonPut (0.00s)
+    --- PASS: TestLabelsNoPersonPut/a_person's (0.00s)
+    --- PASS: TestLabelsNoPersonPut/a_record_that_ends_with_its_removal (0.00s)
+    --- PASS: TestLabelsNoPersonPut/nobody_the_host_names (0.00s)
+    --- PASS: TestLabelsNoPersonPut/no_record_of_it (0.00s)
+    --- PASS: TestLabelsNoPersonPut/the_last_to_put_it_on_decides:_the_person (0.00s)
+    --- PASS: TestLabelsNoPersonPut/the_operator's,_from_a_plan (0.00s)
+    --- PASS: TestLabelsNoPersonPut/the_last_to_put_it_on_decides:_the_agent (0.00s)
+    --- PASS: TestLabelsNoPersonPut/an_agent's (0.00s)
+    --- PASS: TestLabelsNoPersonPut/the_operator's_own,_by_an_agent (0.00s)
+    --- PASS: TestLabelsNoPersonPut/the_operator's_own (0.00s)
+--- PASS: TestApprovalForLabelsNoPersonPut (0.00s)
+    --- PASS: TestApprovalForLabelsNoPersonPut/a_person's_label (0.00s)
+    --- PASS: TestApprovalForLabelsNoPersonPut/with_no_other_rule,_the_reviewer (0.00s)
+    --- PASS: TestApprovalForLabelsNoPersonPut/a_Reviewer_rule_with_nothing_stricter_after_it (0.00s)
+    --- PASS: TestApprovalForLabelsNoPersonPut/a_Reviewer_rule_before_a_stricter_one (0.00s)
+    --- PASS: TestApprovalForLabelsNoPersonPut/the_strictest_of_two_label_rules (0.00s)
+    --- PASS: TestApprovalForLabelsNoPersonPut/another_label_of_the_rule_that_a_person_put_on (0.00s)
+    --- PASS: TestApprovalForLabelsNoPersonPut/another's,_before_a_stricter_rule (0.00s)
+    --- PASS: TestApprovalForLabelsNoPersonPut/a_rule_for_every_change_that_asks_for_no_more (0.00s)
+    --- PASS: TestApprovalForLabelsNoPersonPut/nobody_the_host_names (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/model	0.012s
+
+$ go test ./internal/ports/fake ./internal/adapters/{github,gitlab} -run Contract -v | grep an_issue_was_filed_with
+=== RUN   TestIssueCommentsContract/lists_the_labels_an_issue_was_filed_with
+    --- PASS: TestIssueCommentsContract/lists_the_labels_an_issue_was_filed_with (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/ports/fake	0.009s
+=== RUN   TestIssueCommentsContract/lists_the_labels_an_issue_was_filed_with
+    --- PASS: TestIssueCommentsContract/lists_the_labels_an_issue_was_filed_with (0.01s)
+ok  	github.com/JairJosafath/thopus/internal/adapters/github	1.708s
+=== RUN   TestIssuesContract296/lists_the_labels_an_issue_was_filed_with
+    --- PASS: TestIssuesContract296/lists_the_labels_an_issue_was_filed_with (0.01s)
+ok  	github.com/JairJosafath/thopus/internal/adapters/gitlab	1.618s
+
+$ go test ./internal/controller -run TestControllers -ginkgo.focus "asks for less only"
+ok  	github.com/JairJosafath/thopus/internal/controller	12.890s
+  It counts a label that asks for less only when a person with write access put it on
