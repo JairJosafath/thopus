@@ -177,7 +177,7 @@ func TestGiteaOIDCSignInIntegration(t *testing.T) {
 
 // TestSeedUsesItsOwnOrganizationsIntegration: what the seed goes by to know the
 // organizations it made (docs/design.md, "The seed uses only the organizations it made") is
-// what the real server says. hack/seed_test.sh has every case, on a stand-in.
+// what the real server says. The seed's shell test has every case, on a stand-in.
 //
 //nolint:paralleltest // a sequence: what is refused is then adopted
 func TestSeedUsesItsOwnOrganizationsIntegration(t *testing.T) {
