@@ -227,6 +227,7 @@ func TestProxyAnswerOf(t *testing.T) {
 		{410, "gone", ProxyMissing, "gone"},
 		{502, "bad gateway", ProxyUnreachable, "HTTP 502: bad gateway"},
 		{500, "", ProxyUnreachable, "HTTP 500"},
+		{404, "", ProxyMissing, "HTTP 404"},
 		{404, strings.Repeat("x", 400), ProxyMissing, strings.Repeat("x", 300) + "..."},
 	}
 	for _, tt := range tests {

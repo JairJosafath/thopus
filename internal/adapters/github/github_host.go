@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/JairJosafath/thopus/internal/adapters/git"
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -197,24 +198,31 @@ func (h *host) doAs(ctx context.Context, token, method, path string, body any) (
 	return resp.StatusCode, data, nil
 }
 
-// failed is the error of an API call that answered status.
+// failed is the error of an API call that answered status, with GitHub's
+// message when the body is its API error, else with the status alone.
 func failed(what string, status int, data []byte) error {
 	var body struct {
-		Message string `json:"message"`
-		Errors  []struct {
-			Message string `json:"message"`
-		} `json:"errors"`
+		Message string            `json:"message"`
+		Errors  []json.RawMessage `json:"errors"`
 	}
-	text := strings.TrimSpace(string(data))
-	if json.Unmarshal(data, &body) == nil && body.Message != "" {
-		text = body.Message
-		for _, e := range body.Errors {
-			if e.Message != "" {
-				text += ": " + e.Message
-			}
+	_ = json.Unmarshal(data, &body)
+	text := body.Message
+	if text == "" {
+		text = http.StatusText(status)
+	}
+	for _, raw := range body.Errors {
+		// Each is an object, or, of a ruleset say, a string.
+		var e struct {
+			Message string `json:"message"`
+		}
+		if json.Unmarshal(raw, &e.Message) != nil {
+			_ = json.Unmarshal(raw, &e)
+		}
+		if e.Message != "" {
+			text += ": " + e.Message
 		}
 	}
-	return fmt.Errorf("github: %s failed (HTTP %d): %s", what, status, text)
+	return fmt.Errorf("github: %s failed (HTTP %d): %s", what, status, model.HostErrorText(text))
 }
 
 // EnsureRepository returns the owner's repository name, making it, private

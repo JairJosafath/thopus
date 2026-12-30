@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
@@ -88,6 +89,40 @@ func (e *readRefused) Error() string {
 
 func (e *readRefused) Unwrap() []error { return []error{ErrReadRefused, e.cause} }
 
+// answerError is a registry's failed answer as an adapter may show it.
+type answerError struct {
+	text string
+	err  error
+}
+
+func (e *answerError) Error() string { return e.text }
+
+func (e *answerError) Unwrap() error { return e.err }
+
+// hostError is err of a call to a registry. A failed answer reads as the
+// request, the HTTP status, and the code and message of each error the
+// registry's API names, quoted, so on one line, and cut. The raw body
+// go-containerregistry quotes of any other answer is not in it, nor is the
+// query of the request's address, which can hold an upload's state.
+func hostError(err error) error {
+	terr, ok := errors.AsType[*transport.Error](err)
+	if !ok {
+		return err
+	}
+	text := fmt.Sprintf("HTTP %d %s", terr.StatusCode, http.StatusText(terr.StatusCode))
+	if r := terr.Request; r != nil && r.URL != nil {
+		text = r.Method + " " + r.URL.Scheme + "://" + r.URL.Host + r.URL.EscapedPath() + ": " + text
+	}
+	said := make([]string, 0, len(terr.Errors))
+	for _, d := range terr.Errors {
+		said = append(said, string(d.Code)+": "+d.Message)
+	}
+	if len(said) > 0 {
+		text += fmt.Sprintf(": %.300q", strings.Join(said, "; "))
+	}
+	return &answerError{text: text, err: err}
+}
+
 // Refused says whether err is a registry refusing the credential: 401 or 403.
 func Refused(err error) bool {
 	var terr *transport.Error
@@ -131,7 +166,7 @@ func Resolve(ctx context.Context, r Registry, repository, tag string) (string, e
 		return "", nil
 	}
 	if err != nil {
-		return "", fmt.Errorf("resolve %s:%s: %w", repo, tag, err)
+		return "", fmt.Errorf("resolve %s:%s: %w", repo, tag, hostError(err))
 	}
 	return desc.Digest.String(), nil
 }
@@ -174,7 +209,7 @@ func Copy(ctx context.Context, from Registry, fromRepository, digest string, to 
 	}
 	desc, err := remote.Get(src.Digest(digest), from.options(ctx)...)
 	if err != nil {
-		return fmt.Errorf("%w: read %s@%s: %w", ErrSource, src, digest, err)
+		return fmt.Errorf("%w: read %s@%s: %w", ErrSource, src, digest, hostError(err))
 	}
 	var ref name.Reference = dst.Digest(digest)
 	if tag != "" {
@@ -183,20 +218,20 @@ func Copy(ctx context.Context, from Registry, fromRepository, digest string, to 
 	if desc.MediaType.IsIndex() {
 		idx, err := desc.ImageIndex()
 		if err != nil {
-			return fmt.Errorf("%w: read %s@%s: %w", ErrSource, src, digest, err)
+			return fmt.Errorf("%w: read %s@%s: %w", ErrSource, src, digest, hostError(err))
 		}
 		err = remote.WriteIndex(ref, idx, to.options(ctx)...)
 		if err != nil {
-			return fmt.Errorf("write %s: %w", ref, err)
+			return fmt.Errorf("write %s: %w", ref, hostError(err))
 		}
 		return nil
 	}
 	img, err := desc.Image()
 	if err != nil {
-		return fmt.Errorf("%w: read %s@%s: %w", ErrSource, src, digest, err)
+		return fmt.Errorf("%w: read %s@%s: %w", ErrSource, src, digest, hostError(err))
 	}
 	if err := remote.Write(ref, img, to.options(ctx)...); err != nil {
-		return fmt.Errorf("write %s: %w", ref, err)
+		return fmt.Errorf("write %s: %w", ref, hostError(err))
 	}
 	return nil
 }

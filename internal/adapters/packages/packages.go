@@ -54,6 +54,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -430,17 +431,9 @@ func (p Publisher) uploadClient() *http.Client {
 	return &client
 }
 
-// apiMessage pulls the message out of a registry's error body: its JSON
-// message field, else the body's text.
-func apiMessage(data []byte) string {
-	var body struct {
-		Message string `json:"message"`
-	}
-	if json.Unmarshal(data, &body) == nil && body.Message != "" {
-		return body.Message
-	}
-	return strings.TrimSpace(string(data))
-}
+// apiMessage is the message of a registry's error body, its JSON message or
+// error field, short and on one line.
+func apiMessage(data []byte) string { return model.HostAPIMessage(data) }
 
 // removeTemp closes and removes a temporary file.
 func removeTemp(f *os.File) {

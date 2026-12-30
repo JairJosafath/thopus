@@ -18,6 +18,7 @@ package model
 
 import (
 	"crypto/rand"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -48,5 +49,35 @@ func TestHostErrorText981(t *testing.T) {
 	if !strings.HasPrefix(got, "HTTP 500: [31mno [redacted] xxx") || strings.Contains(got, token) ||
 		len([]rune(got)) > maxHostError+3 {
 		t.Errorf("HostErrorText() = %q", got)
+	}
+}
+
+// A host's error is cut with a mark, and only its message is repeated.
+func TestHostAPIMessage(t *testing.T) {
+	t.Parallel()
+	line := rand.Text()
+	none := HostAPIMessage(nil)
+	for name, tt := range map[string]struct{ body, want string }{
+		"a message":      {`{"message":"name is\n taken","url":"x"}`, "name is taken"},
+		"an error":       {`{"error":"name is taken"}`, "name is taken"},
+		"another field":  {`{"message":"name is taken","error":{"code":1}}`, "name is taken"},
+		"a long one":     {`{"message":"` + strings.Repeat("é", 1000) + `"}`, strings.Repeat("é", 150) + "..."},
+		"a page":         {"<html>" + line, none},
+		"a text":         {line, none},
+		"no message":     {`{"token":"` + line + `"}`, none},
+		"an empty one":   {`{"message":" \n"}`, none},
+		"another's JSON": {`["` + line + `"]`, none},
+	} {
+		if got := HostAPIMessage([]byte(tt.body)); got != tt.want {
+			t.Errorf("%s: HostAPIMessage() = %q, want %q", name, got, tt.want)
+		}
+	}
+}
+
+func TestShortHostError(t *testing.T) {
+	t.Parallel()
+	cause := errors.New("a cause\nof two lines")
+	if err := ShortHostError("HTTP\n502", cause); err.Error() != "HTTP 502" || !errors.Is(err, cause) {
+		t.Errorf("ShortHostError() = %q, want one line that is still its cause", err)
 	}
 }

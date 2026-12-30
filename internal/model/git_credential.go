@@ -17,6 +17,8 @@ limitations under the License.
 package model
 
 import (
+	"cmp"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"unicode"
@@ -58,11 +60,12 @@ func GitCredentialUnsendable(secret, url string) string {
 		"sent to %s. Put it in again without one.", secret, url)
 }
 
-// maxHostError bounds a host's error in a log line.
+// maxHostError bounds a host's error in a condition, an event or a log line.
 const maxHostError = 300
 
-// HostErrorText is a Git host's error fit for a log line: on one line, with
-// nothing that isn't printable, each of secrets taken out, and cut.
+// HostErrorText is a host's error fit for a condition, an event or a log line:
+// on one line, with nothing that isn't printable, each of secrets taken out,
+// and cut, with "..." where it was.
 func HostErrorText(text string, secrets ...string) string {
 	for _, s := range secrets {
 		if s = strings.TrimSpace(s); s != "" {
@@ -78,5 +81,38 @@ func HostErrorText(text string, secrets ...string) string {
 		}
 		return r
 	}, text)
-	return Clip(strings.Join(strings.Fields(text), " "), maxHostError)
+	text = strings.Join(strings.Fields(text), " ")
+	if short := Clip(text, maxHostError); short != text {
+		return short + "..."
+	}
+	return text
 }
+
+// HostAPIMessage is the message of a host's API error whose body is JSON with
+// a message or an error field, as HostErrorText. Of a body that is anything
+// else, a proxy's page say, it repeats nothing and says so.
+func HostAPIMessage(body []byte) string {
+	var e struct {
+		Message string `json:"message"`
+		Error   string `json:"error"`
+	}
+	// A field of another type leaves the others read.
+	_ = json.Unmarshal(body, &e)
+	return cmp.Or(HostErrorText(e.Message), HostErrorText(e.Error), "the answer holds no API error message")
+}
+
+// ShortHostError is err reading as HostErrorText of text, for an error of a
+// library that holds more of a host's answer than anyone should read. What
+// errors.Is and errors.As find in err they find in it.
+func ShortHostError(text string, err error) error {
+	return &shortHostError{text: HostErrorText(text), err: err}
+}
+
+type shortHostError struct {
+	text string
+	err  error
+}
+
+func (e *shortHostError) Error() string { return e.text }
+
+func (e *shortHostError) Unwrap() error { return e.err }
