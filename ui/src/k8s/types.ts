@@ -622,9 +622,13 @@ export interface Domain extends K8sObject {
 export interface GitProvider extends K8sObject {
   spec: {
     provider?: string
-    url: string
+    /** Unset for github.com alone. */
+    url?: string
     owner: string
     credentialsSecretRef: LocalRef
+    /** Its CI's runners and its package registries: shown as they are, as Settings can't change them (#940). */
+    ci?: object
+    packages?: object
   }
   status?: {
     /** The login the operator acts as there; empty until the host has answered it. */

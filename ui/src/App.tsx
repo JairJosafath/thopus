@@ -32,6 +32,7 @@ import { LiveUnitWriter } from './k8s/units'
 import { LiveCrewWriter } from './k8s/crews'
 import { LiveStandardWriter } from './k8s/standards'
 import { HealthSource, type FactoryHealth } from './k8s/health'
+import { LIVE_SETTINGS } from './k8s/settings'
 import { signInState } from './k8s/session'
 import { withPublicLinks } from './lib/gitLinks'
 import { WatchMux } from './k8s/mux'
@@ -239,6 +240,14 @@ export default function App() {
   // Demo mode writes into its own fixture; live mode through the proxy.
   const writer: ProblemWriter =
     demoModule && storySource instanceof demoModule.DemoStorySource ? storySource : LIVE_WRITER
+
+  const settingsWriter = useMemo(
+    () =>
+      demoModule && factorySource instanceof demoModule.DemoFactorySource
+        ? new demoModule.DemoSettings(factorySource)
+        : LIVE_SETTINGS,
+    [demoModule, factorySource],
+  )
 
   // A Task, as namespace/name, opens its page.
   const openTask = useCallback(
@@ -533,6 +542,7 @@ export default function App() {
             setup={setup}
             setupTrouble={setupTrouble}
             keys={modelKeys}
+            writer={settingsWriter}
             onNewIdea={newProblemFromElsewhere}
           />
         ),

@@ -1,13 +1,9 @@
-// A project's Git host in words, and whether it works (#933). A GitProvider
-// has no Ready condition: it works once the host has answered the operator
-// (status.operatorLogin) and nothing says agents can't get a credential there
-// (AgentAccess).
+// A project's Git host in words (#933). Whether it works is settingsState.ts's.
 
-import { findCondition, type GitProvider } from '../k8s/types'
-import type { Tone } from './describe'
+import type { GitProvider } from '../k8s/types'
 
 /** Whether the address is one only the cluster reaches: the Git host that came with thopus. */
-function inCluster(url: string): boolean {
+function inCluster(url = ''): boolean {
   try {
     return /\.svc(\.|$)/.test(new URL(url).hostname)
   } catch {
@@ -22,10 +18,7 @@ export function gitHostName(provider: GitProvider): string {
   return inCluster(provider.spec.url) ? 'Built-in Git host' : 'Gitea'
 }
 
-/** Whether the host works for agents, and the word for it. */
-export function gitHostState(provider: GitProvider): { works: boolean; label: string; tone: Tone } {
-  if (!provider.status?.operatorLogin) return { works: false, label: 'Has not answered yet', tone: 'waiting' }
-  if (findCondition(provider.status.conditions, 'AgentAccess')?.status === 'False')
-    return { works: false, label: 'Agents can’t sign in there', tone: 'error' }
-  return { works: true, label: 'Working', tone: 'ok' }
+/** Whether it is the Git host that came with thopus, whose token the install keeps. */
+export function isBuiltIn(provider: GitProvider): boolean {
+  return gitHostName(provider) === 'Built-in Git host'
 }

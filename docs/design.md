@@ -3119,7 +3119,8 @@ file and Unit and a line for each link.
 
 Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
 The two pages and *What is missing* are there (#933), and the built-in account
-(#934, #936); the forms but the model keys' are *planned*. What stands elsewhere
+(#934, #936), with the forms for model keys, Git hosts, environments and chat (#940); the other
+forms are *planned*. What stands elsewhere
 in this section holds until its step lands.
 **No user of thopus touches Kubernetes:** from the setup to the last everyday step, what a
 person has to do is done in the UI, and a `kubectl` line stands only under
@@ -3179,6 +3180,18 @@ Advanced, with a sentence that says it is at the reader's own risk.
   Secret too, as a stored token may reach further than what it was used for.
 - **Who the policies hold** is who can't `get` the namespace's Secrets. ServiceAccounts
   and nodes are held only with the grant, as the seed writes the same kinds.
+- **The forms** (#940) go through `/ui/settings` of the UI's server (`ui/settings.mjs`), only where people
+  sign in. It takes a fixed list of paths and fields, and writes as the person. The order is: a dry run
+  of the entry, the annotation on the Project, the Secret, the entry. Cut short, nothing uses the new token and
+  the old entry works on; the page says which step it was, has forgotten the token, and a second try
+  starts over with a new Secret. *Replace the token* names the address the page showed and is refused when it has
+  changed since; a new address always takes its token again, since a stored one goes only to the address it was
+  given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
+  read only; a chat has no form for another server. A person adds
+  or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **An entry says in words whether it works,** from its conditions (`ui/src/model/settingsState.ts`), and
+  *Being checked* while they are older than its last change. Who may not write sees the same, with *Sign in*, or who
+  may (`SettingsGranted`), where a button would be.
 - **An unused token goes after a day.** The operator can't list Secrets, so the Project
   does: an annotation `ui-secrets.factory.thopus.io/<ui-random>` each, whose value is the Secret's
   name, which the writer sets *before* it makes the Secret. The operator adds one for
