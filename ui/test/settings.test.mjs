@@ -461,7 +461,7 @@ describe('the writes of Settings (#940)', () => {
     for (const [method, path, code] of [
       ['POST', '', 405],
       ['GET', `/${NS}`, 404],
-      ['POST', `/${NS}/agents`, 404],
+      ['POST', `/${NS}/crews`, 404],
       ['POST', `/${NS}/secrets`, 404],
       ['POST', `/${NS}/constructor`, 404],
       ['POST', `/${NS}/projects/${NS}`, 404],

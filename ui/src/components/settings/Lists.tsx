@@ -7,7 +7,7 @@ import { readOf, troublesOf, type Connection, type FactoryData } from '../../k8s
 import { RESOURCES, type K8sObject } from '../../k8s/types'
 import { hrefFor, SessionContext } from '../../lib/hooks'
 import { titleOf } from '../../model/describe'
-import { accessRows, limitsOf, projectRow, SECTION_GUIDES, toolOf } from '../../model/settings'
+import { accessRows, projectRow, SECTION_GUIDES } from '../../model/settings'
 import type { ObjectHref } from '../Factory'
 import { PanelState } from '../PanelState'
 import { HowToChange, SettingRow, SettingsCard } from './layout'
@@ -74,49 +74,6 @@ export function ProjectsSection({ data, connection }: SectionProps) {
       <HowToChange guide={SECTION_GUIDES.projects}>
         Set an app’s daily budget on the app’s own page. Whoever installed thopus adds or removes a project.
       </HowToChange>
-    </SettingsCard>
-  )
-}
-
-export function AgentsSection({ data, connection, pageHref }: SectionProps) {
-  return (
-    <SettingsCard
-      title="Agents"
-      about="Who plans, builds and reviews: the tool each one runs, its model and its limits."
-    >
-      <PanelState
-        small
-        loaded={readOf(connection, RESOURCES.agents)}
-        troubles={troublesOf(connection, RESOURCES.agents)}
-        empty={!data.agents.length}
-        loading="Loading the agents…"
-        emptyText="No agents yet."
-      >
-        <Table heads={['Agent', 'Tool', 'Model', 'Limits']}>
-          {data.agents.map((a) => {
-            const href = pageHref(a.metadata.namespace ?? '', 'Agent', a.metadata.name)
-            const name = a.spec.displayName || a.metadata.name
-            return (
-              <tr key={`${a.metadata.namespace}/${a.metadata.name}`}>
-                <th scope="row">
-                  {href ? <a href={href}>{name}</a> : name}
-                  <span className="op-agents-project">{projectTitle(data, a)}</span>
-                </th>
-                <td data-label="Tool">{toolOf(a)}</td>
-                <td data-label="Model">
-                  {a.spec.model ? (
-                    <span className="mono">{a.spec.model}</span>
-                  ) : (
-                    <span className="muted">{a.spec.harness === 'stand-in' ? 'None' : 'The tool’s own choice'}</span>
-                  )}
-                </td>
-                <td data-label="Limits">{limitsOf(a)}</td>
-              </tr>
-            )
-          })}
-        </Table>
-      </PanelState>
-      <HowToChange guide={SECTION_GUIDES.agents}>Whoever installed thopus changes an agent or adds one.</HowToChange>
     </SettingsCard>
   )
 }

@@ -7,10 +7,11 @@ import { SETTINGS_SECTIONS, sectionOf } from '../model/areas'
 import type { SetupReport } from '../model/setup'
 import { WORDS } from '../model/words'
 import { SettingsPage } from './settings/layout'
+import { AgentsSection } from './settings/Agents'
 import { ChatSection } from './settings/Chats'
 import { EnvironmentsSection } from './settings/Environments'
 import { GitHostsSection } from './settings/GitHosts'
-import { AccessSection, AgentsSection, ProjectsSection, type SectionProps } from './settings/Lists'
+import { AccessSection, ProjectsSection, type SectionProps } from './settings/Lists'
 import { ModelKeys } from './settings/ModelKeys'
 import { SetUp } from './settings/SetUp'
 import type { ModelKeysState } from './settings/useModelKeys'
@@ -29,7 +30,7 @@ export function Settings({
   setup?: SetupReport
   setupTrouble?: boolean
   keys: ModelKeysState
-  /** Where Git hosts, environments and chats are written. */
+  /** Where agents, Git hosts, environments and chats are written. */
   writer: SettingsWriter
   /** Opens the form for a new idea. */
   onNewIdea: () => void
@@ -52,7 +53,7 @@ export function Settings({
       ) : key === 'projects' ? (
         <ProjectsSection {...props} />
       ) : key === 'agents' ? (
-        <AgentsSection {...props} />
+        <AgentsSection {...props} access={access} />
       ) : key === 'git' ? (
         <GitHostsSection {...props} access={access} />
       ) : key === 'environments' ? (

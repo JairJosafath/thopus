@@ -32,6 +32,16 @@ export function failureOf(err: unknown, token: boolean): Failure {
     if (code === 422 || code === 400) return say('The cluster doesn’t take these values, so nothing was stored.', own)
     return say('The cluster didn’t answer, so nothing was stored.', own)
   }
+  if (step === 'crew') {
+    // Crews are written one by one: a second try does the ones that are left.
+    const done = err instanceof SettingsError ? err.done : []
+    const so = done.length
+      ? `It is off ${done.join(' and ')} already, and the rest is as it was.`
+      : 'Nothing was changed.'
+    if (code === 409) return say(`A crew changed at the same time. ${so} Try again.`, own)
+    if (code === 403) return say(`You may not change that crew. ${so} Settings, Access says who may.`, own)
+    return say(`The cluster didn’t take the change. ${so} Try again.`, own)
+  }
   if (step === 'note') return say('It stopped before the token was stored. Nothing works differently now.', own)
   if (step === 'token')
     return say('It stopped while the token was being stored. Nothing uses it, and nothing else changed.', own)
