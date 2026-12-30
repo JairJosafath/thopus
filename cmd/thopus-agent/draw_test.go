@@ -25,8 +25,8 @@ import (
 )
 
 // TestDraw asks for the diagrams of the deposit example, as an agent does
-// (#811). It lies here and not in internal/contextcli, as hack/test-packages.sh
-// names this package as the one that reads the example.
+// (#811). It lies here and not in internal/contextcli, as the
+// readers table of make test names this package for the example.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 	run := func(want int, args ...string) (string, string) {

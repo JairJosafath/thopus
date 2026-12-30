@@ -28,6 +28,8 @@ import (
 // program built from the commit before wrote testdata/context.txt: per
 // question a line with its words, the answer, what it says on standard error
 // and the exit code. A change that means to alter a text edits that file.
+//
+//nolint:paralleltest // t.Chdir: the commands find context/ and plan/ in the working directory
 func TestContextPrintsWhatItDid(t *testing.T) {
 	recorded, err := os.ReadFile("testdata/context.txt")
 	if err != nil {
@@ -42,6 +44,7 @@ func TestContextPrintsWhatItDid(t *testing.T) {
 	}
 	for _, want := range questions {
 		words, _, _ := strings.Cut(want, "\n")
+		//nolint:paralleltest // the test changed the working directory
 		t.Run(words, func(t *testing.T) {
 			var out, errOut strings.Builder
 			code := contextCLI.Main(strings.Fields(words), &out, &errOut)

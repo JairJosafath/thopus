@@ -62,9 +62,9 @@ func TestPathsStartFromDir(t *testing.T) {
 		"older/sold.md":        bakery["sold.md"],
 		"seen/till.yaml": "- {about: sell-loaf/changes/loaf, seen: confirmed, where: ci/till, " +
 			"at: '2026-06-01T10:00:00Z', commit: 5f0c2a9b}\n",
-		"plan/changes.yaml":  "- {set: sell-loaf, key: trigger, value: a customer asks, why: prompt 2}\n",
-		"plan/issues/01-till.md":  "---\ntitle: Sell\nabout: [loaf]\ncheck: x\n---\nSell.\n",
-		"plan/context/ok.md": "---\nkind: Note\nname: ok\n---\nText.\n",
+		"plan/changes.yaml":      "- {set: sell-loaf, key: trigger, value: a customer asks, why: prompt 2}\n",
+		"plan/issues/01-till.md": "---\ntitle: Sell\nabout: [loaf]\ncheck: x\n---\nSell.\n",
+		"plan/context/ok.md":     "---\nkind: Note\nname: ok\n---\nText.\n",
 	} {
 		path := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
