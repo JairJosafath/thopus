@@ -136,13 +136,13 @@ describe('what a write that failed left behind (#940)', () => {
 })
 
 describe('the rights a token needs (#940)', () => {
-  const guides = import.meta.glob<string>('../../../docs/guides/*.md', {
+  const guides = import.meta.glob<string>(['../../../docs/guides/*.md', '../../../docs/advanced/git-hosts.md'], {
     query: '?raw',
     import: 'default',
     eager: true,
   })
-  const guide = (name: string) => {
-    const text = guides[`../../../docs/guides/${name}.md`]
+  const guide = (name: string, folder = 'guides') => {
+    const text = guides[`../../../docs/${folder}/${name}.md`]
     if (!text) throw new Error(`no guide ${name}`)
     return text.replace(/\s+/g, ' ')
   }
@@ -173,7 +173,7 @@ describe('the rights a token needs (#940)', () => {
   })
   it('opens the App’s page of the guide, with the organization filled in', () => {
     const [{ href }] = gitHubApp('shop').links
-    const inGuide = guide('github').match(/https:\/\/github\.com\/organizations\/YOUR-ORG\/\S+/)![0]
+    const inGuide = guide('git-hosts', 'advanced').match(/https:\/\/github\.com\/organizations\/YOUR-ORG\/\S+/)![0]
     expect(href).toBe(inGuide.replaceAll('YOUR-ORG', 'shop'))
     expect(gitHubApp('a/../b').links).toEqual([])
   })

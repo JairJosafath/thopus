@@ -17,7 +17,7 @@ pages:
     type: how-to
   - source: docs/guides/github.md
     before: docs/github.md
-    limit: 1100
+    limit: 900
     menu: GitHub or GitLab
     description: Keep your code, issues and CI in GitHub, GitLab or a Gitea of your own.
     url: guides/github
@@ -62,7 +62,7 @@ pages:
   - source: docs/guides/deploys.md
     before: docs/getting-started/deploys.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 950
+    limit: 900
     menu: Release and deploy an app
     description: Ship each version to GitHub, GitLab, a cluster or AWS, and approve production.
     url: guides/deploys

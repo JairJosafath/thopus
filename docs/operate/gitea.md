@@ -1,8 +1,8 @@
 # The built-in Gitea
 
-The chart brings a Gitea of its own, which only pods in the cluster can reach by name. This page
-gives it an address, replaces its secrets and adds an image runner. With GitHub, GitLab or your
-own Gitea, skip it.
+For people who know Kubernetes, at your own risk. After the quickstart, `bash quickstart.sh --open git` opens this Gitea and
+prints its sign-in. This page gives it an address, replaces its secrets and adds an image runner. With GitHub, GitLab
+or your own Gitea, skip it.
 
 ## Open it over a port-forward
 
@@ -56,8 +56,8 @@ argoCD:
 On an `argoCD`
 [DeployTarget](../../config/crd/bases/factory.thopus.io_deploytargets.yaml#spec-argocd), this
 makes thopus copy each release's image there. It signs in with `registryUsername` and
-`registryPassword` from the target's Secret. [Deploy an app](../guides/deploys.md) has
-the rest.
+`registryPassword` from the target's Secret. [Deploy with Argo
+CD](../advanced/deploys.md#deploy-to-a-cluster-with-argo-cd) has the rest.
 
 ## The admin password
 

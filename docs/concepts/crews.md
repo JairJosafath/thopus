@@ -26,60 +26,28 @@ Everything a crew builds is an issue in the part's repository:
 Without a `status/` label, or in a shared repository without the part's label, nothing happens,
 and nothing tells you.
 
-## Write a crew
+## Change a crew
 
-This file adds a triager, a spec writer and a verifier to the crew of `orders-api`.
-Highlighted is what the planner leaves out:
+The crew's page shows who does what, which rules hold a change, and what it does on a timer. There you pause it, set how
+many issues it builds at once, and turn releases on. To give its agents another model, [change the
+agents](../guides/models.md#change-an-agents-model).
 
-```yaml {filename="crew.yaml",hl_lines=["10-17"]}
-apiVersion: factory.thopus.io/v1beta1
-kind: Crew
-metadata:
-  name: orders-api
-  namespace: webshop
-spec:
-  unitRef: {name: orders-api}      # can't change later
-  implementer: {name: implementer}
-  reviewer: {name: reviewer}
-  triager: {name: reviewer}        # sorts proposed issues
-  specWriter: {name: planner}      # you approve what it writes
-  verifier: {name: reviewer}       # starts the change and tries it
-  taskBudgetUSD: 20                # per issue and attempt
-  approval:
-    - paths: ["orders-api/pyproject.toml"]
-      require: Person              # you approve new dependencies
-```
-
-```sh
-kubectl apply -f crew.yaml
-```
-
-**This replaces the crew's whole list of approval rules.** Put a
-`require: Person` you already set in this file too, or changes merge without you. What you
-take out of the file later, `kubectl apply` removes. If the part has a repository of its
-own, write `pyproject.toml` without `orders-api/`.
-
-The crew takes the next ready issue with these agents. The triager, the spec writer and
-the verifier are *tested against fakes*: [Feature status](../reference/status.md).
-
-**What overrules it:** on a crew that the planner made, the app writes `parallel` and
-`releaseCadence` back. [Set those two on the app](configure-it.md#main-settings). The rules and the
-limit in this file overrule the app's `crewDefaults`.
+Naming an agent for one of the grey jobs has no form yet: [set it from a file](../advanced/crew.md#a-whole-crew). The
+triager, the spec writer and the verifier are *tested against fakes*: [Feature status](../reference/status.md).
 
 ## What stops a crew
 
 | Limit | Default | Then |
 | --- | --- | --- |
-| Issues at once, `parallel` | 1, or 3 if the planner made the crew | The next issue waits |
-| Rounds, `maxRounds` on the Agent | 3 | The issue comes back to you |
+| Issues at once | 1, or 3 if the planner made the crew | The next issue waits |
+| Rounds, set on the agent | 3 | The issue comes back to you |
 | Attempts for one issue | 3, fixed | The crew leaves it alone |
-| Time of one run, `timeoutMinutes` on the Agent | 45 minutes; 90 for `implementer` | The run ends, and the round is lost |
-| Money, `taskBudgetUSD` | **None** | No further run starts. The one under way can [pass the limit](../operate/cost.md) |
+| Time of one run, set on the agent | 45 minutes; 90 for `implementer` | The run ends, and the round is lost |
+| [Money for one attempt](../advanced/crew.md#limits) | **None** | No further run starts. The one under way can [pass the limit](../operate/cost.md) |
 | [Daily budget](../operate/cost.md#limit-the-cost-of-a-day) | **None** | Nothing starts until tomorrow |
-| `paused: true` | Off | No new issue starts |
+| *Pause crew* | Off | No new issue starts |
 
-Change the Agents that came with thopus [in the chart](../guides/models.md#set-the-charts-models):
-an upgrade sets them back.
+What you change on an agent in the UI stays when you upgrade.
 
 ## Work beside them
 
@@ -92,7 +60,7 @@ review or merge.
 
 ## Next steps
 
-- [Send hard issues to a stronger model](configure-it.md#send-hard-issues-to-a-stronger-model):
+- [Send some issues to another agent](../guides/models.md#send-some-issues-to-another-agent):
   this fills `implementer-strong`.
 - [Approvals](../guides/approvals.md): choose what waits for you.
 - [What an agent can't do](fence.md): the limits around the agents in your cluster.

@@ -1,7 +1,7 @@
 # GitHub or GitLab
 
-thopus can keep each app's code, issues and CI in your GitHub organization or GitLab
-group, instead of the Gitea that the chart installs.
+thopus can keep each app's code, issues and CI in your GitHub organization or GitLab group, instead of the Gitea that
+comes with it.
 
 ![Two keys to one Git host. You give thopus a key that makes repositories, guards main and merges. It never reaches an agent. thopus gives each agent a smaller key of its own, which writes to one repository only.](../drawings/git-host-keys.svg)
 
@@ -19,91 +19,35 @@ Decide before you describe an app: a part is made once on one host, and doesn't 
 | Can pass every guard | who administers the repository | the same | the same |
 | Tested | [Run for real](../reference/status.md): one change, on 0.3.0 | Tested against fakes | Run with stand-ins on a GitLab of its own; gitlab.com not tested |
 
+## Connect a Git host
+
+[`after v0.34.1`](../reference/status.md) Go to **Settings**, **Git hosts**, and press *Connect a Git host*. The form
+says which rights each token needs, and links to the page that makes it:
+
+![The form Connect a Git host for GitHub: which one, the address, the organization, its name here, and what the token must be able to do](images/crop-git-host-form.webp "The top of the form. Demo data.")
+
+thopus looks at the token at once. The list says *Working* once the host has answered. From then on *New idea* asks which
+*Git host* the app goes to. The one named `gitea` is chosen first while it works, else the first that works. With one host
+it asks nothing and uses that one.
+
 ## Use GitHub as the Git host
 
-| You need | Notes |
+You need an organization on Team or Enterprise, and an account that administers its repositories. A personal
+account works as the organization, but its CI settings stay the defaults.
+
+| In the form | What to give |
 | --- | --- |
-| An installed factory | with project `webshop` ([Install with Helm](../getting-started.md)) |
-| An organization | and an account that administers its repositories |
+| *Organization* | Yours. It must exist |
+| *The account's user name* | The login of the account whose token this is: by it thopus tells its own reviews from a person's |
+| *Token* | A classic one with `repo`, `workflow`, `write:packages`, `admin:org` and `admin:org_hook` |
+| *The agents' App ID*, *The App's private key* | From the GitHub App that your agents sign in with |
 
-### 1. The agents' GitHub App
+The form's link makes that App with the right permissions: *Contents* and *Pull requests* read and write, *Issues*
+read. Add nothing more: thopus refuses a token with more. Then generate a private key, install the App on *All
+repositories*, and delete the `.pem` file once you have connected.
 
-Open this link, with your organization for `YOUR-ORG` (twice), and create the App:
-
-```text
-https://github.com/organizations/YOUR-ORG/settings/apps/new?name=thopus-agents-YOUR-ORG&description=Agents+of+the+thopus+factory&url=https%3A%2F%2Fgithub.com%2FJairJosafath%2Fthopus&public=false&webhook_active=false&contents=write&pull_requests=write&issues=read
-```
-
-| Permission it asks for | Level |
-| --- | --- |
-| *Contents*, *Pull requests* | read and write |
-| *Issues* | read |
-
-Add nothing more: thopus refuses a token with more. Then generate a private key, note the
-*App ID*, and install the App on *All repositories*.
-
-### 2. The operator's token and the Secret
-
-On the administering account, make a classic token with `repo`, `workflow`,
-`write:packages`, `admin:org` and `admin:org_hook`. Put it in a Secret. Don't leave out
-`username`, that account's login: by it thopus tells its own reviews from a person's.
-
-```bash
-printf 'GitHub token: '; read -rs GH_TOKEN; echo
-kubectl -n webshop create secret generic github-credentials \
-  --from-literal=username=your-machine-account \
-  --from-literal=token="$GH_TOKEN" \
-  --from-literal=appId=123456 \
-  --from-file=privateKey=./thopus-agents-your-org.private-key.pem
-unset GH_TOKEN
-```
-
-Delete the `.pem` file afterwards.
-
-### 3. The provider, and an app on it
-
-```yaml {filename="github.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: GitProvider
-metadata:
-  name: github
-  namespace: webshop
-spec:
-  provider: github
-  owner: YOUR-ORG
-  credentialsSecretRef:
-    name: github-credentials
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Problem
-metadata:
-  name: gift-cards
-  namespace: webshop
-spec:
-  idea: Customers can buy a gift card and pay with one.
-  layout: multirepo
-  gitProviderRef:
-    name: github
-```
-
-**Keep `layout: multirepo` on v0.33.0 to v0.33.2.** There a part in TypeScript, Python
-or on AWS [fails its first check](../advanced/day-to-day.md#on-v0332-or-older) in a
-shared repository, and no part moves later.
-
-```bash
-kubectl apply -f github.yaml
-```
-
-**Then:** every repository of this app is born in your organization, and its pull
-requests run on GitHub Actions. **What overrules it:** left out, `gitProviderRef` is
-`gitea`, and nothing sets it for a whole project.
-
-**In the UI,** *New idea* asks for the *Git host* when the project has several. The one named
-`gitea` is chosen first while it works, else the first that works. With one host it asks nothing
-and uses that one, whatever its name.
-
-For GitHub Enterprise Server, add `url` under `spec`. A personal account works as
-`owner`, but its CI settings stay the defaults.
+**Then:** every repository of an app you put there is born in your organization, and its pull requests run on GitHub
+Actions.
 
 ## Use GitLab as the Git host
 
@@ -114,35 +58,11 @@ For GitHub Enterprise Server, add `url` under `spec`. A personal account works a
 | An account | one that may create projects there, and is their maintainer |
 | Runners | ones that the group's projects can use: thopus brings none. Image jobs need privileged Docker |
 
-Make a personal access token with the scopes `api` and `write_registry`, and a Secret
-with `username` (that account's login) and `token`:
-
-```bash
-printf 'GitLab token: '; read -rs GITLAB_TOKEN; echo
-kubectl -n webshop create secret generic gitlab-credentials \
-  --from-literal=username=your-token-account --from-literal=token="$GITLAB_TOKEN"
-unset GITLAB_TOKEN
-```
-
-```yaml {filename="gitlab.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: GitProvider
-metadata:
-  name: gitlab
-  namespace: webshop
-spec:
-  provider: gitlab
-  url: https://gitlab.com
-  owner: your-group
-  credentialsSecretRef:
-    name: gitlab-credentials
-```
-
-Apply it, then name `gitlab` in `gitProviderRef`. You make no token for agents. A
+The token is that account's personal access token, with the scopes `api` and `write_registry`. You make no token for agents. A
 maintainer who merges by hand isn't held to thopus's checks.
 
-For your own packages, set these CI variables on the group. Mark the tokens as masked,
-not protected, and let them only read:
+For your own packages, set these CI variables on the group, in GitLab. Mark the tokens as masked, not protected, and let
+them only read:
 
 | For | Variables |
 | --- | --- |
@@ -152,91 +72,45 @@ not protected, and let them only read:
 
 ## Use a Gitea of your own
 
-| Do this | Where to read |
-| --- | --- |
-| Make an organization, and a token of a **site administrator**: thopus makes a restricted user for each app's agents | your Gitea |
-| Put `username` and `token` in a Secret, and list the host with `provider: gitea` | [`gitProviders`](../../dist/chart/README.md#git-providers) |
-| Let its webhooks reach thopus | [Git events](../../dist/chart/README.md#git-events) |
-
-With `gitea.enabled=false` the chart makes no project or Agents: apply your own.
+In the form, choose *Gitea* and give its address, an organization, and a token of a **site administrator**: thopus makes a
+restricted user for each app's agents.
 
 ## The catalog
 
-Name the project, whose namespace must exist, and it gets the
-[whole catalog](../reference/templates.md), on any host. This needs a release after v0.33.2:
-
-```yaml {filename="values.yaml"}
-gitea:
-  enabled: false
-catalog:
-  projects: [webshop]
-```
-
-```bash
-kubectl -n webshop get frameworks,standards,bundles
-```
-
-Each entry names a tag of the public thopus repository, such as `go-cli/v1.4.0`. An
-entry that you made yourself stays yours, also when the chart has one of that name.
+The catalog is the set of [templates](../reference/templates.md) your apps start from. A project that you make in the UI
+gets it, on any host. For a project on an install without the built-in Gitea, whoever runs the cluster [names it in the
+settings](../advanced/git-hosts.md#the-catalog).
 
 ### Keep the templates on your own host
 
-Do this when the cluster can't reach github.com, or when you want to hold a copy. Make an
-empty repository, for example with `gh repo create YOUR-ORG/thopus-templates --private`,
-and push the templates of your release (`X.Y.Z`) to it:
+Do this when the cluster can't reach github.com, or when you want to hold a copy: [push the templates of your release to a
+repository of yours](../advanced/git-hosts.md#keep-the-templates-on-your-own-host).
 
-```bash
-printf 'Git token: '; read -rs GIT_TOKEN; echo; export GIT_TOKEN
-docker run --rm -e GIT_TOKEN --entrypoint push-templates \
-  ghcr.io/jairjosafath/thopus/seed:X.Y.Z https://github.com/YOUR-ORG/thopus-templates
-unset GIT_TOKEN
-```
+## Hear about changes at once
 
-```yaml {filename="values.yaml"}
-catalog:
-  projects: [webshop]
-  templates:
-    url: https://github.com/YOUR-ORG/thopus-templates   # or https://gitlab.com/your-group/thopus-templates
-```
+thopus asks the host every minute, and needs nothing for that. With a public address the host can tell it at once:
+[webhooks from outside](../advanced/git-hosts.md#let-webhooks-reach-thopus).
 
-A private repository works on the host of the project's `GitProvider`: thopus reads it
-with that token. On any other host it must be readable without one.
+## Replace a token, or move
 
-**Before each upgrade,** run the same command with the new release. It adds the new
-versions and moves none. **To move to your copy later,** change `url` first, without
-upgrading in the same step: a Standard's update reads its old version too.
+Beside the host in **Settings**, **Git hosts**:
 
-## See that it worked
+| Press | When |
+| --- | --- |
+| *Replace the token* | It ran out, or you want a new one. thopus uses it within about a minute |
+| *Change the address* | The same host has another address now |
 
-```bash
-kubectl -n webshop get gitproviders
-```
-
-`AGENTS` says `Available`. `EVENTS` says `Receiving` after the first webhook delivery;
-until then thopus asks the host every minute.
-
-For deliveries from outside, set the chart's `gitEvents.url` to a public HTTPS address,
-and `gitEvents.from` to where they come from (GitHub lists its `hooks` addresses at
-`https://api.github.com/meta`). **`from` replaces the default:** with the chart's Gitea,
-name its namespace too, and use an address it reaches.
+The built-in Git host keeps its token itself. To take a host away, [disconnect it by hand](../advanced/git-hosts.md#disconnect).
 
 ## When it doesn't work
 
+The list says in words what is wrong with a host, and the host's page has the reason:
+
 | What you see | What to do |
 | --- | --- |
-| `CredentialsValid` is False | The message says what is wrong with the Secret. thopus sees a new token within about a minute. |
-| `operatorLogin` is empty | Read `CredentialsValid`. If it isn't there, the host has not answered yet: read the operator's log. |
-| `AgentAccess` is `NeedsGitHubApp` or `GitHubAppInvalid` | Repair `appId` and `privateKey` in the Secret. |
-| No Task gets a token, though `AgentAccess` is `Available` | Install the App on *All repositories*. |
-| `Events` is `DeliveryRefused` | The webhook was changed. thopus sets it again within ten minutes. |
-| `helm` says the `thopus-catalog` Job failed | Its log names the tags that `catalog.templates.url` lacks. Push them, then run `helm upgrade` again. The entries are as they were. |
-| GitLab: no run starts, and the Task's `Progressing` says `NeedsProjectAccessTokens` | Check the plan and that the account is a maintainer. |
-
-## Disconnect
-
-Delete the parts on that host, then the `GitProvider` and its Secret, and only then the
-webhook, App and tokens on the host: while the provider exists, thopus makes the
-webhook again. Delete any `THOPUS_` variables there too. The repositories stay, and so do their rulesets
-on GitHub: delete those, or only administrators can merge to `main` and push release
-tags. If the chart made the provider, take it out of `gitProviders`, or the next upgrade
-makes it again.
+| `CredentialsValid` is False | The message says what is wrong with the token: *Replace the token* |
+| `AgentAccess` is `NeedsGitHubApp` or `GitHubAppInvalid` | *Replace the token* takes the App's ID and key again |
+| No work gets a token, though the host is *Working* | Install the App on *All repositories* |
+| `Events` is `DeliveryRefused` | The webhook was changed. thopus sets it again within ten minutes |
+| GitLab: no run starts, and the reason is `NeedsProjectAccessTokens` | Check the plan and that the account is a maintainer |
+| It keeps saying that it is being checked | The host has not answered. Check its address, and that the cluster can reach it |

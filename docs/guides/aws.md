@@ -4,21 +4,19 @@ thopus ships each release of an AWS app to your account as CloudFormation stacks
 
 ![The way to AWS. You prepare the account, make a key, add a development target and make the app, once. From then on each release ships to development by itself. Once you have added production, it waits there for your approval, and then ships to production.](../drawings/aws-road.svg)
 
-Deploys to AWS are [Tested against fakes](../reference/status.md): start with a
-development account. **thopus never deletes a stack**, so it costs money until you do.
+Deploys to AWS are [Tested against fakes](../reference/status.md): start with a development account. **thopus never
+deletes a stack**, so it costs money until you do.
 
 ## What you need
 
 | You need | For |
 | --- | --- |
-| An installed factory with project `webshop` | every app |
-| An AWS account per tier, someone who may make roles there, and the CDK and AWS CLIs | every app |
+| An AWS account per environment, someone who may make roles there, and the CDK and AWS CLIs | every app |
 | A certificate in the region you deploy to, its domain and access to its DNS | a service |
 
 ## The apps that can go
 
-A part ships to AWS only when it was made on one of these Frameworks, with the Standard
-`aws-standard` and the Deployment `gitea-release`. It can't move there later.
+A part ships to AWS only when it was made for it. It can't move there later.
 
 ![What each kind of app becomes in AWS. A function (aws-lambda-ts, aws-lambda-go, aws- lambda-py) is an API Gateway, Lambda and DynamoDB. A site (aws-static-site-ts) is CloudFront and S3. A service is a load balancer, DynamoDB, and Fargate (aws-fargate- ts) or EC2 (aws-ec2-ts). A queue worker (aws-queue-ts) is SQS, Lambda and DynamoDB. An event worker (aws-event-ts) or a scheduled job (aws-schedule-ts) is EventBridge, Lambda and DynamoDB.](../drawings/aws-apps.svg)
 
@@ -27,10 +25,10 @@ A part ships to AWS only when it was made on one of these Frameworks, with the S
 | `aws-fargate-ts` | the internet, over HTTPS, with Cognito sign-in |
 | `aws-ec2-ts` | the same, but only from its own network |
 
-On Gitea, `aws-fargate-ts` waits until you [register an image
+On the built-in Gitea, `aws-fargate-ts` waits until you [register an image
 runner](../operate/gitea.md#build-container-images).
 
-Some need values in the target's `spec.parameters`, which aren't secret:
+Some need values, which aren't secret. Write them under *Settings of the place*, one `name=value` a line:
 
 | Parameter | For | Value |
 | --- | --- | --- |
@@ -67,134 +65,52 @@ Give an IAM user for thopus this policy, and no more:
 ]}
 ```
 
-```bash
-printf 'Access key ID: '; read -r KEY_ID
-printf 'Secret access key: '; read -rs KEY; echo
-kubectl -n webshop create secret generic dev-aws \
-  --from-literal=accessKeyId="$KEY_ID" --from-literal=secretAccessKey="$KEY"
-unset KEY_ID KEY
-```
+Then make an access key for that user.
 
-A temporary credential also needs the key `sessionToken`.
+## 3. Add the environment
 
-## 3. Add a development target
+[`after v0.34.1`](../reference/status.md) Go to **Settings**, **Environments**, press *Add an environment* and choose *AWS*:
 
-```yaml {filename="aws.yaml",hl_lines=["6-8"]}
-apiVersion: factory.thopus.io/v1beta1
-kind: DeployTarget
-metadata: {name: aws-dev, namespace: webshop}
-spec:
-  cloudFormation:
-    region: eu-west-1
-    account: "123456789012"
-  credentialsSecretRef: {name: dev-aws}
-  tier: development
-```
+| Field | Example |
+| --- | --- |
+| Region | `eu-west-1` |
+| Account | `123456789012` |
+| Its name here | `aws-dev` |
+| What it is for | *Development*: every release ships by itself |
+| Access key | The ID and the secret part from step 2. A temporary one has a session token too |
 
-```bash
-kubectl apply -f aws.yaml
-kubectl -n webshop get deploytarget aws-dev
-```
-
-`READY` is `True` once AWS takes the key. `CredentialRefused` means that it doesn't, or
-that the key is of another account.
+It says *Ready* once AWS takes the key. `CredentialRefused` means that it doesn't, or that the key is of another account.
 
 ## 4. Make the app
 
-`receipts` is a small HTTP API, with a Crew that tags releases:
+Press *New idea* and say where it must run:
 
-```yaml {filename="receipts.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: Problem
-metadata: {name: receipts, namespace: webshop}
-spec:
-  description: Keeps the receipt of each order.
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Unit
-metadata: {name: receipts, namespace: webshop}
-spec:
-  problemRef: {name: receipts}
-  type: function
-  gitProviderRef: {name: gitea}
-  frameworkRef: {name: aws-lambda-ts}
-  standardRef: {name: aws-standard}
-  deploymentRef: {name: gitea-release}
-  deploy:
-    - target: aws-dev
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Crew
-metadata: {name: receipts, namespace: webshop}
-spec:
-  unitRef: {name: receipts}
-  implementer: {name: implementer}
-  reviewer: {name: reviewer}
-  tagReleases: true
+```text
+A small HTTP API that keeps the receipt of each order.
+Run it on AWS, as a function.
 ```
 
-```bash
-kubectl apply -f receipts.yaml
-```
-
-**Then:** file its issues in a [milestone](../concepts/releases.md#a-release-is-a-milestone)
-named `v0.1.0` with a due date. Once they are done, the Crew tags the release. Without a
-milestone nothing ships.
+The planner asks for your yes before it uses AWS. Then [turn its releases on](deploys.md#turn-releases-on), and have
+the part [sent to `aws-dev`](deploys.md#send-a-part-there): that last step has no form yet.
 
 ## 5. Add production
 
-Give the production account its own bootstrap, a key in a Secret `prod-aws`, and a
-target `aws-prod` with `tier: production`. Then ship there after development:
+Give the production account its own bootstrap and key, and add an environment `aws-prod`, *What it is for*
+*Production*. Each version waits there for [your approval](deploys.md#approve-a-version). It ships after
+development, in [the order you name](../advanced/aws.md#make-the-app).
 
-```bash
-kubectl -n webshop patch unit receipts --type json \
-  -p '[{"op":"add","path":"/spec/deploy/-","value":{"target":"aws-prod","after":"aws-dev"}}]'
-```
-
-**What overrules your yes:** `approval: None` on the target. thopus looks after the stacks and nothing else: turn on CloudTrail, GuardDuty,
-Security Hub, AWS Config and a budget yourself.
+**What overrules your yes:** *Every release ships by itself* on the environment. thopus looks after the stacks and
+nothing else: turn on CloudTrail, GuardDuty, Security Hub, AWS Config and a budget yourself.
 
 ## Say what the app promises
 
-You say how much data you may lose and how fast it is back. thopus writes the rest into
-the app, by pull request.
-
-```yaml {filename="operations.yaml"}
-spec:
-  operations:
-    backups: {retentionDays: 90}
-    recovery: {rpo: 15m, rto: 4h}
-    alerts: {email: ops@webshop.example}
-```
-
-```sh
-kubectl patch unit receipts -n webshop --type merge --patch-file operations.yaml
-```
-
-### Copy the backups to a second region
-
-Add `copyToRegion: eu-central-1` to `backups`, after its owner prepares that region:
-
-1. Bootstrap it, as in [step 1](#1-prepare-the-account), with
-   `aws://123456789012/eu-central-1`. thopus never does this for a second region.
-2. Let the key work there: in the policy of [step 2](#2-make-the-key), make two lists.
-
-```json
-"Resource": ["arn:aws:iam::123456789012:role/cdk-hnb659fds-*-role-123456789012-eu-west-1",
-             "arn:aws:iam::123456789012:role/cdk-hnb659fds-*-role-123456789012-eu-central-1"]
-"Resource": ["arn:aws:ssm:eu-west-1:123456789012:parameter/cdk-bootstrap/*",
-             "arn:aws:ssm:eu-central-1:123456789012:parameter/cdk-bootstrap/*"]
-```
-
-**Then:** the next release to production first makes the stack `receipts-backup-copy` in
-`eu-central-1`, which holds the copies, then updates `receipts`. Your one approval covers both.
-Without the bootstrap neither starts, and the deploy says `PrerequisiteMissing`. If you take the
-setting out, the stack and its copies stay until you delete them.
+You can say how much data you may lose, and how fast it must be back. thopus writes the rest into the app, by pull
+request: backups, alarms, and copies in a second region. The part's page shows what it promises. It has no form yet: [set it
+from a file](../advanced/aws.md#say-what-the-app-promises).
 
 ## See that it worked
 
-`kubectl -n webshop get unit receipts -o jsonpath='{.status.deploys}'` shows the phase
-and the address:
+The part's page shows what runs in each environment, and its address:
 
 | App | The address |
 | --- | --- |
@@ -213,10 +129,9 @@ The production stack is named `receipts`.
 
 ## Delete what it made
 
-**Deleting a development stack deletes its data too. In production, what holds your data
-stays, and costs money, until you delete it.** `docs/runbook-resources.md` in the app's
-repository lists what each stack keeps. Take the entry out of `spec.deploy`, then run `aws cloudformation delete-stack`. A
-production stack needs its termination protection turned off first.
+**Deleting a development stack deletes its data too. In production, what holds your data stays, and costs money, until
+you delete it.** `docs/runbook-resources.md` in the app's repository lists what each stack keeps. [How to take it
+down](../advanced/aws.md#delete-what-it-made).
 
 ## When it doesn't work
 
@@ -224,7 +139,7 @@ production stack needs its termination protection turned off first.
 | --- | --- |
 | `Incompatible` | The part wasn't made for AWS. |
 | `PrerequisiteMissing` | The message names it: a region's bootstrap, a region the app doesn't name, or a parameter. thopus tries again. |
-| `CredentialRefused` | Check the key, its policy and the account. |
+| `CredentialRefused` | Check the key, its policy and the account. Then *Replace the token* in **Settings**, **Environments**. |
 | `ArtifactMissing` | The release has no file to deploy. Look at its tag's CI run. |
 | `RolledBack`, `RollbackFailed`, `StackFailed` | Repair and release again. A failed first stack must be deleted first. |
-| `StackDeleted` | Release again once it is gone, or remove the entry. |
+| `StackDeleted` | Release again once it is gone, or [take the environment off the part](../advanced/aws.md#delete-what-it-made). |

@@ -3,4 +3,4 @@
 
 This is now part of [GitHub or GitLab](github.md#use-gitlab-as-the-git-host). To
 publish releases to a GitLab project, see [Release and deploy an
-app](deploys.md#publish-releases-to-gitlab).
+app](deploys.md#publish-to-github-or-gitlab).

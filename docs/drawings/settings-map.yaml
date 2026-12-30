@@ -1,18 +1,18 @@
 alt: >-
-  The five objects you configure, and what you set on each. A project holds apps, an app
-  holds parts, each part has a crew, and the crew names its Agents. The project has
-  defaults for its apps. The app has preferences, Domains, the number of issues at
-  once and the release schedule. The part has its framework and licence. The crew has
-  approval, routes and a cost limit. The Agent has its model and machines.
+  What you can set, and on what. A project holds apps, an app holds parts, each part has a crew, and the
+  crew names its agents. The project has a daily budget, its Git hosts, environments and chat. The app has
+  a daily budget, how many issues at once, and what happens to failed issues. The part has when the full
+  checks run, and which version goes live. The crew has schedules, releases and a pause. The agent has its
+  tool, model and limits.
 draw:
   - row:
-      - {box: Project, role: operator, icon: folder, text: "Defaults for its apps: repositories, preferences, licence."}
-      - {box: App, role: operator, icon: boxes, text: "Preferences, Domains, issues at once, release schedule."}
-      - {box: Part, role: operator, icon: box, text: "Framework, licence."}
+      - {box: Project, role: operator, icon: folder, text: "Daily budget, Git hosts, environments, chat."}
+      - {box: App, role: operator, icon: boxes, text: "Daily budget, issues at once, failed issues."}
+      - {box: Part, role: operator, icon: box, text: "Full checks, version that goes live."}
     gap: 90
   - row:
-      - {box: Agent, role: agent, icon: agent, text: "Model, machines."}
-      - {box: Crew, role: operator, icon: people, text: "Approval, routes, cost limit."}
+      - {box: Agent, role: agent, icon: agent, text: "Tool, model, limits."}
+      - {box: Crew, role: operator, icon: people, text: "Schedules, releases, pause."}
     gap: 90
 links:
   - Project -> App: holds
@@ -21,11 +21,11 @@ links:
   - Crew -> Agent: names
 phone:
   draw:
-    - {box: Project, role: operator, icon: folder, text: "Defaults for its apps."}
-    - {box: App, role: operator, icon: boxes, text: "Preferences, Domains, issues at once, release schedule."}
-    - {box: Part, role: operator, icon: box, text: "Framework, licence."}
-    - {box: Crew, role: operator, icon: people, text: "Approval, routes, cost limit."}
-    - {box: Agent, role: agent, icon: agent, text: "Model, machines."}
+    - {box: Project, role: operator, icon: folder, text: "Daily budget, Git hosts, environments, chat."}
+    - {box: App, role: operator, icon: boxes, text: "Daily budget, issues at once, failed issues."}
+    - {box: Part, role: operator, icon: box, text: "Full checks, version that goes live."}
+    - {box: Crew, role: operator, icon: people, text: "Schedules, releases, pause."}
+    - {box: Agent, role: agent, icon: agent, text: "Tool, model, limits."}
   links:
     - Project -> App: holds
     - App -> Part: holds

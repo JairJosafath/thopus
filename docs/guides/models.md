@@ -1,236 +1,103 @@
 # Models
 
-Each agent (an `Agent`) names the model it runs. You can change it for a role, for some issues only, or point
-it at a model that you host.
+Each agent has a tool, such as Claude Code, and a model that it thinks with. You can change both for every agent, add
+agents of your own, and use a model that you host.
 
 ![How an agent reaches a model. The agent in its sandbox has no key. It calls the model proxy, which adds the key from a Secret and sends the call on to Claude, to OpenAI, or to Ollama in your own cluster.](../drawings/model-road.svg)
 
-| Agent | Its model |
+The forms are there [`after v0.34.1`](../reference/status.md). First [add the key](../getting-started/set-up.md#3-add-a-model-key)
+of the provider you choose.
+
+## Change an agent's model
+
+Go to **Settings**, **Agents**, and press *Change* beside the agent:
+
+![The agents of a new project: planner and reviewer on claude-opus-5-5, implementer on claude-sonnet-5-5, each with a Change button](images/crop-agents.webp "The agents that come with a project. Demo data.")
+
+| Field | What it does |
 | --- | --- |
-| `planner`, `reviewer` | `claude-opus-5-5` |
-| `implementer` | `claude-sonnet-5-5` |
-| `stand-in` | none: it plays a script, at no cost |
+| *Tool* | Claude Code, Codex, OpenCode or Gemini CLI |
+| *Model* | As the tool names it, such as `claude-opus-5-5`. Empty is the tool's own choice |
+| *Rounds* | How often it may try one piece of work again after a review, 1 to 10 |
+| *Minutes a run* | 5 to 240 |
+| *Tokens a session* | Past this it writes down where it stands, and goes on fresh |
 
-The chart makes these four in each project. The agents' image has Go, Node and Python's `uv`. An app in another
-language needs an Agent with an image of your own. The examples use a made-up app, `webshop`.
-
-## What you need
-
-- [A model credential](../getting-started.md#2-the-agents-token), in the Secret `claude-credentials` in `thopus-system`.
-- For chart settings, `helm`, `jq` and the installed version:
-
-  ```sh
-  VERSION=$(helm -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
-  ```
-
-If you keep a values file, put the chart settings below [in that file](../install/upgrade.md#change-a-setting).
-
-## Set the chart's models
-
-Give the implementer of every project a stronger model:
-
-```yaml {filename="models.yaml"}
-agents:
-  implementer:
-    model: claude-opus-5-5
-```
-
-```sh
-helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
-  -n thopus-system --reuse-values -f models.yaml
-```
-
-Every project's implementer uses it from its next run. **What overrules it:** a crew that names another agent. An edit with `kubectl` lasts until the next upgrade.
-
-## Send some issues to another Agent
-
-Make a second implementer. Put your installed version in place of `VERSION`.
-You can leave `image` out, [`after v0.34.1`](../reference/status.md): the agent then runs your release's
-and follows upgrades.
-
-```yaml {filename="implementer-strong.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: Agent
-metadata:
-  name: implementer-strong
-  namespace: webshop
-spec:
-  description: Implements the issues labelled hard.
-  model: claude-opus-5-5
-  image: ghcr.io/jairjosafath/thopus/agent-go:VERSION
-  credentialsSecretRef: {name: claude-credentials}
-  timeoutMinutes: 120
-  resources:
-    requests: {cpu: "1", memory: 2Gi}
-    limits: {cpu: "2", memory: 4Gi}
-```
-
-Then send it the issues with the label `hard`. Make that label in the repository first (*Issues*, *Labels*, *New
-Label*): thopus doesn't make it. Put it on an issue before `status/ready`: it is read when the work starts.
-
-```yaml {filename="routes.yaml"}
-spec:
-  routes:
-    - label: hard
-      implementer: {name: implementer-strong}
-```
-
-```sh
-kubectl apply -f implementer-strong.yaml
-kubectl patch crew orders-api -n webshop --type merge --patch-file routes.yaml
-```
-
-![How a label chooses the agent. An issue with the label hard goes to implementer-strong, and an issue without it to the implementer. The same reviewer judges both.](../drawings/routes.svg)
-
-The patch replaces the crew's whole list of routes. **What overrules it:** a route higher in the list that fits the same issue.
-
-## A model you host
-
-Send an agent to a model server of yours, here Ollama in the cluster:
-
-```yaml {filename="local-model.yaml"}
-agents:
-  modelProxy:
-    upstreams:      # replaces the whole list: repeat the ones you keep
-      - {name: openai, url: https://api.openai.com/v1, auth: bearer, key: OPENAI_API_KEY}
-      - {name: local, url: "http://ollama.models.svc:11434/v1", auth: none}
-manager:
-  modelPrices:
-    qwen3-coder: {input: 0, output: 0}
-```
-
-Apply it with `helm upgrade`, as above. Then make an agent like `implementer-strong`, with these fields:
-
-```yaml
-  harness: codex
-  model: qwen3-coder
-  upstream: local
-```
-
-| Your server speaks | `harness` | `url` ends in |
-| --- | --- | --- |
-| OpenAI's Responses API | `codex` | `/v1` |
-| OpenAI's Chat Completions API | `opencode` | `/v1` |
-| Gemini's API, such as LiteLLM | `gemini-cli` | the host, without `/v1` |
-| Anthropic's API | `claude-code` | the host, without `/v1` |
-
-Codex asks for a WebSocket first and falls back to plain HTTP. On a server without WebSockets that takes about 7
-seconds at the start of a run, or none when the server answers `426`.
-
-To keep all code inside your cluster, every agent that your app, its crews and your Scorers name needs it: also
-the planner, the reviewer, the verifier, the spec writer and the triager. This is [tested against
-fakes](../reference/status.md). **What overrules it:** a Secret of the agent's own. `upstream` works only with the
-shared one.
+It holds from the agent's next run. A run under way keeps what it started with. An upgrade keeps what you chose. *Back to the
+release's choice* gives fields back, and they follow upgrades again.
 
 ## Codex, OpenCode or the Gemini CLI
 
-An agent can run on another tool than Claude Code. What each prints is recorded from the real tool on a small model,
-so thopus reads its answers. None has yet called its vendor's own service for thopus, or done a whole issue: see
-[feature status](../reference/status.md).
+What each tool prints is recorded from the real tool on a small model, so thopus reads its answers. None has yet called
+its vendor's own service for thopus, or done a whole issue: see [feature status](../reference/status.md).
 
-| Tool | `harness` | `model` | Key in the shared Secret |
-| --- | --- | --- | --- |
-| OpenAI's Codex | `codex` | such as `gpt-5.1-codex` | `OPENAI_API_KEY` |
-| OpenCode 2 | `opencode` | required; any model with OpenAI's Chat Completions API | `OPENAI_API_KEY` |
-| Google's Gemini CLI | `gemini-cli` | such as `gemini-2.5-pro` | `GEMINI_API_KEY` |
+| Tool | Model | Key |
+| --- | --- | --- |
+| Codex | such as `gpt-5.1-codex` | OpenAI |
+| OpenCode | required; any model with OpenAI's Chat Completions API | OpenAI |
+| Gemini CLI | such as `gemini-2.5-pro` | Google Gemini |
 
-Add the key. This is OpenAI's; for Google's, write `GEMINI_API_KEY` in place of `OPENAI_API_KEY`:
+These three run one session to its end: *Tokens a session* is Claude Code's, and a pause waits for the step to finish.
 
-```sh
-printf 'OpenAI key: '; read -rs OPENAI_KEY; echo
-[ -n "$OPENAI_KEY" ] && kubectl -n thopus-system patch secret claude-credentials --type merge \
-  -p "{\"data\":{\"OPENAI_API_KEY\":\"$(printf '%s' "$OPENAI_KEY" | base64 | tr -d '\n')\"}}"
-unset OPENAI_KEY
-```
+## Add an agent
 
-Then make an agent like `implementer-strong`, and name it in a route:
+Press *Add an agent*, and give it a name such as `implementer-strong`, a tool and a model. It works once something
+names it:
 
-```yaml
-  harness: codex
-  model: gpt-5.1-codex
-```
+| To | Where |
+| --- | --- |
+| Compare it with the one you have | [A comparison](benchmarks.md) on the part's page |
+| Send it the hard issues | [A route](#send-some-issues-to-another-agent), from a file |
 
-These three run one session to its end: `sessionTokenLimit` and `approach: lean` are Claude Code's, and a pause waits
-for the step to finish.
+### Send some issues to another Agent
+
+A route sends the issues with a label to another agent, and leaves the rest where they are:
+
+![How a label chooses the agent. An issue with the label hard goes to implementer-strong, and an issue without it to the implementer. The same reviewer judges both.](../drawings/routes.svg)
+
+A route has no form in the UI yet: whoever runs the cluster [sets it from a
+file](../advanced/crew.md#send-some-issues-to-another-agent). The crew's page shows it, under *Routes by label*.
+
+## A model you host
+
+An agent can use a model server of yours, such as Ollama in your cluster. Whoever runs the cluster [names the
+server](../advanced/agents.md#a-model-you-host) once, by a short name such as `local`. Then change the agent: the tool that
+speaks your server's language, the model, and `local` under *Model service*.
+
+| Your server speaks | *Tool* |
+| --- | --- |
+| OpenAI's Responses API | Codex |
+| OpenAI's Chat Completions API | OpenCode |
+| Gemini's API, such as LiteLLM | Gemini CLI |
+| Anthropic's API | Claude Code |
+
+To keep all code inside your cluster, change every agent that has work: the planner and the reviewer too. This is
+[tested against fakes](../reference/status.md).
 
 ### Give a model a price
 
-Claude Code reports its cost, and OpenCode does on a key of the agent's own. Without a price, other runs count as
-free, and no budget stops them. For a model it doesn't know, Claude Code makes a cost up, also when it is free. A price
-you give wins:
-
-```yaml
-manager:
-  modelPrices:      # US dollars per million tokens; example numbers
-    gpt-5.1-codex: {input: 1.25, output: 10, cacheRead: 0.125}
-```
-
-## Give one project its own credential
-
-Run one project's agents on another account. Make a Secret in the project's namespace, under another name than
-`claude-credentials`:
-
-```sh
-printf 'Claude token: '; read -rs CLAUDE_TOKEN; echo
-[ -n "$CLAUDE_TOKEN" ] && printf '%s' "$CLAUDE_TOKEN" | kubectl -n webshop create secret generic webshop-claude \
-  --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin
-unset CLAUDE_TOKEN
-```
-
-Then make an agent like `implementer-strong`, with the name `implementer-own` and this Secret:
-
-```yaml
-  credentialsSecretRef: {name: webshop-claude}
-```
-
-In a Secret of your own, the key is named `CODEX_API_KEY` for Codex and `GEMINI_API_KEY` for the Gemini CLI. For
-OpenCode it is the provider's own name, such as `ANTHROPIC_API_KEY`, and the agent's `model` starts with the provider:
-`anthropic/claude-sonnet-5-5`.
-
-Name it in each crew. The other roles need an agent of their own too:
-
-```yaml {filename="own-credential.yaml"}
-spec:
-  implementer: {name: implementer-own}
-```
-
-```sh
-kubectl patch crew orders-api -n webshop --type merge --patch-file own-credential.yaml
-```
-
-> [!WARNING]
-> This is weaker than the shared Secret. The agent has the key in its sandbox, so the code that it runs can read it.
-
-**What overrules it:** the name `claude-credentials`. An agent that names it always uses the shared Secret in
-`thopus-system`, never one in the project.
+Without a price, a run counts as free, and no budget stops it. Claude Code reports its cost, and makes one up for a model that
+it doesn't know. The other tools report none here. [Give the model a price](../advanced/agents.md#give-a-model-a-price): it
+has no form yet.
 
 ## Have each change tried by a verifier
 
-A verifier is one more agent. It starts the changed program and tries each acceptance criterion. That is one more
-paid run each time the reviewer approves:
-
-```yaml {filename="verifier.yaml"}
-spec:
-  verifier: {name: reviewer}
-```
-
-```sh
-kubectl patch crew orders-api -n webshop --type merge --patch-file verifier.yaml
-```
-
-**What overrules it:** an [approval rule](approvals.md) with `require: None`, which skips it.
+A verifier is one more agent in a crew. It starts the changed program and tries each acceptance criterion, once the
+reviewer has approved. That is one more paid run. It has no form yet: [name one from a
+file](../advanced/crew.md#a-verifier).
 
 ## When it doesn't work
 
-| The model proxy answers | What to do |
+*Health* shows an agent whose model can't be reached:
+
+| What it says | What to do |
 | --- | --- |
-| `401`, `403` | [Replace the key](../getting-started.md#replace-or-remove-it) |
-| `404` | Check the agent's `upstream` |
-| `502` | Check the server's `url`, and your network policies |
-| `503` | Add the key to the shared Secret |
+| The key is refused (`401`, `403`) | **Settings**, **Model keys**, *Replace* |
+| The key isn't there (`503`) | Add it, in the same place |
+| Unavailable until a time | Nothing: it goes on by itself. If it keeps happening, change the agent's model |
+| The server isn't known or doesn't answer (`404`, `502`) | [Look at your model server](../advanced/agents.md#when-it-doesnt-work) |
 
 ## Next steps
 
 - [Measure your crew](benchmarks.md): compare two models on your own code.
-- [Cost](../operate/cost.md): limit what an attempt may cost.
+- [Cost](../operate/cost.md): limit what a day may cost.
 - [Your own Claude Code](external-agents.md): an agent outside the cluster.

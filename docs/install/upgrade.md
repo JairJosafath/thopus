@@ -131,7 +131,7 @@ kubectl -n webshop get tasks
 > A newer Gitea changes its database, and an older one may refuse it. Have the backup at hand.
 
 > [!CAUTION]
-> Across a minor release, don't `helm rollback`: the older version drops new fields. Restoring loses all work since the backup. Make a new cluster, [restore onto it](../operate/backup.md#restore-onto-a-new-cluster), and keep the old one until you have copied what you need.
+> Across a minor release, don't `helm rollback`: the older version drops new fields. Restoring loses all work since the backup. Make a new cluster, [restore onto it](../advanced/restore.md#onto-a-new-cluster), and keep the old one until you have copied what you need.
 
 Only within a minor release (`X.Y.2` to `X.Y.1`), look at the revisions first:
 
@@ -153,7 +153,7 @@ An install made with `install.sh` also runs the old release's `install.sh`, from
 
 [Back up](../operate/backup.md#back-up) with `backup.sh` from the **new** release's tag. Copy
 your settings and make the changes in
-[step 1 of the restore](../operate/backup.md#restore-onto-a-new-cluster) first: with
+[step 1 of the restore](../advanced/restore.md#onto-a-new-cluster) first: with
 `gitea.database`, name a **new, empty** database, or the new Gitea changes the old one. Then
 install the new release on a new cluster with that copy, and follow the notes. Keep the old
 cluster until the new one works. With a Git host outside, stop the old operator first:
@@ -184,7 +184,7 @@ you keep is everything in Gitea; point DNS at the new cluster **before step 3**,
    ```
 
 2. Run `deploy/dedicated/restore.sh --from backups/gitea-only`, following
-   [steps 3 to 5](../operate/backup.md#restore-onto-a-new-cluster) and both cautions above step 1.
+   [steps 3 to 5](../advanced/restore.md#onto-a-new-cluster) and both cautions above step 1.
 3. Describe each app again, with a Unit that [adopts](../guides/adopt.md) each repository, and a Crew
    per Unit. Open issues are taken up again.
 4. Apply Agents and GitProviders you made by hand from `objects.json`, each once
@@ -199,7 +199,7 @@ Tasks that were running don't come over. Their branches are in Gitea.
 | `helm upgrade` times out | `kubectl describe pod` in `thopus-system` and `gitea` |
 | `helm upgrade` says `is across an API break` | nothing was changed: [cross it](#cross-an-api-break) |
 | `install.sh` refuses | it names why and changed nothing |
-| Gitea doesn't start after a rollback | [restore the backup](../operate/backup.md#restore-onto-a-new-cluster) |
+| Gitea doesn't start after a rollback | [restore the backup](../advanced/restore.md#onto-a-new-cluster) |
 
 ## Next steps
 

@@ -86,25 +86,9 @@ pages:
         url: operate/access
         type: how-to
         search: [login, sign in, sso, oidc]
-      - source: docs/operate/gitea.md
-        limit: 600
-        menu: The built-in Gitea
-        description: Reach the chart's Gitea from outside the cluster, and replace its password and token.
-        url: operate/gitea
-        type: how-to
-        search: [image runner, runner, container image, "runs-on: image"]
-      - source: docs/operate/monitoring.md
-        before: docs/monitoring.md
-        limit: 400
-        menu: Monitoring
-        description: The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
-        url: operate/monitoring
-        type: how-to
       - source: docs/operate/backup.md
-        # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-        limit: 650
         menu: Backup and restore
-        description: Copy an install while it runs, and bring it back on a new cluster.
+        description: Copy an install while it runs, and what to have ready to bring it back.
         url: operate/backup
         type: how-to
       - source: docs/operate/node-loss.md

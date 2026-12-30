@@ -30,7 +30,7 @@ Without one of these, it is left alone. [Where issues come from](../concepts/cre
 | `env/<name>` | The implementer and the verifier can use that [test environment](../guides/test-environments.md), such as `env/browser` |
 | `kind/bug`, `kind/test` | Marks a fix. It can raise a patch release |
 | `release/now` | With a daily or weekly `releaseCadence`, releases it once merged, if it is in a release's milestone |
-| `risk/high` | Does nothing by itself. Name it in an [approval rule](../guides/approvals.md#what-a-rule-says) |
+| `risk/high` | Does nothing by itself. Name it in an [approval rule](../advanced/rules.md#what-a-rule-says) |
 
 Your own labels work in `routes` and rules.
 
@@ -44,7 +44,7 @@ Your own labels work in `routes` and rules.
 | `kind/bump` | Moves to a new release of a part that it bundles |
 | `kind/onboarding` | Writes `AGENTS.md` in an [adopted repository](../guides/adopt.md) |
 | `kind/by-hand` | No agent can check it: it's yours |
-| `kind/improvement` | Proposed by a [Scorer](../guides/benchmarks.md#have-it-propose-a-fix) |
+| `kind/improvement` | Proposed by a [Scorer](../guides/benchmarks.md#judge-finished-work) |
 | `ontology/changed` | What it was planned from has changed since, whether it is open or done. Its text lists the changes. The next planning round looks at it |
 | `source/monitor` | Came from an [alert](../guides/alerts.md) or an unwell deploy |
 

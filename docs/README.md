@@ -42,19 +42,19 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 
 ## Configure
 
-[Configuration](concepts/configure-it.md) shows how to change a setting, and has a table of all of them. The other pages take one subject each.
+[Configuration](concepts/configure-it.md) says where to set what. The other pages take one subject each.
 
-- [Configuration](concepts/configure-it.md): How to change a setting, by example, and a table of all of them.
+- [Configuration](concepts/configure-it.md): Where to set what in the UI, and what wins when two settings disagree.
 - [Approvals](guides/approvals.md): Choose which changes, specs and apps wait for you, by example.
-- [Models](guides/models.md): Change the model of a role or of some issues, host your own, and add a verifier.
-- [Cost](operate/cost.md): Limit what an attempt or a day may cost, get an alert, and see what you spent.
+- [Models](guides/models.md): Change an agent's model, add an agent, and use a model that you host.
+- [Cost](operate/cost.md): Limit what a day may cost, and see what you spent.
 - [Your coding rules](guides/better-results.md): Tell agents how you want the code written, and give them your terms and MCP servers.
 - [Schedules](guides/schedules.md): File an issue on a timer, and choose when releases go out.
-- [Test environments](guides/test-environments.md): Lend agents a browser, a database, a GPU, a Mac or a real phone.
+- [Test environments](guides/test-environments.md): Lend agents a browser, a database or a machine for their tests.
 - [Measure your crew](guides/benchmarks.md): Compare two agents on the same work, and judge merged work by your criteria.
 - [Your own Claude Code](guides/external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
 - [Write a template](guides/template-authoring.md): Start new repositories from your own stack and rules.
-- [Shared templates](guides/shared-templates.md): Install a template that somebody else wrote, and what happens when no template fits.
+- [Shared templates](guides/shared-templates.md): What happens when no installed template fits, and the public list of templates.
 
 ## Connect and ship
 
@@ -90,9 +90,7 @@ One command each: the [quickstart](getting-started/quickstart.md) for your own m
 
 - [Day to day](getting-started/operations.md): What to look at each week, what is normal, and where each job is described.
 - [Access and single sign-on](operate/access.md): Let people sign in to the UI and Gitea with one account, and decide who may act.
-- [The built-in Gitea](operate/gitea.md): Reach the chart's Gitea from outside the cluster, and replace its password and token.
-- [Monitoring](operate/monitoring.md): The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
-- [Backup and restore](operate/backup.md): Copy an install while it runs, and bring it back on a new cluster.
+- [Backup and restore](operate/backup.md): Copy an install while it runs, and what to have ready to bring it back.
 
 ## Reference
 
@@ -152,3 +150,37 @@ For people who know Kubernetes, at your own risk. thopus needs none of this from
 - [Day to day with kubectl](advanced/day-to-day.md): Look around, make an app from a file, give one person rights, remove a project and drain a node.
 - [Upgrade with Helm](install/upgrade.md): Move to a new release, change a setting, go back, or cross a release that breaks the API.
 - [Uninstall by hand](install/uninstall.md): What helm uninstall removes, what it leaves, and how to remove the rest.
+
+### Configure from files
+
+What the UI sets, as files, and what has no form there yet.
+
+- [Approval rules](advanced/rules.md): Hold a change, a file or a spec for a person, for an app or for one part.
+- [Crews](advanced/crew.md): Name a triager, a spec writer or a verifier, and set routes, limits and schedules.
+- [Agents and models](advanced/agents.md): Set the chart's models, add an agent, and use a model server, a price or a key of your own.
+- [Benchmarks and Scorers](advanced/benchmarks.md): Compare agents from a file, and judge merged work by your own sentences.
+- [Templates and rules](advanced/templates.md): Add your own templates, a Standard, a Domain or a licence, and install a shared template.
+- [Test environments, by file](advanced/test-environments.md): Add a database, a GPU, a Mac or real phones for the tests.
+- [Your own Claude Code, by hand](advanced/outside-agent.md): Register an agent outside the cluster and write its files yourself.
+
+### Connect and ship from files
+
+Git hosts, chat, requests, alerts and places to deploy to, as objects and Secrets.
+
+- [Git hosts](advanced/git-hosts.md): Connect GitHub, GitLab or a Gitea of your own, keep the templates there, and disconnect.
+- [Chat by hand](advanced/chat.md): Turn chat on, run a Matrix homeserver, and make a Chat from a file.
+- [Requests](advanced/requests.md): Connect Linear, Jira or GitHub issues as a source of requests.
+- [Connect an alert tool](advanced/alerts.md): Connect Alertmanager, Sentry or your own tool.
+- [Bring your own repository, by hand](advanced/adopt.md): Put a crew on a repository that you already have.
+- [Deploys](advanced/deploys.md): Name environments on a part, go back to a version, and ship with Argo CD.
+- [AWS](advanced/aws.md): Make a target and an AWS app from files, and say what the app promises.
+- [AWS from a cluster](advanced/cluster-to-aws.md): Name the issuer of the cluster, and who calls which function.
+
+### Look after the cluster
+
+The jobs that touch the cluster itself.
+
+- [The built-in Gitea](operate/gitea.md): Reach the chart's Gitea from outside the cluster, and replace its password and token.
+- [Monitoring](operate/monitoring.md): The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
+- [Restore a backup](advanced/restore.md): Bring a backup back on a new cluster, and try it before you need it.
+- [Troubleshooting with kubectl](advanced/troubleshooting.md): The commands behind Troubleshooting, and what goes wrong in the cluster itself.

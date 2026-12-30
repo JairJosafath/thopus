@@ -60,3 +60,140 @@ pages:
     description: What the prompt of "Set up with an AI agent" makes an agent do. Written for the agent, not for you.
     url: get-started/agent-setup
     type: reference
+  - group: Configure from files
+    slug: configure
+    description: >-
+      What the UI sets, as files, and what has no form there yet.
+    pages:
+      - source: docs/advanced/rules.md
+        limit: 850
+        menu: Approval rules
+        description: Hold a change, a file or a spec for a person, for an app or for one part.
+        url: advanced/rules
+        type: how-to
+        search: [approval, crewDefaults, require]
+      - source: docs/advanced/crew.md
+        limit: 1100
+        menu: Crews
+        description: Name a triager, a spec writer or a verifier, and set routes, limits and schedules.
+        url: advanced/crew
+        type: how-to
+        search: [triager, verifier, routes, cron, taskBudgetUSD, clusterPeople]
+      - source: docs/advanced/agents.md
+        limit: 900
+        menu: Agents and models
+        description: Set the chart's models, add an agent, and use a model server, a price or a key of your own.
+        url: advanced/agents
+        type: how-to
+        search: [ollama, litellm, modelProxy, upstream, price]
+      - source: docs/advanced/benchmarks.md
+        menu: Benchmarks and Scorers
+        description: Compare agents from a file, and judge merged work by your own sentences.
+        url: advanced/benchmarks
+        type: how-to
+      - source: docs/advanced/templates.md
+        limit: 1150
+        menu: Templates and rules
+        description: Add your own templates, a Standard, a Domain or a licence, and install a shared template.
+        url: advanced/templates
+        type: how-to
+        search: [framework, bundle, domain, license, preferences, template-list]
+      - source: docs/advanced/test-environments.md
+        limit: 800
+        menu: Test environments, by file
+        description: Add a database, a GPU, a Mac or real phones for the tests.
+        url: advanced/test-environments
+        type: how-to
+        search: [ec2, device farm, gpu, ios, android]
+      - source: docs/advanced/outside-agent.md
+        menu: Your own Claude Code, by hand
+        description: Register an agent outside the cluster and write its files yourself.
+        url: advanced/outside-agent
+        type: how-to
+  - group: Connect and ship from files
+    slug: connect
+    description: >-
+      Git hosts, chat, requests, alerts and places to deploy to, as objects and Secrets.
+    pages:
+      - source: docs/advanced/git-hosts.md
+        limit: 950
+        menu: Git hosts
+        description: Connect GitHub, GitLab or a Gitea of your own, keep the templates there, and disconnect.
+        url: advanced/git-hosts
+        type: how-to
+        search: [GitProvider, webhook, push-templates]
+      - source: docs/advanced/chat.md
+        limit: 700
+        menu: Chat by hand
+        description: Turn chat on, run a Matrix homeserver, and make a Chat from a file.
+        url: advanced/chat
+        type: how-to
+        search: [homeserver, element]
+      - source: docs/advanced/requests.md
+        menu: Requests
+        description: Connect Linear, Jira or GitHub issues as a source of requests.
+        url: advanced/requests
+        type: how-to
+      - source: docs/advanced/alerts.md
+        limit: 650
+        menu: Connect an alert tool
+        description: Connect Alertmanager, Sentry or your own tool.
+        url: advanced/alerts
+        type: how-to
+        search: [AlertSource, prometheus, webhook]
+      - source: docs/advanced/adopt.md
+        limit: 950
+        menu: Bring your own repository, by hand
+        description: Put a crew on a repository that you already have.
+        url: advanced/adopt
+        type: how-to
+        search: [adopt, existing repository]
+      - source: docs/advanced/deploys.md
+        limit: 1000
+        menu: Deploys
+        description: Name environments on a part, go back to a version, and ship with Argo CD.
+        url: advanced/deploys
+        type: how-to
+        search: [DeployTarget, argocd, rollback, publishReleases]
+      - source: docs/advanced/aws.md
+        menu: AWS
+        description: Make a target and an AWS app from files, and say what the app promises.
+        url: advanced/aws
+        type: how-to
+      - source: docs/advanced/cluster-to-aws.md
+        menu: AWS from a cluster
+        description: Name the issuer of the cluster, and who calls which function.
+        url: advanced/cluster-to-aws
+        type: how-to
+  - group: Look after the cluster
+    slug: cluster
+    description: >-
+      The jobs that touch the cluster itself.
+    pages:
+      - source: docs/operate/gitea.md
+        limit: 650
+        menu: The built-in Gitea
+        description: Reach the chart's Gitea from outside the cluster, and replace its password and token.
+        url: operate/gitea
+        type: how-to
+        search: [image runner, runner, container image, "runs-on: image"]
+      - source: docs/operate/monitoring.md
+        before: docs/monitoring.md
+        limit: 420
+        menu: Monitoring
+        description: The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
+        url: operate/monitoring
+        type: how-to
+      - source: docs/advanced/restore.md
+        limit: 750
+        menu: Restore a backup
+        description: Bring a backup back on a new cluster, and try it before you need it.
+        url: advanced/restore
+        type: how-to
+      - source: docs/advanced/troubleshooting.md
+        limit: 1100
+        menu: Troubleshooting with kubectl
+        description: The commands behind Troubleshooting, and what goes wrong in the cluster itself.
+        url: advanced/troubleshooting
+        type: how-to
+        search: [pending, ImagePullBackOff, is invalid]
