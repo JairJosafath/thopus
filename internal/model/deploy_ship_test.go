@@ -377,7 +377,7 @@ func TestDeployBefore(t *testing.T) {
 	ran := func(version string, before ...string) *DeployReport {
 		return &DeployReport{Version: version, Before: before}
 	}
-	var twelve []string
+	twelve := make([]string, 0, 12)
 	for i := range 12 {
 		twelve = append(twelve, fmt.Sprintf("v0.%d.0", 12-i))
 	}
