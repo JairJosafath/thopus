@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { REMOVAL_WAIT } from '../demo/setupFault'
 import type { Problem, ProblemApp, ProblemFailedKind, ProblemPhase } from '../k8s/types'
 import {
   AUTOPILOT_MODES,
@@ -202,11 +203,50 @@ describe('describeProblem', () => {
         ...problem('shop', ''),
         status: {
           phase: status === 'True' ? 'NeedsInput' : 'Planned',
-          conditions: [{ type: 'NeedsInput', status, reason: 'NotFound', message: 'Agent planner does not exist.' }],
+          conditions: [{ type: 'NeedsInput', status, reason: 'PlannerNeedsInput', message: 'Which provider?' }],
         },
       }).needsInput
-    expect(needs('True')).toBe('Agent planner does not exist.')
+    expect(needs('True')).toBe('Which provider?')
     expect(needs('False')).toBeUndefined()
+  })
+
+  // The operator's own wait and the planner's question have the same phase: the condition's reason tells them apart.
+  it('takes what the operator waits for as a setup fault, never as a question (#919)', () => {
+    const view = (status: 'True' | 'False', reason: string) =>
+      describeProblem({
+        ...problem('shop', ''),
+        status: {
+          phase: status === 'True' ? 'NeedsInput' : 'Planned',
+          conditions: [{ type: 'NeedsInput', status, reason, message: 'Agent planner is missing.' }],
+        },
+      })
+    const fault = view('True', 'NotFound')
+    expect(fault).toMatchObject({ needsInput: undefined, setupFault: 'Agent planner is missing.', needsYouWaiting: 1 })
+    expect(fault.needsYou.map((n) => n.kind)).toEqual(['Setup'])
+    expect(fault.phase.label).toBe('Needs a setup fix')
+    const question = view('True', 'PlannerNeedsInput')
+    expect(question).toMatchObject({ needsInput: 'Agent planner is missing.', setupFault: undefined })
+    expect(question.phase.label).toBe('Needs your input')
+    expect(view('False', 'Resolved')).toMatchObject({ needsInput: undefined, setupFault: undefined, needsYou: [] })
+  })
+
+  it('takes a wait that ends by itself as neither a question nor a setup fault, and counts nothing (#922)', () => {
+    const view = (paused: boolean, reason: string) =>
+      describeProblem({
+        ...problem('shop', ''),
+        spec: { idea: 'A shop.', paused },
+        status: {
+          phase: 'Planning',
+          conditions: [{ type: 'NeedsInput', status: 'False', reason, message: REMOVAL_WAIT }],
+        },
+      })
+    const wait = view(false, 'WaitsForRemoval')
+    expect(wait).toMatchObject({ wait: REMOVAL_WAIT, needsInput: undefined, setupFault: undefined, needsYouWaiting: 0 })
+    expect(wait.needsYou).toEqual([])
+    expect(wait.phase).toMatchObject({ label: 'Planning', tone: 'progress', explanation: REMOVAL_WAIT })
+    expect(view(false, 'Resolved').wait).toBeUndefined()
+    // A paused one goes on when it is resumed, not by itself.
+    expect(view(true, 'WaitsForRemoval').wait).toBeUndefined()
   })
 
   it('says why a failed round failed, from the Planned condition', () => {
@@ -637,8 +677,8 @@ describe('the Needs you box', () => {
   const needsInput = {
     type: 'NeedsInput',
     status: 'True' as const,
-    reason: 'AgentNotFound',
-    message: 'Agent planner is missing: create it.',
+    reason: 'PlannerNeedsInput',
+    message: 'Which payment provider?',
   }
 
   it('lists what the Problem waits for first, then each item with its recommendation and why', () => {
@@ -669,7 +709,7 @@ describe('the Needs you box', () => {
       },
     })
     expect(view.needsYou).toEqual([
-      { kind: 'Input', label: 'The Problem', question: 'Agent planner is missing: create it.' },
+      { kind: 'Input', label: 'The Problem', question: 'Which payment provider?' },
       {
         kind: 'Issue',
         label: 'cli #3',
@@ -692,7 +732,7 @@ describe('the Needs you box', () => {
     ])
     // The four the operator counts, and the Problem's own input.
     expect(view.needsYouWaiting).toBe(5)
-    expect(view.needsInput).toBe('Agent planner is missing: create it.')
+    expect(view.needsInput).toBe('Which payment provider?')
   })
 
   it("links a failed issue's url only when it is http or https (#272)", () => {

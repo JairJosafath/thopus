@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { demoStory } from '../../demo/fixture'
+import { removalWait, SETUP_FAULTS, setupFault } from '../../demo/setupFault'
 import type { ProblemWriter } from '../../k8s/problems'
 import type { UiSession } from '../../k8s/session'
 import type { StoryData } from '../../k8s/sources'
@@ -88,6 +89,33 @@ describe('the app page (#570)', () => {
     expect(html).toContain('Answer the planner about loyalty-points')
     // The head says the question once: the pinned callout says it word for word.
     expect(text(html).match(/Which payment provider/g)).toHaveLength(1)
+  })
+
+  it.each(SETUP_FAULTS)('shows a setup fault as one, with no question and no answer box (#919): %s', (fault) => {
+    const html = page('loyalty-points', OFF, (d) => setupFault(d, 'loyalty-points', fault))
+    const t = text(html)
+    expect(t).toContain('its setup needs a fix')
+    expect(t).toContain('Whoever runs thopus')
+    // What is missing, once, word for word.
+    expect(t.split(text(fault)).length - 1).toBe(1)
+    expect(t).not.toMatch(/planner asks|question for you|Answer/)
+    expect(firstTab(html)).not.toContain('<textarea')
+  })
+
+  it('shows a wait that ends by itself as one: no question, no fix, nothing that waits on you (#922)', () => {
+    const html = page('loyalty-points', OFF, (d) => removalWait(d, 'loyalty-points'))
+    const t = text(html)
+    expect(t).toContain('Waiting for thopus to finish removing something.')
+    expect(t).toContain('Nothing to do: it goes on by itself.')
+    expect(t).not.toMatch(/planner asks|question for you|Answer|setup needs a fix|Whoever runs thopus|Waits on you/)
+    expect(html).not.toContain('app-pinned')
+  })
+
+  it('leads with the setup fault when other decisions wait too (#919)', () => {
+    const html = page('webshop', OFF, (d) => setupFault(d, 'webshop', SETUP_FAULTS[0]))
+    expect(text(html)).toContain(SETUP_FAULTS[0])
+    expect(firstTab(html)).not.toContain('<textarea')
+    expect(html).toMatch(/All \d+ decisions/)
   })
 
   it('pins the next decision, links to where it is decided and counts the rest', () => {

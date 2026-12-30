@@ -32,6 +32,7 @@ import { time } from './factory'
 import { hasPage, STANDARD_FIX_REASONS, standardKeepCommand, standardTakeCommand, standardWaits } from './lifecycle'
 import type { NeedKind, Place } from './needs'
 import { compareText } from './order'
+import { setupFaultOf } from './problem'
 import { REPO_URL } from './versions'
 import { capitalized, KIND_WORDS } from './words'
 
@@ -41,7 +42,7 @@ const PART = KIND_WORDS.Unit.one
 
 /** What kind of decision it is: what the person is asked to settle. */
 export type DecisionKind =
-  /** The planner asks the person something (NeedsInput), or the Problem says only they decide and lists nothing. */
+  /** The planner asks the person something (NeedsInput, reason PlannerNeedsInput), or the Problem says only they decide and lists nothing. */
   | 'question'
   /** A Spec Task waits at its review point for a person's approval. */
   | 'specReview'
@@ -63,7 +64,7 @@ export type DecisionKind =
   | 'request'
   /** Something else the Problem's autopilot leaves to the person. */
   | 'problemItem'
-  /** A part, a run, a release or the cluster in trouble that a person fixes. */
+  /** An app's setup, a part, a run, a release or the cluster in trouble that a person fixes. */
   | 'trouble'
 
 /** The order Decisions' kinds are listed in, the approver's daily ones first. */
@@ -124,6 +125,8 @@ export interface Decision {
    * from the UI names, as from chat (#574). Unset while status names none.
    */
   awaitsAt?: string
+  /** The app's setup stops all of it (#919): it leads the app's other decisions. */
+  setup?: true
   /** A Standard's files left out of an update: the two answers, a button each with actions on. */
   standardAnswer?: { ref: string; take: string; keep: string; files: StandardFile[] }
 }
@@ -336,7 +339,20 @@ function problemDecisions(problem: Problem, own: Decision[], ctx: Ctx): Decision
   const items: Decision[] = []
 
   const input = findCondition(status.conditions, 'NeedsInput')
-  if (input?.status === 'True') {
+  const setupFault = setupFaultOf(status.conditions)
+  if (setupFault) {
+    items.push({
+      ...base('NeedsInput'),
+      kind: 'trouble',
+      setup: true,
+      title: `Fix the setup of ${app}`,
+      phrase: 'needs its setup fixed',
+      ...why(input, 'NeedsInput'),
+      evidence: { links: [], fields: field('What stops it', setupFault) },
+      verb: 'Fix',
+      done: { elsewhere: 'In your cluster, by whoever runs thopus' },
+    })
+  } else if (input?.status === 'True') {
     items.push({
       ...base('NeedsInput'),
       kind: 'question',

@@ -103,8 +103,8 @@ export function AppPage({
           </div>
           <p className={`app-status app-status-${story.tone}`} role="status">
             <strong>{story.now}</strong>
-            {/* The planner's question is pinned below, word for word: the head doesn't say it twice. */}
-            {story.pinned?.kind === 'question' && view.needsInput ? null : <> {story.means}</>}
+            {/* The planner's question, or the setup fault, is pinned below word for word: the head doesn't say it twice. */}
+            {story.pinned?.setup || (story.pinned?.kind === 'question' && view.needsInput) ? null : <> {story.means}</>}
           </p>
           <p className={story.yours ? 'app-next app-next-yours' : 'app-next'}>
             <span className="app-card-label">Next</span> {story.next}
@@ -231,17 +231,19 @@ function StoryTab({
   const ns = problem.metadata.namespace ?? ''
   const pinned = story.pinned
   const question = pinned?.kind === 'question' ? view.needsInput : undefined
-  const prompt = story.steerable ? (
-    <PromptForm
-      namespace={ns}
-      name={view.name}
-      writer={writer}
-      needsInput={Boolean(view.needsInput)}
-      round={view.round}
-      paused={view.paused}
-      app={story.title}
-    />
-  ) : null
+  // Nothing typed fixes the setup: no prompt field until it is fixed (#919).
+  const prompt =
+    story.steerable && !story.setupFault ? (
+      <PromptForm
+        namespace={ns}
+        name={view.name}
+        writer={writer}
+        needsInput={Boolean(view.needsInput)}
+        round={view.round}
+        paused={view.paused}
+        app={story.title}
+      />
+    ) : null
   const earlier = story.rounds.length - ROUNDS_SHOWN
   return (
     <div className="app-story">
@@ -249,15 +251,17 @@ function StoryTab({
         <section className="app-pinned" aria-label="Waits on you">
           <header className="problem-callout-head">
             {question ? <ActorChip actor="agent" name="planner" /> : null}
-            <span className="problem-callout-over">{question ? 'The planner asks' : 'Waits on you'}</span>
+            <span className="problem-callout-over">
+              {question ? 'The planner asks' : pinned.setup ? 'Its setup needs a fix' : 'Waits on you'}
+            </span>
             {story.waiting > 1 ? (
               <a className="app-pinned-all" href={hrefFor(DECISIONS)}>
                 All {story.waiting} {WORDS.decisions.toLowerCase()}
               </a>
             ) : null}
           </header>
-          {question ? (
-            <p className="problem-callout-question">{question}</p>
+          {question || pinned.setup ? (
+            <p className="problem-callout-question">{question ?? view.setupFault}</p>
           ) : (
             <PinnedDecision decision={pinned} problem={problem} view={view} writer={writer} />
           )}

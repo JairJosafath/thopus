@@ -410,7 +410,9 @@ describe('the explorer', () => {
           `${name} among ${seen}`,
         )
       assert.ok(seen.length < 10, `only those: ${seen}`)
-      assert.ok(await page.locator('.exp-verb:visible').count(), 'the lines say what they mean')
+      // The lines say what they mean. The scene hides the words for a moment while it places them again after the
+      // pick, so wait for them: a count taken then found none (#919).
+      await page.locator('.exp-verb:visible').first().waitFor()
     }))
 
   it('names all that breaks, and no word or name lies over another or under the panel', () =>

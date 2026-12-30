@@ -47,6 +47,7 @@ Deployed  WaitingForApproval  v0.2.0 waits for a person's approval to ship to pr
 | `RoundFailed` | `Planned` False. No plan came out. Repair what's named, then add a prompt. |
 | `PlannerNeedsInput` | `Planned` False, `NeedsInput` True. [Answer the planner](../guides/steer.md#answer-a-question) in a prompt. |
 | `NotFound` | `NeedsInput` True. An Agent, GitProvider, Secret or catalog entry is missing; the message names it. Make it. |
+| `WaitsForRemoval` | `NeedsInput` False. Something with a name it needs is still being removed. Nothing to do; after ten minutes it is `NotFound`, with what to clear. |
 | `Resolved` | `NeedsInput`, `IssuesFailed`, `NeedsYou` False. Nothing waits for you. |
 | `IssuesWaiting` | `IssuesFailed` True. Agents gave up on one or more issues. [Answer them](../guides/steer.md#answer-a-failed-issue). |
 | `Waiting` | `NeedsYou` True. The *Needs you* list has an entry that only a person can settle. |

@@ -28,6 +28,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
@@ -56,6 +57,46 @@ func problemGitSecret(problem string) string { return model.ProblemRepository(pr
 type errNeedsInput struct{ sentence string }
 
 func (e errNeedsInput) Error() string { return e.sentence }
+
+// errWaitsForRemoval says what has to go before the Problem can go on, when it
+// goes by itself: nobody has to do anything (#922).
+type errWaitsForRemoval struct{ sentence string }
+
+func (e errWaitsForRemoval) Error() string { return e.sentence }
+
+// inTheWay returns the error for obj, named what, that has a name the Problem
+// needs: errWaitsForRemoval while it is being removed, and errNeedsInput with
+// fix, what a person does about it, when nothing removes it. One still there
+// after model.RemovalTimeout is a person's to clear too.
+func (r *ProblemReconciler) inTheWay(problem *factoryv1beta1.Problem, obj client.Object, what, fix string) error {
+	since, going := removedSince(problem, obj)
+	switch {
+	case !going:
+		return errNeedsInput{fix}
+	case r.now().Sub(since) >= model.RemovalTimeout:
+		return errNeedsInput{fmt.Sprintf("%s in namespace %s has a name the Problem needs, and should have been removed "+
+			"more than %d minutes ago: delete it, or take off the finalizer that holds it, so the Problem can go on",
+			what, problem.Namespace, int(model.RemovalTimeout.Minutes()))}
+	}
+	return errWaitsForRemoval{fmt.Sprintf("%s has a name the Problem needs and is being removed: "+
+		"the Problem goes on by itself once it is gone", what)}
+}
+
+// removedSince returns since when obj is being removed, and false when nothing
+// removes it. The children of a deleted Problem have no deletionTimestamp until
+// the garbage collector comes to them, and a Problem made again under that name
+// meets them: they were due to go before it was made.
+func removedSince(problem *factoryv1beta1.Problem, obj client.Object) (time.Time, bool) {
+	if at := obj.GetDeletionTimestamp(); !at.IsZero() {
+		return at.Time, true
+	}
+	owner := metav1.GetControllerOf(obj)
+	if owner == nil || owner.Kind != "Problem" || owner.Name != problem.Name || owner.UID == problem.UID {
+		return time.Time{}, false
+	}
+	gv, err := schema.ParseGroupVersion(owner.APIVersion)
+	return problem.CreationTimestamp.Time, err == nil && gv.Group == factoryv1beta1.GroupVersion.Group
+}
 
 // problemGit reads the Problem's GitProvider and its credentials. A missing one is
 // errNeedsInput, naming it.
@@ -115,8 +156,8 @@ func (r *ProblemReconciler) prepareWorkspace(ctx context.Context, problem *facto
 	repoName := model.ProblemRepository(problem.Name)
 	var clash factoryv1beta1.Unit
 	if err := r.Get(ctx, client.ObjectKey{Namespace: problem.Namespace, Name: repoName}, &clash); err == nil {
-		return "", errNeedsInput{fmt.Sprintf("Unit %s has the repository the Problem needs: rename the Problem, "+
-			"so its repository %s is its own", repoName, repoName)}
+		return "", r.inTheWay(problem, &clash, "Unit "+repoName, fmt.Sprintf("Unit %s has the repository the Problem "+
+			"needs: rename the Problem, so its repository %s is its own", repoName, repoName))
 	} else if !apierrors.IsNotFound(err) {
 		return "", err
 	}

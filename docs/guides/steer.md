@@ -102,7 +102,7 @@ limit or takes a reviewer's suggestion.
 | What you see | Do |
 | --- | --- |
 | A prompt, but no round | The app is paused, or a round still runs |
-| `NeedsInput` | Answer it, or add what it says is missing |
+| `NeedsInput` | Answer the question. If the page says that its setup needs a fix, whoever runs thopus makes what it names |
 | `kubectl` refuses the 51st prompt | An app holds 50. In one change, take the oldest planned ones out and raise `spec.promptsRetired` by as many |
 
 Next: [take requests from your users](requests.md).

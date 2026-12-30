@@ -324,7 +324,8 @@ Domains catalog page, a Problem's Domains and a Unit's `DomainsApplied`.
    names of the project, Problem, Unit, its path, type and chosen entries, the
    Connectors, the CI system and, after the Framework, the paths it rendered
    (`{{ if has .FrameworkFiles "infra/operations.ts" }}`), so a layer tests a
-   file, not a name or ref. A template refuses a combination its layer can't
+   file, not a name or ref. `{{ .DisplayName }}` is the Unit's name when it
+   gives no `displayName` (#920). A template refuses a combination its layer can't
    serve with `{{ fail "why" }}`: the render stops and the Unit is
    `Failed` with that message, as a Connector no Framework file calls does.
    Each CI system's files sit under
@@ -897,7 +898,10 @@ A cluster can take a NetworkPolicy and ignore it, so the operator looks (#778,
 its own image in its own namespace. One listens; one dials it under no policy,
 one under the agents'. Only a control that got through beside a fenced pod
 that didn't counts as enforced; a fenced pod that got through is an open
-fence; anything else is a check that couldn't tell, and says why. Each
+fence; anything else is a check that couldn't tell, and says why. No two of
+the pods have the same name up to the last hyphen: the Amazon VPC CNI's
+network policy agent tells pods apart by no more than that, and would put the
+control under the fenced pod's policy (#914). Each
 Project's `FenceEnforced` condition has the answer, and the UI asks once for
 the install. `--unfenced-agents` says what agents do meanwhile: `run`, the
 default, so an upgrade stops no install, and each Task whose agent ran on an
@@ -2845,11 +2849,22 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   *Pause* or *Resume*; its first tab, *Story*, pins the next decision (the
   planner's question first) above one prompt field that both answers the
   planner and asks for a change, then the story so far, its rounds in words,
-  in six controls at most; *Parts of your app*, *What thopus knows* and
-  *Settings* (autopilot, parallel, publishing) are tabs of their own. With
-  Advanced on, the Problem's full page shows. **Shipped** (#573), the idea
-  owner's second place (the Problems area's `shipped` tab), lists what of
-  each app is live, newest first (`ui/src/model/shipped.ts`): each version a
+  in six controls at most. `NeedsInput` is a question only when its reason is
+  `PlannerNeedsInput`; the operator's own wait (reason `NotFound`: a missing
+  Agent, GitProvider, Secret or catalog entry, or a name in the way) is a
+  *setup fault* (#919): every view says what is missing and that whoever runs
+  thopus fixes it, with no question and no prompt field, and *Decisions* lists
+  it under *To fix*. It ends by itself once the thing is there. A wait that
+  ends with nobody doing anything asks nobody (#922): while an object that is
+  being removed has a name the Problem needs, such as the Plan Task of a
+  Problem deleted and made again under its name, `NeedsInput` stays False with
+  reason `WaitsForRemoval`, the phase stays that of the round, and the UI says
+  that there is nothing to do. After ten minutes something holds the object,
+  such as a finalizer, and it is a setup fault that says so.
+  *Parts of your app*, *What thopus knows* and *Settings* (autopilot,
+  parallel, publishing) are tabs of their own. With Advanced on, the
+  Problem's full page shows. **Shipped** (#573), the idea owner's second
+  place (the Problems area's `shipped` tab), lists what of each app is live, newest first (`ui/src/model/shipped.ts`): each version a
   Unit's `status.deploys[]` says runs somewhere, where (production marked),
   how its tool reports it, what comes next there, its address and the bug
   filed for it, and what changed in it. A release keeps no notes, so what
@@ -3041,6 +3056,38 @@ file and Unit and a line for each link.
 - **A change is a proposal.** It is tried first: the engine says what it reaches,
   closes and opens, or why it can't be made. Sending it appends to `spec.contextChanges`
   ([Changing it](#changing-it)), with actions on.
+
+### Settings and Account settings
+
+*Planned* (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)),
+built step by step; what stands elsewhere in this section holds until its step lands.
+**No user of thopus touches Kubernetes:** from the setup to the last everyday step, what a
+person has to do is done in the UI, and a `kubectl` line stands only under
+Advanced, with a sentence that says it is at the reader's own risk.
+
+- **Settings** is the factory's page: what is missing for a first real app,
+  model keys, projects and their budgets, agents, Git hosts, environments,
+  chat and access. **Account settings** is the person's: who they are signed in
+  as, the browser's preferences, and the outside agents that act for them. Both
+  are areas, reached from every page.
+- **What is missing is worked out from the resources,** and stored nowhere.
+- **The built-in account.** Without OIDC and on `localhost` only, one account,
+  the user `thopus:owner`, signs in with a password. Its first sign-in takes a
+  setup code that works once, for 24 hours, which the UI's server makes in a Secret
+  and only someone with access to the cluster can read; the installer
+  prints it. Every write then needs the sign-in and impersonates that user, the
+  one name that the UI's ServiceAccount may impersonate in this mode. With OIDC, or
+  behind a host name, the account does not exist.
+- **Settings are a grant of their own,** beside actions and model keys: a
+  ClusterRole bound to `thopus:owner`, or to `ui.auth.oidc.settingsGroups`,
+  empty by default. RBAC, the CRDs and the admission policy decide; the forms enforce
+  nothing.
+- **A credential is written and never read.** In a project's namespace the
+  person may only create a Secret, never read or change one, and a policy refuses a new
+  address for a stored credential unless the same write brings a new one.
+- **A project made in the UI** is a namespace and a Project with
+  `spec.starter: Default`; the operator starts the seed for it once.
+- **What a person chose survives an upgrade:** the seed sets no field that the UI wrote.
 
 ### UI actions
 

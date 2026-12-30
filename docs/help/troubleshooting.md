@@ -51,6 +51,19 @@ kubectl -n webshop patch project webshop --type merge -p '{"spec":{"layout":"mul
 
 It moves no part that exists.
 
+## A FastAPI part with no display name fails its checks
+
+Up to v0.34.1, a `python-fastapi` part without `spec.displayName` got an empty title. Its crew waits with
+`BaseRed`, and the checks say `A title must be provided for OpenAPI`. Put a title in `app/main.py`, in the
+part's folder, and merge that to `main` yourself:
+
+```python
+app = FastAPI(title="orders-api", lifespan=lifespan)
+```
+
+Setting `displayName` now doesn't repair it: the code is [written
+once](../concepts/scaffolding.md#what-is-written-once).
+
 ## An issue that nobody takes
 
 `kubectl -n webshop describe crew orders-api` shows its crew.
