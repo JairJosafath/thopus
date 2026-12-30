@@ -58,11 +58,11 @@ func TestSettingsPoliciesKnowEveryField(t *testing.T) {
 		spec       any
 		held, free string
 	}{
-		{factoryv1beta1.GitProviderSpec{}, "provider url credentialsSecretRef ci packages", "owner"},
+		{factoryv1beta1.GitProviderSpec{}, "provider url owner credentialsSecretRef ci packages", ""},
 		{factoryv1beta1.DeployTargetSpec{}, "github gitlab cloudFormation argoCD credentialsSecretRef",
 			"approval parameters tier"},
-		{factoryv1beta1.DeployTargetGitHub{}, "url", "repository tagPrefix latest source"},
-		{factoryv1beta1.DeployTargetGitLab{}, "url", "project tagPrefix source"},
+		{factoryv1beta1.DeployTargetGitHub{}, "url repository", "tagPrefix latest source"},
+		{factoryv1beta1.DeployTargetGitLab{}, "url project", "tagPrefix source"},
 		{factoryv1beta1.DeployTargetCloudFormation{}, "", "region account"},
 		{factoryv1beta1.ChatSpec{}, "host homeserver credentialsSecretRef",
 			"aliasPrefix digestMinutes people rooms slack space"},
@@ -71,7 +71,7 @@ func TestSettingsPoliciesKnowEveryField(t *testing.T) {
 			"displayName description harness approach model upstream maxRounds sessionTokenLimit timeoutMinutes " +
 				"resources external"},
 		// No field of a Project names a Secret or an address.
-		{factoryv1beta1.ProjectSpec{}, "", "dailyBudgetUSD displayName description layout license preferences templateDrafts"},
+		{factoryv1beta1.ProjectSpec{}, "", "dailyBudgetUSD displayName description layout license preferences starter templateDrafts"},
 	} {
 		typ := reflect.TypeOf(tt.spec)
 		known := strings.Fields(tt.held + " " + tt.free)
@@ -99,24 +99,31 @@ func TestUISecretEntries(t *testing.T) {
 	}
 	prefix := factoryv1beta1.AnnotationUISecretPrefix
 	got := uiSecretEntries(map[string]string{
-		"example.com/other":   "ui-aaaaaaaa",
-		prefix + "ui-inuse00": "ui-inuse00.https.443.github.com",
-		prefix + "ui-unused0": "ui-unused0 " + at,
-		prefix + "ui-badtime": "ui-badtime yesterday",
-		prefix + "ui-another": "ui-inuse00.https.443.github.com",
-		prefix + "model-key":  "claude-credentials " + at,
-		prefix + "ui-empty00": "",
+		"example.com/other":          "ui-aaaaaaaa",
+		prefix + "ui-inuse000":       "ui-inuse000.https.443.github.com",
+		prefix + "ui-unused00":       "ui-unused00 " + at,
+		prefix + "ui-badtime0":       "ui-badtime0 yesterday",
+		prefix + "ui-another0":       "ui-inuse000.https.443.github.com",
+		prefix + "model-key":         "claude-credentials " + at,
+		prefix + "ui-empty000":       "",
+		prefix + "ui-designer agent": "ui-designer agent",
 	})
 	want := map[string]uiSecretEntry{
-		prefix + "ui-inuse00": {name: "ui-inuse00.https.443.github.com"},
-		prefix + "ui-unused0": {name: "ui-unused0", since: since},
-		prefix + "ui-badtime": {name: "ui-badtime"},
-		prefix + "ui-another": {}, prefix + "model-key": {}, prefix + "ui-empty00": {},
+		prefix + "ui-inuse000": {name: "ui-inuse000.https.443.github.com"},
+		prefix + "ui-unused00": {name: "ui-unused00", since: since},
+		prefix + "ui-badtime0": {name: "ui-badtime0"},
+		prefix + "ui-another0": {}, prefix + "model-key": {}, prefix + "ui-empty000": {},
+		prefix + "ui-designer agent": {},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got  %v\nwant %v", got, want)
 	}
-	if s := want[prefix+"ui-unused0"].String(); s != "ui-unused0 "+at {
+	if s := want[prefix+"ui-unused00"].String(); s != "ui-unused00 "+at {
 		t.Errorf("written as %q", s)
+	}
+	named := map[string]bool{}
+	uiNamesIn(map[string]any{"displayName": "ui-designer agent", "a": []any{"ui-inuse000.https.443.github.com", "ui-x"}}, named)
+	if len(named) != 1 || !named["ui-inuse000.https.443.github.com"] {
+		t.Errorf("names %v, want the Secret's alone: other text is no annotation's key", named)
 	}
 }

@@ -13,7 +13,7 @@ spec:
         resources: ["namespaces"]
       - apiGroups: ["factory.thopus.io"]
         apiVersions: ["*"]
-        operations: ["CREATE"]
+        operations: ["CREATE", "UPDATE"]
         resources: ["projects"]
   matchConditions:
     - name: project-or-settings-grant
@@ -41,6 +41,13 @@ spec:
       message: "probe of projects-in-their-own-namespaces 1"
       reason: Forbidden
     - expression: >-
+        !(request.resource.resource == 'projects' && variables.held) || ((has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
+        (oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []) &&
+        (has(object.metadata.finalizers) ? object.metadata.finalizers : []) ==
+        (oldObject != null && has(oldObject.metadata.finalizers) ? oldObject.metadata.finalizers : []))
+      message: "metadata.ownerReferences and finalizers are set and changed only by someone who can update the namespace: they decide what is deleted, and when"
+      reason: Forbidden
+    - expression: >-
         request.resource.resource != 'namespaces' || !variables.held ||
         ('factory.thopus.io/made-in' in variables.labels && variables.labels['factory.thopus.io/made-in'] == 'ui' &&
         variables.labels.all(k, k in ['factory.thopus.io/made-in', 'kubernetes.io/metadata.name'] ||
@@ -56,7 +63,7 @@ spec:
       message: "a namespace made with the settings grant can't be named kube-... or openshift-...: those are the cluster's"
       reason: Forbidden
     - expression: >-
-        request.resource.resource != 'projects' || !variables.held ||
+        request.resource.resource != 'projects' || request.operation != 'CREATE' || !variables.held ||
         (has(namespaceObject.metadata.labels) && 'factory.thopus.io/made-in' in namespaceObject.metadata.labels &&
         namespaceObject.metadata.labels['factory.thopus.io/made-in'] == 'ui')
       messageExpression: >-

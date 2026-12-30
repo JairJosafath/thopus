@@ -40,6 +40,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
 
@@ -628,6 +629,40 @@ func TestStarterJobWaitsForTheTemplates(t *testing.T) {
 	out, why, err := c.run.start(t, "early", c.project(t, "early"), "GITEA_WAIT=1")
 	if err == nil || why != model.StarterTemplatesMissing || c.has(t, "early") {
 		t.Errorf("starter.sh: %v, %q\n%s", err, why, out)
+	}
+}
+
+// TestStarterJobKeepsTheHostThatIsThere: whoever makes the namespace may make its Git
+// host before the Job runs, with the address held by the UI's field manager and the
+// Secret by another. The project's token doesn't go there (#944).
+func TestStarterJobKeepsTheHostThatIsThere(t *testing.T) {
+	t.Parallel()
+	c := startStarterCluster(t)
+	uid := c.project(t, project)
+	providers := c.dyn.Resource(gvr("gitproviders")).Namespace(project)
+	const origin, name = ".https.443.git.example.com", "gitea"
+	gp := objectRef("GitProvider", name)
+	gp.SetAPIVersion(c4Group + "/v1beta1")
+	gp.Object["spec"] = map[string]any{"provider": "gitea", "url": "https://git.example.com", "owner": "ours",
+		"credentialsSecretRef": map[string]any{"name": "ui-first" + origin}}
+	if _, err := providers.Create(t.Context(), gp, metav1.CreateOptions{FieldManager: "other"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range [][2]string{
+		{"thopus-ui", `{"url":"https://git.example.com/a","credentialsSecretRef":{"name":"ui-second` + origin + `"}}`},
+		{"other", `{"credentialsSecretRef":{"name":"ui-third` + origin + `"}}`},
+	} {
+		if _, err := providers.Patch(t.Context(), name, types.MergePatchType, []byte(`{"spec":`+w[1]+`}`),
+			metav1.PatchOptions{FieldManager: w[0]}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := flatten(getObject(t.Context(), t, c.dyn, gp).Object["spec"])
+	if out, why, err := c.run.start(t, project, uid); err != nil {
+		t.Fatalf("starter.sh: %v, %q\n%s", err, why, out)
+	}
+	if got := flatten(getObject(t.Context(), t, c.dyn, gp).Object["spec"]); !reflect.DeepEqual(got, want) {
+		t.Errorf("its spec is %v, want it as it was: %v", got, want)
 	}
 }
 

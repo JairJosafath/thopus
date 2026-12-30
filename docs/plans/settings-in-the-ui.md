@@ -271,7 +271,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` | 5 | O1, O2 |
 | 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall (**done**, `settingsGroups` waits for 8) | 5 | O1 |
 | 8 | #939 | The settings grant and its policies | 5 | O1, O2 |
-| 9 | #940 | Git hosts, environments and chat in Settings | 4, 8 | – |
+| 9 | #940 | Git hosts, environments and chat in Settings (**done**) | 4, 8 | – |
 | 10 | #941 | Agents: the release's image, and choices that survive an upgrade | 8 | O2 |
 | 11 | #942 | Agents in Settings, and yours in Account settings | 9, 10 | – |
 | 12 | #943 | A project's daily budget | 10 | O2 |
@@ -376,8 +376,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `settingsGroups`; the policies of [Credentials in a project](#credentials-in-a-project) and of
   decisions 2 and 4; the removal of unused Secrets.
 - **Stricter than the text above:** a Secret's name says which address it is for, as the rule for a change alone lets a
-  person name a stored Secret in a new entry. An `argoCD` target, and a GitProvider's `ci` and `packages`, stay with who
-  can read Secrets. The names are in [design.md](../design.md).
+  person name a stored Secret in a new entry. An `argoCD` target, a GitProvider's `ci` and `packages` and the address of
+  one that has them, and the host of a Chat that is there stay with who can read Secrets. The names are in [design.md](../design.md).
 - **Files:** `config/policy/settings_*.yaml`, `config/ui/`, `config/rbac/`, `internal/controller/project_ui_settings.go` and
   `project_ui_secrets.go`, `dist/chart/` (the UI's templates and the generated copies).
 - **Done when:** envtest has each refused case (another type of Secret, a changed address with the old Secret, an image, an environment variable, a

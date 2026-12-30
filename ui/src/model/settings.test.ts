@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Agent, GitProvider, Problem, Project } from '../k8s/types'
-import { gitHostName, gitHostState } from './gitHost'
+import { gitHostName } from './gitHost'
 import { accessRows, delegatesOf, limitsOf, projectRow, spotsOf, toolOf } from './settings'
+import { gitHostState } from './settingsState'
 
 const ns = 'webshop'
 const host = (spec: Partial<GitProvider['spec']>, status?: GitProvider['status']): GitProvider => ({

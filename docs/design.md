@@ -3119,7 +3119,8 @@ file and Unit and a line for each link.
 
 Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
 The two pages and *What is missing* are there (#933), and the built-in account
-(#934, #936); the forms but the model keys' are *planned*. What stands elsewhere
+(#934, #936), with the forms for model keys, Git hosts, environments and chat (#940); the other
+forms are *planned*. What stands elsewhere
 in this section holds until its step lands.
 **No user of thopus touches Kubernetes:** from the setup to the last everyday step, what a
 person has to do is done in the UI, and a `kubectl` line stands only under
@@ -3173,9 +3174,24 @@ Advanced, with a sentence that says it is at the reader's own risk.
   `ui-<random>.<scheme>.<port>.<host>` for the address its token goes to
   (`ui-k3v9x2qa.https.443.github.com`), so the policy can hold a new entry to it as well: no
   policy can read the Secret that a resource names. A chat on the install's own homeserver has
-  `.default`, and a cloudFormation target `.https.443.amazonaws.com`.
+  `.default`, and a cloudFormation target `.https.443.amazonaws.com`. A Chat doesn't change its
+  host, as whoever runs a homeserver says who wrote a message, and neither does a GitProvider with `ci` or
+  `packages`, whose tokens follow its address. Another `owner`, `repository` or `project` on the same host needs a new
+  Secret too, as a stored token may reach further than what it was used for.
 - **Who the policies hold** is who can't `get` the namespace's Secrets. ServiceAccounts
   and nodes are held only with the grant, as the seed writes the same kinds.
+- **The forms** (#940) go through `/ui/settings` of the UI's server (`ui/settings.mjs`), only where people
+  sign in. It takes a fixed list of paths and fields, and writes as the person. The order is: a dry run
+  of the entry, the annotation on the Project, the Secret, the entry. Cut short, nothing uses the new token and
+  the old entry works on; the page says which step it was, has forgotten the token, and a second try
+  starts over with a new Secret. *Replace the token* names the address the page showed and is refused when it has
+  changed since; a new address always takes its token again, since a stored one goes only to the address it was
+  given for. A Git host's `ci` and `packages`, the address of one that has them, and an Argo CD environment show
+  read only; a chat has no form for another server. A person adds
+  or removes only themselves in a chat, with their groups as the sign-in gives them.
+- **An entry says in words whether it works,** from its conditions (`ui/src/model/settingsState.ts`), and
+  *Being checked* while they are older than its last change. Who may not write sees the same, with *Sign in*, or who
+  may (`SettingsGranted`), where a button would be.
 - **An unused token goes after a day.** The operator can't list Secrets, so the Project
   does: an annotation `ui-secrets.factory.thopus.io/<ui-random>` each, whose value is the Secret's
   name, which the writer sets *before* it makes the Secret. The operator adds one for
@@ -3205,9 +3221,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
   manager `thopus-ui`. `hack/seed/catalog.sh`, which applies the chart's
   Agents, catalog and GitProviders after every install and upgrade, leaves out
   each field of `spec` that this manager holds; the rest follows the release. An
-  edit with `kubectl` is no such choice, and the release takes it back. An
-  Agent's `model`, `upstream` and `approach` go with its harness: under a harness
-  chosen in the UI they stay as well, a missing one too.
+  edit with `kubectl` is no such choice, and the release takes it back.
+  - *Fields that only mean something together stay together.* Once `thopus-ui`
+    holds one, all stay as they are, whoever set the others, and a missing one
+    stays missing. A GitProvider's `provider`, `url`, `owner`,
+    `credentialsSecretRef`, `ci` and `packages`: the release's token never goes to
+    an address that a person set. A TestEnvironment's `local` and `ci`, once it
+    has `aws` or `deviceFarm`. A catalog entry's `template`. An Agent's `harness`,
+    `model`, `upstream` and `approach`, so going back to the release's harness or
+    model takes back every one of the four that `thopus-ui` holds, in one patch.
   - *What the release would set* is in each of the chart's Agents, the whole
     `spec` as JSON in the annotation `factory.thopus.io/release-spec`.
   - *Back to the release's choice* of a field is one merge patch as field manager

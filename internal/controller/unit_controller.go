@@ -55,7 +55,8 @@ type UnitReconciler struct {
 	// GitEvents is the receiver of the Git host's deliveries; nil when it is
 	// off, and the reconciler polls alone.
 	GitEvents *GitEventsReceiver
-	// APIReader reads Secrets without caching them.
+	// APIReader reads Secrets without caching them, and the Unit itself while
+	// the cache is behind (newest).
 	APIReader client.Reader
 	// Git reaches the Git hosts.
 	Git GitClient
@@ -120,6 +121,9 @@ type UnitReconciler struct {
 	// outside account is listed, so the Get is mostly NotFound with no
 	// object) still knows whose entries to forget (#1629).
 	uids sync.Map
+	// newest tells a cache that is behind the reconciler's own last write of a
+	// Unit, whose status it is compared with (#969).
+	newest newestSeen
 }
 
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=units,verbs=get;list;watch;create;update;patch;delete
@@ -193,12 +197,13 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	log := logf.FromContext(ctx)
 
 	var unit factoryv1beta1.Unit
-	if err := r.Get(ctx, req.NamespacedName, &unit); err != nil {
+	if err := getNewest(ctx, &r.newest, r.Client, r.APIReader, req.NamespacedName, &unit); err != nil {
 		if apierrors.IsNotFound(err) {
 			r.forgetName(req.NamespacedName)
 		}
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	defer r.newest.saw(&unit)
 	if !unit.DeletionTimestamp.IsZero() {
 		r.uids.Delete(req.NamespacedName)
 		r.forget(unit.UID)
@@ -385,6 +390,8 @@ func (r *UnitReconciler) countSessions(ctx context.Context, unit *factoryv1beta1
 	return countActive(sessions.Items), nil
 }
 
+// writeStatus patches unit's status to status when it differs from unit's,
+// which Reconcile read no older than its own last write (getNewest).
 func (r *UnitReconciler) writeStatus(ctx context.Context, unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus) error {
 	status.ObservedGeneration = unit.Generation
 	if equality.Semantic.DeepEqual(&unit.Status, status) {

@@ -13,7 +13,8 @@ import {
 import type { Credentials, CredentialSecret } from '../k8s/credentials'
 import type { FactoryHealth } from '../k8s/health'
 import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8s/sources'
-import type { Condition, ProblemContextChange, Project } from '../k8s/types'
+import { SettingsError, type SettingsKind, type SettingsWriter } from '../k8s/settings'
+import type { Chat, Condition, K8sObject, ProblemContextChange, Project } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
 import { DEMO_KEYS_SECRET, demoStory } from './fixture'
@@ -212,6 +213,12 @@ export class DemoFactorySource extends StaticSource<FactoryData> {
   constructor(now = Date.now()) {
     super(demoFactory(now))
   }
+
+  /** Changes what the page shows; nothing is kept past the page. */
+  change(next: (data: FactoryData) => FactoryData): void {
+    this.snapshot = { ...this.snapshot, data: next(this.snapshot.data) }
+    for (const listener of this.listeners) listener()
+  }
 }
 
 export class DemoHealthSource extends StaticSource<FactoryHealth | undefined> {
@@ -259,4 +266,85 @@ function checkParallel(parallel: number | string | undefined, invalid: (detail: 
     throw invalid(
       `spec.parallel: Invalid value: ${JSON.stringify(parallel)}: should be a whole number from ${min} to ${max}`,
     )
+}
+
+/** Each settings kind's list in the factory's data. */
+const DEMO_LISTS = { 'git-hosts': 'gitProviders', environments: 'deployTargets', chats: 'chats' } as const
+
+/**
+ * What Settings changes in the demo, in memory: an entry shows as it does on a cluster before the
+ * operator has looked at it. A token is dropped where it arrives.
+ */
+export class DemoSettings implements SettingsWriter {
+  constructor(private readonly factory: DemoFactorySource) {}
+
+  async projects(): Promise<string[]> {
+    return this.factory.getSnapshot().data.projects.map((p) => p.metadata.namespace ?? p.metadata.name)
+  }
+
+  async connect(project: string, kind: SettingsKind, body: Record<string, unknown>): Promise<void> {
+    const { name = 'chat', at, me, ...rest } = body
+    delete rest.credential
+    const spec: Record<string, unknown> = { ...rest, ...(at as object), credentialsSecretRef: { name: 'ui-demo' } }
+    const list = this.factory.getSnapshot().data[DEMO_LISTS[kind]] as K8sObject[]
+    if (list.some((o) => o.metadata.namespace === project && o.metadata.name === name))
+      throw new SettingsError(409, `${kind} "${String(name)}" already exists`, 'check')
+    const made = {
+      metadata: { name, namespace: project, uid: `demo-${kind}-${String(name)}`, generation: 1 },
+      spec,
+    } as K8sObject
+    this.factory.change((data) => ({ ...data, [DEMO_LISTS[kind]]: [...data[DEMO_LISTS[kind]], made] }))
+    if (typeof me === 'string') await this.setMe(project, String(name), me)
+  }
+
+  async replaceToken(project: string, kind: SettingsKind, name: string): Promise<void> {
+    this.edit(project, kind, name, (spec) => spec)
+  }
+
+  async changeAddress(project: string, kind: SettingsKind, name: string, to: object): Promise<void> {
+    this.edit(project, kind, name, (spec) => ({ ...spec, url: undefined, homeserver: undefined, ...to }))
+  }
+
+  async change(project: string, kind: SettingsKind, name: string, fields: Record<string, unknown>): Promise<void> {
+    const { approval, ...rest } = fields
+    this.edit(project, kind, name, (spec) => ({
+      ...spec,
+      ...rest,
+      ...(approval ? { approval: approval === 'Default' ? undefined : approval } : {}),
+    }))
+  }
+
+  async setMe(project: string, chat: string, id?: string): Promise<void> {
+    this.edit(project, 'chats', chat, (spec) => {
+      const slack = spec.host === 'slack'
+      const people = ((slack ? (spec.slack as Chat['spec']['slack'])?.people : spec.people) ?? []) as { user: string }[]
+      const others = people.filter((p) => p.user !== DEMO_PERSON)
+      const next = id ? [...others, { [slack ? 'slackID' : 'matrixID']: id, user: DEMO_PERSON }] : others
+      return slack ? { ...spec, slack: { people: next } } : { ...spec, people: next }
+    })
+  }
+
+  private edit(
+    project: string,
+    kind: SettingsKind,
+    name: string,
+    next: (spec: Record<string, unknown>) => Record<string, unknown>,
+  ): void {
+    const move = (o: K8sObject) => {
+      if (o.metadata.namespace !== project || o.metadata.name !== name) return o
+      const { spec, status } = o as K8sObject & { spec: Record<string, unknown>; status?: { conditions?: Condition[] } }
+      const generation = (o.metadata.generation ?? 1) + 1
+      return {
+        ...o,
+        metadata: { ...o.metadata, generation },
+        spec: next(spec),
+        // What was checked is the entry before this change.
+        status: status && {
+          ...status,
+          conditions: status.conditions?.map((c) => ({ ...c, observedGeneration: c.observedGeneration ?? 1 })),
+        },
+      }
+    }
+    this.factory.change((data) => ({ ...data, [DEMO_LISTS[kind]]: (data[DEMO_LISTS[kind]] as K8sObject[]).map(move) }))
+  }
 }

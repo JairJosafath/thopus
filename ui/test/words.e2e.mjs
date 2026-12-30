@@ -289,6 +289,29 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
       assert.deepEqual(hits, [])
     })
 
+  it('says none in any form of Settings (#940)', async () => {
+    const page = await pageWith('unset', false)
+    const failures = []
+    for (const [tab, forms] of [
+      ['git', ['Connect a Git host']],
+      ['environments', ['Add an environment', 'Change prod', 'Replace the token of prod', 'Change the place of prod']],
+      ['chat', ['Change my entry', 'How often news comes', 'Replace the token of']],
+    ])
+      for (const form of forms) {
+        await page.goto(`${base}/?demo=1&area=settings&tab=${tab}`)
+        await page.getByRole('button', { name: form }).first().click()
+        const kinds = page.locator('.settings-body form select').first()
+        const options = form.startsWith('Connect') || form.startsWith('Add') ? await kinds.locator('option').count() : 1
+        for (let i = 0; i < options; i++) {
+          if (options > 1) await kinds.selectOption({ index: i })
+          const hits = found(await page.locator('.settings-body').innerText(), patterns)
+          if (hits.length) failures.push(`${tab}, ${form}, ${i}: ${hits.join('; ')}`)
+        }
+      }
+    await page.context().close()
+    assert.deepEqual(failures, [])
+  })
+
   it('opens a kind only Advanced shows as a page that says so, and offers to turn it on', async () => {
     const page = await pageWith('operator', false)
     await page.goto(`${base}/?demo=1&${objects.find((q) => q.includes('kind=Standard&'))}`)
