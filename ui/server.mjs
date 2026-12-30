@@ -33,7 +33,7 @@
 // or adds a boolean at /spec/paused, /spec/pauseRuns or both. With UI_ACTIONS=service-account (over port-forward) the table
 // also takes design.md's UI actions: a Problem's and a Crew's settings, a
 // change to a Problem's open context, a release re-run, a Unit's scaffold retry, its answer to the Standard's
-// files left out (take or keep), a Task from a goal, a Benchmark and a
+// files left out (take or keep), where a Unit ships, a Task from a goal, a Benchmark and a
 // Standard's ref.
 // With UI_ACTIONS=oidc every write needs a person signed in, and is made as them: Impersonate-User and Impersonate-Group, names the
 // server takes from their ID token. Reads stay the UI's own. With
@@ -439,6 +439,69 @@ function approvesDeploy(body) {
   const index = op(body[0], 'test', 'target')
   if (index === undefined || op(body[2], 'add', 'approved') !== index) return undefined
   return op(body[1], 'test', 'approved') === index || op(body[1], 'test', undefined, entry) === index ? body : undefined
+}
+
+const DEPLOY_PATH = '/spec/deploy'
+/** Most places a Unit ships to: the CRD's cap, held here too. */
+const MAX_DEPLOYS = 5
+
+/**
+ * A JSON patch of where a Unit ships (#994): a `test` of the generation the
+ * page read, then an `add` of the whole list at /spec/deploy, each entry only
+ * a target and at most the target it goes after. An entry with a version or an
+ * approval is refused: writeDeploy keeps the stored ones, so nobody approves
+ * or pins a version this way. The CRD judges the order and the names.
+ * Returns the patch, or undefined.
+ */
+function setsDeploy(body) {
+  if (!Array.isArray(body) || body.length !== 2) return undefined
+  const [first, second] = body
+  const is = (op, name, path) =>
+    isObject(op) && op.op === name && op.path === path && Object.keys(op).sort().join() === 'op,path,value'
+  if (!is(first, 'test', GENERATION_PATH) || !Number.isInteger(first.value) || first.value < 1) return undefined
+  if (!is(second, 'add', DEPLOY_PATH) || !Array.isArray(second.value)) return undefined
+  const entry = (e) =>
+    isObject(e) &&
+    typeof e.target === 'string' &&
+    Object.entries(e).every(([k, v]) => ['target', 'after'].includes(k) && typeof v === 'string')
+  return second.value.length <= MAX_DEPLOYS && second.value.every(entry) ? body : undefined
+}
+
+/**
+ * Forwards a patch checked by setsDeploy with each entry's version and
+ * approved as the Unit holds them now. The generation guards them: it moves
+ * on every write of the spec, an approval included, and on none of the
+ * operator's status writes, which come too often for a resourceVersion to be
+ * the test (#272). One that moved is a Conflict, before the write or during it.
+ */
+async function writeDeploy(args) {
+  const { res, upstream, log, apiPath, namespace, name, body, as, dryRun } = args
+  const [test, { value: wanted }] = body
+  const changed = () =>
+    sendStatus(
+      res,
+      409,
+      'Conflict',
+      `Unit ${namespace}/${name} changed since this page showed it, so nothing was saved: ` +
+        'look at where it goes now and make the change again',
+    )
+  const current = await requestJson(upstream, apiPath)
+  if (current.status !== 200) return send(res, current.status, `${JSON.stringify(current.body)}\n`, JSON_TYPE)
+  if (current.body?.metadata?.generation !== test.value) return changed()
+  const stored = current.body.spec?.deploy ?? []
+  const value = wanted.map(({ target, after }) => {
+    const { version, approved } = stored.find((e) => e.target === target) ?? {}
+    return { target, ...(after && { after }), ...(version && { version }), ...(approved && { approved }) }
+  })
+  if (!dryRun) log(`Setting where Unit ${namespace}/${name} ships${by(as)}`)
+  const patch = [test, { op: 'add', path: DEPLOY_PATH, value }]
+  const answer = await writeUpstream(upstream, 'PATCH', apiPath, JSON_PATCH, patch, as, dryRun)
+  if (answer.status === 422) {
+    // The API server's refusal of a failed test doesn't say that the object changed.
+    const now = await requestJson(upstream, apiPath)
+    if (now.status === 200 && now.body?.metadata?.generation !== test.value) return changed()
+  }
+  return sendAnswer(res, answer)
 }
 
 /** At most this many numbers in an entry's accepted or declined: the CRD's cap, held here too. */
@@ -960,6 +1023,17 @@ const ACTIONS = [
     check: approvesDeploy,
   },
   {
+    what:
+      `set where a Unit ships (a test of ${GENERATION_PATH}, then an add of the whole list at ${DEPLOY_PATH}, each ` +
+      "entry only a target and an after; the server keeps each entry's version and approved), or try it with ?dryRun=All",
+    method: 'PATCH',
+    path: resourcePath('units', true),
+    type: JSON_PATCH,
+    check: setsDeploy,
+    write: writeDeploy,
+    dryRun: true,
+  },
+  {
     what: 'create a Task of kind Implement with unitRef, agentRef, reviewerRef and goal',
     method: 'POST',
     path: resourcePath('tasks'),
@@ -1029,9 +1103,11 @@ function isWritePath(table, apiPath) {
  * One write from the browser: finds the table's entries for its method and
  * path, checks the content type and body, and makes it as the UI (over
  * port-forward) or as the person signed in (OIDC, or the built-in account),
- * refusing it with no one. `who` tells that person, or rejects.
+ * refusing it with no one. `who` tells that person, or rejects. With
+ * ?dryRun=All an entry that takes it only asks the API server's judgement; any
+ * other refuses it, rather than write what was meant as a try.
  */
-async function actionWrite(req, res, apiPath, upstream, log, table, mode, who) {
+async function actionWrite(req, res, apiPath, search, upstream, log, table, mode, who) {
   const writes = table.map((entry) => `${entry.method} ${entry.what}`).join('; ')
   const entries = table.filter((entry) => entry.method === req.method && entry.path.test(apiPath))
   if (!entries.length) {
@@ -1054,8 +1130,12 @@ async function actionWrite(req, res, apiPath, upstream, log, table, mode, who) {
     const [, namespace, name] = entry.path.exec(apiPath)
     const checked = entry.check(body, namespace)
     if (checked === undefined) continue
+    const dryRun = search.has('dryRun')
+    if (dryRun && !(entry.dryRun && search.get('dryRun') === 'All')) {
+      return sendStatus(res, 400, 'BadRequest', 'This write takes no dry run, so nothing was sent')
+    }
     const write = entry.write ?? forwardPatch
-    return write({ res, upstream, log, apiPath, namespace, name, entry, body: checked, as })
+    return write({ res, upstream, log, apiPath, namespace, name, entry, body: checked, as, dryRun })
   }
   const here = typed.map((entry) => entry.what).join('; or ')
   return sendStatus(res, 403, 'Forbidden', `The thopus UI writes here only: ${here}`)
@@ -1253,9 +1333,9 @@ function forwardPatch({ res, upstream, log, apiPath, namespace, name, entry, bod
 
 const JSON_TYPE = { 'content-type': 'application/json', 'cache-control': 'no-store' }
 
-/** Sends one write upstream as the UI and gives the API's answer. */
-function writeUpstream(upstream, method, apiPath, contentType, body, as) {
-  const search = `?${new URLSearchParams({ fieldManager: FIELD_MANAGER })}`
+/** Sends one write upstream as the UI and gives the API's answer; with `dryRun` the API judges it and keeps nothing. */
+function writeUpstream(upstream, method, apiPath, contentType, body, as, dryRun = false) {
+  const search = `?${new URLSearchParams({ fieldManager: FIELD_MANAGER, ...(dryRun && { dryRun: 'All' }) })}`
   return requestJson(upstream, apiPath, { method, search, contentType, body, as })
 }
 
@@ -1533,7 +1613,7 @@ export function createApiHandler({
     const apiPath = url.pathname.slice('/k8s'.length)
     // Nothing but GET reaches the API, except the action table's writes.
     if (isProxy && (req.method === 'POST' || req.method === 'PATCH') && isWritePath(table, apiPath)) {
-      actionWrite(req, res, apiPath, upstream, log, table, actions, who).catch((err) => {
+      actionWrite(req, res, apiPath, url.searchParams, upstream, log, table, actions, who).catch((err) => {
         log(`Write failed: ${err.message}`)
         if (!res.headersSent) sendStatus(res, 502, 'BadGateway', `Cannot reach the Kubernetes API: ${err.message}`)
         else res.destroy()

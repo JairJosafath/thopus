@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -36,6 +37,11 @@ type runnerStore struct {
 	lastID  int64
 	// tokenErr is what each owner's registration token call fails with.
 	tokenErr map[string]error
+	// tokenHeld is each owner whose registration token call waits, until the
+	// channel closes.
+	tokenHeld map[string]chan struct{}
+	// tokenWaiting is how many calls wait there, per owner.
+	tokenWaiting map[string]int
 	// waiting is each owner's jobs that wait for a runner (ci_jobs.go).
 	waiting map[string][]ports.WaitingJob
 }
@@ -63,9 +69,54 @@ func (g *Git) FailRunnerToken(owner string, err error) {
 	s.tokenErr[owner] = err
 }
 
+// HoldRunnerToken has owner's registration token call answer nothing, as a
+// host that hangs, until release is called.
+func (g *Git) HoldRunnerToken(owner string) (release func()) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	s := g.s.runnerState()
+	if s.tokenHeld == nil {
+		s.tokenHeld, s.tokenWaiting = map[string]chan struct{}{}, map[string]int{}
+	}
+	held := make(chan struct{})
+	s.tokenHeld[owner] = held
+	return sync.OnceFunc(func() {
+		g.s.mu.Lock()
+		defer g.s.mu.Unlock()
+		delete(s.tokenHeld, owner)
+		close(held)
+	})
+}
+
+// HeldRunnerTokens is how many of owner's registration token calls wait for
+// HoldRunnerToken's release.
+func (g *Git) HeldRunnerTokens(owner string) int {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	return g.s.runnerState().tokenWaiting[owner]
+}
+
 // RunnerRegistrationToken is the same for an owner every time, unless
-// FailRunnerToken made it fail.
-func (g *Git) RunnerRegistrationToken(context.Context) (string, error) {
+// FailRunnerToken made it fail or HoldRunnerToken holds it.
+func (g *Git) RunnerRegistrationToken(ctx context.Context) (string, error) {
+	g.s.mu.Lock()
+	held := g.s.runnerState().tokenHeld[g.cfg.Owner]
+	if held != nil {
+		g.s.runnerState().tokenWaiting[g.cfg.Owner]++
+	}
+	g.s.mu.Unlock()
+	if held != nil {
+		defer func() {
+			g.s.mu.Lock()
+			defer g.s.mu.Unlock()
+			g.s.runnerState().tokenWaiting[g.cfg.Owner]--
+		}()
+		select {
+		case <-held:
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
 	if err := g.s.runnerState().tokenErr[g.cfg.Owner]; err != nil {

@@ -35,6 +35,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
@@ -127,7 +128,19 @@ type ProjectReconciler struct {
 	// readTokens is, per namespace/GitProvider, the read credential last set
 	// on its repositories' Actions (ensureJobsReadToken).
 	readTokens sync.Map
+	// ownerLocks holds, per owner on a Git host, the lock of what the
+	// reconciler writes on the owner itself (lockOwner).
+	ownerLocks sync.Map
 }
+
+// projectWorkers is how many Projects reconcile at once, so one project's slow
+// Git host, or many projects after a restart, hold no other project's Session
+// access, fence and runners (#992); one Project never runs twice at once.
+// Everything a reconcile writes in the cluster is its own namespace's, or, for
+// the starter's Job, named after the Project; the reconciler's memory is
+// sync.Maps keyed by the namespace. What two projects can share is a Git
+// host's owner: lockOwner has them write it in turn.
+const projectWorkers = 4
 
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=projects,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=projects/status,verbs=get;update;patch
@@ -364,6 +377,7 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	})
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&factoryv1beta1.Project{}).
+		WithOptions(controller.Options{MaxConcurrentReconciles: projectWorkers}).
 		Owns(&corev1.ServiceAccount{}).
 		Owns(&rbacv1.Role{}).
 		Owns(&rbacv1.RoleBinding{}).

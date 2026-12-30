@@ -87,6 +87,10 @@ type CatalogEntry struct {
 	// SignedCalls says a Framework's stack takes only signed requests and
 	// makes a role for each Unit in a cluster that uses it (#817).
 	SignedCalls bool
+	// ReleasesFiles says people also download what a Framework's make dist
+	// writes, so the Deployment that releases files takes its Units of any
+	// type (#958); false for other sides.
+	ReleasesFiles bool
 }
 
 // Supports reports whether the entry lists the Unit type.
@@ -209,13 +213,15 @@ func (e *SelfDeployError) Error() string {
 // DeploymentGiteaRelease for a Unit of type typ that is a function,
 // service, static-site, worker or job when its Framework doesn't deploy
 // itself: only a self-deploying Framework's make dist writes a release that
-// ships one (#1607, #1773). A browser extension is not refused: it is of type
+// ships one (#1607, #1773). A Framework with ReleasesFiles is the exception:
+// what it builds is also worth downloading, as a game in the browser that
+// people host elsewhere is (#958). A browser extension is not refused: it is of type
 // extension, on a Framework that also builds websites (#929).
 func CheckDeploysItself(framework CatalogEntry, typ, compute, deployment string) error {
 	if !framework.DeploysItself {
-		if deployment == DeploymentGiteaRelease && slices.Contains(releasedByCloudAssembly, typ) {
-			err := fmt.Errorf("%s ships a %s only for a Framework that deploys itself, its cloud assembly; "+
-				"%s doesn't, so pick the Deployment that deploys it, such as %s",
+		if deployment == DeploymentGiteaRelease && !framework.ReleasesFiles && slices.Contains(releasedByCloudAssembly, typ) {
+			err := fmt.Errorf("%s ships a %s only for a Framework that deploys itself, its cloud assembly, "+
+				"or whose catalog entry says releasesFiles; %s doesn't, so pick the Deployment that deploys it, such as %s",
 				DeploymentGiteaRelease, typ, framework.Name, DeploymentK8sManifests)
 			if framework.Supports(TypeExtension) {
 				// A website is served; what people load as files is an extension (#929).
@@ -240,8 +246,8 @@ func CheckDeploysItself(framework CatalogEntry, typ, compute, deployment string)
 }
 
 // releasedByCloudAssembly are the Unit types DeploymentGiteaRelease
-// supports only for a Framework that deploys itself: the AWS types (#1607;
-// worker and job since #1773).
+// supports only for a Framework that deploys itself or has ReleasesFiles: the
+// AWS types (#1607; worker and job since #1773).
 var releasedByCloudAssembly = []string{TypeFunction, TypeService, TypeStaticSite, TypeWorker, TypeJob}
 
 // KindUnit is the Unit's kind.

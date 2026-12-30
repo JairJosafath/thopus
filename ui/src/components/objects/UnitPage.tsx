@@ -15,6 +15,7 @@
 // the Standard update), Activity (its Sessions) and Related (the Units it
 // uses, its Connectors, links).
 
+import type { ReactNode } from 'react'
 import type { UnitWriter } from '../../k8s/units'
 import type { Agent, CatalogEntry, Unit, Crew, DeployTarget, Domain, Problem, Project, Session } from '../../k8s/types'
 import { choicesOf } from '../../model/choices'
@@ -51,6 +52,7 @@ export function UnitPage({
   deployTargets,
   domains,
   project,
+  goes,
   writer,
 }: {
   unit: Unit
@@ -66,6 +68,8 @@ export function UnitPage({
   domains: Domain[]
   /** Its Project, for the license it is scaffolded with when the Unit names none. */
   project?: Project
+  /** What changes where it ships (#994, PartGoes), under its deploys. */
+  goes?: ReactNode
   writer: UnitWriter
 }) {
   const [advanced] = useAdvanced()
@@ -292,7 +296,7 @@ export function UnitPage({
                 </dl>
               </section>
 
-              <UnitDeploys unit={unit} targets={deployTargets} writer={writer} />
+              <UnitDeploys unit={unit} targets={deployTargets} writer={writer} goes={goes} />
 
               <UnitContext ns={ns} unit={unit} problem={problemObject} />
             </>

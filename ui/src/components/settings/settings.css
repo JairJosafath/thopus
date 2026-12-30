@@ -431,3 +431,17 @@
 .form-done:focus {
   outline: none;
 }
+
+/* The environments nothing goes to, and the apps to choose from (#994). */
+.settings-idle {
+  margin-top: var(--space-12);
+}
+
+.settings-idle ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}

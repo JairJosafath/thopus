@@ -32,7 +32,7 @@ var _ = Describe("GitProvider packages", func() {
 
 	DescribeTable("refuses a spec.packages its schema rejects (#1230)",
 		func(packages *factoryv1beta1.PackagesSpec, message string) {
-			ns := newProjectNamespace()
+			ns := newNamespace()
 			Expect(k8sClient.Create(ctx, packagesProvider(ns, packages))).To(MatchError(ContainSubstring(message)))
 		},
 		Entry("a scope without its @", &factoryv1beta1.PackagesSpec{NPM: &factoryv1beta1.NpmPackagesSpec{Scope: "thopus"}},

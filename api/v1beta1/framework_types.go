@@ -71,6 +71,15 @@ type FrameworkSpec struct {
 	// +optional
 	SignedCalls bool `json:"signedCalls,omitempty"`
 
+	// releasesFiles says that what the template builds is also worth
+	// downloading, such as a game in the browser that people host elsewhere. A
+	// Unit with this Framework may name the Deployment that releases files
+	// whatever its type, and its release then holds what its make dist writes.
+	// Without it, that Deployment refuses a Unit of a type that is served or
+	// run, unless the Framework deploys itself.
+	// +optional
+	ReleasesFiles bool `json:"releasesFiles,omitempty"`
+
 	// testEnvironments names the TestEnvironments, such as browser, that
 	// the runs of its Units' Tasks get when the project has them
 	// (docs/plans/done/test-environments.md, T2). One the project lacks gives the

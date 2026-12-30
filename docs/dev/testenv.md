@@ -336,6 +336,11 @@ gets a write a moment after the API server has it. So make a catalog object with
 doesn't wait fails each time and not now and then (#875).
 What it costs is under [Memory on the cluster device](devices.md#memory-on-the-cluster-device).
 
+The specs of a part share its operator's workers, and an object a spec leaves
+behind is work the later specs wait for. A spec that only asks whether the API
+server refuses an object takes `newNamespace`, which makes no Project; one that
+waits for a reconciler takes `newProjectNamespace` (#992).
+
 `make validate-yaml` checks the YAML without a cluster or a network, with
 `kubectl-validate` and `helm` from the device's tool directory: the samples, the e2e fixtures, the
 `kustomize build` of `config/default`, `config/gitea` and `config/ui`,
