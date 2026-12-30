@@ -147,6 +147,8 @@ func TestProblemIssueLabels(t *testing.T) {
 		{"every status replaced", []string{"status/design", "kind/feature", "status/proposed"},
 			[]string{LabelReady, "kind/feature"}},
 		{"each once", []string{"kind/feature", " kind/feature", "status/ready", ""}, []string{LabelReady, "kind/feature"}},
+		{"the operator's own left out", []string{LabelBump, "kind/feature", LabelRelease, LabelSchedule, LabelOnboarding,
+			LabelMonitor}, []string{LabelReady, "kind/feature"}},
 		{"by hand, for a person", []string{"status/ready", LabelByHand}, []string{LabelNeedsHuman, LabelByHand}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -1451,6 +1451,25 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   issue starts from the labels its earlier Tasks kept and the host's record.
   The `status/` labels, which the operator moves itself, count only while
   they are on the issue.
+  A label that asks for less counts when a person put it on: a rule that is
+  for a change only by its labels, and asks for less than a rule after it
+  that is for the same file (`None` before `Reviewer` or `Person`, `Reviewer`
+  before `Person`), spares the change that only when a person with write
+  access to the repository put one of those labels on, by the host's record.
+  The last to put it on decides, and who counts is as for taking a label off.
+  Otherwise the stricter rule holds, or the reviewer where no other rule is
+  for the file, and the reason in `status.approval` names the label and who
+  put it on, or says that the host doesn't say. Labels a plan or a triager
+  asks for are an agent's choice, so they don't count, though the operator
+  puts them on: no person approves a plan's labels. The labels only the
+  operator gives, to issues it files by its own rules, count as a person's:
+  `kind/bump`, `kind/release`, `kind/schedule`, `kind/onboarding` and
+  `source/monitor`. A plan's issue is filed without them. The size of the
+  change and its paths need nobody's word. An account counts as whoever the
+  host says it is: what an external Agent does with a person's own account is
+  that person's, so an Agent gets an account of its own; and what a person
+  does with the account the operator works as is the operator's, as for an
+  approval.
 
 A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
 

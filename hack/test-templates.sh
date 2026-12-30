@@ -197,8 +197,20 @@ run_combo() {
 
 	failed="make check"
 	step make check || return 1
+	keeps_mypy_cache || return 1
 	check_mistakes || return 1
 	run_deployment make
+}
+
+# keeps_mypy_cache fails when make check, run as a person runs it, left no
+# mypy cache: python-standard turns it off in its check workflow alone (#967).
+keeps_mypy_cache() {
+	case " $layers " in
+	*" Standard=python-standard "*)
+		failed="mypy's cache after make check"
+		[ -d .mypy_cache ] || { echo "make check left no .mypy_cache" >&2; return 1; }
+		;;
+	esac
 }
 
 # check_mistakes plants each mistake the combo's Framework has a row for,

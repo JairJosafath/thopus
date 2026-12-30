@@ -19,6 +19,7 @@ package contract
 import (
 	"context"
 	"errors"
+	"maps"
 	"testing"
 
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -38,6 +39,7 @@ func IssueLabelHistory(t *testing.T, env IssueCommentsEnv) {
 
 var labelHistoryTests = []subtest[labelHistorySuite]{
 	{"lists who put a label on and who took it off", labelHistorySuite.changes},
+	{"lists the labels an issue was filed with", labelHistorySuite.filed},
 	{"lists every change, past a page", labelHistorySuite.pages},
 }
 
@@ -103,6 +105,21 @@ func (s labelHistorySuite) changes(t *testing.T) {
 	}
 	if _, err := history.IssueLabelChanges(s.ctx, repo, n+1000); !errors.Is(err, ports.ErrIssueNotFound) {
 		t.Errorf("the label changes of an issue the repository lacks: %v, want ErrIssueNotFound", err)
+	}
+}
+
+func (s labelHistorySuite) filed(t *testing.T) {
+	history, issues, repo, _, login := s.issue(t)
+	n := must(issues.CreateIssue(s.ctx, repo, "Filed", "Filed with labels.", []string{labelRisk, labelOther}, 0))(t).Number
+	got := map[string]string{}
+	for _, c := range must(history.IssueLabelChanges(s.ctx, repo, n))(t) {
+		if c.Removed {
+			t.Errorf("the record of an issue filed with labels says %+v was taken off", c)
+		}
+		got[c.Label] = c.By
+	}
+	if want := map[string]string{labelRisk: login, labelOther: login}; !maps.Equal(got, want) {
+		t.Errorf("labels put on as the issue was filed, and by whom = %v, want %v", got, want)
 	}
 }
 
