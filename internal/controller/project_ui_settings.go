@@ -217,7 +217,12 @@ func (r *ProjectReconciler) emptyUISettings(ctx context.Context, namespace, keep
 			continue
 		}
 		b.Subjects = nil
-		if err := r.Update(ctx, b); err != nil {
+		if err := r.Update(ctx, b); apierrors.IsNotFound(err) {
+			// The binding went, or its ClusterRole did, as when the install stops giving
+			// the grant: the API server then takes no change to the binding from who
+			// may not bind that role. It gives nothing meanwhile (#1022).
+			continue
+		} else if err != nil {
 			return err
 		}
 		logf.FromContext(ctx).Info("Took the settings grant back", "roleBinding", b.Name)
