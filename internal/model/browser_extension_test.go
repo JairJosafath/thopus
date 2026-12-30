@@ -21,6 +21,9 @@ import (
 	"testing"
 )
 
+// filesRelease is the Deployment that releases a Unit as files.
+const filesRelease = DeploymentGiteaRelease
+
 // browserExtensionPlan is a plan for the fact checker as a browser extension:
 // the extension, released as files, beside the service it asks. It is the
 // recorded plan of that idea (hack/baseline/results/2026-12-25-1b64ab47f.json,
@@ -34,10 +37,10 @@ spec:
   problemRef: {name: fact-checker}
   description: Shows beside a YouTube video whether its statements are true
   type: extension
-  gitProviderRef: {name: gitea}
+  gitProviderRef: {name: git}
   frameworkRef: {name: react-vite}
   standardRef: {name: ts-standard}
-  deploymentRef: {name: gitea-release}
+  deploymentRef: {name: ` + filesRelease + `}
   uses: [{unit: api}]
 ---
 apiVersion: factory.thopus.io/v1beta1
@@ -48,7 +51,7 @@ spec:
   problemRef: {name: fact-checker}
   description: Reads a video's captions and checks each statement
   type: service
-  gitProviderRef: {name: gitea}
+  gitProviderRef: {name: git}
   frameworkRef: {name: python-fastapi}
   standardRef: {name: python-standard}
   computeRef: {name: small}
@@ -74,7 +77,7 @@ later viewer.
 // chart's own catalog takes, and a website still gets no release of files.
 func TestBrowserExtensionPlansOnReactVite929(t *testing.T) {
 	t.Parallel()
-	current := CurrentModel{Namespace: "fact-checker", Problem: "fact-checker", Catalog: chartCatalog(t), GitProvider: "gitea",
+	current := CurrentModel{Namespace: "fact-checker", Problem: "fact-checker", Catalog: chartCatalog(t), GitProvider: "git",
 		Said: []string{"A browser extension. When someone watches a YouTube video, it checks whether the statements are true."}}
 	check := func(model string) []Refusal {
 		plan, err := ParsePlan(map[string]string{
@@ -92,8 +95,8 @@ func TestBrowserExtensionPlansOnReactVite929(t *testing.T) {
 		t.Errorf("the browser extension plan is refused: %v", got)
 	}
 	for name, c := range map[string]struct{ old, new, want string }{
-		"a website released as files": {"type: extension", "type: static-site", "is type extension with gitea-release"},
-		"an extension on Kubernetes":  {"{name: gitea-release}", "{name: k8s-manifests}", "k8s-manifests"},
+		"a website released as files": {"type: extension", "type: static-site", "is type extension with " + filesRelease},
+		"an extension on Kubernetes":  {"{name: " + filesRelease + "}", "{name: k8s-manifests}", "k8s-manifests"},
 	} {
 		refusals := check(strings.Replace(browserExtensionPlan, c.old, c.new, 1))
 		if len(refusals) != 1 || !strings.Contains(refusals[0].Reason, c.want) {
@@ -103,6 +106,30 @@ func TestBrowserExtensionPlansOnReactVite929(t *testing.T) {
 	for _, e := range current.Catalog {
 		if e.Side == SideFramework && e.Name == "react-vite" && !strings.Contains(e.Description, "browser extension") {
 			t.Errorf("react-vite's description doesn't tell a planner of browser extensions: %q", e.Description)
+		}
+	}
+}
+
+// #929: a website stays refused a release of files, and the refusal says what
+// to pick instead: always a Deployment that serves it, and type extension only
+// where the Framework makes one.
+func TestWebsiteReleasedAsFilesNamesWhatToPick929(t *testing.T) {
+	t.Parallel()
+	reactVite := CatalogEntry{Side: SideFramework, Name: "react-vite", SupportedTypes: []string{TypeStaticSite, TypeExtension}}
+	godot := CatalogEntry{Side: SideFramework, Name: "godot-web", SupportedTypes: []string{TypeStaticSite}}
+	if err := CheckDeploysItself(reactVite, TypeExtension, "", filesRelease); err != nil {
+		t.Errorf("a browser extension is refused: %v", err)
+	}
+	for _, c := range []struct {
+		framework CatalogEntry
+		end       string
+	}{
+		{reactVite, "react-vite doesn't, so pick the Deployment that deploys it, such as k8s-manifests; " +
+			"a browser extension, released as files that a person loads, is type extension with " + filesRelease},
+		{godot, "godot-web doesn't, so pick the Deployment that deploys it, such as k8s-manifests"},
+	} {
+		if err := CheckDeploysItself(c.framework, TypeStaticSite, "", filesRelease); err == nil || !strings.HasSuffix(err.Error(), c.end) {
+			t.Errorf("%s: %v, want one ending %q", c.framework.Name, err, c.end)
 		}
 	}
 }

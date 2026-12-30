@@ -220,7 +220,7 @@ func CheckDeploysItself(framework CatalogEntry, typ, compute, deployment string)
 			if framework.Supports(TypeExtension) {
 				// A website is served; what people load as files is an extension (#929).
 				err = fmt.Errorf("%w; a browser extension, released as files that a person loads, is type %s with %s",
-					err, TypeExtension, DeploymentGiteaRelease)
+					err, TypeExtension, deployment)
 			}
 			return err
 		}
