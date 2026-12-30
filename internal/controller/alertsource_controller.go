@@ -73,7 +73,7 @@ type AlertSourceReconciler struct {
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
 
-	// newest tells a cache that is behind the reconciler's own last write of a
+	// newest tells a cache that is behind the reconciler's own last write of an
 	// AlertSource, whose status it is compared with (#969).
 	newest newestSeen
 }
