@@ -92,7 +92,7 @@ func TestSettleAddressOfAMove(t *testing.T) {
 		RepositoryURL:   "https://git.example.com/apps/elsewhere",
 		ScaffoldedPlace: &factoryv1beta1.UnitPlace{Repository: "shop", Path: "web"}}
 	status := unit.Status.DeepCopy()
-	if again := (&UnitReconciler{}).settleAddress(context.Background(), unit, status); again != 0 {
+	if again := (&UnitReconciler{}).settleAddress(context.Background(), unit, status, &factoryv1beta1.Problem{}); again != 0 {
 		t.Errorf("settleAddress() asks again in %s, want not", again)
 	}
 	if want := "https://git.example.com/apps/shop"; status.RepositoryURL != want {

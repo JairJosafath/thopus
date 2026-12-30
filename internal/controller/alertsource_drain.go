@@ -147,7 +147,7 @@ func (r *AlertSourceReconciler) newAlertPass(ctx context.Context, src *factoryv1
 	}
 	for i := range units.Items {
 		c := &units.Items[i]
-		if !c.DeletionTimestamp.IsZero() {
+		if !c.DeletionTimestamp.IsZero() || awaitsFile(c) {
 			continue
 		}
 		p.units[c.Name] = c

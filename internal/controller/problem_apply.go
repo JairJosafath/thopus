@@ -475,7 +475,7 @@ func (r *ProblemReconciler) ensureCrew(ctx context.Context, run *roundApply, c *
 	if err := r.Create(ctx, crew); err != nil {
 		return client.IgnoreAlreadyExists(err)
 	}
-	run.made = append(run.made, factoryv1beta1.ProblemObject{Kind: "Crew", Name: crew.Name})
+	run.made = append(run.made, factoryv1beta1.ProblemObject{Kind: kindCrew, Name: crew.Name})
 	logf.FromContext(ctx).Info("Created Crew", "crew", crew.Name, "round", run.round)
 	return nil
 }
@@ -874,7 +874,7 @@ func (r *ProblemReconciler) createdObjects(ctx context.Context, run *roundApply)
 		kind string
 		list client.ObjectList
 	}{
-		{model.KindUnit, &factoryv1beta1.UnitList{}}, {"Crew", &factoryv1beta1.CrewList{}},
+		{model.KindUnit, &factoryv1beta1.UnitList{}}, {kindCrew, &factoryv1beta1.CrewList{}},
 	}
 	out := slices.Clone(run.problem.Status.Created)
 	add := func(o factoryv1beta1.ProblemObject) {

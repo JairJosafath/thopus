@@ -71,9 +71,14 @@ const settleAddressRetry = 10 * time.Minute
 // while it was made in none. The operator keeps THOPUS_READ_TOKEN only on
 // repositories a Unit was made in, so the one at an address that goes loses
 // it first. While the host fails, the address stays, and settleAddress
-// returns when to try again; 0 for not.
+// returns when to try again; 0 for not. Nothing is touched in a repository the
+// Problem's spec.adopt asks for before its file says yes (#994).
 func (r *UnitReconciler) settleAddress(ctx context.Context, unit *factoryv1beta1.Unit,
-	status *factoryv1beta1.UnitStatus) time.Duration {
+	status *factoryv1beta1.UnitStatus, problem *factoryv1beta1.Problem) time.Duration {
+	if askedToAdopt(unit, problem) && awaitsFile(unit) {
+		status.RepositoryURL = ""
+		return 0
+	}
 	at := model.RepositoryOfURL(status.RepositoryURL)
 	if at == "" {
 		return 0

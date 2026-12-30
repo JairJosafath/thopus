@@ -160,7 +160,8 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 	switch model.ScaffoldHistory(len(commits), info.Unit, unit.Namespace+"/"+unit.Name,
 		unit.Spec.Adopt) {
 	case model.HistoryAdopt:
-		return r.adopt(ctx, gitCtx, unit, status, res, view, provider, repo)
+		id, reason, message, err := adoptedIdentity(gitCtx, unit, provider, repo)
+		return r.adoptIdentified(ctx, gitCtx, unit, status, res, view, provider, repo, id, reason, message, err)
 	case model.HistoryNothingToAdopt:
 		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonNothingToAdopt,
 			fmt.Sprintf("Repository %s has no commits to adopt; spec.adopt takes over an existing repository, "+
@@ -236,8 +237,8 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 }
 
 // adopt takes over a repository that already has commits (#1888, spec.adopt).
-// Nothing is written: main must exist and carry a .thopus.yaml naming this project
-// and Unit. When it also carries every file of the Unit's Standard
+// Nothing is written: id is main's .thopus.yaml, which names this project
+// and Unit (adoptedIdentity). When main also carries every file of the Unit's Standard
 // with the content the Standard renders for it at its ref, main is protected
 // and the Unit is Ready, its Standard recorded at that ref. When it
 // doesn't, the Unit is Ready on its identity, its Standard unrecorded
@@ -246,7 +247,7 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 // is recorded as it is now, as a recovered scaffold's is.
 func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1.Unit,
 	status *factoryv1beta1.UnitStatus, res modelfacts.Resolved, view *factoryv1beta1.Unit, provider ports.GitHost,
-	repo ports.Repository) (ctrl.Result, error) {
+	repo ports.Repository, id scaffold.Identity) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 	// Only the Standard is checked, rendered from what a later Standard update
 	// renders an adopted Unit with: no Framework ref and no Connectors
@@ -268,34 +269,6 @@ func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1
 	ci, err := modelfacts.CI(res.Provider)
 	if err != nil {
 		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonFailed, err.Error())
-	}
-	onMain, _, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, []string{scaffold.IdentityPath})
-	if errors.Is(err, ports.ErrBranchNotFound) {
-		// #1908: the commits History found are on another branch; no retry
-		// makes main appear.
-		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonNoDefaultBranch,
-			fmt.Sprintf("Repository %s has commits but no %s branch; an adopted repository names its project and "+
-				"Unit and carries its Standard's files on %s, so rename its default branch to %s first",
-				repo.WebURL, ports.DefaultBranch, ports.DefaultBranch, ports.DefaultBranch))
-	}
-	if err != nil {
-		return r.retry(ctx, unit, status, factoryv1beta1.ConditionScaffolded, err)
-	}
-	identity, found := onMain[scaffold.IdentityPath]
-	if !found {
-		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonIdentityMismatch,
-			fmt.Sprintf("Repository %s has no %s on %s; an adopted repository names its project and Unit there",
-				repo.WebURL, scaffold.IdentityPath, ports.DefaultBranch))
-	}
-	id, err := scaffold.ParseIdentity(identity.Data)
-	if err != nil {
-		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonIdentityMismatch,
-			fmt.Sprintf("Repository %s: %v", repo.WebURL, err))
-	}
-	if id.Project != unit.Namespace || id.Unit != unit.Name {
-		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonIdentityMismatch,
-			fmt.Sprintf("Repository %s: %s names project %q and unit %q, not %s/%s",
-				repo.WebURL, scaffold.IdentityPath, id.Project, id.Unit, unit.Namespace, unit.Name))
 	}
 	// The Standard renders with the license the identity records, as a later
 	// Standard update renders it (docs/plans/done/license.md, decision 5).
@@ -333,7 +306,7 @@ func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1
 			paths[p] = true
 		}
 	}
-	onMain, _, err = provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, slices.Sorted(maps.Keys(paths)))
+	onMain, _, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, slices.Sorted(maps.Keys(paths)))
 	if err != nil {
 		return r.retry(ctx, unit, status, factoryv1beta1.ConditionScaffolded, err)
 	}

@@ -18,6 +18,7 @@ package model
 
 import (
 	"fmt"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -199,6 +200,10 @@ func DetectRepository(host string, paths []string, read map[string]string) RepoF
 	f.Notes = append(f.Notes, notes...)
 	return f
 }
+
+// AdoptionFallbackType is the type of a Unit that adopts a repository which
+// doesn't say what kind of application it is, or which may not be read yet.
+const AdoptionFallbackType = TypeService
 
 // adoptType says what kind of application the repository looks like.
 func adoptType(language string, has func(string) bool, under func(string) bool, read map[string]string) string {
@@ -444,7 +449,7 @@ type AdoptionInput struct {
 func AdoptionProposal(in AdoptionInput, f RepoFinding) (manifests, identity string) {
 	typ := f.Type
 	if typ == "" {
-		typ = TypeService
+		typ = AdoptionFallbackType
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "# %s, a repository the factory adopts as it is: nothing is scaffolded or rewritten.\n",
@@ -504,7 +509,53 @@ spec:
   approval:
   - require: Person
 `, in.Unit, in.Project)
-	identity = fmt.Sprintf("project: %s\nproblem: %s\nunit: %s\ntype: %s\nscaffoldedFrom: []\n",
+	return b.String(), AdoptionIdentity(in, typ)
+}
+
+// AdoptionIdentity is the .thopus.yaml with which a repository's people say
+// that in's project may work there as in's Unit, of the Unit type typ.
+func AdoptionIdentity(in AdoptionInput, typ string) string {
+	return fmt.Sprintf("project: %s\nproblem: %s\nunit: %s\ntype: %s\nscaffoldedFrom: []\n",
 		in.Project, in.Problem, in.Unit, typ)
-	return b.String(), identity
+}
+
+// maxCheckContext is how long a check context a Unit names is at most, as
+// its CRD says.
+const maxCheckContext = 255
+
+// CheckReads are the paths ProposeChecks reads of a repository whose CI
+// system is ci: the folders its workflows are in.
+func CheckReads(ci CI) []string {
+	if ci.Entry != "" {
+		return nil
+	}
+	return append([]string{ci.Dir() + "workflows/"}, ci.FallbackPaths...)
+}
+
+// ProposeChecks returns the check contexts to propose for an adopted
+// repository: those its workflows run on a pull request, so requiring one
+// blocks no merge for good, and that main's head reports, so main can be
+// protected with them. files are CheckReads' files by path, and reported the
+// state of each check of the head. message says what they are, or why there
+// are none.
+func ProposeChecks(ci CI, files, reported map[string]string) (contexts []string, message string) {
+	if ci.Entry != "" {
+		return nil, "thopus can't tell this Git host's checks from the repository's files: name them in the " +
+			"Unit's spec.checkContexts"
+	}
+	found, notes := adoptHostContexts(ci, slices.Sorted(maps.Keys(files)), files)
+	for _, c := range found {
+		if len(c) <= maxCheckContext && len(RequiredChecks([]string{c}, reported)) > 0 {
+			contexts = append(contexts, c)
+		}
+	}
+	switch {
+	case len(contexts) > 0:
+		return contexts, fmt.Sprintf("main reports %s, which also run on a pull request: take them, or the ones "+
+			"a change must pass, in the Unit's spec.checkContexts", joinAnd(contexts))
+	case len(found) > 0:
+		return nil, fmt.Sprintf("Its workflows run %s on a pull request, and main's head reports none of them: "+
+			"let them run on a push to main too", joinAnd(found))
+	}
+	return nil, strings.Join(notes, " ")
 }

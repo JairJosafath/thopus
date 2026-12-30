@@ -510,6 +510,49 @@ also prints the `.thopus.yaml` to commit to main, which stays the person's
 to commit: that file is how a repository's owner says the project may work
 there.
 
+**Adopting from the Problem** (#994). A Problem without an `idea` may name one
+repository in `spec.adopt` (`repository`, `checkCommand`, `checkContexts`; set at
+creation or never, and immutable). From it the operator makes what
+`thopus-session adopt` proposes: a Unit with `adopt: true` and a Crew with the
+Problem's implementer and reviewer, both named after the repository. So whoever
+may create a Problem needs no right to create Units and Crews. The Crew holds
+every change for a person whatever `spec.crewDefaults` say; the Problem's
+`parallel`, release cadence and pause reach it as they do a planned app's.
+The Unit's type is `service`, since nothing may be read that would tell.
+
+That person may have no right on the repository, so its `.thopus.yaml` is what
+counts, and nothing happens there before it:
+
+- `repository` is a bare name, always one of the GitProvider's owner's, and
+  never a Problem's (`problem-...`).
+- Until main's `.thopus.yaml` names this project and Unit, the Unit is `Pending`,
+  `Scaffolded=False`, reason `WaitingForFile`. The operator looks for that one
+  file each minute and does nothing else there. It makes no missing
+  repository. The repository doesn't count as the project's yet, so no
+  credential, hook, alert, Benchmark or Task reaches it, and the operator
+  doesn't even look for an old hook or `THOPUS_READ_TOKEN` of its own there, as
+  it does where another Unit fails.
+- The message is the same for a repository that is missing, empty, without a
+  `main` or another project's. A Problem is no way to find out which private
+  repositories an owner has; the operator's log, at debug level, says which it is.
+
+`status.adoption` has what a person needs: the repository's page, the text of the
+file to commit (`identity`), and proposed checks. The Problem's condition
+`Adopted` is `True` once the Unit is Ready, and else has the Unit's reason,
+`NameTaken` or `UnitDeleted`. Once adopted, and while main reports none for a
+check the Unit names, `ChecksProposed=True` and `status.adoption.checkContexts`
+propose the checks its workflows run on a pull request that main's head reports.
+The operator never takes its own proposal: which checks guard main is a person's
+choice, made in the Unit's `spec.checkContexts`.
+
+Both objects are made once (`status.created`): one a person deletes stays
+deleted. A Unit that has the name already keeps it, so of two Problems that name
+one repository the first gets it; the second makes nothing, and looks again. In
+two projects, the file names only one. Deleting the Problem deletes the Unit and
+the Crew, and leaves the repository, its rules and its file. A file removed after
+the adoption stops nothing, as for any adopted Unit: deleting the Problem does.
+A file that is left behind still says yes to its project.
+
 **The Crew's first issue** (#98). A repository the factory scaffolded has
 its Standard's guides for agents; one it adopted with no Standard has what
 its people wrote. So the Crew's first issue there is its own: once main is
