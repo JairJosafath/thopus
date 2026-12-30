@@ -28,34 +28,13 @@ With one of thopus's Standards, agents can't change these files. You can, and on
 
 ## Share rules between repositories
 
-A `Standard` holds the linter, the checks and the agents' guides that new repositories start with. [Write a
-template](template-authoring.md) shows how to make one:
+A quality standard (a `Standard`) holds the linter, the checks and the agents' guides that new repositories start with.
+thopus brings some along. [Write a template](template-authoring.md) shows how to make your own, and whoever runs the
+cluster [adds it to the catalog](../advanced/templates.md#a-standard): there is no form in the UI yet.
 
-```yaml {filename="our-standard.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: Standard
-metadata:
-  name: our-python-standard
-  namespace: webshop
-spec:
-  displayName: Our Python rules
-  description: Our linter, our agent guides and our make check.
-  supportedTypes: [service]
-  supportedFrameworks: [python-fastapi]
-  protectedPaths: [AGENTS.md, Makefile, ruff.toml, docs/agents/, .claude/, CLAUDE.md, .mcp.json]
-  template:
-    url: https://git.example.com/you/house-templates
-    ref: v1.0.0
-    path: our-python-standard
-```
-
-```sh
-kubectl apply -f our-standard.yaml
-```
-
-A new part follows it when its `standardRef` or its Bundle names it. Parts that exist keep their Standard.
-Change `ref` to a new tag, and each repository on this Standard gets a pull request with the difference.
-Your own edits stay, where the two don't touch the same lines.
+Parts that exist keep their standard. When yours has a new version, [press *Bump the ref* on its
+page](../concepts/scaffolding.md#standards-keep-following). Each repository on it gets a pull request with the difference. Your own edits stay, where the two don't touch the
+same lines.
 
 ## Give agents an MCP server
 
@@ -71,60 +50,22 @@ ones. Don't put a key in the file. **What overrules it:** `approach: lean` on th
 
 ## Set preferences for new apps
 
-Tell the planner what you like to build with:
+Tell the planner what you like to build with, in your idea or under *Ask for a change*:
 
-```yaml {filename="preferences.yaml"}
-spec:
-  preferences:
-    - TypeScript for anything with a UI
-    - Keep dependencies few
+```text
+Use TypeScript for anything with a UI, and keep dependencies few.
 ```
 
-```sh
-kubectl patch project webshop -n webshop --type merge --patch-file preferences.yaml
-```
-
-Only the planner reads these, when it chooses parts and tools. **What overrules it:** an app with preferences of its own. Its list replaces this one.
+Only the planner reads these, when it chooses parts and tools. Preferences for every app of a project, and [a
+licence](../advanced/templates.md#preferences-and-a-licence) for its new repositories, have no form yet.
 
 ## Teach agents your terms
 
-A `Domain` is a guide to your field, in Markdown: your words, your practices, common mistakes.
+A `Domain` is a guide to your field, in Markdown: your words, your practices, common mistakes. Each new repository of an
+app that names it has it in `docs/agents/domain/`. A repository that exists doesn't get it.
 
-```yaml {filename="domain.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: Domain
-metadata:
-  name: home-goods
-  namespace: webshop
-spec:
-  displayName: Home goods retail
-  description: Refunds, stock and seasons, in our own words.
-  template:
-    url: https://git.example.com/you/house-templates
-    ref: v1.0.0
-    path: home-goods-domain
-```
-
-The folder holds only Markdown files, and one of them is `README.md`. Otherwise the new part fails.
-
-Name it in an app's `domainRefs: [home-goods]`. Each new repository then has it in `docs/agents/domain/`. A repository that
-exists doesn't get it.
-
-## Set a licence
-
-Put every new repository of a project under the MIT licence:
-
-```yaml {filename="license.yaml"}
-spec:
-  license: MIT
-```
-
-```sh
-kubectl patch project webshop -n webshop --type merge --patch-file license.yaml
-```
-
-Each new repository gets a `LICENSE`. **What overrules it:** the `license` of a part. Repositories that exist stay
-as they are.
+thopus also learns your words by itself, in [*What thopus knows*](explorer.md). A guide that you wrote is [added with a
+file](../advanced/templates.md#a-domain).
 
 ## When it doesn't work
 

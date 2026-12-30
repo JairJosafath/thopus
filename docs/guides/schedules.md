@@ -5,92 +5,50 @@ merged work goes out.
 
 ![One week of a crew. On Monday at six a schedule files an issue to update the dependencies. An agent builds it, another reviews it, and thopus merges it. On Friday at six in the evening one release takes what was merged for it.](../drawings/week.svg)
 
-The examples use a made-up app, `webshop`. Schedules are [tested against fakes](../reference/status.md).
+Schedules are [tested against fakes](../reference/status.md).
 
-## Update dependencies on a schedule
+## Take a schedule
 
-File an issue every Monday at six to update what has a new version:
+A part's quality standard proposes schedules that fit it, such as *dependencies* or *docs*. Nothing runs until you take
+one. Open the crew's page, find it under *Schedules its quality standard proposes*, choose your time zone and
+press *Take dependencies*. From then on it is the crew's own:
 
-```yaml {filename="schedules.yaml"}
-spec:
-  schedules:
-    - name: dependencies
-      cron: "0 6 * * 1"            # minute, hour, day, month, weekday
-      timeZone: Europe/Amsterdam   # UTC when left out
-      goal: >-
-        Update the dependencies that have a new minor or patch version.
-        Say what you updated, and what you left and why.
-```
+![Work on a timer: the crew's schedules dependencies and docs, each with its goal, when it is next due and the button Run now](images/crop-schedules.webp "The schedules of a crew. Demo data.")
 
-```sh
-kubectl patch crew orders-api -n webshop --type merge --patch-file schedules.yaml
-```
+The issue goes the way of every other: checks, reviewer and your [approval rules](approvals.md). While a schedule's last
+issue is open, it files no new one. A paused crew files none. A run that finds nothing to do still costs the agent's run.
 
-The issue goes the way of every other: checks, reviewer and your [approval rules](approvals.md). A run that finds
-nothing to update still costs the implementer's run. The patch replaces the crew's whole list of schedules, which holds at most 8.
-If no version is under way, the update is merged but not released until the next one.
-While the schedule's last issue is open, no new one is filed. A paused crew files none
-until you resume it.
+A schedule with a goal of your own, or another time, has no form yet: [write it in a
+file](../advanced/crew.md#schedules).
 
 ### Run a schedule now
 
-File the issue without waiting for Monday:
-
-```sh
-kubectl annotate crew orders-api -n webshop factory.thopus.io/run-schedule=dependencies
-```
+Press *Run now* beside it. The issue is filed at once.
 
 ## Set a release schedule
 
-Set it on the app (a `Problem`), and all the crews that the planner made follow:
+Merged work of a planned app goes out once a day, at 18:00 UTC. It can also be once a week, or as soon as the work for
+a version is merged. That has no form yet: [set it from a file](../advanced/crew.md#a-release-schedule).
 
-```yaml {filename="cadence.yaml"}
-spec:
-  releaseCadence:
-    every: Week
-    weekday: Friday
-    at: "18:00"
-    timeZone: Europe/Amsterdam
-```
-
-```sh
-kubectl patch problem webshop -n webshop --type merge --patch-file cadence.yaml
-```
-
-| `every` | When a release goes out |
-| --- | --- |
-| `Day` | Each day at `at`; for a planned app 18:00 UTC, unless you set it |
-| `Week` | Once a week, on `weekday` |
-| `Release` | As soon as its work is merged |
-
-This sets when, not whether: a part releases nothing until you [turn its releases on](deploys.md#turn-releases-on).
-
-**What overrules it:** the label `release/now`. On a crew that you wrote yourself, set `releaseCadence` there,
-with `tagReleases: true` and `prepareReleases: true`, and [make a
-milestone](../concepts/releases.md#a-release-is-a-milestone) `v0.1.0` with a due date and your issues in it.
-Without one nothing goes out.
+This is when, not whether: a part releases nothing until you [turn its releases on](deploys.md#turn-releases-on).
 
 ## Release or build one issue now
 
-| Label on the issue | What it does |
+Labels on the issue, in its repository, overrule the schedule:
+
+| Label | What it does |
 | --- | --- |
 | `status/ready` | An agent may take it |
 | `unit/<name>` | It is for this part. An issue in a shared repository needs it |
-| `priority/urgent` | It goes before every other issue |
-| `release/now` | With `Day` or `Week`, it is released once it is merged. It must be in the milestone of a version that isn't out yet: put your own issue in one |
-
-An urgent issue still waits for a free place.
+| `priority/urgent` | It goes before every other issue, and still waits for a free place |
+| `release/now` | It is released once it is merged. It must be in the milestone of a version that isn't out yet: put your own issue in one |
 
 ## When it doesn't work
 
-Ask the crew about its schedules:
-
-```sh
-kubectl get crew orders-api -n webshop \
-  -o jsonpath='{.status.conditions[?(@.type=="Scheduled")].message}{"\n"}'
-```
-
-The message names a time or a time zone that can't be read. Names such as `MON` and `@daily` are refused.
+| What you see | What to do |
+| --- | --- |
+| *Run now* files nothing | The schedule's last issue is still open, or the crew is paused |
+| Next to the schedule: its time or time zone can't be read | It came from a file: [correct it there](../advanced/crew.md#schedules) |
 
 ## Next steps
 

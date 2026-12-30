@@ -11,7 +11,7 @@ question only you can answer.
 | --- | --- | --- |
 | *Health* | nothing is stuck | each row has its fix |
 | *Decisions* | empty, or things you know of | answer them: work waits for you there |
-| *Apps* | changes keep being merged | [an app that doesn't move](../help/troubleshooting.md#a-task-that-doesnt-move) |
+| *Apps* | changes keep being merged | [an app that doesn't move](../help/troubleshooting.md#work-that-doesnt-move) |
 | *Cost & performance* | close to last week | [set a limit](../operate/cost.md#limit-the-cost-of-an-attempt) |
 | Last night's backup | its `backup.txt` is from last night, kept off the cluster | [run one now](../operate/backup.md#back-up) |
 
@@ -55,7 +55,7 @@ pods would answer each command twice. To take a node out yourself, [drain it](..
 
 | After a lost node | Do |
 | --- | --- |
-| The Git host doesn't come back | its volume is on the lost node: bring the node back, or [restore a backup](../operate/backup.md#restore-onto-a-new-cluster) |
+| The Git host doesn't come back | its volume is on the lost node: bring the node back, or [restore a backup](../advanced/restore.md#onto-a-new-cluster) |
 
 ## Where each job is described
 

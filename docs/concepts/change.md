@@ -25,7 +25,7 @@ the reason. Make it clearer or smaller and label it `status/ready` again.
 **One exception:** if the reviewer's only remaining objection is a gap that `main` already has,
 thopus merges the change. It files each gap, at most three, as a `status/ready` issue, and
 the crew builds those without asking you. If you [require your
-approval](configure-it.md#require-your-approval) for every change, that merge waits for you,
+approval](configure-it.md#rules-that-hold-a-change-for-you) for every change, that merge waits for you,
 and so do the changes for those issues.
 
 ## How a change can end

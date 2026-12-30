@@ -5,7 +5,7 @@ description: >-
 pages:
   - source: docs/help/troubleshooting.md
     before: docs/getting-started/troubleshooting.md
-    limit: 2200
+    limit: 1700
     menu: Troubleshooting
     description: Find what you see, why it happens, and what to do.
     type: reference

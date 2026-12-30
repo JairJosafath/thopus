@@ -5,18 +5,10 @@ fewest parts that can work, and you ask for more when you need it.
 
 ![From an idea to work. You write the idea, and the planner makes a plan of parts and first issues. thopus checks the plan. A plan that breaks a rule goes back to the planner with the reasons. From one that passes, thopus makes the repositories, the crews and the first issues.](../drawings/plan-checked.svg)
 
-In YAML the app is a `Problem`, and each part becomes a `Unit`. This is a whole app:
+You type it under *New idea*. This is a whole app:
 
-```yaml {filename="webshop.yaml"}
-apiVersion: factory.thopus.io/v1beta1
-kind: Problem
-metadata:
-  name: webshop
-  namespace: webshop
-spec:
-  idea: >-
-    An online shop for home goods. Customers browse the products,
-    order, and pay by card.
+```text
+An online shop for home goods. Customers browse the products, order, and pay by card.
 ```
 
 ## How many parts
@@ -75,7 +67,7 @@ and way to deploy. The storefront is TypeScript with other rules, so it gets a s
 one. On v0.33.0 to v0.33.2, TypeScript, Python and AWS parts [need
 `multirepo`](../advanced/day-to-day.md#on-v0332-or-older), set before the first plan.
 A part that exists stays where it is. [Change
-`layout`](configure-it.md#use-fewer-repositories).
+`layout`](../advanced/crew.md#use-fewer-repositories).
 
 ## Describe the parts yourself
 

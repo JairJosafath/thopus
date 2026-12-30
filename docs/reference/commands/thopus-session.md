@@ -87,7 +87,7 @@ The repository's clone
 
 string
 
-The project's GitProvider, as kubectl -n `<project>` get gitproviders names it (required)
+The project's GitProvider, by the name that Settings, Git hosts shows (required)
 
 ### `-host`
 
