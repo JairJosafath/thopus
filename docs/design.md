@@ -916,6 +916,27 @@ agents' code too and is fenced the same way (*Test environments*); the
 sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
 
+**The operator uses only the accounts it made** on Gitea, for a Unit's agents and for a
+Problem's planner. A person who signs in to that Gitea keeps their account, whatever its name.
+
+- *How it knows them.* By what only a site administrator or Gitea itself writes of an account,
+  never its holder: it is a local one (`source_id` 0), restricted, with its own name as
+  `login_name`; nobody ever signed in to it (`last_login`, which Gitea sets at each sign-in and
+  never clears); and it has no SSH key. Every release since v0.32.0 made its accounts so and kept
+  their passwords nowhere, so an upgrade asks nothing. An account that somebody signs in to
+  is never an agent's, whatever else Gitea says of it.
+- *Where that is kept.* In Gitea's own row of the account, and nowhere else. A backup of Gitea
+  holds the account and the proof together, so whichever is restored, they agree. A note in the cluster,
+  such as Gitea's ID of the account, could outlive the account it was about: a Gitea restored from an
+  older backup gives the same IDs again. The Secret with the bot's token is no proof either, so
+  the operator asks Gitea before each run.
+- *Any other account* of that name stays as it is: no password, right, token or
+  deletion. No run of that Unit starts, and its Task says `AgentAccountNotOurs` with what to do; a Problem is
+  `NeedsInput`. Other Units go on. Once the account has another name or is gone, the
+  operator makes its own, with a new token. A deleted Problem leaves such an account behind.
+- *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
+  no account whose name somebody else could have.
+
 A cluster can take a NetworkPolicy and ignore it, so the operator looks (#778,
 [plans/done/fence-noticed.md](plans/done/fence-noticed.md)): at its start, each hour
 (`--fence-check-interval`) and when the nodes change, three short-lived pods of

@@ -112,7 +112,7 @@ func (r *TaskReconciler) ensureReadGit(ctx context.Context, unit *factoryv1beta1
 	defer cancel()
 	return ensureAgentSecret(ctx, r.Client, r.APIReader, unit, agentReadSecret(unit.Name),
 		map[string]string{factoryv1beta1.LabelProject: unit.Namespace, factoryv1beta1.LabelUnit: unit.Name},
-		map[string]string{readSecretKeyRepositories: strings.Join(names, ",")}, r.now(),
+		map[string]string{readSecretKeyRepositories: strings.Join(names, ",")}, r.now(), false,
 		func() (ports.Credentials, error) {
 			return reader.EnsureReadAccess(gitCtx, repos, model.AgentUsername(unit.Namespace, unit.Name))
 		})

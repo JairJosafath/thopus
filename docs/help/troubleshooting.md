@@ -125,6 +125,27 @@ The page of the work has its reason. You find it under *Work in progress*.
 | A `runs-on: image` job waits | On the built-in Gitea, someone has to [register a runner for it](../operate/gitea.md#build-container-images) |
 | A job is out of space | Free disk space on the machine it runs on |
 | `RunnerOutOfMemory`: the checks were killed for memory | The job needs more than its runner may use, or the node ran out. [Raise](../install/upgrade.md#change-a-setting) `runners.base.resources.limits.memory`, such as to `2Gi`; for a job that says `runs-on: go`, `runners.go`. The checkout, with the packages it installs, is in memory too and counts |
+| `AgentAccountNotOurs`, or an app waits for you over an account in Gitea | [An agent's name is taken](#an-agents-name-is-taken-in-gitea) |
+
+## An agent's name is taken in Gitea
+
+Each part's agents work as an account of their own, such as `webshop-orders-api-agent`. thopus uses
+only the accounts it made, which nobody signs in to ([`after v0.34.1`](../reference/status.md)). With
+another one of that name, that part's work waits and the rest goes on.
+
+Sign in to Gitea as the admin, and open the account under *Site administration*, *User accounts*:
+
+| The account is | Do |
+| --- | --- |
+| a person's | give it another username |
+| nobody's | delete it |
+| an organization | rename it in its own settings, or delete it |
+
+Does a person's account have the agent's email address? Then also give it its own back, clear
+*Restricted*, delete its tokens whose name starts with `thopus-agent`, and take it out of the
+repository's collaborators.
+
+thopus then makes its own account, within about a minute.
 
 ## A release has no files
 
