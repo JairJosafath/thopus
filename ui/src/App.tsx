@@ -419,6 +419,7 @@ export default function App() {
             setUrl={setUrl}
             writer={UNIT_WRITER}
             taskWriter={TASK_WRITER}
+            problemWriter={writer}
             tasks={factoryData.tasks}
             crews={factoryData.crews}
             // Decisions reads no project's story, so New problem goes to Problems, whose form it opens.

@@ -14,11 +14,11 @@ import { SessionContext } from '../../lib/hooks'
 import { todaySpend } from '../../model/dailyBudget'
 import { AUTOPILOT_MODES, DEFAULT_AUTOPILOT_HINT } from '../../model/problem'
 import { REQUEST_MODES, entryWithRequests, requestsSummary, splitNames, withRequests } from '../../model/requests'
-import { SignInLink } from '../Account'
+import { CantAct, OwnRisk } from '../WhoActs'
 import { FormError } from './PromptForm'
 import { writeError, type WriteError } from './errors'
 import { Button } from '../ui/kit'
-import { useAdvanced } from '../../lib/prefs'
+import { useAdvanced, usePlain } from '../../lib/prefs'
 
 const MODES = Object.keys(AUTOPILOT_MODES) as ProblemAutopilot[]
 
@@ -60,19 +60,14 @@ export function ProblemSettings({
   return (
     <section className="panel problem-settings" aria-label={app ? `Settings of ${app}` : `Settings of problem ${name}`}>
       <h2 className="panel-title small-title">Settings</h2>
-      {can === 'signIn' ? (
-        <p className="field-hint">
-          <SignInLink /> to change these settings.
-        </p>
-      ) : can === 'off' && (app || !advanced) ? (
-        <p className="field-hint">
-          This page changes these only once whoever runs thopus turns its actions on; until then, ask them to.
-        </p>
-      ) : can === 'off' ? (
-        <p className="field-hint">
-          The UI changes these only with actions on (the chart’s <span className="mono">ui.actions.enabled</span>);
-          until then, set them on the Problem with kubectl.
-        </p>
+      {can !== 'act' ? <CantAct can={can} what="change these settings" /> : null}
+      {can === 'off' && advanced && !app ? (
+        <OwnRisk>
+          <p className="field-hint">
+            The UI changes these only with actions on (the chart’s <span className="mono">ui.actions.enabled</span>);
+            until then, set them on the Problem with kubectl.
+          </p>
+        </OwnRisk>
       ) : null}
 
       <Autopilot problem={problem} act={act} busy={busy} save={save} sending={sending} />
@@ -308,6 +303,7 @@ function AddRelease({
   save: SettingProps['save']
 }) {
   const id = useId()
+  const say = usePlain()
   const [unit, setUnit] = useState('')
   const [repository, setRepository] = useState('')
   const [secret, setSecret] = useState('')
@@ -375,8 +371,10 @@ function AddRelease({
         disabled={busy}
       />
       <label className="field" htmlFor={`${id}-secret`}>
-        <span className="field-label">Token Secret</span>
-        <span className="field-hint">A Secret in this namespace with the GitHub token; the UI never sees it.</span>
+        <span className="field-label">{say('Token Secret')}</span>
+        <span className="field-hint">
+          {say('The Secret in this project with the GitHub token; the UI never sees it.')}
+        </span>
       </label>
       <input
         id={`${id}-secret`}

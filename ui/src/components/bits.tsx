@@ -240,6 +240,7 @@ export function UsageLine({ usage }: { usage: UsageView }) {
  * Standard changed in it and the lines a take drops, as status says them.
  */
 export function LeftOutFiles({ files, className }: { files: StandardFile[]; className?: string }) {
+  const say = usePlain()
   return (
     <ul className={['left-out', className].filter(Boolean).join(' ')}>
       {files.map((f) => (
@@ -247,7 +248,7 @@ export function LeftOutFiles({ files, className }: { files: StandardFile[]; clas
           <span className="mono">{f.path}</span> <span className="muted">at {f.ref}</span>
           {f.change ? (
             <details className="left-out-change">
-              <summary>What the Standard changed, and what taking it drops</summary>
+              <summary>{say('What the Standard changed, and what taking it drops')}</summary>
               <pre className="pre">{f.change}</pre>
             </details>
           ) : null}

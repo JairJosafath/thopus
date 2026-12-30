@@ -28,13 +28,31 @@ const HELD_AT = '5d8e2a7c1b0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d'
 const PERSON = 'oidc:ada@example.com'
 const CLIENT = { id: 'thopus-ui', secret: randomBytes(18).toString('base64url') }
 
-/** A held change waiting for a person at HELD_AT, beside the demo's spec. */
+/** The digest of the files of a template that waits for a person's yes (#935). */
+const TEMPLATE = `sha256:${createHash('sha256').update('godot-web').digest('hex')}`
+
+/** A held change waiting for a person at HELD_AT, and a template, beside the demo's spec. */
 function heldChange(data) {
   const held = data.tasks?.find((t) => t.metadata.name === HELD)
   if (!held) return
   held.status.phase = 'AwaitingApproval'
   held.status.commit = HELD_AT
   held.status.approval = { require: 'Person', rule: 0, reason: 'it touches payments' }
+  const app = data.problems.find((p) => p.metadata.name === 'webshop')
+  app.status.draft = {
+    framework: 'godot-web',
+    state: 'Waiting',
+    branch: 'thopus/template-godot-web',
+    digest: TEMPLATE,
+  }
+  app.status.needsYou = [
+    ...(app.status.needsYou ?? []),
+    {
+      kind: 'Template',
+      name: 'godot-web',
+      question: 'It needs godot-web, which nothing here has: may it be installed?',
+    },
+  ]
 }
 
 /** A fake issuer: discovery, its key and the token endpoint, for codes the test mints. */
@@ -174,12 +192,14 @@ describe('Deciding in place with OIDC (#574)', () => {
     await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, name) })
   }
 
-  it('links to the Git host and asks to sign in, with nobody signed in', async () => {
+  it('has Sign in where the approval would be, and links to the Git host, with nobody signed in', async () => {
     const page = await open()
     const pane = await pick(page, 'Specs')
-    const approve = pane.getByRole('link', { name: 'Approve spec' })
+    const actions = pane.locator('.decisions-actions a')
+    assert.deepEqual(await actions.allTextContents(), ['Sign in', 'Read it'])
+    assert.match(await actions.first().getAttribute('href'), /^\/ui\/login\?return=/)
     assert.equal(
-      await approve.getAttribute('href'),
+      await actions.last().getAttribute('href'),
       await pane.locator('.decisions-pane-links a').first().getAttribute('href'),
     )
     await pane.getByText('Sign in to decide it here, in your own name.').waitFor()
@@ -223,6 +243,34 @@ describe('Deciding in place with OIDC (#574)', () => {
     const annotations = api.get('tasks', HELD).metadata.annotations
     assert.equal(annotations['factory.thopus.io/spec-changes'], `${HELD_AT} Keep the old column until v0.3.0.`)
     assert.equal(annotations['factory.thopus.io/spec-changes-by'], PERSON)
+    await page.context().close()
+  })
+
+  it('says yes to a template as the person signed in, to the files shown (#935)', async () => {
+    const template = async (page) => {
+      await page.locator('[role="option"]', { hasText: 'godot-web' }).click()
+      return page.locator('.decisions-pane')
+    }
+    const out = await open()
+    const asked = await template(out)
+    await asked.getByRole('link', { name: 'Sign in' }).waitFor()
+    assert.equal(await asked.getByRole('button', { name: 'Yes, install it' }).count(), 0)
+    await shot(out, 'decide-template-signed-out.png')
+    await out.context().close()
+
+    const page = await open(await signIn(base, issuer))
+    const pane = await template(page)
+    assert.match(
+      await pane.getByRole('link', { name: 'Read its files' }).getAttribute('href'),
+      /\/compare\/main\.\.\.thopus\/template-godot-web$/,
+    )
+    await shot(page, 'decide-template.png')
+    const writes = api.writes.length
+    await pane.getByRole('button', { name: 'Yes, install it' }).click()
+    await pane.getByRole('status').filter({ hasText: 'You said yes.' }).waitFor()
+    assert.equal(api.writes.length, writes + 1)
+    assert.equal(api.writes.at(-1).contentType, 'application/merge-patch+json')
+    assert.deepEqual(api.get('problems', 'webshop').spec.templateAnswer, { digest: TEMPLATE, answer: 'Yes' })
     await page.context().close()
     assert.deepEqual(errors, [])
   })
