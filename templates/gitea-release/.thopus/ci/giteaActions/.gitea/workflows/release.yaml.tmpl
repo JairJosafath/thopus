@@ -173,8 +173,10 @@ jobs:
     runs-on: go-release
     needs: [plan, image]
     # It runs after the image job, or without it when the plan says no image:
-    # a skipped need would skip it too without always().
-    if: {{`${{ always() && needs.plan.result == 'success' && (needs.image.result == 'success' || needs.image.result == 'skipped') }}`}}
+    # a skipped need would skip it too without always(). The if asks the plan
+    # and not whether the image job was skipped: Gitea 1.27 evaluates it while
+    # it still reads that job as blocked, and skipped the release (#904).
+    if: {{`${{ always() && needs.plan.result == 'success' && (needs.plan.outputs.image == 'false' || needs.image.result == 'success') }}`}}
     env:
       API: {{`${{ gitea.server_url }}`}}/api/v1/repos/{{`${{ gitea.repository }}`}}
       TOKEN: {{`${{ gitea.token }}`}}

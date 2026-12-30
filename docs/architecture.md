@@ -477,7 +477,8 @@ names, not an error (`model.DecidePackages`, `internal/model/packages.go`).
 The decision lands in `status.lastRelease.packages` and the condition
 `PackagesPublished` (`reportPackages`), an upload is a Normal Event
 `PackagePublished` and an invalid file a Warning `InvalidPackage`, once per
-release.
+release, as is a scaffolded Unit's `NoRelease`: its release runs succeeded and
+made no release (`ports.ErrNoRelease`, #904).
 
 ## Go build caches
 

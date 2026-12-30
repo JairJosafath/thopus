@@ -163,8 +163,9 @@ jobs:
     timeout-minutes: 60
     needs: [plan, image]
     # It runs after the image job, or without it when the plan says no image:
-    # a skipped need would skip it too without always().
-    if: {{`${{ always() && needs.plan.result == 'success' && (needs.image.result == 'success' || needs.image.result == 'skipped') }}`}}
+    # a skipped need would skip it too without always(). The if is the one
+    # Gitea's workflow has, which can't ask whether a job was skipped (#904).
+    if: {{`${{ always() && needs.plan.result == 'success' && (needs.plan.outputs.image == 'false' || needs.image.result == 'success') }}`}}
     env:
       API: {{`${{ github.api_url }}`}}/repos/{{`${{ github.repository }}`}}
       TOKEN: {{`${{ github.token }}`}}

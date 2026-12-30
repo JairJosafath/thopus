@@ -1,0 +1,49 @@
+#904, 2026-12-30: the rendered release workflow on a local Gitea 1.27.3 (hack/gitea-local.sh, made-up
+accounts) with gitea-runner 3.5.0 on the same machine, in host mode. No Kubernetes. Each repository was
+pushed, then its tag v0.1.0.
+
+old-: the workflow of gitea-release v1.19.0. new-: the same with the if of v1.19.1.
+noimage: a rendered go-cli, its own make dist. image, imagefails: a rendered aws-fargate-ts with a
+one-line make dist and a script in place of BuildKit, which works or fails. planfails: a repository with
+no .thopus.yaml.
+
+== old-noimage: run completed success
+  plan: completed success
+  image: completed skipped
+  release: completed skipped
+  release: HTTP 404
+== old-image: run completed success
+  plan: completed success
+  image: completed success
+  release: completed success
+  release: HTTP 200 app old-image-v0.1.0.oci.tar
+== old-imagefails: run completed failure
+  plan: completed success
+  image: completed failure
+  release: completed skipped
+  release: HTTP 404
+== old-planfails: run completed failure
+  plan: completed failure
+  image: completed skipped
+  release: completed skipped
+  release: HTTP 404
+== new-noimage: run completed success
+  plan: completed success
+  image: completed skipped
+  release: completed success
+  release: HTTP 200 SHA256SUMS sample-app_darwin_amd64 sample-app_darwin_arm64 sample-app_linux_amd64 sample-app_linux_arm64 sample-app_windows_amd64.exe sample-app_windows_arm64.exe
+== new-image: run completed success
+  plan: completed success
+  image: completed success
+  release: completed success
+  release: HTTP 200 app new-image-v0.1.0.oci.tar
+== new-imagefails: run completed failure
+  plan: completed success
+  image: completed failure
+  release: completed skipped
+  release: HTTP 404
+== new-planfails: run completed failure
+  plan: completed failure
+  image: completed skipped
+  release: completed skipped
+  release: HTTP 404

@@ -922,3 +922,34 @@ func TestClusterPeopleReachesThePlannerAndTheCheck(t *testing.T) {
 		t.Errorf("the planner reads %d and the check %d, want 500 for both", ws.ClusterPeople, current.ClusterPeople)
 	}
 }
+
+// #922: the operator's cache can lag, so roundTask finds no Task and making the
+// round's Plan Task meets that of a deleted Problem of the same name. Passing
+// over it left the Problem saying it had what it needs, with nothing to wake it.
+func TestMakingThePlanTaskMeetsOneInTheWay922(t *testing.T) {
+	t.Parallel()
+	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens")}
+	problem.UID, problem.CreationTimestamp = "new", metav1.Now()
+	problem.Status.Round = 1
+	for _, tt := range []struct {
+		name, owner string
+		waits       bool
+	}{
+		{"of a deleted Problem of the same name", "old", true},
+		{"its own, made a moment ago", "new", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "cel-lens-plan-1")}
+			task.OwnerReferences = []metav1.OwnerReference{{APIVersion: factoryv1beta1.GroupVersion.String(),
+				Kind: "Problem", Name: "cel-lens", UID: types.UID(tt.owner), Controller: new(true)}}
+			scheme := problemScheme(t)
+			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(task).Build()
+			r := &ProblemReconciler{Client: c, APIReader: c, Scheme: scheme}
+			err := r.ensureRoundTask(t.Context(), problem.DeepCopy())
+			if _, waits := errors.AsType[errWaitsForRemoval](err); waits != tt.waits || (!tt.waits && err != nil) {
+				t.Errorf("ensureRoundTask() = %v, want a wait for its removal: %v", err, tt.waits)
+			}
+		})
+	}
+}
