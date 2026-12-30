@@ -404,10 +404,18 @@ func (r *UnitReconciler) countSessions(ctx context.Context, unit *factoryv1beta1
 	return countActive(sessions.Items), nil
 }
 
+// keepContext gives status the context unit has. The Problem writes it
+// (recordContexts), and may between two writes of one reconcile: the answer to
+// the first puts it into unit, and status, made before, would take it back (#1014).
+func keepContext(unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus) {
+	status.Context = unit.Status.Context.DeepCopy()
+}
+
 // writeStatus patches unit's status to status when it differs from unit's,
 // which Reconcile read no older than its own last write (getNewest).
 func (r *UnitReconciler) writeStatus(ctx context.Context, unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus) error {
 	status.ObservedGeneration = unit.Generation
+	keepContext(unit, status)
 	if equality.Semantic.DeepEqual(&unit.Status, status) {
 		return nil
 	}
