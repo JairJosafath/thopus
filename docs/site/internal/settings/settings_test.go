@@ -30,6 +30,8 @@ func TestParse(t *testing.T) {
 		{"no minors", strings.Replace(good, "minors: 2", "minors: 0", 1), "at least 1"},
 		{"oldest is a patch", strings.Replace(good, "v1.2", "v1.2.0", 1), "such as v0.33"},
 		{"no branch", strings.Replace(good, "main", "''", 1), "must be set"},
+		{"a page's count", good + "kubernetes: {pages: {docs/a.md: 1}}\n", ""},
+		{"a count of none", good + "kubernetes: {pages: {docs/a.md: 0}}\n", "leaves the list"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

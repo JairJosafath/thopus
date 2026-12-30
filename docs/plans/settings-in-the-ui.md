@@ -32,7 +32,8 @@ Read in the code, the chart and the docs. Nothing was clicked through on a clust
 - **Budgets** are per app (`Problem.spec.dailyBudgetUSD`). A project has none.
 - **Settings is a modal** with browser preferences. Nothing in the UI makes a Project, Agent, GitProvider,
   DeployTarget or Chat.
-- **`kubectl` in the UI** shows only in Advanced, but outside it the person is told to ask someone.
+- **`kubectl` in the UI** shows in Advanced, and outside it the person is told to ask someone. Three texts show it to
+  everyone: the comparison form, a task's handoffs, and the decision about a fence that couldn't be checked.
 - **`kubectl` in the docs**: 20 of the 30 guides, and most pages of *Get started* and *Install*.
 
 ## The first key
@@ -240,8 +241,12 @@ The two commands that exist grow. There is no third tool.
   page of which begins with the sentence above.
 - **The check** is in `go run . check` in `docs/site`, which every pull request that touches the docs runs. It fails on `kubectl`,
   `helm` or a manifest in a page outside that section. A list in `docs/site/site.yaml` names today's pages with their
-  counts. A count may only fall, and a page that reaches zero leaves the list.
-- **For the UI**, a unit test fails on such a text in `ui/src` outside a list of places that show only in Advanced.
+  counts, the lines that have one. A count may only fall, and a page that reaches zero leaves the list. A count that is
+  too high is a warning: two pull requests that each take a line out of one page write the same new count, which merges
+  without a conflict and is one too high, and that must not fail main.
+- **For the UI**, a unit test fails on such a text in `ui/src` outside two lists of texts: those that only Advanced
+  shows, and the three that everyone still sees, which steps 4 and 11 take out. Its lists have the texts and no counts,
+  so they merge by themselves, and a text that is gone fails until it leaves them.
   `ui/test/words.e2e.mjs` goes on reading the pages.
 - `docs/dev/`, `docs/plans/`, `docs/design.md` and the reference made from the CRDs aren't pages for users.
 
@@ -395,7 +400,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 15 and 16. The docs
 
 - **15:** the README's start, `docs/getting-started/`, `docs/install/`, `docs/operate/access.md`, and the page *Where can I run it?*.
-- **16:** `docs/guides/`, `docs/help/`, `docs/operate/`, and the section *Advanced: Kubernetes*, addresses kept.
+- **16:** `docs/guides/`, `docs/help/`, `docs/operate/`, and the section *Advanced: Kubernetes*, addresses kept, with its
+  slug in `kubernetes.sections` of `docs/site/site.yaml`.
 - **Done when:** the list of step 1 holds only pages of that section or none, and `go run . check` passes.
 
 ## Needs the owner
