@@ -413,7 +413,7 @@ func (r *CrewReconciler) release(ctx context.Context, crew *factoryv1beta1.Crew,
 		// After publishing, so the module reads a source tag put out this poll,
 		// and a release published this poll files its bumps.
 		r.publishGoModule(ctx, crew, status, provider, repo)
-		r.publishPackages(ctx, crew, status, provider, repo)
+		r.publishPackages(ctx, crew, unit, status, provider, repo)
 		r.fileBumps(ctx, crew, status, repo)
 	}
 	return filed, preparing

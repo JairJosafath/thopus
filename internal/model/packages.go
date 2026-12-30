@@ -45,6 +45,7 @@ const (
 	PackagesReasonInvalid         = "InvalidPackage"
 	PackagesReasonGitFailure      = "GitHostUnavailable"
 	PackagesReasonWaitsForRelease = "WaitsForReleaseRun"
+	PackagesReasonNoRelease       = "NoRelease"
 )
 
 // Outcomes of one package file of a release, as the Git host's adapter reports
@@ -80,14 +81,17 @@ type PublishedPackage struct {
 }
 
 // PackagesFacts is what the Crew knows of its last release's packages: the
-// tag, the release runs' result (RunSucceeded once they all ended well), the
-// error of the publish when the host couldn't be reached, else what became of
-// each package file.
+// tag, the release runs' result (RunSucceeded once they all ended well) and
+// the newest one's URL, whether the host has no release of the tag, the error
+// of the publish when the host couldn't be reached, else what became of each
+// package file.
 type PackagesFacts struct {
-	Tag      string
-	Run      string
-	Failure  string
-	Packages []ReleasePackage
+	Tag       string
+	Run       string
+	RunURL    string
+	NoRelease bool
+	Failure   string
+	Packages  []ReleasePackage
 }
 
 // PackagesDecision is what to say about a release's packages: its state, the
@@ -102,8 +106,9 @@ type PackagesDecision struct {
 }
 
 // DecidePackages says how publishing a release's packages went. The release
-// runs build the package files, so nothing is read before they succeed; a host
-// that can't be reached is tried again; a file that can't be published at the
+// runs build the package files, so nothing is read before they succeed; runs
+// that succeeded and made no release shipped nothing, which is said and looked
+// at again (#904); a host that can't be reached is tried again; a file that can't be published at the
 // tag's version fails the release's packages, with the others still listed; a
 // release with no package file is done, as is one whose files are all in their
 // registries. An npm tarball outside the scope is left alone and named in the
@@ -113,6 +118,14 @@ func DecidePackages(f PackagesFacts) PackagesDecision {
 		return PackagesDecision{State: PackagesStateWaiting, Reason: PackagesReasonWaitsForRelease,
 			Message: fmt.Sprintf("Release runs of %s are %s; its packages are read from the release once they succeed",
 				f.Tag, f.Run)}
+	}
+	if f.NoRelease {
+		message := fmt.Sprintf("The release runs of %s succeeded but made no release, so they shipped nothing; "+
+			"look for a job that was skipped", f.Tag)
+		if f.RunURL != "" {
+			message += ": " + f.RunURL
+		}
+		return PackagesDecision{State: PackagesStateFailed, Reason: PackagesReasonNoRelease, Message: message}
 	}
 	if f.Failure != "" {
 		return PackagesDecision{State: PackagesStateFailed, Reason: PackagesReasonGitFailure,

@@ -493,6 +493,13 @@ a GitHub App (#418).
 Since v1.19.0 the GitHub release job names its checkout to git, which refused it in the job's
 container (#369). The workflow's jobs run on GitHub's own runner in *On GitHub* (#375).
 
+Since v1.19.1 (#904) the `release` job's `if` asks the plan whether there is an image, not
+whether the `image` job was skipped. Gitea 1.27 evaluates the `if` on the server while it still
+reads the job it is skipping as `blocked`, so with v1.18.0 and v1.19.0 a Unit without an image
+released nothing, in a run that ended in success (`TestReleaseRunsWithoutAnImage904`). The rendered
+workflow ran on a local Gitea 1.27.3 with its runner, with v1.19.0's `if` and with this one:
+[release-skipped-need.txt](../screenshots/release-skipped-need.txt).
+
 - CI: `make test-templates` runs `make dist` in the combos "python cli",
   "node cli", "go cli", "vscode extension", "godot game" and the AWS combos and checks
   the files it attaches.

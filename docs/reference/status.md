@@ -21,6 +21,7 @@ for you, [report it](../help/support.md).
 | Versions | What goes wrong | What to do |
 | --- | --- | --- |
 | v0.33.0 to v0.33.2 | TypeScript, Python and AWS parts in a shared repository fail their own checks | [Read before your first app](../help/troubleshooting.md#parts-fail-their-checks-on-v0330-to-v0332) |
+| v0.34.0 and v0.34.1 | On the built-in Gitea, a release of a part that builds no image ships no files, and its run passes | [Mend the part's workflow](../help/troubleshooting.md#a-release-has-no-files) |
 | v0.33.2 and older | [Restoring a backup](../operate/backup.md) of the built-in Gitea stops with `can't rename '/var/lib/gitea'`; what was there stays | Keep the backup, and restore it with the next release's `restore.sh` |
 | v0.33.2 and older | On Kubernetes 1.33 and later, [deleting a project's namespace](../install/uninstall.md) can hang for up to two hours | Wait: it ends by itself |
 

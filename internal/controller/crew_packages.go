@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -39,6 +40,7 @@ const ConditionPackagesPublished = "PackagesPublished"
 const (
 	reasonPackagePublished = "PackagePublished"
 	reasonPackageInvalid   = "InvalidPackage"
+	reasonNoRelease        = model.PackagesReasonNoRelease
 	actionPublishPackages  = "PublishReleasePackages"
 )
 
@@ -61,9 +63,10 @@ const packagesTimeout = 5 * time.Minute
 // reached is tried again on the next poll. Each upload is a Normal Event and
 // a log line, with the ecosystem as its action (PublishNpmPackage,
 // PublishPyPIPackage); a file left unpublished is a Warning Event, once per
-// release.
-func (r *CrewReconciler) publishPackages(ctx context.Context, crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus,
-	provider ports.Registry, repo ports.Repository) {
+// release, and so is a release whose runs succeeded and made none (#904). An
+// adopted Unit gets no such Event: its own workflows decide what a tag does.
+func (r *CrewReconciler) publishPackages(ctx context.Context, crew *factoryv1beta1.Crew, unit *factoryv1beta1.Unit,
+	status *factoryv1beta1.CrewStatus, provider ports.Registry, repo ports.Repository) {
 	release := status.LastRelease
 	if release == nil {
 		return
@@ -85,13 +88,16 @@ func (r *CrewReconciler) publishPackages(ctx context.Context, crew *factoryv1bet
 		setCondition(&status.Conditions, crew.Generation, ConditionPackagesPublished, value, reason, prev.Message)
 		return
 	}
-	facts := model.PackagesFacts{Tag: release.Tag, Run: release.Run}
+	facts := model.PackagesFacts{Tag: release.Tag, Run: release.Run, RunURL: release.RunURL}
 	var uploaded []model.ReleasePackage
 	if release.Run == model.RunSucceeded {
 		gitCtx, cancel := context.WithTimeout(ctx, packagesTimeout)
 		out, err := provider.PublishReleasePackages(gitCtx, repo, release.Tag)
 		cancel()
-		if err != nil {
+		switch {
+		case errors.Is(err, ports.ErrNoRelease):
+			facts.NoRelease = true
+		case err != nil:
 			facts.Failure = err.Error()
 		}
 		for _, p := range out.Packages {
@@ -116,7 +122,7 @@ func (r *CrewReconciler) publishPackages(ctx context.Context, crew *factoryv1bet
 	said := release.Tag + "\n" + d.State + "\n" + d.Message
 	last, _ := r.packagesSaid.Load(crew.UID)
 	if last != said || len(uploaded) > 0 {
-		r.reportPackages(ctx, crew, release.Tag, d, uploaded)
+		r.reportPackages(ctx, crew, release.Tag, d, uploaded, !unit.Spec.Adopt)
 	}
 	r.packagesSaid.Store(crew.UID, said)
 	value := metav1.ConditionFalse
@@ -128,9 +134,10 @@ func (r *CrewReconciler) publishPackages(ctx context.Context, crew *factoryv1bet
 
 // reportPackages logs a release's packages' new state, with its Events: a
 // Normal one per package uploaded now, and a Warning one when a file can't be
-// published at the tag's version, once per release.
+// published at the tag's version, or, when shipsRelease, when the runs made no
+// release, once per release.
 func (r *CrewReconciler) reportPackages(ctx context.Context, crew *factoryv1beta1.Crew, tag string,
-	d model.PackagesDecision, uploaded []model.ReleasePackage) {
+	d model.PackagesDecision, uploaded []model.ReleasePackage, shipsRelease bool) {
 	log := logf.FromContext(ctx).WithValues("tag", tag)
 	for _, p := range uploaded {
 		log.Info("Published package", "ecosystem", p.Ecosystem, "name", p.Name, "version", p.Version, "file", p.File)
@@ -140,6 +147,12 @@ func (r *CrewReconciler) reportPackages(ctx context.Context, crew *factoryv1beta
 	switch d.State {
 	case model.PackagesStateFailed:
 		log.Error(fmt.Errorf("%s", d.Message), "Failed to publish the release's packages")
+		if d.Reason == model.PackagesReasonNoRelease && shipsRelease {
+			if warned, _ := r.packagesWarned.Load(crew.UID); warned != tag {
+				r.event(crew, corev1.EventTypeWarning, reasonNoRelease, actionPublishPackages, d.Message)
+			}
+			r.packagesWarned.Store(crew.UID, tag)
+		}
 	case model.PackagesStateInvalid:
 		log.Info("Left a package unpublished", "message", d.Message)
 		if warned, _ := r.packagesWarned.Load(crew.UID); warned != tag {

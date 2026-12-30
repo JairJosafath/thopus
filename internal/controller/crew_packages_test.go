@@ -135,6 +135,36 @@ var _ = Describe("Crew release packages", func() {
 		}, 3*time.Second).Should(Succeed())
 	})
 
+	It("says that release runs which succeeded made no release, once, until there is one (#904)", func() {
+		ns := newProjectNamespace()
+		readyUnit(ns)
+		crewAgents(ns, 1)
+		mergedIssue(ns)
+		releaseRun(ns, "completed", "success")
+		taggingCrew(ns)
+
+		Eventually(func(g Gomega) {
+			packages := releasePackages(g, ns, "Failed", metav1.ConditionFalse, "NoRelease")
+			g.Expect(packages.Message).To(Equal("The release runs of v0.1.0 succeeded but made no release, so they " +
+				"shipped nothing; look for a job that was skipped: http://forge/" + ns + "/orders-api/actions/runs/5"))
+			g.Expect(getCrew(g, ns).Status.LastRelease.Run).To(Equal(model.RunSucceeded))
+			g.Expect(moduleEvents(g, ns, "NoRelease")).To(ConsistOf(And(HaveField("Type", "Warning"),
+				HaveField("Action", "PublishReleasePackages"), HaveField("Note", packages.Message))))
+		}).Should(Succeed())
+		Consistently(func(g Gomega) {
+			events := moduleEvents(g, ns, "NoRelease")
+			g.Expect(events).To(HaveLen(1))
+			g.Expect(events[0].Series).To(BeNil())
+		}, 3*time.Second).Should(Succeed())
+
+		// The workflow is mended and the tag's run made the release.
+		gitFake.SetRelease(ns, "orders-api", "v0.1.0", "", ordersTarball)
+		gitFake.SetReleasePackages(ns, "orders-api", "v0.1.0", ordersNpm)
+		Eventually(func(g Gomega) {
+			releasePackages(g, ns, "Published", metav1.ConditionTrue, "PackagesPublished")
+		}).Should(Succeed())
+	})
+
 	It("publishes the packages and the Go module of a Unit in a folder from the folder's release (#753)", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)

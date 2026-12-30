@@ -18,11 +18,15 @@ package scaffold
 
 import (
 	"crypto/rand"
+	"go/constant"
+	"go/token"
+	"go/types"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -226,13 +230,8 @@ func (r *folderRelease) actions(t *testing.T, data []byte, image bool) {
 	if _, ok := w.Jobs["image"]; !ok && image {
 		t.Errorf("no job builds the image of %s: the workflow's jobs were the first Unit's", r.tag)
 	}
-	for job, want := range map[string]string{
-		"image":   "${{ needs.plan.outputs.image == 'true' }}",
-		"release": "${{ always() && needs.plan.result == 'success' && (needs.image.result == 'success' || needs.image.result == 'skipped') }}",
-	} {
-		if got := w.Jobs[job].If; got != want {
-			t.Errorf("job %s runs if %q, want %q", job, got, want)
-		}
+	if got, want := w.Jobs["image"].If, "${{ needs.plan.outputs.image == 'true' }}"; got != want {
+		t.Errorf("job image runs if %q, want %q", got, want)
 	}
 	step := func(job, name string) string {
 		for _, s := range w.Jobs[job].Steps {
@@ -256,6 +255,97 @@ func (r *folderRelease) actions(t *testing.T, data []byte, image bool) {
 	env = append(env, "IMAGE="+planned)
 	r.run(t, "make dist", step("release", "make dist"), env...)
 	r.run(t, "attaching", step("release", "Attach dist/ to the release"), env...)
+}
+
+// jobNeed is a need as the Git host hands it to a job's if.
+type jobNeed struct{ result, image string }
+
+// jobRuns evaluates a job's if as the Git host does, for the expressions the
+// release workflow uses: always(), a need's result, the plan's image output,
+// comparisons with a text, &&, || and parentheses.
+func jobRuns(t *testing.T, condition string, needs map[string]jobNeed) bool {
+	t.Helper()
+	expr := strings.TrimSuffix(strings.TrimPrefix(condition, "${{"), "}}")
+	pairs := []string{"always()", "true", "'", `"`}
+	for name, need := range needs {
+		pairs = append(pairs, "needs."+name+".result", strconv.Quote(need.result),
+			"needs."+name+".outputs.image", strconv.Quote(need.image))
+	}
+	value, err := types.Eval(token.NewFileSet(), nil, token.NoPos, strings.NewReplacer(pairs...).Replace(expr))
+	if err != nil || value.Value == nil || value.Value.Kind() != constant.Bool {
+		t.Fatalf("can't evaluate the if %q: %v", condition, err)
+	}
+	return constant.BoolVal(value.Value)
+}
+
+// TestReleaseRunsWithoutAnImage904 covers #904: Gitea 1.27 evaluates a job's
+// if on the server, and in the pass that skips the image job it still reads
+// that job's result as blocked. gitea-release v1.18.0 and v1.19.0 asked for
+// skipped, so a Unit without an image released nothing, in a run that ended
+// in success. The release job runs whichever of the two the host says, waits
+// for an image the plan asks for, and never runs after a plan or an image
+// that failed.
+func TestReleaseRunsWithoutAnImage904(t *testing.T) {
+	t.Parallel()
+	for _, system := range []string{defaultCI, model.CIGitHubActions} {
+		files, workflow := sharedRepository(t, system, []folderUnit{{"tools/cli", "cli", "go-cli", "go-standard", false}})
+		var w releaseWorkflow
+		if err := yaml.Unmarshal(files[workflow].Data, &w); err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range []struct {
+			name        string
+			plan, image jobNeed
+			want        bool
+		}{
+			{"no image, skipped but read as blocked", jobNeed{"success", "false"}, jobNeed{result: "blocked"}, true},
+			{"no image, read as skipped", jobNeed{"success", "false"}, jobNeed{result: "skipped"}, true},
+			{"an image that was built", jobNeed{"success", "true"}, jobNeed{result: "success"}, true},
+			{"an image that failed", jobNeed{"success", "true"}, jobNeed{result: "failure"}, false},
+			{"an image that was cancelled", jobNeed{"success", "true"}, jobNeed{result: "cancelled"}, false},
+			{"a plan that failed, its image read as blocked", jobNeed{result: "failure"}, jobNeed{result: "blocked"}, false},
+			{"a plan that failed", jobNeed{result: "failure"}, jobNeed{result: "skipped"}, false},
+			{"a plan that failed after its output", jobNeed{"failure", "false"}, jobNeed{result: "skipped"}, false},
+			{"a plan that was cancelled", jobNeed{result: "cancelled"}, jobNeed{result: "skipped"}, false},
+		} {
+			t.Run(system+"/"+c.name, func(t *testing.T) {
+				t.Parallel()
+				needs := map[string]jobNeed{"plan": c.plan, "image": c.image}
+				if got := jobRuns(t, w.Jobs["release"].If, needs); got != c.want {
+					t.Errorf("the release job runs = %v, want %v, by its if %q", got, c.want, w.Jobs["release"].If)
+				}
+			})
+		}
+	}
+}
+
+// TestNoWorkflowAsksWhetherAJobWasSkipped904 keeps #904's fault out of every
+// template's workflow for Gitea and GitHub Actions: Gitea may answer an if on
+// a skipped need with blocked, so a job asks why the need was skipped instead.
+func TestNoWorkflowAsksWhetherAJobWasSkipped904(t *testing.T) {
+	t.Parallel()
+	read := 0
+	for _, ci := range []string{"giteaActions/.gitea", "githubActions/.github"} {
+		found, err := filepath.Glob(filepath.Join(templatesDir, "*", ".thopus", "ci", ci, "workflows", "*"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range found {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			read++
+			for line := range strings.Lines(string(data)) {
+				if strings.Contains(line, ".result") && strings.Contains(line, "'skipped'") {
+					t.Errorf("%s asks whether a need was skipped: %s", path, strings.TrimSpace(line))
+				}
+			}
+		}
+	}
+	if read < 20 {
+		t.Errorf("read %d workflows, want every template's for both hosts", read)
+	}
 }
 
 // gitlab runs the workflow as GitLab CI does: build-image, whose dotenv report

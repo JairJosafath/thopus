@@ -1507,10 +1507,15 @@ The operator moves bytes with credentials it holds; it builds nothing.
   Crew once the release runs succeed. `status.lastRelease.packages` says how
   it went (`Waiting`, `Published` with one `{ecosystem, name, version}` per
   package, `NoPackage`, `Invalid` when a file's version isn't the tag's,
-  `Failed` while the host can't be reached, tried again each poll), and the
-  condition `PackagesPublished` turns True at `Published` or `NoPackage`; an
+  `Failed` while the host can't be reached or has no release of the tag, tried
+  again each poll), and the condition `PackagesPublished` turns True at `Published` or `NoPackage`; an
   upload is a Normal Event `PackagePublished`, an invalid file a Warning
-  `InvalidPackage`, once per release. npm packages are named
+  `InvalidPackage`, once per release. Runs that succeeded and made no release
+  shipped nothing (#904): the condition's reason is `NoRelease`, and a Unit
+  the operator scaffolded gets a Warning `NoRelease`, once per release; an
+  adopted one doesn't, as its own workflows decide what a tag does.
+  `status.lastRelease.run` stays `Succeeded`: it says how the runs ended.
+  npm packages are named
   `<scope>/<unit>`; the scope is a setting there too, `@thopus` by
   default, and a tarball outside it is left alone and named in the message
   with the scope it lacks. The factory claims no name on
