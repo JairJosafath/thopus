@@ -47,10 +47,11 @@ type AgentAccess interface {
 }
 
 // AgentAccounts is an optional capability of AgentAccess, of a host where an
-// agent works as an account with a name anybody may have there, such as
-// Gitea's bot users. The adapter uses only the accounts it made. Every method
-// of AgentAccess on any other account changes nothing and returns an
-// *AgentAccessUnavailable that says what to do. Find it with a type assertion.
+// agent works as an account with a name anybody may have there, such as the
+// in-cluster host's bot users. The adapter uses only the accounts it made.
+// Every method of AgentAccess on any other account changes nothing and returns
+// an *AgentAccessUnavailable that says what to do. Find it with a type
+// assertion.
 type AgentAccounts interface {
 	// HasAgentAccount reports whether the host has the account user that
 	// EnsureAgentAccess made. For one it didn't make it returns that error.
