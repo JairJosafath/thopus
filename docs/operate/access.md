@@ -114,7 +114,8 @@ Secrets and no `get`. To undo it, take the group out.
 
 ## Let people change settings
 
-[`after v0.34.1`](../reference/status.md) This gives the rights. The forms for them come to **Settings** one by one.
+[`after v0.34.1`](../reference/status.md) **Settings** has forms for Git hosts, environments and chat. Those for
+agents and projects are still to come.
 The owner on `localhost` has them already. With your provider, nobody does until you name a group:
 
 ```yaml {filename="values.yaml"}
@@ -141,9 +142,18 @@ minutes when one is gone: the Project's condition `SettingsGranted` says which.
 A token that nothing uses any more is deleted after a day, with an event on the Project. To undo all
 of it, take the group out.
 
-A Git host whose token is wrong, expired or missing says so: `kubectl -n webshop describe gitprovider`
-shows the condition `CredentialsValid`, with what to do. A new token counts within about a minute; one
-revoked on the host shows within ten. A host that is down for a moment isn't reported as a refused token.
+Each form lists the rights its token needs, with a link to where you make it. Two things to know:
+
+- **A new address asks for the token again.** A stored token only ever goes to the address it was given for. A chat
+  can't move at all: whoever runs the cluster deletes it, then you connect a new one.
+- **If a form stops half way,** nothing uses the new token and what was there works on. The page says where it
+  stopped. Type the token again to try once more.
+
+A Git host whose token is wrong, expired or missing says so there, with what to do, and in the GitProvider's
+[condition `CredentialsValid`](../reference/conditions.md#connections). A new token counts within about a
+minute; one revoked on the host shows within about ten. A host that is down for a moment isn't reported as a
+refused token.
+
 
 ## Sign in to Gitea with the same account
 

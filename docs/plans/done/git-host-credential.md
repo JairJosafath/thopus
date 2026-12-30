@@ -28,7 +28,8 @@ saying it when the token is good again. A host that is down is not reported as a
 
 1. The port, the three adapters, the fake and the contract suite. Done.
 2. The reconciler, its tests and the docs. Done.
-3. The words in Settings' *Git hosts*, once [#980](https://github.com/JairJosafath/thopus/pull/980) is merged.
+3. The words in Settings' *Git hosts* (`gitHostState`, from
+   [#980](https://github.com/JairJosafath/thopus/pull/980)). Done.
 
 ## How we know it is done
 

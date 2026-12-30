@@ -33,6 +33,8 @@ export interface UiSession {
   gitLinks?: GitLink[]
   /** The Secrets whose model keys the page takes, write-only (ui.credentials, #614); only where people sign in. */
   credentials?: string[]
+  /** Set where people sign in: the server takes Git hosts, environments and chats (ui/settings.mjs, #940). */
+  settings?: boolean
 }
 
 /**
