@@ -88,7 +88,10 @@ export interface ShellProps {
   /** The trouble and warning banners. */
   banners: ReactNode
   /** What each area but About shows; Kubernetes, for Advanced mode, may be left out. */
-  areas: Record<'decisions' | 'problems' | 'health' | 'agents' | 'cost' | 'settings' | 'account', ReactNode> & {
+  areas: Record<
+    'decisions' | 'problems' | 'health' | 'agents' | 'cost' | 'settings' | 'account' | 'signin',
+    ReactNode
+  > & {
     kubernetes?: ReactNode
   }
   /** The object page the URL names, for kinds that have one. */
@@ -128,6 +131,7 @@ const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
   about: InfoIcon,
   settings: SettingsIcon,
   account: HumanIcon,
+  signin: HumanIcon,
 }
 
 /** The icons of the roles' places that are not one of today's areas. */
@@ -333,11 +337,13 @@ export function Shell({
             <SearchButton className="topbar-search" compact onOpen={() => setPaletteOpen(true)} />
             {fullPage ? null : primaryAction}
             <ThemeToggle />
-            <Account current={area === 'account'} />
+            <Account current={area === 'account'} signingIn={area === 'signin'} />
           </div>
         </header>
         {banners}
-        {prefs.role === 'unset' ? <RoleQuestion onPick={pickRole} onLater={() => setPref('role', 'later')} /> : null}
+        {prefs.role === 'unset' && area !== 'signin' ? (
+          <RoleQuestion onPick={pickRole} onLater={() => setPref('role', 'later')} />
+        ) : null}
         <main id="content" className={`content${fullPage ? ' content-object' : ''}`} tabIndex={-1}>
           {body}
         </main>

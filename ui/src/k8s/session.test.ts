@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { LiveProblemWriter } from './problems'
-import { fetchSession, needsSignIn, signInHref, signOut } from './session'
+import { fetchSession, needsSignIn, shortName, signInHref, signInState, signOut, withoutAnswer } from './session'
 import { ApiError } from './watch'
 
 /** The UI server's answer to a write with OIDC on and nobody signed in (server.mjs). */
@@ -37,6 +37,22 @@ describe('the UI session', () => {
     expect(signInHref('/ui/login', '/?project=shop&view=units')).toBe(
       '/ui/login?return=%2F%3Fproject%3Dshop%26view%3Dunits',
     )
+  })
+
+  it('needs a person signed in with the built-in account, as with OIDC (#934)', () => {
+    const out = { actions: true, mode: 'account', user: null, account: { state: 'claimed' } } as const
+    const signedIn = { ...out, user: { name: 'thopus:owner', groups: [] } }
+    expect([signInState(out), signInState(signedIn)]).toEqual(['out', 'in'])
+    expect(shortName('thopus:owner')).toBe('Owner')
+  })
+
+  it('never goes back to a mode without a sign-in when the server stops answering (#934)', () => {
+    const user = { name: 'thopus:owner', groups: [] }
+    const left = withoutAnswer({ actions: true, mode: 'account', user, account: { state: 'claimed' } })
+    expect(left).toMatchObject({ mode: 'account', user: null, account: { state: 'unavailable' } })
+    expect(signInState(left)).toBe('out')
+    expect(withoutAnswer({ actions: true, mode: 'oidc', user })).toBeUndefined()
+    expect(withoutAnswer(undefined)).toBeUndefined()
   })
 
   it('takes a 401 as "sign in", and no other refusal', async () => {

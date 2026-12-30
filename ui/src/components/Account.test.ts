@@ -7,6 +7,7 @@ import type { UiSession } from '../k8s/session'
 import { SessionContext } from '../lib/hooks'
 import { Account } from './Account'
 import { Profile } from './account/Profile'
+import { SignIn } from './SignIn'
 import { FormError } from './problems/PromptForm'
 
 const OIDC: UiSession = { actions: true, mode: 'oidc', user: null, login: '/ui/login', logout: '/ui/logout' }
@@ -61,6 +62,58 @@ describe('Profile & sign-in (#933)', () => {
     const none = render({ actions: true, mode: 'service-account', user: null }, profile)
     expect(none).toContain('signs nobody in')
     expect(none).not.toMatch(/<(button|a) /)
+  })
+})
+
+describe('the built-in account (#934)', () => {
+  const OUT: UiSession = { actions: true, mode: 'account', user: null, account: { state: 'claimed' } }
+  const IN: UiSession = {
+    ...OUT,
+    user: { name: 'thopus:owner', groups: [] },
+    logout: '/ui/account/signout',
+    credentials: ['claude-credentials'],
+    account: {
+      state: 'claimed',
+      passwordSetAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 1000).toISOString(),
+    },
+  }
+  const profile = createElement(Profile, { id: 'account-profile', onSignOut: async () => {} })
+  const signIn = createElement(SignIn, { answered: true, onSignedIn: () => {} })
+
+  it('signs in on a page of its own, and shows the owner in the corner', () => {
+    expect(render(OUT, account)).toContain('href="/?area=signin"')
+    expect(render(OUT, profile)).toContain('href="/?area=signin"')
+    expect(render(IN, account)).toContain('<span class="account-name">Owner</span>')
+  })
+
+  it('offers a new password, and a sign-out here and everywhere', () => {
+    const html = render(IN, profile)
+    for (const text of [
+      'The owner of this thopus',
+      'thopus:owner',
+      'Change password',
+      'Sign out',
+      'Sign out everywhere',
+    ])
+      expect(html).toContain(text)
+    expect(html).not.toContain('Your groups')
+  })
+
+  it.each([
+    ['unclaimed', 'Make this thopus yours', 3],
+    ['expired', 'The setup code is too old', 0],
+    ['claimed', '>Sign in</h1>', 1],
+    ['unavailable', 'Nobody can sign in right now', 0],
+  ] as const)('asks for what the state %s takes, every field masked', (state, title, fields) => {
+    const html = render({ ...OUT, account: { state } }, signIn)
+    expect(html).toContain(title)
+    expect(html.match(/type="password"/g)?.length ?? 0).toBe(fields)
+  })
+
+  it('offers no form without an answer, or where nobody signs in with a password', () => {
+    for (const session of [undefined, OIDC, { actions: true, mode: 'service-account', user: null } as UiSession])
+      expect(render(session, signIn)).not.toContain('<form')
   })
 })
 

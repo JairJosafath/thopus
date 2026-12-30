@@ -4,7 +4,7 @@
 // SignInButton where a button would be that takes a person (#933).
 
 import { useContext } from 'react'
-import { shortName, signInHref, signInState } from '../k8s/session'
+import { shortName, signInHref, signInState, type UiSession } from '../k8s/session'
 import { hrefFor, SessionContext } from '../lib/hooks'
 import { WORDS } from '../model/words'
 import { HumanIcon } from './icons'
@@ -16,12 +16,19 @@ function here(): string {
   return typeof window === 'undefined' ? '/' : `${window.location.pathname}${window.location.search}`
 }
 
+/** Where to sign in: at the provider, or on the built-in account's page (#934); unset where nobody can. */
+function signInAt(session: UiSession | undefined): string | undefined {
+  if (session?.login) return signInHref(session.login, here())
+  if (session?.mode !== 'account') return undefined
+  return hrefFor({ area: 'signin', tab: undefined, ns: undefined, kind: undefined, name: undefined, full: undefined })
+}
+
 /** The "Sign in" link, when the UI server signs people in; nothing otherwise. */
 export function SignInLink() {
-  const session = useContext(SessionContext)
-  if (!session?.login) return null
+  const href = signInAt(useContext(SessionContext))
+  if (!href) return null
   return (
-    <a className="account-signin" href={signInHref(session.login, here())}>
+    <a className="account-signin" href={href}>
       Sign in
     </a>
   )
@@ -29,23 +36,23 @@ export function SignInLink() {
 
 /** The same as a button, in the place of one that needs a person; nothing where nobody can sign in. */
 export function SignInButton({ variant, size }: Pick<ButtonLook, 'variant' | 'size'>) {
-  const session = useContext(SessionContext)
-  if (!session?.login) return null
+  const href = signInAt(useContext(SessionContext))
+  if (!href) return null
   return (
-    <ButtonLink variant={variant} size={size} href={signInHref(session.login, here())}>
+    <ButtonLink variant={variant} size={size} href={href}>
       Sign in
     </ButtonLink>
   )
 }
 
 /** The top bar's account corner. */
-export function Account({ current }: { current?: boolean }) {
+export function Account({ current, signingIn }: { current?: boolean; signingIn?: boolean }) {
   const session = useContext(SessionContext)
   const name = session?.user?.name
   const state = signInState(session)
   return (
     <span className="account">
-      {state === 'out' ? <SignInLink /> : null}
+      {state === 'out' && !signingIn ? <SignInLink /> : null}
       <ButtonLink
         variant="secondary"
         size="s"

@@ -1,5 +1,5 @@
 // The model keys a person sets from the UI, write-only (docs/plans/hosted-dedicated.md,
-// decision 8; docs/design.md, UI actions). With UI_ACTIONS=oidc and the Secrets
+// decision 8; docs/design.md, UI actions). With UI_ACTIONS=oidc or account and the Secrets
 // UI_CREDENTIALS names (ui.credentials), in UI_CREDENTIALS_NAMESPACE (the
 // release's):
 //
@@ -16,7 +16,8 @@
 //
 // The write is a JSON merge patch of data.<key>, made impersonating the person:
 // the cluster's RBAC decides (ClusterRole <release>-ui-credentials, patch on
-// these names, bound in the release namespace to ui.auth.oidc.credentialGroups).
+// these names, bound in the release namespace to ui.auth.oidc.credentialGroups,
+// or with the built-in account to thopus:owner).
 // A merge patch keeps the Secret's other keys, so setting the Claude token
 // leaves an OpenAI key in the same Secret alone. RBAC can narrow patch by name
 // but not create, so the UI's ServiceAccount makes each Secret, empty, when it
@@ -106,18 +107,31 @@ function statusOf(answer, fallback) {
 /**
  * The /ui/credentials routes. `request(apiPath, options)` is the server's own
  * request to the API (requestJson); `who(req)` the person signed in, or
- * undefined. Returns a handler that answers a request under /ui/credentials
+ * undefined, or a promise of either; `mayMake(req)`, where given, whether a read
+ * for this request may make a missing Secret. Returns a handler that answers a request under /ui/credentials
  * and returns true, or returns false for any other path.
  */
-export function createCredentials({ names, namespace, request, who, log, send, sendStatus, isCrossSite, readBody }) {
+export function createCredentials({
+  names,
+  namespace,
+  request,
+  who,
+  mayMake = async () => true,
+  log,
+  send,
+  sendStatus,
+  isCrossSite,
+  readBody,
+}) {
   const secrets = `/api/v1/namespaces/${namespace}/secrets`
   const listed = new Set(names)
 
-  /** Reads one Secret's metadata, as the UI; makes it, empty, when it is missing. */
-  async function read(name) {
+  /** Reads one Secret's metadata, as the UI; with `make`, makes it, empty, when it is missing. */
+  async function read(name, make) {
     const got = await request(`${secrets}/${name}`, { accept: METADATA })
     if (got.status === 200) return { status: 200, secret: describeSecret(name, got.body?.metadata) }
     if (got.status !== 404) return { status: got.status, error: statusOf(got, `Could not read Secret ${name}`) }
+    if (!make) return { status: 200, secret: describeSecret(name, undefined) }
     const made = await request(secrets, {
       method: 'POST',
       contentType: 'application/json',
@@ -143,8 +157,9 @@ export function createCredentials({ names, namespace, request, who, log, send, s
     return { status: made.status, error: statusOf(made, `Could not make Secret ${name}`) }
   }
 
-  async function list(res) {
-    const read_ = await Promise.all(names.map(read))
+  async function list(req, res) {
+    const make = await mayMake(req)
+    const read_ = await Promise.all(names.map((name) => read(name, make)))
     const failed = read_.find((r) => r.error)
     if (failed)
       return sendStatus(res, failed.status >= 400 ? failed.status : 502, failed.error.reason, failed.error.message)
@@ -153,7 +168,7 @@ export function createCredentials({ names, namespace, request, who, log, send, s
 
   async function set(req, res, name) {
     if (isCrossSite(req)) return sendStatus(res, 403, 'Forbidden', 'Writes come only from the UI itself')
-    const as = who(req)
+    const as = await who(req)
     if (!as)
       return sendStatus(res, 401, 'Unauthorized', 'Sign in to act: the UI makes writes only as a person signed in')
     if (!listed.has(name)) {
@@ -204,7 +219,7 @@ export function createCredentials({ names, namespace, request, who, log, send, s
     let answer = await patch()
     if (answer.status === 404) {
       // Deleted since the install: make it again, as the UI, and write as the person.
-      const made = await read(name)
+      const made = await read(name, true)
       if (made.error) return sendStatus(res, made.status, made.error.reason, made.error.message)
       answer = await patch()
     }
@@ -238,7 +253,7 @@ export function createCredentials({ names, namespace, request, who, log, send, s
         sendStatus(res, 405, 'MethodNotAllowed', 'Only GET is allowed here', { allow: 'GET' })
         return true
       }
-      list(res).catch(fail)
+      list(req, res).catch(fail)
       return true
     }
     const name = rest.slice(1)

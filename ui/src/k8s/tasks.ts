@@ -6,6 +6,7 @@
 // and the operator count it as theirs. Nothing here copies those rules: a
 // refused write shows the server's message.
 
+import { signedFetch } from './account'
 import { resourcePath, RESOURCES } from './types'
 import { errorFromResponse } from './watch'
 
@@ -37,7 +38,7 @@ export class LiveTaskWriter implements TaskWriter {
   private readonly baseUrl: string
   private readonly fetchImpl: typeof fetch
 
-  constructor(baseUrl: string, fetchImpl: typeof fetch = (input, init) => fetch(input, init)) {
+  constructor(baseUrl: string, fetchImpl: typeof fetch = signedFetch) {
     this.baseUrl = baseUrl
     this.fetchImpl = fetchImpl
   }

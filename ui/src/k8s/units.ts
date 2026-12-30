@@ -8,6 +8,7 @@
 // exactly these requests; the CRDs decide the rest, so a refused write shows
 // the API server's message and nothing here copies their rules.
 
+import { signedFetch } from './account'
 import type { NewBenchmark } from '../model/benchmarkForm'
 import { approvePatch } from '../model/deploys'
 import {
@@ -113,11 +114,7 @@ export class LiveUnitWriter implements UnitWriter {
   private readonly fetchImpl: typeof fetch
   private readonly now: () => Date
 
-  constructor(
-    baseUrl: string,
-    fetchImpl: typeof fetch = (input, init) => fetch(input, init),
-    now: () => Date = () => new Date(),
-  ) {
+  constructor(baseUrl: string, fetchImpl: typeof fetch = signedFetch, now: () => Date = () => new Date()) {
     this.baseUrl = baseUrl
     this.fetchImpl = fetchImpl
     this.now = now

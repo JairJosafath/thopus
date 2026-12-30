@@ -7,11 +7,11 @@
 // With the UI's actions off (the default) nothing is decided here: the
 // primary says in words where it is done and links there (decision 10), the
 // Git host's pull request or the app's page, where a prompt answers it. With
-// actions on and a person signed in with OIDC, a spec or a held change is
-// decided in place (step 8, #574): only OIDC names the person design.md's
-// Spec asks for, never the UI's own ServiceAccount.
+// actions on and a person signed in, a spec or a held change is decided in
+// place (step 8, #574): only a sign-in names the person design.md's Spec asks
+// for, never the UI's own ServiceAccount.
 
-import type { UiSession } from '../k8s/session'
+import { signInState, type UiSession } from '../k8s/session'
 import type { Crew, Problem, Project, Task } from '../k8s/types'
 import { DECISION_KINDS, ofCluster, type Decision, type DecisionKind } from './decisions'
 import { runningTasks } from './factory'
@@ -73,15 +73,16 @@ function targetOf(d: Decision): ActionTarget {
 
 /**
  * Whether the pane decides `d` itself (#574): `decide` for a spec or a held
- * change that names the commit it waits at, with a person signed in with
- * OIDC; `signIn` for one with OIDC and nobody signed in; else `link`, to where
- * it is done today. Actions as the UI's ServiceAccount never decide one: a
+ * change that names the commit it waits at, with a person signed in;
+ * `signIn` where people sign in and nobody is; else `link`, to where it is done
+ * today. Actions as the UI's ServiceAccount never decide one: a
  * person approves, not the factory (design.md, Spec).
  */
 export function inPlaceOf(d: Decision, session: UiSession | undefined): 'decide' | 'signIn' | 'link' {
   if ((d.kind !== 'specReview' && d.kind !== 'heldChange') || !d.awaitsAt) return 'link'
-  if (!session?.actions || session.mode !== 'oidc') return 'link'
-  return session.user ? 'decide' : 'signIn'
+  const state = signInState(session)
+  if (!session?.actions || state === 'none') return 'link'
+  return state === 'in' ? 'decide' : 'signIn'
 }
 
 /** The word for where the decision is seen in the UI, never a kind name: "Open the app". */

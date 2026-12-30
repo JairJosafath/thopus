@@ -6,6 +6,7 @@ import { SessionContext } from '../../lib/hooks'
 import { SignInButton } from '../Account'
 import { SettingRow, SettingsCard } from '../settings/layout'
 import { ActorAvatar, Button } from '../ui/kit'
+import { BuiltInRows } from './BuiltIn'
 
 export function Profile({ id, onSignOut }: { id: string; onSignOut: () => Promise<void> }) {
   const session = useContext(SessionContext)
@@ -47,36 +48,42 @@ export function Profile({ id, onSignOut }: { id: string; onSignOut: () => Promis
   }
 
   const { name, groups } = session.user
+  const builtIn = session.mode === 'account'
+  const signOutButton = session.logout ? (
+    <Button variant="secondary" size="s" onClick={signOut} disabled={signingOut}>
+      {signingOut ? 'Signing out…' : 'Sign out'}
+    </Button>
+  ) : undefined
   return (
     <SettingsCard id={id} title="Profile & sign-in">
       <div className="settings-person">
         <ActorAvatar actor="human" size={36} />
         <div>
-          <p className="settings-person-name">{shortName(name)}</p>
+          <p className="settings-person-name">{builtIn ? 'The owner of this thopus' : shortName(name)}</p>
           <p className="setup-step-detail">
-            Everything you do here is recorded as <span className="mono">{name}</span>.
+            {builtIn ? 'The built-in account. ' : ''}Everything you do here is recorded as{' '}
+            <span className="mono">{name}</span>.
           </p>
         </div>
       </div>
       <ul className="setting-rows">
         <SettingRow label="You may">
-          {session.actions
-            ? 'Do what your groups allow. thopus checks each change when you make it.'
-            : 'Read everything and enter ideas. Other changes are turned off here.'}
+          {builtIn
+            ? `Approve${session.credentials?.length ? ', set keys,' : ''} and change apps and crews. thopus checks each change when you make it.`
+            : session.actions
+              ? 'Do what your groups allow. thopus checks each change when you make it.'
+              : 'Read everything and enter ideas. Other changes are turned off here.'}
         </SettingRow>
-        <SettingRow label="Your groups">{groups.length ? groups.join(', ') : 'None'}</SettingRow>
-        <SettingRow
-          label="This sign-in"
-          action={
-            session.logout ? (
-              <Button variant="secondary" size="s" onClick={signOut} disabled={signingOut}>
-                {signingOut ? 'Signing out…' : 'Sign out'}
-              </Button>
-            ) : undefined
-          }
-        >
-          In this browser only
-        </SettingRow>
+        {builtIn ? (
+          <BuiltInRows session={session} signOut={signOutButton} />
+        ) : (
+          <>
+            <SettingRow label="Your groups">{groups.length ? groups.join(', ') : 'None'}</SettingRow>
+            <SettingRow label="This sign-in" action={signOutButton}>
+              In this browser only
+            </SettingRow>
+          </>
+        )}
       </ul>
       {trouble ? (
         <p className="form-error" role="alert">

@@ -172,7 +172,8 @@ export function paletteItems(input: {
       })
     }
   for (const a of AREAS) {
-    if (placed.has(a.key) || (!advanced && isAdvanced(a.key))) continue
+    // Signing in is on every page already, where there is such a thing.
+    if (a.key === 'signin' || placed.has(a.key) || (!advanced && isAdvanced(a.key))) continue
     items.push({
       key: `area/${a.key}`,
       type: 'area',

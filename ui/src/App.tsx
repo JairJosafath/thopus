@@ -5,7 +5,7 @@
 // area, the object open over it, and the work of every project, which the
 // sidebar's Decisions count and Search or jump read.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './app.css'
 import { Problems } from './components/Problems'
 import { MyApps } from './components/MyApps'
@@ -13,6 +13,8 @@ import { Shipped } from './components/Shipped'
 import { AgentsArea, CostArea, HealthArea } from './components/Operator'
 import { PlusIcon } from './components/icons'
 import { DecisionsArea } from './components/Decisions'
+import { useSession } from './lib/useSession'
+import { SignIn } from './components/SignIn'
 import { AccountSettings } from './components/AccountSettings'
 import { Settings } from './components/Settings'
 import { SetupLine } from './components/settings/SetUp'
@@ -30,7 +32,7 @@ import { LiveUnitWriter } from './k8s/units'
 import { LiveCrewWriter } from './k8s/crews'
 import { LiveStandardWriter } from './k8s/standards'
 import { HealthSource, type FactoryHealth } from './k8s/health'
-import { fetchSession, signInState, signOut, type UiSession } from './k8s/session'
+import { signInState } from './k8s/session'
 import { withPublicLinks } from './lib/gitLinks'
 import { WatchMux } from './k8s/mux'
 import {
@@ -49,8 +51,8 @@ import {
   type StoryData,
 } from './k8s/sources'
 import { GROUP, RESOURCES, VERSION, type Project } from './k8s/types'
-import { DEMO_SESSION, useDemo } from './lib/demo'
-import { hrefFor, RefreshSession, SessionContext, UrlContext, useSource, useUrlState } from './lib/hooks'
+import { useDemo } from './lib/demo'
+import { hrefFor, RefreshSession, SessionContext, UrlContext, useSource, useUrlState, type UrlState } from './lib/hooks'
 import { inNamespace, type Area } from './model/areas'
 import { homeOf, isRole, placeLabel } from './model/roles'
 import { usePrefs } from './lib/prefs'
@@ -214,6 +216,7 @@ export default function App() {
             ...factoryData,
             gitProviders: gitHostsUnread ? undefined : factoryData.gitProviders,
             signIn: signInState(session),
+            builtIn: session?.mode === 'account',
             secrets: modelKeys.credentials?.secrets,
             namespace,
           })
@@ -246,6 +249,20 @@ export default function App() {
     [setUrl],
   )
 
+  // Signed in on the page: back to the page the person came from; the first time, to what is still missing.
+  const cameFrom = useRef<UrlState>(undefined)
+  useEffect(() => {
+    if (url.area !== 'signin') cameFrom.current = url
+  }, [url])
+  const onSignedIn = useCallback(
+    (first: boolean) =>
+      setUrl(
+        first ? { area: 'settings', tab: 'setup' } : (cameFrom.current ?? { area: undefined, tab: undefined }),
+        true,
+      ),
+    [setUrl],
+  )
+
   const project = data.project
   // The idea owner reads apps, not Problems (#570): My apps is their home and a Problem's page their app page,
   // until Advanced mode shows the Problem's full page.
@@ -259,7 +276,7 @@ export default function App() {
     document.title = pageTitle
   }, [pageTitle])
   const shownConnection =
-    needsView || area === 'settings' || area === 'account'
+    needsView || area === 'settings' || area === 'account' || area === 'signin'
       ? factory.connection
       : factoryView
         ? demo
@@ -527,6 +544,7 @@ export default function App() {
             onSignOut={onSignOut}
           />
         ),
+        signin: <SignIn answered={sessionAnswered} onSignedIn={onSignedIn} />,
       }}
       objectPage={
         objectKind && url.name ? (
@@ -573,43 +591,6 @@ export default function App() {
       </RefreshSession.Provider>
     </SessionContext.Provider>
   )
-}
-
-/**
- * The UI server's session answer (a made-up person in demo mode), asked when the page
- * opens and again on refresh, such as after a write refused with 401; and a
- * sign-out. Without an answer the page shows no account.
- */
-function useSession(demo: boolean): {
-  session: UiSession | undefined
-  /** The server answered, or failed to: what the page knows of the session is settled. */
-  answered: boolean
-  onSignOut: () => Promise<void>
-  refresh: () => void
-} {
-  const [session, setSession] = useState<UiSession>()
-  const [answered, setAnswered] = useState(false)
-  const [asked, setAsked] = useState(0)
-  useEffect(() => {
-    if (demo) return
-    let live = true
-    const settle = (answer?: UiSession) => {
-      if (!live) return
-      setSession(answer)
-      setAnswered(true)
-    }
-    fetchSession().then(settle, () => settle())
-    return () => {
-      live = false
-    }
-  }, [demo, asked])
-  const refresh = useCallback(() => setAsked((n) => n + 1), [])
-  const onSignOut = useCallback(async () => {
-    if (!session?.logout) return
-    await signOut(session.logout)
-    setSession({ ...session, user: null })
-  }, [session])
-  return { session: demo ? DEMO_SESSION : session, answered: demo || answered, onSignOut, refresh }
 }
 
 function EmptyProjects() {

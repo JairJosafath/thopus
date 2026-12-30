@@ -4,6 +4,7 @@
 // nothing else; the CRD's rules decide whether they are accepted, so this file
 // copies none of them: a refused write shows the API server's message.
 
+import { signedFetch } from './account'
 import {
   GROUP,
   VERSION,
@@ -222,7 +223,7 @@ export class LiveProblemWriter implements ProblemWriter {
   private readonly baseUrl: string
   private readonly fetchImpl: typeof fetch
 
-  constructor(baseUrl: string, fetchImpl: typeof fetch = (input, init) => fetch(input, init)) {
+  constructor(baseUrl: string, fetchImpl: typeof fetch = signedFetch) {
     this.baseUrl = baseUrl
     this.fetchImpl = fetchImpl
   }

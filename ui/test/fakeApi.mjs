@@ -12,8 +12,10 @@
 // patch: a patch that tests the resourceVersion it read then fails. An
 // object's metadata.generation starts at 1 and moves on each write that
 // changes its spec, as the API server's does for a kind with a status
-// subresource.
+// subresource. Secrets are kept apart (one by name, create and merge patch), with
+// a uid and the lock on resourceVersion the built-in account needs (#934).
 
+import { randomUUID } from 'node:crypto'
 import http from 'node:http'
 // The UI's own list of kinds, so the fake API serves every one.
 import { RESOURCES } from '../src/k8s/types.ts'
@@ -203,7 +205,7 @@ export function fakeApi(namespace) {
     for (const w of watchers.get(plural))
       if (!w.namespace || w.namespace === obj.metadata.namespace) w.res.write(history.at(-1).line)
   }
-  /** Every write it took or refused, in order: method, path, body. */
+  /** Every write it took or refused, in order: method, path, body, and who it was made as. */
   const writes = []
   let suffix = 0
   // The message the next write is refused with, set by refuseNextWrite().
@@ -213,7 +215,8 @@ export function fakeApi(namespace) {
   const write = async (req, res, plural, ns, name) => {
     const body = await readJson(req)
     const contentType = req.headers['content-type']
-    writes.push({ method: req.method, path: new URL(req.url, 'http://x').pathname, contentType, body })
+    const as = req.headers['impersonate-user']
+    writes.push({ method: req.method, path: new URL(req.url, 'http://x').pathname, contentType, body, as })
     if (moving) {
       const { plural: kind, name: which } = moving
       moving = undefined
@@ -259,8 +262,38 @@ export function fakeApi(namespace) {
     res.writeHead(created ? 201 : 200, { 'content-type': 'application/json' })
     res.end(JSON.stringify(obj))
   }
+  const secrets = new Map() // namespace/name -> Secret
+  const secret = async (req, res, ns, name) => {
+    const answer = (code, value) => {
+      res.writeHead(code, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(value))
+    }
+    const body = req.method === 'GET' ? undefined : await readJson(req)
+    const old = secrets.get(`${ns}/${name ?? body?.metadata?.name}`)
+    if (req.method === 'POST' && !name) {
+      if (old) return status(res, 409, 'AlreadyExists', 'the Secret already exists')
+      const metadata = { ...body.metadata, namespace: ns, uid: randomUUID(), resourceVersion: String(++rv) }
+      secrets.set(`${ns}/${metadata.name}`, { ...body, metadata })
+      return answer(201, { ...body, metadata })
+    }
+    if (!name || !old) return status(res, 404, 'NotFound', 'no such Secret')
+    if (req.method === 'GET') return answer(200, old)
+    if (req.method !== 'PATCH') return status(res, 405, 'MethodNotAllowed', 'only GET, POST and PATCH')
+    const lock = body?.metadata?.resourceVersion
+    if (lock !== undefined && lock !== old.metadata.resourceVersion)
+      return status(res, 409, 'Conflict', 'the Secret has changed')
+    const next = mergePatch(old, body)
+    next.metadata.resourceVersion = String(++rv)
+    secrets.set(`${ns}/${name}`, next)
+    return answer(200, next)
+  }
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x')
+    const kept = url.pathname.match(/^\/api\/v1\/namespaces\/([^/]+)\/secrets(?:\/([^/]+))?$/)
+    if (kept) {
+      void secret(req, res, kept[1], kept[2])
+      return
+    }
     const one = url.pathname.match(
       /^\/apis\/factory\.thopus\.io\/v1beta1\/namespaces\/([^/]+)\/([a-z]+)(?:\/([^/]+))?$/,
     )
@@ -316,6 +349,8 @@ export function fakeApi(namespace) {
   return {
     server,
     writes,
+    /** The Secrets it holds, by namespace/name. */
+    secrets,
     /** The stored object of a kind, as the API has it now. */
     get(plural, name) {
       return store.get(plural).get(`${namespace}/${name}`)
