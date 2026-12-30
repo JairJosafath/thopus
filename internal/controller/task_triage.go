@@ -127,7 +127,7 @@ func (r *TaskReconciler) triageFacts(ctx context.Context, task *factoryv1beta1.T
 		}
 		facts.NoFreeSlot = noSlot
 	}
-	if _, err := r.crewFacts(ctx, task, status, &facts); err != nil {
+	if err := r.crewFacts(ctx, task, status, &facts); err != nil {
 		return facts, err
 	}
 	return facts, nil

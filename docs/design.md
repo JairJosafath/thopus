@@ -1467,8 +1467,20 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   files need, `Person` over `Reviewer` over `None`, so a rule can only
   loosen the files it names. A pull request with more files than the Git
   host lists never gets `None`.
-  The Task asks the rules once its round's checks passed, and again when the
-  Crew's rules change, and keeps the answer in `status.approval` with the
+  The rules hold for every change to a Unit, however its Task came
+  ([plans/done/rules-hold-for-every-change.md](plans/done/rules-hold-for-every-change.md)).
+  A Task its Unit's Crew started has that Crew's rules, and a Crew with none
+  of its own has its app's (`Problem.spec.crewDefaults.approval`). A Task a
+  person started, or one whose Crew is gone or is another Unit's, has the
+  rules of the Unit's Crew, and the app's where the Unit has no Crew. Such a
+  Task names its own reviewer, so it needs `Person` in place of `Reviewer`
+  when that isn't the Crew's reviewer, or the Crew's verifier doesn't verify
+  it; and always when the Unit has several Crews whose rules differ. A rule
+  that says `None` still merges it on CI. The cost cap and the pause stay
+  those of the Crew that started the Task: they limit what a Crew does by
+  itself.
+  The Task asks the rules once its round's checks passed, and again when they
+  change, and keeps the answer in `status.approval` with the
   rule and the file that decided. `None` merges then, with no reviewer and
   no verifier run and no approval posted. `Person` comes last: once the
   reviewer and any verifier approved, their approvals go on the pull
@@ -1486,14 +1498,15 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   and calls it high-risk (`"risk": "high"` with a reason, in its verdict), the
   change needs `Person` for that reason (`status.approval.raisedByReviewer`),
   for this head only, and through a verification. A change a rule holds
-  keeps its rule, one that needs `None` has no reviewer, and a Crew without
-  rules has no person in its loop whatever its reviewer says. Rules that no
+  keeps its rule, one that needs `None` has no reviewer, and a Unit without
+  rules has no person in its Crew's loop whatever the reviewer says. Rules that no
   longer ask for a person let a waiting Task merge. `status.approval.approvedBy` records who
   approved, and the issue's closing comment says who let the change in: the
   person, or no agent's review, with the rule. The rules are for Implement
   Tasks: a spec has `specApproval`, a Standard change always has its lasting
-  review run, and a Crew without rules reviews and merges everything, as
-  before them.
+  review run, and a Unit without rules, its app included, has its Crew review
+  and merge everything, as before them. A Crew's `specApproval` counts for the
+  specs it started for its own Unit; any other waits for a person.
   A label that asks for a person holds: a `Person` rule's label goes on
   holding a change once it was seen on the issue. The Task reads the labels
   on every pass, an issue event's included, and keeps those that hold in its
@@ -2298,7 +2311,8 @@ deleting it deletes them.
   no rules under an app that has some says so with the one rule
   `require: Reviewer`. Removing a default takes it off the Crews that follow
   it. A Problem without defaults writes neither field, and a Crew the Problem
-  didn't make is never touched. The planner can't set them, and only a person
+  didn't make is never written to; one without rules of its own still has the
+  Problem's, as the Task reads them there. The planner can't set them, and only a person
   with the settings grant changes the rules, here or on a Crew (#994).
 - **Releases when the plan says so** (`plan/releases.yaml`, or `spec.releases`
   naming a Unit with a GitHub repository and token Secret), on the
@@ -3362,10 +3376,13 @@ Advanced, with a sentence that says it is at the reader's own risk.
 - **Approval rules are a setting, not daily work** (#994). Policy `approval-rules-by-settings`
   lets `crewDefaults.approval` of a Problem, and `approval` and `specApproval` of a Crew, be set,
   changed or taken away, at create too, only by who may `use` `settings.ui.thopus.io` in the namespace or
-  can `get` its Secrets. The same holds for what would loosen a rule without touching it: the
-  label and annotation by which a Crew follows its Problem's rules, the label by which a Task finds its Crew,
-  and the ownerReferences of a Problem and a Crew. No ServiceAccount is excepted; the operator has `use`, to
-  copy a Problem's rules to its Crews.
+  can `get` its Secrets. The same holds for who judges: `reviewer`, `verifier` and `triager` of a Crew and its
+  routes, those routes' labels and order, a new Crew, and `agents.reviewer` of a Problem that exists. And for what
+  would loosen a rule without touching it: the label and annotation by which a Crew follows its Problem's rules,
+  the label by which a Task finds its Crew, a new Task's `allowedProtectedPaths`, and the ownerReferences of a
+  Problem, a Unit and a Crew. Who writes the code, how much at once, budgets and pauses stay daily work, and so
+  does making an app or starting a Task. No ServiceAccount is excepted; the operator has `use`, to copy a
+  Problem's rules to its Crews and to make them and their Tasks.
 - **A credential is written and never read.** In a project's namespace the
   person may only create a Secret, never read or change one, and a policy refuses a new
   address for a stored credential unless the same write brings a new one. The Secret is
