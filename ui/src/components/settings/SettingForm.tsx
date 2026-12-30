@@ -1,4 +1,4 @@
-// The form of Settings' sections that take a token (#940). A token's field is emptied
+// The form of the sections of Settings and Account settings (#940). A token's field is emptied
 // the moment it is sent, whatever the answer: it is in the request and
 // nowhere else. A failure says what is there now and what a second try does.
 
@@ -14,7 +14,8 @@ export interface SettingField {
   label: string
   hint?: string
   /** `secret` and `file` are emptied once sent; the rest stays for a second try. */
-  type?: 'text' | 'secret' | 'file' | 'lines' | 'number'
+  type?: 'text' | 'secret' | 'file' | 'lines' | 'number' | 'checks'
+  /** The choices; with `checks` any number of them, whose values are joined by commas. */
   options?: { value: string; label: string }[]
   optional?: boolean
   placeholder?: string
@@ -23,6 +24,9 @@ export interface SettingField {
 }
 
 export type Values = Record<string, string>
+
+/** The values a `checks` field holds. */
+export const checked = (value: string | undefined): string[] => (value ? value.split(',') : [])
 
 const isSecret = (f: SettingField) => f.type === 'secret' || f.type === 'file'
 
@@ -58,7 +62,8 @@ export function SettingForm({
   const [failure, setFailure] = useState<Failure>()
   const shown = fields(values)
   // The form opens under the list: its first field takes the focus, and the page goes to it.
-  useEffect(() => form.current?.querySelector<HTMLElement>('input, select, textarea')?.focus(), [])
+  // One without a field takes it itself, not its button.
+  useEffect(() => (form.current?.querySelector<HTMLElement>('input, select, textarea') ?? form.current)?.focus(), [])
   const set = (key: string, value: string) => setValues((v) => ({ ...v, [key]: value }))
   const missing = shown.some((f) => !f.optional && !values[f.key]?.trim())
 
@@ -83,7 +88,7 @@ export function SettingForm({
 
   return (
     <SettingsCard small title={title} about={about}>
-      <form ref={form} className="crew-form" onSubmit={submit} autoComplete="off">
+      <form ref={form} className="crew-form" onSubmit={submit} autoComplete="off" tabIndex={-1}>
         {shown.map((f) => {
           const at = `${id}-${f.key}`
           const common = {
@@ -93,6 +98,33 @@ export function SettingForm({
             'aria-describedby': f.hint ? `${at}-hint` : undefined,
             'aria-required': !f.optional,
             spellCheck: false,
+          }
+          if (f.type === 'checks') {
+            const on = checked(values[f.key])
+            return (
+              <fieldset key={f.key} className="settings-checks" disabled={sending}>
+                <legend className="field-label">{f.label}</legend>
+                {f.options?.map((o) => (
+                  <label key={o.value}>
+                    <input
+                      type="checkbox"
+                      checked={on.includes(o.value)}
+                      onChange={(e) =>
+                        set(
+                          f.key,
+                          f.options
+                            ?.map((x) => x.value)
+                            .filter((x) => (x === o.value ? e.target.checked : on.includes(x)))
+                            .join(',') ?? '',
+                        )
+                      }
+                    />
+                    <span>{o.label}</span>
+                  </label>
+                ))}
+                {f.hint ? <p className="field-hint">{f.hint}</p> : null}
+              </fieldset>
+            )
           }
           return (
             <div key={f.key} className="settings-field">

@@ -1,0 +1,75 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "factory.thopus.io/v1beta1",
+      "kind": "GitProvider",
+      "metadata": {
+        "name": "forge",
+        "namespace": "webshop"
+      },
+      "spec": {
+        "provider": "gitea",
+        "url": "http://localhost:3000",
+        "owner": "webshop"
+      }
+    },
+    {
+      "apiVersion": "factory.thopus.io/v1beta1",
+      "kind": "Unit",
+      "metadata": {
+        "name": "orders-api",
+        "namespace": "webshop"
+      },
+      "spec": {
+        "gitProviderRef": {
+          "name": "forge"
+        }
+      }
+    },
+    {
+      "apiVersion": "factory.thopus.io/v1beta1",
+      "kind": "Unit",
+      "metadata": {
+        "name": "web",
+        "namespace": "webshop"
+      },
+      "spec": {
+        "gitProviderRef": {
+          "name": "forge"
+        },
+        "place": {
+          "repository": "shop-web",
+          "path": "app"
+        }
+      }
+    },
+    {
+      "apiVersion": "factory.thopus.io/v1beta1",
+      "kind": "Crew",
+      "metadata": {
+        "name": "orders-api",
+        "namespace": "webshop"
+      },
+      "spec": {
+        "unitRef": {
+          "name": "orders-api"
+        }
+      }
+    },
+    {
+      "apiVersion": "factory.thopus.io/v1beta1",
+      "kind": "Crew",
+      "metadata": {
+        "name": "web",
+        "namespace": "webshop"
+      },
+      "spec": {
+        "unitRef": {
+          "name": "web"
+        }
+      }
+    }
+  ]
+}

@@ -15,7 +15,7 @@
 // subresource. Secrets are kept apart (one by name, get and merge patch; addSecret() makes
 // an empty one, as the install does), with a uid and the lock on resourceVersion the built-in account needs (#934).
 // Who grantSettings() names may create a Secret too, and change a project's settings, held
-// to the rules of config/policy/settings_*.yaml and chat_people_policy.yaml (#940); a write with dryRun is judged and not kept.
+// to the rules of config/policy/settings_*.yaml, chat_people_policy.yaml and external_agent_policy.yaml (#940, #942); a write with dryRun is judged and not kept.
 
 import { randomUUID } from 'node:crypto'
 import http from 'node:http'
@@ -38,6 +38,9 @@ const REFUSE = {
     if (obj.spec?.publishReleases && !obj.spec.tagReleases) {
       return `Crew.factory.thopus.io "${obj.metadata.name}" is invalid: spec: Invalid value: "object": publishReleases needs tagReleases: only a release the Crew tagged is published`
     }
+    if (obj.spec?.specApproval && !obj.spec.specWriter) return 'specApproval needs specWriter'
+    if (obj.spec?.routes?.some((r) => !r.implementer && !r.reviewer && !r.verifier))
+      return 'a route names an implementer, a reviewer, a verifier or more of them'
     return undefined
   },
   problems: (obj) => {
@@ -47,6 +50,14 @@ const REFUSE = {
     return i < 0
       ? undefined
       : `Problem.factory.thopus.io "${obj.metadata.name}" is invalid: spec.releases[${i}].requests: Invalid value: "object": requests need authors or teams unless mode is Off`
+  },
+  agents: (obj) => {
+    const { harness, external, model, approach } = obj.spec ?? {}
+    if ((harness === 'external') !== Boolean(external)) return 'external is set exactly when harness is external'
+    if (harness === 'opencode' && !model) return 'harness opencode needs a model: OpenCode has no default of its own'
+    if (approach === 'lean' && !['claude-code', 'stand-in', undefined].includes(harness))
+      return 'approach lean is for harness claude-code or stand-in'
+    return undefined
   },
   standards: (obj) =>
     typeof obj.spec?.template?.ref === 'string' && obj.spec.template.ref.length < 1
@@ -64,8 +75,41 @@ function addressOf(plural, spec) {
   return spec.cloudFormation ? 'https://amazonaws.com' : ''
 }
 
+/** What the policies on agents refuse of a person's write, as their message, or undefined. */
+function agentPolicy(obj, old, as) {
+  const [spec, was] = [obj.spec, old?.spec ?? {}]
+  const same = (key) => goJson(spec[key] ?? null) === goJson(was[key] ?? null)
+  if (spec.image && !same('image')) return 'spec.image is set and changed only by others'
+  for (const key of ['env', 'runtimeClassName', 'nodeSelector', 'tolerations', 'affinity'])
+    if (!same(key)) return `spec.${key} is set and changed only by others`
+  if (spec.credentialsSecretRef && !same('credentialsSecretRef') && spec.credentialsSecretRef.name !== SHARED_KEY)
+    return "spec.credentialsSecretRef may name only the factory's shared key"
+  if (spec.external && !same('external') && spec.external.delegateOf !== as)
+    return 'spec.external.delegateOf must name the writer'
+  return undefined
+}
+
+/** The Secret of the model key the agents share. */
+const SHARED_KEY = 'claude-credentials'
+
+/** An agent's managedFields after a write by `manager`: it holds each field of the spec it changed, and nobody else does. */
+function managed(obj, old, manager) {
+  const changed = Object.keys({ ...old?.spec, ...obj.spec }).filter(
+    (key) => goJson(obj.spec[key] ?? null) !== goJson(old?.spec?.[key] ?? null),
+  )
+  const held = new Map((obj.metadata.managedFields ?? []).map((e) => [e.manager, { ...e.fieldsV1?.['f:spec'] }]))
+  for (const fields of held.values()) for (const key of changed) delete fields[`f:${key}`]
+  const mine = held.get(manager) ?? {}
+  for (const key of changed) if (obj.spec[key] !== undefined) mine[`f:${key}`] = {}
+  held.set(manager, mine)
+  return [...held]
+    .filter(([, fields]) => Object.keys(fields).length)
+    .map(([name, fields]) => ({ manager: name, operation: 'Update', fieldsV1: { 'f:spec': fields } }))
+}
+
 /** What the settings' policies refuse of a person's write, as their message, or undefined. */
 function settingsPolicy(plural, obj, old, as) {
+  if (plural === 'agents') return agentPolicy(obj, old, as)
   if (!['gitproviders', 'deploytargets', 'chats'].includes(plural)) return undefined
   const [spec, was] = [obj.spec, old?.spec]
   const same = (key) => goJson(spec[key] ?? null) === goJson(was?.[key] ?? null)
@@ -318,6 +362,19 @@ export function fakeApi(namespace) {
       // The generation moves on a write of the spec, never on one of the status alone.
       const generation = old.metadata.generation ?? 1
       obj.metadata = { ...obj.metadata, generation: generation + (goJson(obj.spec) === goJson(old.spec) ? 0 : 1) }
+    }
+    // A merge patch that says which version it was made from fails on any other.
+    const lock = req.method === 'PATCH' && !Array.isArray(body) ? body?.metadata?.resourceVersion : undefined
+    if (lock !== undefined && lock !== before.metadata.resourceVersion)
+      return status(
+        res,
+        409,
+        'Conflict',
+        `the object has been modified; please apply your changes to the latest version`,
+      )
+    if (plural === 'agents') {
+      if (as && !settlers.has(as)) return status(res, 403, 'Forbidden', `User "${as}" cannot change agents`)
+      obj.metadata.managedFields = managed(obj, before, searchParams.get('fieldManager') ?? 'unknown')
     }
     const refused = REFUSE[plural]?.(obj)
     if (refused) return status(res, 422, 'Invalid', refused)

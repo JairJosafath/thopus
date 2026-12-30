@@ -528,3 +528,34 @@ func TestOutsideTools310(t *testing.T) {
 		}
 	}
 }
+
+// #942: thopus reads the file that Account settings, Agents acting for you,
+// downloads. The UI's test (ui/src/model/agentFile.test.ts) holds what the
+// page makes to this same file, whose Git host is the world's.
+func TestTheUIsFileIsRead942(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	file, err := os.ReadFile(filepath.Join("testdata", objectsFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(w.dir, objectsFile), file, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// The file's second Unit is in a folder of a repository of another name.
+	if _, err := w.host.EnsureRepository(t.Context(), "shop-web", ""); err != nil {
+		t.Fatal(err)
+	}
+	task := w.offerAs(t, outsideOperator, outsideAccount, "Ship orders")
+	var next outside.NextResult
+	w.json(t, &next, "next")
+	if len(next.Offers) != 1 || next.Offers[0].Task != task || next.Offers[0].Agent != "jane-laptop" {
+		t.Fatalf("thopus next = %+v, want the offer of %s", next, task)
+	}
+	if code, _, stderr := w.thopus(t, "claim", "-task", task, "-session", "jane-1"); code != 0 {
+		t.Fatalf("thopus claim exited %d: %s", code, stderr)
+	}
+	if len(w.runner.clones) != 1 {
+		t.Errorf("a claim cloned %d times, want once", len(w.runner.clones))
+	}
+}
