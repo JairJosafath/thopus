@@ -182,7 +182,8 @@ var errUnknown = errors.New("unknown command")
 func readObjects(file string) (outside.Objects, error) {
 	data, err := os.ReadFile(file) //nolint:gosec // the person's own -f
 	if err != nil {
-		return outside.Objects{}, fmt.Errorf("%w; download it in the UI, or write it with kubectl get -o yaml (docs/guides/external-agents.md), "+
+		return outside.Objects{}, fmt.Errorf("%w; download it in the UI, or write it with "+
+			"kubectl get -o yaml (docs/guides/external-agents.md), "+
 			"or name it with -f", err)
 	}
 	objs, err := outside.ReadObjects(data)

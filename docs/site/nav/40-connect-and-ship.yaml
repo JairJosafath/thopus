@@ -22,6 +22,7 @@ pages:
     description: Keep your code, issues and CI in GitHub, GitLab or a Gitea of your own.
     url: guides/github
     type: how-to
+    search: [github app, git host]
   - source: docs/guides/gitlab.md
     menu: GitLab
     description: Keep the repositories in a GitLab group, or publish releases to a GitLab project.
