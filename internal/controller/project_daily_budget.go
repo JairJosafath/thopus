@@ -114,6 +114,24 @@ func recordProjectDay(ctx context.Context, c client.Client, project *factoryv1be
 	return next, err
 }
 
+// keepProjectDay gives status the day's record project has. A Problem writes it
+// too, and may between two writes of one reconcile: the answer to the first
+// puts it into project, and status, made before, would take it back, with what
+// a Task that is gone by now had cost (#1014).
+func keepProjectDay(project *factoryv1beta1.Project, status *factoryv1beta1.ProjectStatus) {
+	status.DailySpend = project.Status.DailySpend.DeepCopy()
+	within := meta.FindStatusCondition(project.Status.Conditions, factoryv1beta1.ConditionWithinDailyBudget)
+	if within == nil {
+		meta.RemoveStatusCondition(&status.Conditions, factoryv1beta1.ConditionWithinDailyBudget)
+		return
+	}
+	if had := meta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionWithinDailyBudget); had != nil {
+		*had = *within
+		return
+	}
+	status.Conditions = append(status.Conditions, *within)
+}
+
 // recordProjectDay brings the day's record of the Problem's project up to
 // date before the Problem deletes a Task it counts.
 func (r *ProblemReconciler) recordProjectDay(ctx context.Context, namespace string) error {
