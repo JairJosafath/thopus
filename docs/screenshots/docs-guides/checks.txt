@@ -1,0 +1,24 @@
+The guides show the UI (#947), step 16 of docs/plans/settings-in-the-ui.md
+
+$ cd docs/site && go run . check
+next: 146 pages of the working tree, 0 problems, 92 warnings
+
+$ sed -n '/^kubernetes:/,/^[a-z]*:$/p' docs/site/site.yaml   (its pages)
+docs/reference/commands/quickstart.md: 2
+
+$ cd docs/site && go test ./...
+every package ok
+
+$ golangci-lint run --config ../../.golangci.yml   (in docs/site)
+0 issues.
+
+$ cd docs/site/browser && node --test (each file)
+site.test.js          pass 37   fail 0
+draw/draw.test.mjs    pass 125  fail 0
+draw/check.test.mjs   pass 8    fail 0
+
+$ make check CHECK_STEPS="readers ui-test"
+make check: passed.
+
+32 pages opened in a browser, wide and on a phone, light and dark:
+no page wider than its window, no picture missing.
