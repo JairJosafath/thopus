@@ -268,7 +268,7 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 | 3 | #934 | The built-in account in the UI's server, and its sign-in page | 2 | – |
 | 4 | #935 | No dead ends: every step has a button | 1, 3 | – |
 | 5 | #936 | The chart turns the account on (**done**) | 3 | O1, O2 |
-| 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` | 5 | O1, O2 |
+| 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` (**done**) | 5 | O1, O2 |
 | 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall (**done**, `settingsGroups` waits for 8) | 5 | O1 |
 | 8 | #939 | The settings grant and its policies | 5 | O1, O2 |
 | 9 | #940 | Git hosts, environments and chat in Settings (**done**) | 4, 8 | – |
@@ -353,7 +353,14 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 ### 6. The quickstart
 
 - **What:** its column of [the table](#install-upgrade-uninstall), chat on, and *Set up* named as the next step at the end.
-- **Files:** `hack/quickstart.sh`, its shell test, `docs/site/quickstart_test.go`.
+- **Built:** the link is printed on a terminal alone, as other output ends up in files: CI's evidence, or the
+  `quickstart.log` of a person's agent. There it says to run `--open` in a terminal. The browser gets the link in a page
+  that only the person can read, removed at once, since every user of the machine can read a program's arguments.
+  `--open` never installs over a factory that is there: that would set back what was changed with Helm. `--upgrade`
+  goes to the script's own release, never back, and keeps the values (`--reset-then-reuse-values`). `--open git` has its
+  own port, `THOPUS_GIT_PORT`. With a release that has no account yet, the script says nothing of a sign-in.
+- **Files:** `hack/quickstart.sh`, its shell test, `docs/site/quickstart_test.go`, and `docs/site/internal/commands/`,
+  whose page of the script's options learns one with a word after it.
 - **Done when:** the shell test covers each flag with stubs, and shows that the code is in no argument of a program
   and in no log file. `--new-code` empties the Secret, never deletes it, and waits until the server has filled it.
 
