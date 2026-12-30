@@ -316,7 +316,7 @@ What the step settled:
 | What of a restored Gitea? | The caller holds it to what it wants at each look: it seals an account whose code is nobody's any more, and closes a stopped Agent's | An older backup can bring a code or a token back. The mark says whose the account is, not what is due |
 | What does the code let its holder do? | Sign in, add an address, make any token, for as long as it works | Gitea has no password for one call. So sealing looks at what was done, after the code is over. Anything but the one token of `thopus connect` ends the account for good, `:spent` |
 | Is the account deleted at *Stop*? | No: its tokens are deleted and it is locked | Gitea shows what a deleted account wrote, its reviews too, as nobody's, and refuses to delete one that has a fork. A new code opens it again |
-| What can the token still do? | Fork what it reads, below its own name; read what a visitor reads | Gitea lets a fork past the account's limit of no repositories, unless its setting `ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT` is `false`, which the chart doesn't set. It makes no repository, organization, key or token |
+| What can the token still do? | Read what a visitor reads. On a Gitea that the user runs, also fork what it reads, below its own name | Gitea lets a fork past the account's limit of no repositories, unless its setting `ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT` is `false`, as the chart sets it. It makes no repository, organization, key or token |
 
 **For steps 7 and 8.** `ports.OutsideAccounts` is the operator's side and `ports.CodeExchange` the person's, both Gitea's alone;
 `ports.OwnAccount` lists what an account may write, on every host. Step 7 seals when the state is `CodeUsed`, or the hour is over, and closes

@@ -1006,6 +1006,15 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   gets the note at that Unit's next run, with its token as it is. Where two worked as one, the first to run
   keeps the account; the other gets its own, and the shared one loses its right to the other's repository. The
   operator tries a Unit's token before each run and mints another when Gitea no longer takes it.
+- *Ending an agent's access* deletes its account. One that Gitea doesn't delete, as something there still
+  belongs to it, loses its tokens and its repositories and is locked, so its access ends all the same, also when
+  a call breaks off and is done again. The account's description says that the operator ended it, by which it tells
+  its own lock from an administrator's, which it leaves. The account stays its holder's: given access again, it is
+  opened with a new token, once nothing it had is left.
+- *An agent makes no repository, fork or organization.* It works in the repository it is given, inside the cluster
+  and outside, so its account may make none, one of an earlier release from its next run on. The chart's Gitea counts
+  a fork as a repository (`ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT` is `false`). People's accounts have no limit, so they
+  fork as before. A Gitea that the user runs has its own setting, and the rule above needs none.
 - *The account of a person's own AI* (#962, *planned*: nothing makes one yet) is another kind, and neither is ever used as
   the other. Its `login_name` is a mark that holds the Agent's `uid`,
   and no name can be one. The operator finds it by that mark alone.

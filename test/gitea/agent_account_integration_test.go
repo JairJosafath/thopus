@@ -166,10 +166,34 @@ func TestGiteaAgentAccountsIntegration(t *testing.T) {
 			if got, err := p.RepositoryDescription(ctx, repo); err != nil || got != "an agent's work" {
 				t.Errorf("after its work RepositoryDescription() = %q, %v; want it as it was made", got, err)
 			}
-			if err := p.RemoveAgentAccess(ctx, repo, user); err != nil {
-				t.Errorf("RemoveAgentAccess() = %v", err)
-			}
+			makesNoRepository(ctx, t, admin, user)
+			losesItsAccess(ctx, t, p, admin, repo, creds, user)
 		})
+	}
+}
+
+// losesItsAccess checks that user is out once its access is removed, both while
+// its account can't be deleted and after.
+func losesItsAccess(ctx context.Context, t *testing.T, p ports.AgentAccess, admin giteaAdmin,
+	repo ports.Repository, creds ports.Credentials, user string) {
+	t.Helper()
+	// The account of an agent that owns something there can't be deleted.
+	if code := admin.call(ctx, t, http.MethodPost, "/admin/users/"+user+"/repos", `{"name":"kept"}`,
+		nil); code != http.StatusCreated {
+		t.Fatalf("making a repository of %s: HTTP %d", user, code)
+	}
+	if err := p.RemoveAgentAccess(ctx, repo, user); err != nil {
+		t.Errorf("RemoveAgentAccess() = %v", err)
+	}
+	agentIsOut(ctx, t, admin.base, repo, creds)
+	if code := admin.call(ctx, t, http.MethodDelete, "/repos/"+user+"/kept", "", nil); code != http.StatusNoContent {
+		t.Fatalf("deleting the repository of %s: HTTP %d", user, code)
+	}
+	if err := p.RemoveAgentAccess(ctx, repo, user); err != nil {
+		t.Errorf("RemoveAgentAccess() once it can be deleted = %v", err)
+	}
+	if code := admin.call(ctx, t, http.MethodGet, "/users/"+user, "", nil); code != http.StatusNotFound {
+		t.Errorf("the account once it can be deleted: HTTP %d, want 404", code)
 	}
 }
 
@@ -273,6 +297,42 @@ func agentWorks(ctx context.Context, t *testing.T, base string, repo ports.Repos
 	// The token is no password: the sign-in page refuses it.
 	if signedIn(ctx, t, base, creds) {
 		t.Error("the bot's token signs in to the web")
+	}
+}
+
+// makesNoRepository fails t if user could make a repository or an organization
+// with all that its password allows.
+func makesNoRepository(ctx context.Context, t *testing.T, admin giteaAdmin, user string) {
+	t.Helper()
+	password := rand.Text()
+	if code := admin.call(ctx, t, http.MethodPatch, "/admin/users/"+user, fmt.Sprintf(`{"login_name":%q,"source_id":0,
+		"password":%q,"must_change_password":false}`, user, password), nil); code != http.StatusOK {
+		t.Fatalf("setting the password of %s: HTTP %d", user, code)
+	}
+	bot := ports.Credentials{Username: user, Token: password}
+	for path, body := range map[string]string{
+		"/user/repos": `{"name":"mine"}`,
+		"/orgs":       `{"username":"` + user + `-org"}`,
+	} {
+		if code, data := as(ctx, t, bot, http.MethodPost, admin.base+"/api/v1"+path, body); code != http.StatusForbidden {
+			t.Errorf("POST %s as %s: HTTP %d, want 403: %.200s", path, user, code, data)
+		}
+	}
+}
+
+// agentIsOut fails t if creds still opens anything an agent uses.
+func agentIsOut(ctx context.Context, t *testing.T, base string, repo ports.Repository, creds ports.Credentials) {
+	t.Helper()
+	for _, page := range []string{
+		base + "/api/v1/repos/" + repo.Owner + "/" + repo.Name,
+		repo.CloneURL + "/info/refs?service=git-receive-pack",
+		base + "/api/packages/" + repo.Owner + "/npm/none",
+		base + "/v2/token",
+	} {
+		if code, data := as(ctx, t, creds, http.MethodGet, page, ""); code != http.StatusUnauthorized &&
+			code != http.StatusForbidden {
+			t.Errorf("GET %s once the access ended: HTTP %d, want 401 or 403: %.200s", page, code, data)
+		}
 	}
 }
 
