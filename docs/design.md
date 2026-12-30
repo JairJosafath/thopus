@@ -3204,8 +3204,8 @@ Advanced, with a sentence that says it is at the reader's own risk.
     token and no Secret's name. A Go test gives the same file to `thopus`.
   - *Stop its work* takes the agent out of every Crew of the project, after a dry run of each. No work is offered from
     then on, and the operator takes the account's access away when it sees the change, again until the Git host
-    answers. A Task under way stops with `ExternalNotAllowed`, within the operator's recheck: it stays open and keeps its
-    place in the Crew until the agent has work there again, and the form names those Tasks first. The token is its
+    answers. What the agent handed in goes on. A Task it has not handed in waits the agent's grace, then ends, and the
+    Crew's agent goes on with it ([an agent its Crew stops naming](#agents-outside-the-cluster), #985). The form names those Tasks first. The token is its
     holder's, and ends on the Git host only.
 - **An entry says in words whether it works,** from its conditions (`ui/src/model/settingsState.ts`), and
   *Being checked* while they are older than its last change. Who may not write sees the same, with *Sign in*, or who
