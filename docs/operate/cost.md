@@ -72,8 +72,9 @@ The day can still cost more than the budget:
 
 [`after v0.34.1`](../reference/status.md)
 
-A project can have a budget too, for all its apps together: the same `dailyBudgetUSD`, on the project. Use the
-command above with `project` in place of `problem`, and the project's name.
+A project can have a budget too, for all its apps together: the same `dailyBudgetUSD`, on the project. Set it in
+the UI, *Settings*, *Projects & budgets*, or use the command above with `project` in place of `problem`, and the
+project's name.
 
 It counts the same costs as an app's budget and waits the same way. An app can have its own budget as well: the
 lower one stops it first. *Decisions* asks once for the project, however many apps wait. Work goes on at 00:00 UTC, or

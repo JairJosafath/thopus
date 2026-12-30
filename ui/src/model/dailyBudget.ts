@@ -48,3 +48,19 @@ function spendOf(budget: number | undefined, spend: DailySpend | undefined): Tod
   const goesOn = `${spend.resetsAt.slice(0, 16).replace('T', ' ')} UTC`
   return { amount, spent, goesOn, line: spent ? `today ${amount}: no new work until ${goesOn}` : `today ${amount}` }
 }
+
+/** What it cost today and what it may cost, for a list: "$3.21" and "$20.00", or that nobody counts. */
+export function budgetCells(of: Problem | Project): { spent: string; limit: string; note?: string } {
+  const budget = of.spec?.dailyBudgetUSD
+  if (!budget) return { spent: 'Not counted', limit: 'No limit' }
+  const spend = of.status?.dailySpend
+  const today = spendOf(budget, spend)
+  const unknown = spend?.runsWithoutCost ?? 0
+  return {
+    spent: spend
+      ? `${formatCost(spend.costMilliUSD ?? 0)}${unknown ? `, and ${unknown} run${unknown === 1 ? '' : 's'} of unknown cost` : ''}`
+      : 'Not counted yet',
+    limit: formatCost(budget * 1000),
+    note: today?.spent ? `All spent: no new work until ${today.goesOn}, or a higher budget.` : undefined,
+  }
+}

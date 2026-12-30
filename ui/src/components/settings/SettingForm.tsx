@@ -38,6 +38,7 @@ export function SettingForm({
   send,
   sendLabel,
   sendingLabel,
+  sendingNote,
   onDone,
   onCancel,
 }: {
@@ -50,6 +51,8 @@ export function SettingForm({
   send: (values: Values) => Promise<void>
   sendLabel: string
   sendingLabel: string
+  /** What happens meanwhile, for a write that takes longer than a moment. */
+  sendingNote?: string
   onDone: () => void
   onCancel: () => void
 }) {
@@ -197,6 +200,11 @@ export function SettingForm({
             Cancel
           </Button>
         </div>
+        {sendingNote ? (
+          <p className="field-hint" role="status">
+            {sending ? sendingNote : ''}
+          </p>
+        ) : null}
         {failure ? (
           <>
             <FormError error={failure} />

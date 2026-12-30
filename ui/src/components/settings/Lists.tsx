@@ -3,13 +3,12 @@
 
 import { useContext, type ReactNode } from 'react'
 import { canSetKeys, signInState } from '../../k8s/session'
-import { readOf, troublesOf, type Connection, type FactoryData } from '../../k8s/sources'
-import { RESOURCES, type K8sObject } from '../../k8s/types'
-import { hrefFor, SessionContext } from '../../lib/hooks'
+import type { Connection, FactoryData } from '../../k8s/sources'
+import type { K8sObject } from '../../k8s/types'
+import { SessionContext } from '../../lib/hooks'
 import { titleOf } from '../../model/describe'
-import { accessRows, projectRow, SECTION_GUIDES } from '../../model/settings'
+import { accessRows, SECTION_GUIDES } from '../../model/settings'
 import type { ObjectHref } from '../Factory'
-import { PanelState } from '../PanelState'
 import { HowToChange, SettingRow, SettingsCard } from './layout'
 
 /** What every section is given: the work of every project, and how its reads went. */
@@ -39,42 +38,6 @@ export function Table({ heads, children }: { heads: string[]; children: ReactNod
       </thead>
       <tbody>{children}</tbody>
     </table>
-  )
-}
-
-export function ProjectsSection({ data, connection }: SectionProps) {
-  const rows = data.projects.map((p) => projectRow(p, data))
-  return (
-    <SettingsCard
-      title="Projects & budgets"
-      about="A project holds apps, its agents and its Git host. What an app may spend a day is set per app."
-    >
-      <PanelState
-        small
-        loaded={readOf(connection, RESOURCES.projects, RESOURCES.problems)}
-        troubles={troublesOf(connection, RESOURCES.projects, RESOURCES.problems)}
-        empty={!rows.length}
-        loading="Loading the projects…"
-        emptyText="No projects yet."
-      >
-        <Table heads={['Project', 'Apps', 'Spent today', 'At most a day']}>
-          {rows.map((r) => (
-            <tr key={r.key}>
-              <th scope="row">
-                <a href={hrefFor({ area: 'problems', tab: undefined, project: r.key })}>{r.title}</a>
-                <span className="op-agents-project">{r.about}</span>
-              </th>
-              <td data-label="Apps">{r.apps}</td>
-              <td data-label="Spent today">{r.spent}</td>
-              <td data-label="At most a day">{r.limit}</td>
-            </tr>
-          ))}
-        </Table>
-      </PanelState>
-      <HowToChange guide={SECTION_GUIDES.projects}>
-        Set an app’s daily budget on the app’s own page. Whoever installed thopus adds or removes a project.
-      </HowToChange>
-    </SettingsCard>
   )
 }
 

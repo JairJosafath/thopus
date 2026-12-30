@@ -441,6 +441,10 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **What:** the section and its form; the wait until `Started`; *Set a daily budget*; the project switcher's *New project*.
 - **Files:** `ui/server.mjs`, `ui/src/components/settings/`, `ui/src/components/Shell.tsx`, `ui/src/App.tsx`, `ui/test/`.
 - **Done when:** the e2e test goes from a fresh install to *New idea* with the fake API and no other write path.
+- **Built:** `ui/settings-projects.mjs` makes the namespace, waits for the operator's grant in it, and makes the Project;
+  the same name goes on after a try cut short. The form's address is `new=1`, so the switcher and *Set up* open it. The
+  causes of a failed setup are recognised by the operator's words, which a unit test holds to `internal/model/starter.go`.
+  Once an app is under way without a budget, the row *Set a daily budget* isn't counted: it would call an old install unfinished.
 
 ### 15 and 16. The docs
 

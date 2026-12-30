@@ -38,6 +38,11 @@ const FRESH: SetupInput = {
   signIn: 'in',
   secrets: secrets(),
 }
+const made = (status: 'True' | 'False', reason: string) => ({
+  ...FRESH.projects[0],
+  spec: { displayName: 'Webshop', starter: 'Default' as const },
+  status: { conditions: [{ type: 'Started', status, reason }] },
+})
 const step = (key: SetupKey, more: Partial<SetupInput> = {}) =>
   setupReport({ ...FRESH, ...more }).steps.find((s) => s.key === key)!
 
@@ -128,6 +133,57 @@ describe('What a fresh install says (#933)', () => {
       undefined,
     ],
 
+    [
+      'no project, where the page makes one',
+      'project',
+      { projects: [], settings: true },
+      'todo',
+      /One holds/,
+      'projects',
+    ],
+    [
+      'no project, and nobody signed in to make one',
+      'project',
+      { projects: [], settings: true, signIn: 'out' },
+      'todo',
+      /One holds/,
+      'signIn',
+    ],
+    [
+      'a project being set up',
+      'project',
+      { projects: [made('False', 'Starting')] },
+      'todo',
+      /being set up/,
+      'projects',
+    ],
+    ['one that failed', 'project', { projects: [made('False', 'StartFailed')] }, 'todo', /couldn’t be/, 'projects'],
+    ['one without updates', 'project', { projects: [made('True', 'NoUpdates')] }, 'done', /ready/, undefined],
+    [
+      'one that needs a Git host',
+      'project',
+      { projects: [made('True', 'NeedsGitHost')], gitProviders: [] },
+      'todo',
+      /has no Git host/,
+      'git',
+    ],
+
+    ['no budget', 'budget', {}, 'todo', /a day/, 'projects'],
+    ['no budget and nobody signed in', 'budget', { signIn: 'out' }, 'todo', /a day/, 'signIn'],
+    ['no project for a budget', 'budget', { projects: [] }, 'todo', /after the project/, undefined],
+    [
+      'a budget',
+      'budget',
+      { projects: [{ ...FRESH.projects[0], spec: { dailyBudgetUSD: 20 } }] },
+      'done',
+      /\$20/,
+      undefined,
+    ],
+    ['no limit, by choice', 'budget', { noLimit: new Set([ns]) }, 'done', /said no limit/, undefined],
+    ['no limit for another project', 'budget', { noLimit: new Set(['x']) }, 'todo', /a day/, 'projects'],
+    ['an app that did without', 'budget', { problems: [app()] }, 'none', /a day/, 'projects'],
+    ['a page that sets none', 'budget', { signIn: 'none' }, 'none', /a day/, undefined],
+
     ['no project for an idea', 'idea', { projects: [] }, 'todo', /after the project/, undefined],
     ['no key for an idea', 'idea', {}, 'todo', /after the model key/, undefined],
     ['all but the idea', 'idea', { secrets: secrets('ANTHROPIC_API_KEY') }, 'todo', /Three sentences/, 'idea'],
@@ -143,7 +199,7 @@ describe('What a fresh install says (#933)', () => {
 
   it('counts what is left, and names the first step that can be done now', () => {
     const fresh = setupReport(FRESH)
-    expect([fresh.left, fresh.next?.key]).toEqual([2, 'key'])
+    expect([fresh.left, fresh.next?.key]).toEqual([3, 'key'])
     // Nobody signs in here: that is no step, so it isn't counted.
     expect(setupReport({ ...FRESH, signIn: 'none', secrets: undefined }).left).toBe(2)
     const done = setupReport({ ...FRESH, secrets: secrets('ANTHROPIC_API_KEY'), problems: [app()] })
