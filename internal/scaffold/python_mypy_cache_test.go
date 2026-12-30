@@ -38,7 +38,7 @@ func TestPythonCheckKeepsNoMypyCache967(t *testing.T) {
 	t.Parallel()
 	const standard = "python-standard"
 	typ, sides := standardCombo(t, standard)
-	for _, name := range []string{model.CIGiteaActions, model.CIGitHubActions, model.CIGitLabCI} {
+	for _, name := range model.CINames() {
 		ci, err := model.CIByName(name)
 		if err != nil {
 			t.Fatal(err)
