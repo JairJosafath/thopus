@@ -51,6 +51,23 @@ func (g *Git) MisuseOutsideAccount(name, what string) {
 	}
 }
 
+// BackUpOutsideAccount keeps the account name as it is, and returns what puts it
+// back, as a host restored from a backup has it.
+func (g *Git) BackUpOutsideAccount(name string) (restore func()) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	kept := *g.s.accountState().outside[name]
+	return func() {
+		g.s.mu.Lock()
+		defer g.s.mu.Unlock()
+		back := kept
+		g.s.accountState().outside[name] = &back
+		if back.token != "" {
+			g.s.logins[back.token] = name
+		}
+	}
+}
+
 // outsideOf is the Agent's account that isn't closed, else a closed one, else nil.
 // g.s.mu is held.
 func (g *Git) outsideOf(uid string) *outsideAccount {

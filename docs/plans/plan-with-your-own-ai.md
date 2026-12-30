@@ -274,7 +274,7 @@ What the step settled, for the steps after it:
 | `Task.status.approval` | The record of the approval, which exists: `require: Person`, `commit`, `approvedBy`. Step 5 applies a plan with an outside run only when `commit` is the plan's and `approvedBy` is set |
 
 **The role needs nothing.** `agents/status` came with `status.image` (#941). Changing an Agent for the finalizer, and reading and
-deleting a Secret, are in it too. So there is no `agent_connect.go` before step 7.
+deleting a Secret, are in it too. So there was no `agent_connect.go` before step 7.
 
 ### 2. The rules
 
@@ -354,6 +354,27 @@ at an `OutsideAccountRefused`. It gives and takes access with `GiveWriteAccess` 
 - **What:** a reconciler for external Agents: the account, its code, *New code*, *Stop*, and the finalizer that closes it.
 - **Files:** `internal/controller/agent_connect.go`, `cmd/main.go`.
 - **Done when:** envtest shows the Secret gone after use and after an hour, and an unmarked account refused with a reason in the Agent's status.
+- **Done.** `internal/model/agent_connect.go` decides one look from what is recorded and what the host has; the reconciler does that one step.
+  A unit test has the operator die at each of its calls, before and after the call took effect, and compares how the story ends.
+
+What the step settled, for steps 6, 8, 10 and 11:
+
+| Question | Choice | Why |
+| --- | --- | --- |
+| When does the code's Secret go? | Right after the account is made with it; also when it is refused, replaced or an hour old, and at *Stop* and deletion, whatever the host does | The operator needs the code for one call, so keeping it until it is used only gives others time to read it. The hour counts from when the Secret was made |
+| What may the Secret be? | Named `ui-…`, `Opaque`, with the key `code` alone and 32 characters or more. Another is left alone: `CodeRefused` | The operator deletes it. A Secret that is missing isn't recorded as taken up, as it may still come; what was connected before is ended all the same |
+| What if the operator stops half way? | The code's name, its end and the account are in the status before the host hears the code. The Secret goes before an account is closed | The next look then knows whose code the host has, and never opens a closed account with an old code |
+| Which Git host? | The project's oldest GitProvider that makes such accounts. The account is looked for, and closed, on each | A project can have more than one. One that can't be asked counts as a failure, as it may have the account |
+| What on a host that makes none? | The code is deleted unused, and the account is its holder's: `WaitingForSign`, then `Connected` once `status.external.lastSignAt` is set | Nothing takes a code there. This step never writes `lastSignAt`: step 6 does, when the account claims or renews, and that wakes this reconciler |
+| Who may have the name? | `model.AccountClaimed` before the account is opened. Once it is this Agent's on the host, another Agent that names it changes nothing | Otherwise anyone who may make an Agent could end another's connection |
+| What does a failing host do? | `HostNotReached`, tried again each 30 seconds. An Agent that is connected stays so, except when the look was to end it | An outage of the Git host says nothing about the connection. The code's Secret still goes at its hour |
+| Who gets work and access? | Not an Agent that is stopped, or that asked for an account the operator didn't make or has refused: `ExternalNotAllowed`. One whose code isn't used yet may be named | The name could be somebody else's account. The Units take the access away as they do for an Agent that leaves its Crew |
+| What of a deleted Agent? | The finalizer `factory.thopus.io/outside-account` holds it until its account is closed, for 10 minutes at most or until the namespace goes; then an `OutsideAccountLeft` Event names the account | As a deleted Unit does. An account the operator didn't make has no finalizer |
+
+**A restored Git host** is held to what is due every 10 minutes. One case it can't see: a backup from before a *New code* holds the older
+connection's token, and the port doesn't tell one token from another. After a restore, press *New code* or *Stop*.
+
+**A run that is under way** when its Agent is stopped loses its access and its token here; ending the run's record is step 6's for a plan.
 
 ### 8. The client
 

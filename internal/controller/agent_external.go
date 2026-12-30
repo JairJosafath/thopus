@@ -24,6 +24,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -83,6 +84,9 @@ func externalRefused(ctx context.Context, c client.Client, ns string, spots []mo
 			return "", nil, err
 		}
 		isOutside, refused := model.ExternalRun(spot.Spot, externalAgent(&agent), hasIssue)
+		if refused == "" && isOutside {
+			refused = notConnectable(&agent)
+		}
 		if refused != "" {
 			return refused, nil, nil
 		}
@@ -91,6 +95,40 @@ func externalRefused(ctx context.Context, c client.Client, ns string, spots []mo
 		}
 	}
 	return "", outside, nil
+}
+
+// notConnectable says why an external Agent gets no work and no access, ""
+// when it may: it is stopped, or it asked for an account (#962) that the
+// operator didn't make, and so may be somebody else's, or refused since. One
+// whose code isn't used yet may have both: they wait for it.
+func notConnectable(agent *factoryv1beta1.Agent) string {
+	ext, status := agent.Spec.External, agent.Status.External
+	if ext == nil {
+		return ""
+	}
+	if ext.Stopped {
+		return fmt.Sprintf("Agent %s is stopped", agent.Name)
+	}
+	if ext.CodeSecretRef == nil {
+		return ""
+	}
+	reason := ""
+	if c := apimeta.FindStatusCondition(agent.Status.Conditions, factoryv1beta1.ConditionConnected); c != nil {
+		reason = c.Reason
+	}
+	holders := status != nil && !status.AccountMade && (reason == factoryv1beta1.ReasonWaitingForSign ||
+		reason == factoryv1beta1.ReasonAgentConnected)
+	if status == nil || !strings.EqualFold(status.Account, ext.Account) || !status.AccountMade && !holders ||
+		reason == factoryv1beta1.ReasonAccountRefused {
+		return fmt.Sprintf("Agent %s has no account %s that the operator made for it; its condition Connected says why",
+			agent.Name, ext.Account)
+	}
+	return ""
+}
+
+// connectableChanged reports whether notConnectable's answer did.
+func connectableChanged(old, cur *factoryv1beta1.Agent) bool {
+	return (notConnectable(old) == "") != (notConnectable(cur) == "")
 }
 
 // stopsOutside stops a Task that names an external Agent where it may not
@@ -218,13 +256,15 @@ func crewNames(ctx context.Context, c client.Reader, ns, unit string, spot model
 }
 
 // agentCreateDeleteOrExternal passes an Agent's creation and deletion, and a
-// change to its spec.external: the roles it lists decide where it may stand.
+// change to its spec.external or to whether it may have work: the roles it
+// lists and its account decide where it may stand.
 func agentCreateDeleteOrExternal() builder.WatchesOption {
 	return builder.WithPredicates(predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
 			old, okOld := e.ObjectOld.(*factoryv1beta1.Agent)
 			cur, okNew := e.ObjectNew.(*factoryv1beta1.Agent)
-			return okOld && okNew && !equality.Semantic.DeepEqual(old.Spec.External, cur.Spec.External)
+			return okOld && okNew && (!equality.Semantic.DeepEqual(old.Spec.External, cur.Spec.External) ||
+				connectableChanged(old, cur))
 		},
 		GenericFunc: func(event.GenericEvent) bool { return false },
 	})
@@ -239,7 +279,7 @@ func agentCreateDeleteExternalOrImage() builder.WatchesOption {
 			old, okOld := e.ObjectOld.(*factoryv1beta1.Agent)
 			cur, okNew := e.ObjectNew.(*factoryv1beta1.Agent)
 			return okOld && okNew && (!equality.Semantic.DeepEqual(old.Spec.External, cur.Spec.External) ||
-				(old.Spec.Image == "") != (cur.Spec.Image == ""))
+				connectableChanged(old, cur) || (old.Spec.Image == "") != (cur.Spec.Image == ""))
 		},
 		GenericFunc: func(event.GenericEvent) bool { return false },
 	})

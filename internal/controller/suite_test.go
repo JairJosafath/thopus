@@ -592,6 +592,8 @@ func setupReconcilers(mgr ctrl.Manager) error {
 				model.TestEnvMemberAWS: envAWSFake, model.TestEnvMemberDeviceFarm: envDeviceFarmFake},
 			EnvironmentRecheck: time.Second, ExternalRecheck: time.Second, Fence: suiteFence, AgentImage: testAgentImage},
 		&AgentReconciler{Client: c, APIReader: mgr.GetAPIReader(), AgentImage: testAgentImage},
+		&AgentConnectReconciler{Client: c, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake},
+			Recorder: mgr.GetEventRecorder("agent-connect"), Recheck: time.Second, CloseTimeout: testBotDeleteTimeout, Now: connectNow},
 		&ProblemReconciler{Client: planProblems.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake},
 			Recorder: mgr.GetEventRecorder("problem"), NeedsInputRecheck: time.Second, SuggestionsRecheck: time.Second, PlanCheckTimeout: 3 * time.Second,
 			BotDeleteTimeout: testBotDeleteTimeout, SharedSecrets: []string{sharedToken}, SourceNamespace: operatorNamespace,

@@ -180,12 +180,11 @@ type AgentStatus struct {
 	Image string `json:"image,omitempty"`
 
 	// external is what the operator knows of an external Agent's connection.
-	// Planned (#962): nothing sets it yet.
 	// +optional
 	External *AgentExternalStatus `json:"external,omitempty"`
 
 	// conditions: Connected, for an external Agent, says whether its person's
-	// AI is connected, and why not. Planned (#962): nothing sets it yet.
+	// AI is connected, and why not.
 	// +listType=map
 	// +listMapKey=type
 	// +optional
@@ -209,7 +208,7 @@ type AgentExternalStatus struct {
 	AccountMade bool `json:"accountMade,omitempty"`
 
 	// codeSecret names the Secret of the last code the operator took up. The
-	// operator deletes the Secret once the code is used or over, and spec keeps
+	// operator deletes the Secret once the account is made with it, and spec keeps
 	// its name: another name in spec.external.codeSecretRef is a new code.
 	// +kubebuilder:validation:MaxLength=253
 	// +optional
@@ -246,6 +245,12 @@ const (
 	// ReasonAccountRefused: the operator doesn't use the account, such as one that
 	// exists and that it didn't make; the message says why.
 	ReasonAccountRefused = "AccountRefused"
+	// ReasonCodeRefused: the Secret that codeSecretRef names is no one-time code's.
+	ReasonCodeRefused = "CodeRefused"
+	// ReasonHostNotReached: the Git host couldn't be asked, or failed, so the
+	// account isn't yet what it should be; the message says why, and the operator
+	// tries again.
+	ReasonHostNotReached = "HostNotReached"
 	// ReasonAgentStopped: spec.external.stopped ended the connection.
 	ReasonAgentStopped = "Stopped"
 )
@@ -301,20 +306,20 @@ type AgentExternal struct {
 
 	// codeSecretRef names the Secret that holds, under the key code alone, the
 	// one-time code its person connects the agent with. On the chart's Git host
-	// the operator makes the account with it, and deletes the Secret once the
-	// code is used or an hour old; a new code is a new Secret. So it can only be
+	// the operator makes the account with it, and deletes the Secret then, or once
+	// it is an hour old, when the code is over; a new code is a new Secret. So it can only be
 	// a Secret that a code is stored in, ui-<8 to 40 small letters and digits>,
-	// never a token's, which has its address in its name. Planned (#962): nothing
-	// reads it yet.
+	// never a token's, which has its address in its name.
 	// +kubebuilder:validation:XValidation:rule="self.name.matches('^ui-[a-z0-9]{8,40}$')",message="codeSecretRef names a one-time code's Secret, ui-<8 to 40 small letters and digits>: the operator deletes it"
 	// +optional
 	CodeSecretRef *LocalRef `json:"codeSecretRef,omitempty"`
 
-	// stopped ends the connection: the agent's run, its access and, for an
-	// account the operator made, its token. Any person who may change Agents may
-	// set it, and only delegateOf may take it away. Planned (#962): nothing
-	// reads it yet, so to end a connection today, take the Agent out of its Crews
-	// and end its token on the Git host.
+	// stopped ends the connection: no work goes to the agent, its access to the
+	// Units' repositories is taken away and, for an account the operator made, its
+	// token is ended and the account locked. Any person who may change Agents may
+	// set it, and only delegateOf may take it away; connecting again takes a new
+	// code. The token of an account that the operator didn't make is its holder's
+	// to end, on the Git host.
 	// +optional
 	Stopped bool `json:"stopped,omitempty"`
 }
