@@ -335,6 +335,7 @@ With an [outside agent](../guides/external-agents.md#when-it-doesnt-work):
 | `AccountNotFound`, `AccountInUse`, `AccountIsOperators`, `AccountAlreadyWrites`, `AccountAdministers` | Unusable account: use another, or remove the extra right. |
 | `ExternalNotAllowed` | Not a job for an outside agent. |
 | `AgentLeftCrew` | No crew names the agent for this job any more. Name it again before the time in the message, or the crew's present agent takes over. On `AgentNamed` False: since when. |
+| `Named` | `AgentNamed` True. A crew names the outside agent for this job. Nothing to do. |
 | `PersonMerges`, `NotBuilt`, `OfferHeld` | The program that runs the Task doesn't do this step itself, or not yet. |
 
 ## A Task that ended
