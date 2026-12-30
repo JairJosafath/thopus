@@ -111,37 +111,51 @@ export function delegatesOf(agents: Agent[], person: string | undefined): Agent[
 /** Who may do what here, as far as the UI server says. */
 export function accessRows(session: {
   signIn: SignInState
+  /** People sign in with the built-in account, not with a provider (#934). */
+  builtIn?: boolean
   actions: boolean
   keys: boolean
 }): { key: string; label: string; text: string }[] {
-  const { signIn, actions, keys } = session
+  const { signIn, builtIn, actions, keys } = session
   const people = signIn !== 'none'
   return [
     {
       key: 'signIn',
       label: 'Signing in',
-      text: people
-        ? 'People sign in with your sign-in provider, and what they do is recorded under their name.'
-        : 'Nobody signs in. Whoever can open this address sees everything here.',
+      text: builtIn
+        ? 'One person, with a password. Whoever can open this address can read everything here; changing something takes the sign-in.'
+        : people
+          ? 'People sign in with your sign-in provider, and what they do is recorded under their name.'
+          : 'Nobody signs in. Whoever can open this address sees everything here.',
     },
     {
       key: 'ideas',
       label: 'Entering an idea',
-      text: people ? 'Whoever is signed in and allowed to.' : 'Whoever can open this address.',
+      text: builtIn
+        ? 'Whoever is signed in.'
+        : people
+          ? 'Whoever is signed in and allowed to.'
+          : 'Whoever can open this address.',
     },
     {
       key: 'actions',
       label: 'Changing apps and crews',
       text: !actions
         ? 'Turned off here.'
-        : people
-          ? 'Whoever is signed in and in a group that may.'
-          : 'Whoever can open this address: thopus makes each change under its own name.',
+        : builtIn
+          ? 'Whoever is signed in.'
+          : people
+            ? 'Whoever is signed in and in a group that may.'
+            : 'Whoever can open this address: thopus makes each change under its own name.',
     },
     {
       key: 'keys',
       label: 'Setting model keys',
-      text: keys ? 'Whoever is signed in and in a group that may.' : 'Whoever installed thopus, not from this page.',
+      text: keys
+        ? builtIn
+          ? 'Whoever is signed in. Nobody can read a key back.'
+          : 'Whoever is signed in and in a group that may.'
+        : 'Whoever installed thopus, not from this page.',
     },
   ]
 }

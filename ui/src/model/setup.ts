@@ -59,6 +59,8 @@ export interface SetupInput extends Pick<
   /** Unset when the page may not read them: then nothing is said of the Git host. */
   gitProviders?: GitProvider[]
   signIn: SignInState
+  /** People sign in with the built-in account: one person, and no provider (#934). */
+  builtIn?: boolean
   /** The Secrets the page takes keys for, and the keys each holds; unset when it can't tell. */
   secrets?: CredentialSecret[]
   /** The open project: looked at first. */
@@ -296,10 +298,10 @@ function extras(input: SetupInput): SetupExtra[] {
       key: 'people',
       title: 'Let more people in',
       detail:
-        input.signIn === 'none'
+        input.signIn === 'none' || input.builtIn
           ? 'Needs your sign-in provider and an address. Whoever runs the install does it.'
           : 'People sign in with your sign-in provider.',
-      done: input.signIn !== 'none',
+      done: input.signIn !== 'none' && !input.builtIn,
       section: 'access',
     },
   ]

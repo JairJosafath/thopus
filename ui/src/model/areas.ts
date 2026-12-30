@@ -9,7 +9,7 @@
 import { capitalized, KIND_WORDS, WORDS } from './words'
 
 export type Area =
-  'decisions' | 'problems' | 'health' | 'agents' | 'cost' | 'kubernetes' | 'about' | 'settings' | 'account'
+  'decisions' | 'problems' | 'health' | 'agents' | 'cost' | 'kubernetes' | 'about' | 'settings' | 'account' | 'signin'
 
 /**
  * The areas a home replaced: a link to one opens it (redirectArea). The
@@ -124,6 +124,12 @@ export const AREAS: { key: Area; label: string; about: string; group: AreaGroup 
     about: 'For you alone: who you are here, how the pages look, and what acts in your name',
     group: 'person',
   },
+  {
+    key: 'signin',
+    label: 'Sign in',
+    about: 'The password of this thopus, and the first time its setup code',
+    group: 'person',
+  },
 ]
 
 /** A section of Settings or Account settings: its address is the area with tab=<key>. */
@@ -152,7 +158,7 @@ export type AccountSection = 'profile' | 'preferences' | 'agents'
 
 /** The sections of Account settings, all on one page; tab= goes to one. */
 export const ACCOUNT_SECTIONS: Section<AccountSection>[] = [
-  { key: 'profile', label: 'Profile & sign-in', about: 'Who you are here, and signing out' },
+  { key: 'profile', label: 'Profile & sign-in', about: 'Who you are here, the password, and signing out' },
   { key: 'preferences', label: 'Preferences', about: 'Role, appearance, density, sidebar and Advanced mode' },
   { key: 'agents', label: 'Agents acting for you', about: 'Agents outside thopus that work in your name' },
 ]
@@ -164,7 +170,7 @@ export function sectionOf<K extends string>(sections: Section<K>[], tab: string 
 
 /** Whether the area is about the factory or the person as a whole: it shows no project and no scope. */
 export function hasNoScope(area: Area): boolean {
-  return area === 'about' || area === 'settings' || area === 'account'
+  return area === 'about' || area === 'settings' || area === 'account' || area === 'signin'
 }
 
 /** The label of the group an area sits in, for the breadcrumb; none for Decisions, About and the settings. */
