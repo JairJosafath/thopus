@@ -376,8 +376,8 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `settingsGroups`; the policies of [Credentials in a project](#credentials-in-a-project) and of
   decisions 2 and 4; the removal of unused Secrets.
 - **Stricter than the text above:** a Secret's name says which address it is for, as the rule for a change alone lets a
-  person name a stored Secret in a new entry. An `argoCD` target, and a GitProvider's `ci` and `packages`, stay with who
-  can read Secrets. The names are in [design.md](../design.md).
+  person name a stored Secret in a new entry. An `argoCD` target, a GitProvider's `ci` and `packages` and the address of
+  one that has them, and the host of a Chat that is there stay with who can read Secrets. The names are in [design.md](../design.md).
 - **Files:** `config/policy/settings_*.yaml`, `config/ui/`, `config/rbac/`, `internal/controller/project_ui_settings.go` and
   `project_ui_secrets.go`, `dist/chart/` (the UI's templates and the generated copies).
 - **Done when:** envtest has each refused case (another type of Secret, a changed address with the old Secret, an image, an environment variable, a

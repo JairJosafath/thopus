@@ -154,11 +154,11 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		}
 		// A Problem gets its Project from its first round, whose planner needs
 		// the shared pull Secret, so an opted-in namespace is shared into before.
-		recheck, err := r.shareBeforeProject(ctx, req.Namespace)
+		settings, err := r.settingsBeforeProject(ctx, req.Namespace)
 		if err != nil {
 			return ctrl.Result{}, err
 		}
-		settings, err := r.settingsBeforeProject(ctx, req.Namespace)
+		recheck, err := r.shareBeforeProject(ctx, req.Namespace)
 		return ctrl.Result{RequeueAfter: soonestRecheck(recheck, settings)}, err
 	}
 	if err != nil {
@@ -186,6 +186,13 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		"NameMatches", "")
 	r.Fence.setProjectCondition(&project, status)
 
+	// First, before anything that a holder of the grant could make fail: taking it
+	// back waits for nothing.
+	settings, settingsRecheck, err := r.ensureUISettings(ctx, project.Namespace, &project)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	reportSettings(&project, status, settings)
 	if err := r.adoptChildren(ctx, &project); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -195,11 +202,6 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if err := r.ensureUIPodReader(ctx, &project); err != nil {
 		return ctrl.Result{}, err
 	}
-	settings, settingsRecheck, err := r.ensureUISettings(ctx, project.Namespace, &project)
-	if err != nil {
-		return ctrl.Result{}, err
-	}
-	reportSettings(&project, status, settings)
 	if err := r.ensureAgentNetwork(ctx, &project); err != nil {
 		return ctrl.Result{}, err
 	}
