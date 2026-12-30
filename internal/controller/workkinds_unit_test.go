@@ -56,6 +56,9 @@ var problemReaders = map[string]string{
 	// A Problem's spec.dailyBudgetUSD stops the runs of its whole app (#755):
 	// money, not what a Unit's work is.
 	"taskTurn.appBudget": "a Problem's daily budget",
+	// Its spec.crewDefaults are limits on the whole app too: a Crew that has no
+	// approval rules or cost cap of its own has the Problem's (#994).
+	"followedDefaults": "the rules and the cost cap a Crew has from its Problem",
 }
 
 // contextAPI are the model's names for the open context: a work kind uses
