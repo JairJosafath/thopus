@@ -1,10 +1,10 @@
-// The file for an outside agent's machine (#942), held to testdata/outside/cluster.yaml, which
+// The file for an outside agent's machine (#942), held to cmd/thopus/testdata/cluster.yaml, which
 // TestTheUIsFileIsRead942 (cmd/thopus) gives to the real client.
 
 import { describe, expect, it } from 'vitest'
 import type { Agent, Crew, GitProvider, Unit } from '../k8s/types'
 import { clusterFile, folderCommands, hostAddress, hostsOf } from './agentFile'
-import kept from './testdata/outside/cluster.yaml?raw'
+import kept from '../../../cmd/thopus/testdata/cluster.yaml?raw'
 
 const ns = 'webshop'
 const token = crypto.randomUUID()
