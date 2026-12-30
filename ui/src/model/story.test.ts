@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { demoStory } from '../demo/fixture'
+import { PROJECT_DAY_SPENT, projectDaySpent } from '../demo/projectBudget'
 import { removalWait, SETUP_FAULTS, setupFault } from '../demo/setupFault'
 import type { StoryData } from '../k8s/sources'
 import type { Problem, ProblemPhase } from '../k8s/types'
@@ -233,5 +234,32 @@ describe('costLine: one cost line per app', () => {
     const webshop = problem(d, 'webshop')
     const elsewhere = d.tasks.map((t) => ({ ...t, metadata: { ...t.metadata, namespace: 'other' } }))
     expect(appCostMilliUSD(webshop, d.units, elsewhere)).toBe(webshop.status?.costMilliUSD ?? 0)
+  })
+})
+
+describe('an app whose project spent its daily budget (#943)', () => {
+  const spent = (name: string, task: string, phase: ProblemPhase = 'Planning') =>
+    storyOf(
+      demo((d) => {
+        inPhase(name, phase)(d)
+        projectDaySpent(d, [task])
+      }),
+      name,
+      true,
+    )
+
+  it('says what it waits for, how much and until when, and asks nothing of its own', () => {
+    expect(spent('webshop', 'orders-api-13')).toMatchObject({
+      now: 'Waiting: today’s budget of its project is spent.',
+      means: `${PROJECT_DAY_SPENT}.`,
+      next: 'Nothing to do: it goes on by itself then.',
+      yours: false,
+      tone: 'waiting',
+    })
+  })
+
+  it('leaves an app none of whose work waits, and one that failed, as they are', () => {
+    expect(spent('loyalty-points', 'orders-api-13').now).not.toMatch(/budget/)
+    expect(spent('webshop', 'orders-api-13', 'Failed').now).not.toMatch(/budget/)
   })
 })
