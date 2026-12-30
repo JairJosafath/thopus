@@ -281,6 +281,25 @@ deleting a Secret, are in it too. So there is no `agent_connect.go` before step 
 - **Files:** `internal/model/{external,task,outside_offer}.go`, new `plan_proposal.go` and `plan_outside.go` there, and their tests.
 - **Done when:** the first row of [the tests](#7-tests) passes, and the spot is still refused by the switch that step 6 turns.
 
+What the step settled, for steps 5 and 6:
+
+| Name in `internal/model` | What it is, and why so |
+| --- | --- |
+| `planOutside` | The switch that step 6 turns. Until then `ExternalRun` refuses a planner as before |
+| `PlanNotOffered`, `TendMode` | A tending round, a pass and a template's draft are never offered. With a planner outside, failed issues are tended as with autopilot `Off` |
+| `PlannedOutside` | One outside run of the Task is enough: a later try inside goes on from what the branch holds |
+| `TaskFacts.PlanOutside`, `PlanAsks`, `TriesFrom` | The wait. There is no fact for autopilot, so none can shorten it. A plan that only asks something builds nothing, so it doesn't wait. Only a word on the Task ends the wait, nothing on the Git host |
+| `TaskStep.TriesAgain` | A person asked for changes: step 5 records that round, and passes it back as `TriesFrom`. `Task.status` has no field for it yet |
+| `CheckOutsidePlan`, `OutsidePlan` | What only a pass can say is refused. A plan that needs a drafted template isn't refused as a try, as another try can't mend it: its round ends in *Needs input*, and nothing is drafted |
+| `PlanNotApproved` | What `applyRound` asks before it applies anything |
+| `ProposePlan` | `status.proposal`, with the same JSON, so that the 64 KiB are its real size |
+| `OutsideLeftovers` | The questions that nobody looked up, marked so. The proposal shows them, so applying has to write them too. They are the operator's own files and leave the approved commit as it is |
+
+**Removals and effects are never left out.** If the effects don't fit with their reasons, they are named together by what they do, and the last
+line says that the reasons are in the plan's text. If they don't fit even so, the plan is refused, and the planner is told to do fewer:
+nobody approves what they can't be shown. A round can hold at most 50 answers of each kind, and those fit when named, so a round that has to
+answer every request isn't stuck. Parts, issues, questions, choices and context are counted in `leftOut` when they don't fit, filled in that order.
+
 ### 3. The Git hosts
 
 - **What:** the port for the repositories an account may write; for Gitea alone, make, renew and close an account with a mark.

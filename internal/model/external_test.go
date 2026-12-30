@@ -105,3 +105,42 @@ func TestTaskSpots(t *testing.T) {
 		})
 	}
 }
+
+// #962: who may run outside once planners may, a row a role: a planner on a
+// Plan Task with an issue may, what judges others' work never does. Until the
+// switch is turned, a planner is refused as ever.
+func TestExternalRunPlanner962(t *testing.T) {
+	t.Parallel()
+	every := ExternalAgent{Name: "laptop", External: true, Roles: []Spot{SpotImplementer, SpotSpecWriter, SpotTriager, SpotPlanner}}
+	for _, tt := range []struct {
+		spot     Spot
+		hasIssue bool
+		outside  bool
+		refused  string
+	}{
+		{SpotPlanner, true, true, ""},
+		{SpotPlanner, false, false, "needs a Task with an issue"},
+		{SpotImplementer, true, true, ""},
+		{SpotSpecWriter, true, true, ""},
+		{SpotTriager, true, true, ""},
+		{SpotReviewer, true, false, "a reviewer always runs in the cluster"},
+		{SpotVerifier, true, false, "a verifier always runs in the cluster"},
+		{SpotJudge, true, false, "a Scorer's judge always runs in the cluster"},
+		{SpotBenchmark, true, false, "a Benchmark's Agent always runs in the cluster"},
+	} {
+		outside, refused := externalRun(tt.spot, every, tt.hasIssue, true)
+		if outside != tt.outside || !strings.Contains(refused, tt.refused) || (refused == "") != (tt.refused == "") {
+			t.Errorf("#962 %s, issue %v: outside %v, refused %q; want %v, %q", tt.spot, tt.hasIssue, outside, refused, tt.outside, tt.refused)
+		}
+	}
+	unlisted := ExternalAgent{Name: "laptop", External: true, Roles: []Spot{SpotImplementer}}
+	if outside, refused := externalRun(SpotPlanner, unlisted, true, true); outside || !strings.Contains(refused, "do not list planner") {
+		t.Errorf("#962 a planner not listed: outside %v, refused %q", outside, refused)
+	}
+	if outside, refused := externalRun(SpotPlanner, ExternalAgent{Name: "claude"}, true, true); outside || refused != "" {
+		t.Errorf("#962 a planner of the cluster: outside %v, refused %q", outside, refused)
+	}
+	if outside, refused := ExternalRun(SpotPlanner, every, true); outside || !strings.Contains(refused, "a planner always runs in the cluster") {
+		t.Errorf("#962 the switch is on: outside %v, refused %q", outside, refused)
+	}
+}
