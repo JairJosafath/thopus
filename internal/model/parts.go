@@ -412,7 +412,8 @@ func ReadInstalled(files map[string]string) (Installed, error) {
 		for _, e := range side.entries {
 			have.Catalog = append(have.Catalog, CatalogEntry{Side: side.name, Name: e.Name, Description: e.Description,
 				SupportedTypes: e.SupportedTypes, SupportedFrameworks: e.SupportedFrameworks, WiredBy: e.WiredBy,
-				ChecksBeforeRelease: e.ChecksBeforeRelease, DeploysItself: e.DeploysItself, ReadsOperations: e.ReadsOperations})
+				ChecksBeforeRelease: e.ChecksBeforeRelease, DeploysItself: e.DeploysItself, ReadsOperations: e.ReadsOperations,
+				ReleasesFiles: e.ReleasesFiles})
 		}
 	}
 	for _, d := range c.Domains {
