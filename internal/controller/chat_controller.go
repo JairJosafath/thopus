@@ -50,7 +50,8 @@ import (
 type ChatReconciler struct {
 	client.Client
 	Scheme *runtime.Scheme
-	// APIReader reads the Chat's Secret live: the operator caches no Secrets.
+	// APIReader reads the Chat's Secret live, since the operator caches no
+	// Secrets, and the Chat itself while the cache is behind (newest).
 	APIReader client.Reader
 	// ChatHosts builds the ChatHost of a host and bot, by the name of the
 	// host's model.ChatSystem, as cmd/main.go gives the adapters.
@@ -66,6 +67,10 @@ type ChatReconciler struct {
 	// CheckInterval is how often a Ready Chat's rooms are checked; 0 means
 	// 10 minutes.
 	CheckInterval time.Duration
+
+	// newest tells a cache that is behind the reconciler's own last write of a
+	// Chat, whose status it is compared with (#969).
+	newest newestSeen
 }
 
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=chats,verbs=get;list;watch
@@ -79,9 +84,10 @@ type ChatReconciler struct {
 // more.
 func (r *ChatReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	var chat factoryv1beta1.Chat
-	if err := r.Get(ctx, req.NamespacedName, &chat); err != nil {
+	if err := getNewest(ctx, &r.newest, r.Client, r.APIReader, req.NamespacedName, &chat); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	defer r.newest.saw(&chat)
 	status := chat.Status.DeepCopy()
 	check := model.ChatCheck{Chat: chat.Name, Secret: chat.Spec.CredentialsSecretRef.Name}
 	poll := ctrl.Result{RequeueAfter: r.pollInterval()}
