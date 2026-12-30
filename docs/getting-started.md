@@ -90,6 +90,13 @@ Open the UI on <http://localhost:8080>:
 kubectl -n thopus-system port-forward svc/thopus-ui 8080
 ```
 
+[`after v0.34.1`](reference/status.md) To change anything there, sign in. In a second terminal, print
+the link for the first time. Its code works once, for 24 hours, and you choose a password:
+
+```bash
+echo "http://localhost:8080/#setup=$(kubectl -n thopus-system get secret thopus-ui-account -o jsonpath='{.data.setup-code}' | base64 -d)"
+```
+
 ### Watch a first change merge
 
 The Agent `stand-in` follows a script and needs no key. In a second terminal, in the clone:
@@ -126,12 +133,12 @@ set one. From here on agents act for you: read [what is yours then](install/resp
 ```bash
 printf 'Claude token: '; read -rs CLAUDE_TOKEN; echo
 [ -n "$CLAUDE_TOKEN" ] && printf '%s' "$CLAUDE_TOKEN" | kubectl -n thopus-system create secret generic claude-credentials \
-  --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin
+  --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
 unset CLAUDE_TOKEN
 ```
 
 This prints the stored length, never the credential. `NotFound` or no output means that nothing
-is stored. If the command above said `already exists`, use [Replace it](#replace-or-remove-it):
+is stored:
 
 ```bash
 kubectl -n thopus-system get secret claude-credentials \
@@ -140,17 +147,8 @@ kubectl -n thopus-system get secret claude-credentials \
 
 ### Replace or remove it
 
-> [!WARNING]
-> Replacing writes the whole Secret: a key you added for [another model](guides/models.md) is lost unless you give it again.
-
-For an API key, write `ANTHROPIC_API_KEY` here too.
-
-```bash
-printf 'Claude token: '; read -rs CLAUDE_TOKEN; echo
-[ -n "$CLAUDE_TOKEN" ] && printf '%s' "$CLAUDE_TOKEN" | kubectl -n thopus-system create secret generic claude-credentials \
-  --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin --dry-run=client -o yaml | kubectl replace -f -
-unset CLAUDE_TOKEN
-```
+To replace it, run the command that stored it again. A key you added for
+[another model](guides/models.md) stays. To go from a token to an API key, or back, remove it first.
 
 To remove it, delete the Secret `claude-credentials` and revoke the token with Anthropic. For
 one project on another account, see [Give one project its own credential](guides/models.md#give-one-project-its-own-credential).

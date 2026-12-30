@@ -102,8 +102,7 @@ With a sign-in and `ui.credentials`, a person can also set a model key in the Se
   decides. Reads stay the ServiceAccount's.
 - **`account`:** you reach the page through a port-forward and sign in with a password; the first time with the
   setup code from Secret `thopus-ui-account`, which the install makes empty and the server fills. Every write is
-  made as `thopus:owner`, by impersonation. The chart doesn't set it yet
-  ([the plan](../docs/plans/settings-in-the-ui.md), step 5). The server doesn't start with `OIDC_ISSUER_URL` or
+  made as `thopus:owner`, by impersonation. The chart's default. The server doesn't start with `OIDC_ISSUER_URL` or
   `UI_ALLOWED_HOSTS` beside it.
 
 The chart refuses actions on a page with an address of its own and no `ui.auth.oidc`. Setting it up is in

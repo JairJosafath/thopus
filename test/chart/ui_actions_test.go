@@ -44,8 +44,11 @@ const (
 	uiDeploy    = "templates/ui/deployment.yaml"
 	c4Group     = "factory.thopus.io"
 	uiActionsOn = "ui.actions.enabled=true"
-	uiIngress   = "ui.allowedHosts={factory.example.com}"
-	oidcSecret  = "thopus-ui-oidc"
+	// uiAccountOff turns the built-in account off, which signs one person in on a
+	// port-forward by default (#936; ui_account_test.go).
+	uiAccountOff = "ui.auth.account.enabled=false"
+	uiIngress    = "ui.allowedHosts={factory.example.com}"
+	oidcSecret   = "thopus-ui-oidc"
 )
 
 // uiAuthOIDC are the settings ui.auth.oidc needs.
@@ -62,19 +65,21 @@ func withOIDC(sets ...string) []string {
 
 // uiRender is what the chart renders for the UI's writes: each ClusterRole's
 // rules that write (no get, list or watch), the ClusterRoles bound to the
-// UI's ServiceAccount and to groups, and the Deployment's UI_ACTIONS and
-// environment.
+// UI's ServiceAccount, to users and to groups, and the Deployment's UI_ACTIONS
+// and environment.
 type uiRender struct {
 	writes    map[string][]rbacv1.PolicyRule
 	bound     []string
+	users     map[string][]string
 	groups    map[string][]string
 	uiActions string
 	env       map[string]corev1.EnvVar
 }
 
 // TestUIActionsGrantExactlyTheTable renders the chart with ui.actions.enabled
-// off and on, over port-forward and with ui.auth.oidc, and asserts the UI's
-// write rules and bindings exactly (design.md, UI actions).
+// off and on, over port-forward, with ui.auth.oidc and with the built-in
+// account, and asserts the UI's write rules and bindings exactly (design.md,
+// UI actions).
 func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 	t.Parallel()
 	helm := helmBinary(t)
@@ -103,13 +108,29 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 		uiName + "-actions": actions, uiName + "-impersonator": impersonate, uiName + "-credentials": keys,
 	}
 	oidcBound := []string{uiName + "-health", uiName + "-impersonator", uiName + "-reader"}
+	// The built-in account (#936): the same actions, and one name to act as.
+	account := uiRender{
+		writes: map[string][]rbacv1.PolicyRule{
+			uiName + "-actions": actions, uiName + "-credentials": keys,
+			uiName + "-impersonator": {{
+				APIGroups: []string{""}, Resources: []string{"users"}, ResourceNames: []string{uiOwner},
+				Verbs: []string{"impersonate"},
+			}},
+		},
+		bound:     oidcBound,
+		users:     map[string][]string{uiName + "-actions": {uiOwner}},
+		uiActions: "account",
+	}
 	cases := []struct {
 		name string
 		sets []string
 		want uiRender
 	}{
+		{name: "the default: the built-in account", want: account},
+		{name: "the built-in account, whatever actions says", sets: []string{uiActionsOn}, want: account},
 		{
 			name: "actions off",
+			sets: []string{uiAccountOff},
 			want: uiRender{
 				writes: map[string][]rbacv1.PolicyRule{uiName + "-problem-writer": problemWriter},
 				bound:  []string{uiName + "-health", uiName + "-problem-writer", uiName + "-reader"},
@@ -125,7 +146,7 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 		},
 		{
 			name: "actions on over port-forward",
-			sets: []string{uiActionsOn},
+			sets: []string{uiActionsOn, uiAccountOff},
 			want: uiRender{
 				writes:    map[string][]rbacv1.PolicyRule{uiName + "-actions": actions},
 				bound:     append([]string{uiName + "-actions"}, reads...),
@@ -180,6 +201,9 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got.bound, c.want.bound) {
 				t.Errorf("ClusterRoles bound to the ServiceAccount: got %v, want %v", got.bound, c.want.bound)
+			}
+			if len(got.users)+len(c.want.users) > 0 && !reflect.DeepEqual(got.users, c.want.users) {
+				t.Errorf("ClusterRoles bound to users: got %v, want %v", got.users, c.want.users)
 			}
 			if len(got.groups)+len(c.want.groups) > 0 && !reflect.DeepEqual(got.groups, c.want.groups) {
 				t.Errorf("ClusterRoles bound to groups: got %v, want %v", got.groups, c.want.groups)
@@ -350,7 +374,8 @@ func renderUI(t *testing.T, helm string, sets ...string) uiRender {
 	if err != nil {
 		t.Fatalf("helm template: %v\n%s", err, out)
 	}
-	r := uiRender{writes: map[string][]rbacv1.PolicyRule{}, groups: map[string][]string{}, env: map[string]corev1.EnvVar{}}
+	r := uiRender{writes: map[string][]rbacv1.PolicyRule{}, users: map[string][]string{},
+		groups: map[string][]string{}, env: map[string]corev1.EnvVar{}}
 	reader := utilyaml.NewYAMLReader(bufio.NewReader(strings.NewReader(out)))
 	for {
 		doc, err := reader.Read()
@@ -378,6 +403,9 @@ func renderUI(t *testing.T, helm string, sets ...string) uiRender {
 			for _, s := range o.Subjects {
 				if s.Kind == rbacv1.ServiceAccountKind && s.Name == uiName && s.Namespace == releaseNS {
 					r.bound = append(r.bound, o.RoleRef.Name)
+				}
+				if s.Kind == rbacv1.UserKind {
+					r.users[o.RoleRef.Name] = append(r.users[o.RoleRef.Name], s.Name)
 				}
 				if s.Kind == rbacv1.GroupKind {
 					r.groups[o.RoleRef.Name] = append(r.groups[o.RoleRef.Name], s.Name)

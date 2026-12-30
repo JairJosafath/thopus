@@ -10,7 +10,7 @@ Feature status: [Not tested](../reference/status.md).
 | --- | --- |
 | Removes | operator, UI, model proxy, Gitea's pod, shared runners, their Services, roles and policies |
 | Keeps your data | the volume `gitea/gitea-data`, the projects' namespaces with their objects |
-| Keeps definitions and Secrets | the CRDs, `claude-credentials`, Gitea's admin password, the projects' tokens |
+| Keeps definitions and Secrets | the CRDs, `claude-credentials`, the UI's password in `thopus-ui-account`, Gitea's admin password, the projects' tokens |
 | Keeps running | agents' sandboxes and projects' CI runners, which nothing looks after |
 | Keeps elsewhere | `thopus-system`, `gitea`, Agent Sandbox, your deployed apps, the chat homeserver's volume |
 | Removes, with `goCache.storageClass` set | the shared runner's Go cache volume |

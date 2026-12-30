@@ -1,6 +1,8 @@
-# The UI (ui/), in its own namespace. It reads factory.thopus.io
-# resources in every namespace and can change none of them: its ClusterRole has
-# only get, list and watch, and its server proxies only GET.
+# The UI (ui/), in its own namespace. Its ServiceAccount reads
+# factory.thopus.io resources in every namespace and changes none of them: a
+# write is made as thopus:owner, once someone has signed in with the built-in
+# account (ui/account.mjs). An overlay applied over one from before the account keeps
+# ClusterRoleBinding thopus-ui-problem-writer until you delete it.
 #   make ui          build the image, load it into Kind and apply this
 #   make ui-forward  open it on http://localhost:8080
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -23,5 +25,6 @@ labels:
 resources:
 - namespace.yaml
 - rbac.yaml
+- account.yaml
 - deployment.yaml
 - service.yaml

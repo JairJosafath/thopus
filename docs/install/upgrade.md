@@ -92,6 +92,7 @@ Every Deployment is ready, and every GitProvider has a login and `ACCESS` `True`
 | A lower `maxRounds` | running Tasks too |
 | New Standard versions | a pull request per part, which thopus merges |
 | Your own objects | keep working |
+| The UI on `localhost`, from v0.34.1 or older | [asks for a sign-in](../operate/access.md#for-yourself-alone) before it changes anything. `ui.auth.account.enabled: false` keeps the old way |
 | The chart's Agents and catalog | fields the chart sets go back: change them in your settings |
 | Agent `designer`, which older charts made | stays, on its old image. Nothing uses it: `kubectl -n webshop delete agent designer`, unless a crew of yours names it |
 

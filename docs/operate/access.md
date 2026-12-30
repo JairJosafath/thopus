@@ -1,7 +1,7 @@
 # Access and single sign-on
 
-After an install, whoever reaches the UI's port-forward can create apps, and nobody signs in.
-Connect your OpenID Connect provider so people act under their own name.
+After an install, one person signs in on `localhost`, with a password. For more people, or a host name,
+connect your OpenID Connect provider so people act under their own name.
 
 ![You sign in at your own sign-in provider. The UI and Gitea each are a client of it, so one account opens both. In the UI your changes are made as you, and your cluster decides what you may do. In Gitea your groups become teams.](../drawings/one-name.svg)
 
@@ -11,8 +11,10 @@ Feature status: [Tested against fakes](../reference/status.md).
 
 | Who | May do |
 | --- | --- |
-| Anyone who reaches the UI, no sign-in | create, add a request, pause; with `ui.actions.enabled`, every action, **also letting a version into production**. Only approving a spec or a held change, and setting a model key, need sign-in |
-| With sign-in on, signed out or in no group | **read** all the UI shows, change nothing: limit who reaches the host |
+| Anyone who reaches the UI on `localhost`, signed out | **read** all the UI shows, change nothing ([`after v0.34.1`](../reference/status.md)) |
+| The one signed in there, `thopus:owner` | every action, every project; set a model key, which nobody reads back |
+| The same, in v0.34.1 or with `ui.auth.account.enabled: false` | create, add a request, pause; with `ui.actions.enabled`, every action, **also letting a version into production**. Only approving a spec or a held change, and setting a model key, need sign-in |
+| With your provider, signed out or in no group | **read** all the UI shows, change nothing: limit who reaches the host |
 | Anyone who reaches Gitea's host, signed out too | **read** every repository the factory made ([limit it](gitea.md#set-the-address)) |
 | `actionGroups` | every action, every project |
 | `credentialGroups` | set a model key; nobody reads one |
@@ -20,7 +22,11 @@ Feature status: [Tested against fakes](../reference/status.md).
 | `adminGroup` | everything in Gitea |
 | `kubectl` | what your cluster's roles allow; editing a Crew or Agent decides what agents do |
 
-For yourself alone, set `ui.actions.enabled: true` and skip sign-in.
+### For yourself alone
+
+[Get the link](../getting-started.md#1-install-the-factory) and choose a password. Whoever claims it
+first is the owner, so do it right after the install. Lost it, or did someone else claim it? The
+notes that Helm printed have the command that ends every session and makes a new code.
 
 > [!IMPORTANT]
 > Turn sign-in on **before** you give the UI a host name, and keep it on while it has one.
@@ -41,7 +47,7 @@ Whoever can label an issue `status/ready` can start an agent:
 ## What the UI may do
 
 > [!WARNING]
-> With sign-in on, the UI's pod may act as **any** user or group of the cluster. Let as few people into that pod as into the operator's.
+> With your provider, the UI's pod may act as **any** user or group of the cluster; with the password on `localhost`, as `thopus:owner` alone. Let as few people into that pod as into the operator's.
 
 ## Let people act in the UI
 
@@ -91,7 +97,8 @@ without the `ui.` entries.
 
 ## Set model keys from the UI
 
-People you name set the key themselves, and nobody can read it back. You need the sign-in above:
+The owner on `localhost` can already. With your provider, people you name set the key themselves,
+and nobody can read it back:
 
 ```yaml {filename="values.yaml"}
 ui:
