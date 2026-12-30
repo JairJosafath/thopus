@@ -55,7 +55,7 @@ internal/buildinfo/                What a build stamps into the binary: the rele
 features/src/thopus-session/            The thopus-session devcontainer feature, embedded by the operator
 config/crd/bases/*                 Generated CRDs (DO NOT EDIT)
 config/rbac/role.yaml              Generated RBAC (DO NOT EDIT)
-config/policy/                     ValidatingAdmissionPolicies: Project name equals namespace; a Chat's people name only themselves; the chat annotations are a person's own
+config/policy/                     ValidatingAdmissionPolicies: Project name equals namespace; a Chat's people name only themselves; the chat annotations are a person's own; `settings_*.yaml` bound the UI's settings grant
 config/chat/                       thopus-chat's ServiceAccount and RBAC (reads, its ConfigMap, impersonate), by hand: no markers
 config/gitea/                      Gitea for the test environment
 config/samples/                    The samples: webshop/, first-app/, problem/, adopt/ and the GitHub and GitLab overlays (edit these)

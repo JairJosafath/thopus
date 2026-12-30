@@ -30,6 +30,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	admissionv1 "k8s.io/api/admissionregistration/v1"
 	appsv1 "k8s.io/api/apps/v1"
@@ -581,6 +582,14 @@ func (c accountCluster) actAsOwner(ctx context.Context, t *testing.T, uiUser *en
 	approve := func(by string) []byte {
 		return fmt.Appendf(nil, `{"metadata":{"annotations":{"factory.thopus.io/approve-spec":%q,`+
 			`"factory.thopus.io/approve-spec-by":%q}}}`, strings.Repeat("a", 40), by)
+	}
+	// A policy takes a moment to become active after it is made (#531), longer the
+	// more there are (#939), so ask by dry run until it answers.
+	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		if _, err := asOwner.Patch(ctx, "orders-api-1", types.MergePatchType, approve("ada"),
+			metav1.PatchOptions{DryRun: []string{metav1.DryRunAll}}); err != nil {
+			break
+		}
 	}
 	_, err = asOwner.Patch(ctx, "orders-api-1", types.MergePatchType, approve("ada"), metav1.PatchOptions{})
 	wantForbidden(t, "the owner approves in another's name", err)

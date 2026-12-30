@@ -53,7 +53,9 @@ func policyProbes() []policyProbe {
 		model.ChatAnnotationBy(model.ChatAnnotationAnswer): "x"}
 	answered := newProblem(ns, "probe")
 	answered.Spec.TemplateAnswer = templateYes("sha256:" + strings.Repeat("0", 64))
-	return []policyProbe{
+	bounds := settingsProbes(ns)
+	probes := make([]policyProbe, 0, 5+len(bounds))
+	probes = append(probes, []policyProbe{
 		{"project-name-equals-namespace",
 			&factoryv1beta1.Project{ObjectMeta: objectMeta(ns, "not-the-namespace")},
 			"a Project must be named after its namespace", nil},
@@ -64,7 +66,12 @@ func policyProbes() []policyProbe {
 		{"external-agents-by-a-person",
 			externalAgentBy(ns, "probe", "probe@example.com"), refusedDelegate, nil},
 		{"template-answers-by-a-person", answered, refusedAnswer, problemWriter(agentGitOps)},
+	}...)
+	// The operator's own probes of the policies that bound the settings grant.
+	for _, p := range bounds {
+		probes = append(probes, policyProbe{p.policy, p.object, p.refusal, nil})
 	}
+	return probes
 }
 
 // waitForAdmissionPolicies returns once every policy of config/policy

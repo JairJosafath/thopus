@@ -143,6 +143,32 @@ account); empty otherwise. Each must be a Secret's name, and none the account's 
 {{- end }}
 
 {{/*
+Who has the settings grant (docs/plans/settings-in-the-ui.md, step 8), as JSON with
+users and groups: thopus:owner with the built-in account, ui.auth.oidc.settingsGroups
+with oidc and the actions on. Empty when nobody has it, and then nothing of the grant
+renders but the policies. No system: group, which is never what an install means.
+*/}}
+{{- define "thopus.uiSettings" -}}
+{{- $actions := include "thopus.uiActions" . }}
+{{- if eq $actions "account" }}
+{{- dict "users" (list "thopus:owner") "groups" list | toJson }}
+{{- else if eq $actions "oidc" }}
+{{- $prefix := include "thopus.uiOIDC" (list .Values.ui.auth.oidc "groupsPrefix" "oidc:") }}
+{{- $groups := list }}
+{{- range .Values.ui.auth.oidc.settingsGroups | default list }}
+{{- $group := printf "%s%s" $prefix (toString .) }}
+{{- if or (eq (toString .) "") (hasPrefix "system:" $group) }}
+{{- fail (printf "ui.auth.oidc.settingsGroups: %q can't have the settings grant: name a group of people at the issuer" $group) }}
+{{- end }}
+{{- $groups = append $groups $group }}
+{{- end }}
+{{- with $groups | uniq }}
+{{- dict "users" list "groups" . | toJson }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
 A ui.auth.oidc setting, or its default when unset: "" is a setting, so an
 empty prefix stays empty. Takes (list $oidc key default).
 */}}

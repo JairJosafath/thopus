@@ -3147,11 +3147,31 @@ Advanced, with a sentence that says it is at the reader's own risk.
   the Job is done. Until it has run, or when it fails, the account is closed.
 - **Settings are a grant of their own,** beside actions and model keys: a
   ClusterRole bound to `thopus:owner`, or to `ui.auth.oidc.settingsGroups`,
-  empty by default. RBAC, the CRDs and the admission policy decide; the forms enforce
-  nothing.
+  empty by default. RBAC, the CRDs and the admission policies decide; the forms enforce
+  nothing. The operator binds ClusterRole `<ui>-settings` in each project's namespace
+  (`--ui-settings-role`), and only while a dry run shows that the API server enforces
+  all four policies of `config/policy/settings_*.yaml`; it asks again every five minutes, and
+  empties the binding when one is missing. The Project's condition `SettingsGranted` says so. The
+  ClusterRole is the install's, so an uninstall or a rollback ends the grant.
 - **A credential is written and never read.** In a project's namespace the
   person may only create a Secret, never read or change one, and a policy refuses a new
-  address for a stored credential unless the same write brings a new one.
+  address for a stored credential unless the same write brings a new one. The Secret is
+  `Opaque` and immutable, has the one label `factory.thopus.io/made-in=ui`, and is named
+  `ui-<random>.<scheme>.<port>.<host>` for the address its token goes to
+  (`ui-k3v9x2qa.https.443.github.com`), so the policy can hold a new entry to it as well: no
+  policy can read the Secret that a resource names. A chat on the install's own homeserver has
+  `.default`, and a cloudFormation target `.https.443.amazonaws.com`. A Chat doesn't change its
+  host, as whoever runs a homeserver says who wrote a message, and neither does a GitProvider with `ci` or
+  `packages`, whose tokens follow its address. Another `owner`, `repository` or `project` on the same host needs a new
+  Secret too, as a stored token may reach further than what it was used for.
+- **Who the policies hold** is who can't `get` the namespace's Secrets. ServiceAccounts
+  and nodes are held only with the grant, as the seed writes the same kinds.
+- **An unused token goes after a day.** The operator can't list Secrets, so the Project
+  does: an annotation `ui-secrets.factory.thopus.io/<ui-random>` each, whose value is the Secret's
+  name, which the writer sets *before* it makes the Secret. The operator adds one for
+  a Secret that a resource names, and the time since nothing does. It deletes only a Secret with the label,
+  a day old, that no object of the factory and no pod in the namespace names at that moment, and says so in an
+  event `UnusedSecretRemoved`.
 - **A project made in the UI** is a namespace and a Project with
   `spec.starter: Default`; the operator starts the seed for it once.
 - **What a person chose survives an upgrade:** the seed sets no field that the UI wrote.

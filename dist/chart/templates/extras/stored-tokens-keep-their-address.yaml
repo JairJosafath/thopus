@@ -1,0 +1,122 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: {{ include "thopus.resourceName" (dict "suffix" "stored-tokens-keep-their-address" "context" $) }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["factory.thopus.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["gitproviders", "deploytargets", "chats"]
+  variables:
+    - name: machine
+      expression: >-
+        request.userInfo.username.startsWith('system:serviceaccount:') ||
+        request.userInfo.username.startsWith('system:node:')
+    - name: held
+      expression: >-
+        (!variables.machine ||
+        authorizer.group('ui.thopus.io').resource('settings').namespace(request.namespace).check('use').allowed()) &&
+        !authorizer.group('').resource('secrets').namespace(request.namespace).check('get').allowed()
+    - name: kind
+      expression: "request.resource.resource"
+    # Where the token goes: '' for an argoCD target, 'default' for a Chat on the
+    # homeserver the install names.
+    - name: address
+      expression: >-
+        variables.kind == 'gitproviders' ?
+        (has(object.spec.url) && object.spec.url != '' ? object.spec.url : 'https://github.com') :
+        variables.kind == 'chats' ?
+        (has(object.spec.host) && object.spec.host == 'slack' ? 'https://slack.com' :
+        has(object.spec.homeserver) && object.spec.homeserver != '' ? object.spec.homeserver : 'default') :
+        has(object.spec.github) ?
+        (has(object.spec.github.url) && object.spec.github.url != '' ? object.spec.github.url : 'https://github.com') :
+        has(object.spec.gitlab) ?
+        (has(object.spec.gitlab.url) && object.spec.gitlab.url != '' ? object.spec.gitlab.url : 'https://gitlab.com') :
+        has(object.spec.cloudFormation) ? 'https://amazonaws.com' : ''
+    - name: oldAddress
+      expression: >-
+        oldObject == null ? '' :
+        variables.kind == 'gitproviders' ?
+        (has(oldObject.spec.url) && oldObject.spec.url != '' ? oldObject.spec.url : 'https://github.com') :
+        variables.kind == 'chats' ?
+        (has(oldObject.spec.host) && oldObject.spec.host == 'slack' ? 'https://slack.com' :
+        has(oldObject.spec.homeserver) && oldObject.spec.homeserver != '' ? oldObject.spec.homeserver : 'default') :
+        has(oldObject.spec.github) ?
+        (has(oldObject.spec.github.url) && oldObject.spec.github.url != '' ? oldObject.spec.github.url : 'https://github.com') :
+        has(oldObject.spec.gitlab) ?
+        (has(oldObject.spec.gitlab.url) && oldObject.spec.gitlab.url != '' ? oldObject.spec.gitlab.url : 'https://gitlab.com') :
+        has(oldObject.spec.cloudFormation) ? 'https://amazonaws.com' : ''
+    - name: secret
+      expression: "has(object.spec.credentialsSecretRef) ? object.spec.credentialsSecretRef.name : ''"
+    - name: oldSecret
+      expression: >-
+        oldObject != null && has(oldObject.spec.credentialsSecretRef) ? oldObject.spec.credentialsSecretRef.name : ''
+    - name: changed
+      expression: >-
+        oldObject == null || variables.address != variables.oldAddress || variables.secret != variables.oldSecret ||
+        (variables.kind == 'gitproviders' && (object.spec.owner != oldObject.spec.owner ||
+        (has(object.spec.provider) ? object.spec.provider : '') != (has(oldObject.spec.provider) ? oldObject.spec.provider : ''))) ||
+        (variables.kind == 'deploytargets' &&
+        ((has(object.spec.github) && has(oldObject.spec.github) && object.spec.github.repository != oldObject.spec.github.repository) ||
+        (has(object.spec.gitlab) && has(oldObject.spec.gitlab) && object.spec.gitlab.project != oldObject.spec.gitlab.project)))
+    # <scheme>.<port>.<host>, or '' for an address that has none.
+    - name: origin
+      expression: >-
+        variables.address == 'default' ? 'default' :
+        !isURL(variables.address) ? '' :
+        url(variables.address).getScheme() + '.' +
+        (url(variables.address).getPort() != '' ? url(variables.address).getPort() :
+        url(variables.address).getScheme() == 'https' ? '443' : '80') + '.' +
+        url(variables.address).getHostname().lowerAscii()
+  validations:
+    - expression: "!(has(object.metadata.labels) && 'factory.thopus.io/policy-probe' in object.metadata.labels)"
+      message: "probe of stored-tokens-keep-their-address 1"
+      reason: Forbidden
+    - expression: >-
+        variables.kind != 'deploytargets' || !has(object.spec.argoCD) || !variables.held ||
+        (oldObject != null && has(oldObject.spec.argoCD) && object.spec.argoCD == oldObject.spec.argoCD &&
+        variables.secret == variables.oldSecret)
+      message: "spec.argoCD is set and changed only by someone who can read the namespace's Secrets: the operator makes its Applications with its own account"
+      reason: Forbidden
+    - expression: >-
+        variables.kind != 'gitproviders' || !variables.held ||
+        ((has(object.spec.ci) ?
+        (oldObject != null && has(oldObject.spec.ci) && object.spec.ci == oldObject.spec.ci) :
+        (oldObject == null || !has(oldObject.spec.ci))) &&
+        (has(object.spec.packages) ?
+        (oldObject != null && has(oldObject.spec.packages) && object.spec.packages == oldObject.spec.packages) :
+        (oldObject == null || !has(oldObject.spec.packages))))
+      message: "spec.ci and spec.packages are set and changed only by someone who can read the namespace's Secrets: they say where its tokens go"
+      reason: Forbidden
+    - expression: >-
+        variables.kind != 'gitproviders' || oldObject == null || !variables.held ||
+        (!has(object.spec.ci) && !has(object.spec.packages)) ||
+        (variables.address == variables.oldAddress && object.spec.owner == oldObject.spec.owner &&
+        (has(object.spec.provider) ? object.spec.provider : '') == (has(oldObject.spec.provider) ? oldObject.spec.provider : ''))
+      message: "spec.url, provider and owner of a GitProvider with spec.ci or spec.packages are changed only by someone who can read the namespace's Secrets: the tokens those name follow them"
+      reason: Forbidden
+    - expression: >-
+        variables.kind != 'chats' || oldObject == null || !variables.held || variables.address == variables.oldAddress
+      message: "spec.host and homeserver of a Chat are changed only by someone who can read the namespace's Secrets: the people in it trust who runs the server. Make another Chat"
+      reason: Forbidden
+    - expression: >-
+        !variables.held || ((has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
+        (oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []) &&
+        (has(object.metadata.finalizers) ? object.metadata.finalizers : []) ==
+        (oldObject != null && has(oldObject.metadata.finalizers) ? oldObject.metadata.finalizers : []))
+      message: "metadata.ownerReferences and finalizers are set and changed only by someone who can read the namespace's Secrets: they decide what is deleted, and when"
+      reason: Forbidden
+    - expression: >-
+        (variables.kind == 'deploytargets' && has(object.spec.argoCD)) || !variables.changed || !variables.held ||
+        (variables.origin != '' && variables.secret != variables.oldSecret &&
+        variables.secret.matches('^ui-[a-z0-9]{8,40}[.]') &&
+        variables.secret.substring(variables.secret.indexOf('.') + 1) == variables.origin)
+      messageExpression: >-
+        'a new or changed address, owner, repository or Secret needs a new Secret made for this address, named ui-<random>.' +
+        (variables.origin != '' ? variables.origin : '<scheme>.<port>.<host>') + ', not ' +
+        (variables.secret != '' ? variables.secret : 'none') + ': a stored token never goes to a new address'
+      reason: Forbidden

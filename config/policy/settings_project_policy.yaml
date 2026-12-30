@@ -1,0 +1,94 @@
+# A project made in the UI gets a namespace of its own (docs/plans/
+# settings-in-the-ui.md, decision 2), so that nobody claims kube-system with a form:
+# - whoever makes a namespace with the settings grant, and can't update
+#   namespaces, gives it thopus' own labels and nothing else: made-in=ui, by which the
+#   operator knows it, and, if wanted, shared-secrets=true. No Pod Security label, no
+#   annotation, no name that belongs to Kubernetes;
+# - a person who can't update their namespace makes a Project only in one with
+#   made-in=ui, and gives none an owner or a finalizer. ServiceAccounts are not held:
+#   the seed makes the chart's projects.
+#
+# The grant is known by use on projects.ui.thopus.io, a resource that exists in RBAC
+# only and stands beside create on namespaces in ClusterRole <ui>-settings-projects.
+# Nobody else's namespaces are looked at. The label policy-probe, and the chart's copy, dist/
+# chart/templates/extras/projects-in-their-own-namespaces.yaml: see
+# settings_secret_policy.yaml.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: projects-in-their-own-namespaces
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["*"]
+        operations: ["CREATE"]
+        resources: ["namespaces"]
+      - apiGroups: ["factory.thopus.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["projects"]
+  matchConditions:
+    - name: project-or-settings-grant
+      expression: >-
+        request.resource.resource == 'projects' ||
+        authorizer.group('ui.thopus.io').resource('projects').check('use').allowed()
+  variables:
+    - name: labels
+      expression: "has(object.metadata.labels) ? object.metadata.labels : {}"
+    - name: machine
+      expression: >-
+        request.userInfo.username.startsWith('system:serviceaccount:') ||
+        request.userInfo.username.startsWith('system:node:')
+    # A request to make a namespace has no request.namespace.
+    - name: where
+      expression: "request.resource.resource == 'namespaces' ? object.metadata.name : request.namespace"
+    - name: held
+      expression: >-
+        (request.resource.resource == 'namespaces' || !variables.machine ||
+        authorizer.group('ui.thopus.io').resource('settings').namespace(request.namespace).check('use').allowed()) &&
+        !authorizer.group('').resource('namespaces').namespace(variables.where).name(variables.where).
+        check('update').allowed()
+  validations:
+    - expression: "!('factory.thopus.io/policy-probe' in variables.labels)"
+      message: "probe of projects-in-their-own-namespaces 1"
+      reason: Forbidden
+    - expression: >-
+        !(request.resource.resource == 'projects' && variables.held) || ((has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
+        (oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []) &&
+        (has(object.metadata.finalizers) ? object.metadata.finalizers : []) ==
+        (oldObject != null && has(oldObject.metadata.finalizers) ? oldObject.metadata.finalizers : []))
+      message: "metadata.ownerReferences and finalizers are set and changed only by someone who can update the namespace: they decide what is deleted, and when"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'namespaces' || !variables.held ||
+        ('factory.thopus.io/made-in' in variables.labels && variables.labels['factory.thopus.io/made-in'] == 'ui' &&
+        variables.labels.all(k, k in ['factory.thopus.io/made-in', 'kubernetes.io/metadata.name'] ||
+        (k == 'factory.thopus.io/shared-secrets' && variables.labels[k] == 'true')) &&
+        (!has(object.metadata.annotations) || size(object.metadata.annotations) == 0) &&
+        (!has(object.metadata.ownerReferences) || size(object.metadata.ownerReferences) == 0) &&
+        (!has(object.metadata.finalizers) || size(object.metadata.finalizers) == 0))
+      message: "a namespace made with the settings grant must have the label factory.thopus.io/made-in=ui and, if wanted, factory.thopus.io/shared-secrets=true, and no other label, annotation, ownerReference or finalizer"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'namespaces' || !variables.held ||
+        !object.metadata.name.matches('^(kube|openshift)-')
+      message: "a namespace made with the settings grant can't be named kube-... or openshift-...: those are the cluster's"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'projects' || request.operation != 'CREATE' || !variables.held ||
+        (has(namespaceObject.metadata.labels) && 'factory.thopus.io/made-in' in namespaceObject.metadata.labels &&
+        namespaceObject.metadata.labels['factory.thopus.io/made-in'] == 'ui')
+      messageExpression: >-
+        'namespace ' + request.namespace + ' was not made for a project: someone who can\'t update it makes a ' +
+        'Project only in a namespace with the label factory.thopus.io/made-in=ui'
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: projects-in-their-own-namespaces-binding
+spec:
+  policyName: projects-in-their-own-namespaces
+  validationActions: [Deny]

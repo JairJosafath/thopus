@@ -98,6 +98,11 @@ spec:
           # The UI of config/ui reads the agent sandboxes' pods in each project
           # namespace; nowhere else but the factory's own (#1080).
           - --ui-service-account=thopus-ui/thopus-ui
+          # Whom the UI's built-in account signs in may change each project's
+          # settings: the operator binds them to config/ui's ClusterRole there, while
+          # the cluster enforces config/policy's settings_*.yaml.
+          - --ui-settings-user=thopus:owner
+          - --ui-settings-role=thopus-ui-settings
           # The operator issues the webhook certificate into this Secret for
           # config/default's webhook Service (namePrefix thopus-) and
           # patches its CA into the CRDs (docs/plans/done/api-versions.md).

@@ -18,6 +18,7 @@ Feature status: [Tested against fakes](../reference/status.md).
 | Anyone who reaches Gitea's host, signed out too | **read** every repository the factory made ([limit it](gitea.md#set-the-address)) |
 | `actionGroups` | every action, every project |
 | `credentialGroups` | set a model key; nobody reads one |
+| `settingsGroups` | [change every project's settings](#let-people-change-settings); nobody by default ([`after v0.34.1`](../reference/status.md)) |
 | `groupTeamMap` | file issues, review and approve in that Gitea organization |
 | `adminGroup` | everything in Gitea |
 | `kubectl` | what your cluster's roles allow; editing a Crew or Agent decides what agents do |
@@ -110,6 +111,35 @@ ui:
 
 Apply it, then use **Settings**, section **Model keys**. They get `patch` on the listed
 Secrets and no `get`. To undo it, take the group out.
+
+## Let people change settings
+
+[`after v0.34.1`](../reference/status.md) This gives the rights. The forms for them come to **Settings** one by one.
+The owner on `localhost` has them already. With your provider, nobody does until you name a group:
+
+```yaml {filename="values.yaml"}
+ui:
+  auth:
+    oidc:
+      settingsGroups: [factory-admins]
+```
+
+| They may | They may not |
+| --- | --- |
+| make a project, in a new namespace of its own | make one in a namespace that was there, such as `kube-system` |
+| store a token in a project's namespace | read, change or delete one, or make another kind of Secret |
+| connect a Git host, an environment or a chat with a token stored for that address | send a stored token to another address, set up Argo CD, change a Git host's CI and package registries or move one that has them, or move a chat to another server |
+| change an agent's tool, model and limits | set its image, its environment variables, or a key of its own |
+
+The cluster holds them to the right-hand column with four admission policies. The operator gives the
+rights in a project only while it sees all four enforced, and takes them back within about five
+minutes when one is gone: the Project's condition `SettingsGranted` says which.
+
+> [!IMPORTANT]
+> Three of the policies hold for **everyone** who can't read a namespace's Secrets, however they write: for a Git host, an environment, a chat, an agent or a project. If someone edits these with a role of their own, let them read Secrets there, or leave such changes to someone who can.
+
+A token that nothing uses any more is deleted after a day, with an event on the Project. To undo all
+of it, take the group out.
 
 ## Sign in to Gitea with the same account
 

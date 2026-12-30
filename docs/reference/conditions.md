@@ -422,6 +422,9 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Shared` | Project `SecretsShared` True: it uses the install's model credential. |
 | `NotOptedIn` | Project `SecretsShared` False: no label `factory.thopus.io/shared-secrets=true`; right for its own credential. |
 | `SourceMissing` | Project `SecretsShared` False: `thopus-system` lacks the Secret. [Make it](../getting-started.md#2-the-agents-token). |
+| `Granted` | Project `SettingsGranted` True: the people it names may [change the project's settings](../operate/access.md#let-people-change-settings) in the UI. |
+| `PolicyNotEnforced` | Project `SettingsGranted` False: nobody may, as the cluster lacks the admission policies it names. Apply the chart again. |
+| `RoleNotFound` | Project `SettingsGranted` False: the chart's ClusterRole it names is gone. Apply the chart again. |
 | `PoolKept` | Project `CIRunners` True. The runners are there. |
 | `ProviderUnavailable` | Project `CIRunners` False. No answer from the host. Waits. |
 | `UnsupportedCI` | Project `CIRunners` False: none for this host's CI. |
