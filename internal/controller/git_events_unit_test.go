@@ -20,7 +20,11 @@ import (
 	"slices"
 	"testing"
 
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // A Task is found by its repository, its issue, Standard-change issue and
@@ -92,5 +96,30 @@ func TestGitEventsRecordFlips(t *testing.T) {
 	g.forgetDeliveries(key)
 	if _, known := g.deliveries(key); known {
 		t.Error("forgetDeliveries kept the record (#1221)")
+	}
+}
+
+// A delivery reaches the Problem that works in its repository, whatever the
+// repository's name is.
+func TestGitEventOfAProblemWithARepositoryApart(t *testing.T) {
+	t.Parallel()
+	apart := model.ProblemRepositoryApart("apps", "cel-lens")
+	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens")}
+	problem.Spec.GitProviderRef.Name = "forge"
+	problem.Status.RepositoryURL = "https://git.example.com/apps/" + apart
+	task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "cel-lens-plan-1")}
+	task.Spec.ProblemRef = &factoryv1beta1.LocalRef{Name: "cel-lens"}
+	c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(problem, task).
+		WithIndex(&factoryv1beta1.Task{}, indexTaskRepository, func(o client.Object) []string {
+			return taskRepositoryKeys(o.(*factoryv1beta1.Task))
+		}).Build()
+	for repository, want := range map[string]int{apart: 1, model.ProblemRepository("cel-lens"): 0} {
+		e := GitEvent{Namespace: "apps", Provider: "forge", Repository: repository}
+		if got := len(gitEventProblemRequest(c)(t.Context(), e)); got != want {
+			t.Errorf("%s: %d Problems, want %d", repository, got, want)
+		}
+		if got := len(gitEventTaskRequests(c)(t.Context(), e)); got != want {
+			t.Errorf("%s: %d Tasks, want %d", repository, got, want)
+		}
 	}
 }

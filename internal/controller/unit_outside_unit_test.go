@@ -94,7 +94,7 @@ func TestAMovedUnitLeavesWhatAnotherUnitGave(t *testing.T) {
 	t.Parallel()
 	unit := func(name, repository string, state factoryv1beta1.OutsideAccessState) factoryv1beta1.Unit {
 		u := factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", name)}
-		u.Spec.GitProviderRef.Name = "gitea"
+		u.Spec.GitProviderRef.Name = "forge"
 		u.Status.ScaffoldedPlace = &factoryv1beta1.UnitPlace{Repository: repository, Path: name}
 		u.Status.OutsideAccounts = []factoryv1beta1.UnitOutsideAccount{{Agent: "laptop", Account: "outside-dev",
 			State: state}}

@@ -164,9 +164,17 @@ func (r *ProblemReconciler) prepareWorkspace(ctx context.Context, problem *facto
 
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	repo, err := provider.EnsureRepository(gitCtx, model.ProblemRepository(problem.Name),
-		fmt.Sprintf("Problem %s/%s: the planner's workspace", problem.Namespace, problem.Name))
+	repo, err := ensureProblemRepository(gitCtx, provider, problem)
+	if _, taken := needsInputSentence(err); taken {
+		if err := r.leaveRepository(ctx, gitCtx, provider, problem, ports.Repository{}); err != nil {
+			return "", err
+		}
+		problem.Status.RepositoryURL = ""
+	}
 	if err != nil {
+		return "", err
+	}
+	if err := r.leaveRepository(ctx, gitCtx, provider, problem, repo); err != nil {
 		return "", err
 	}
 	if err := writeWorkspace(gitCtx, provider, repo, files); err != nil {
@@ -254,7 +262,7 @@ func (r *ProblemReconciler) deleteBot(ctx context.Context, problem *factoryv1bet
 		return ctrl.Result{}, err
 	} else {
 		gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
-		err := provider.RemoveAgentAccess(gitCtx, provider.Repository(model.ProblemRepository(problem.Name)), user)
+		err := provider.RemoveAgentAccess(gitCtx, provider.Repository(problemRepository(problem)), user)
 		cancel()
 		if refused, ok := errors.AsType[*ports.AgentAccessUnavailable](err); ok {
 			// Not an account the operator made: nobody is told to delete it.

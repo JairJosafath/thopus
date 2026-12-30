@@ -320,9 +320,9 @@ func (r *GitProviderReconciler) hookRepositories(ctx context.Context, gp *factor
 		}
 	}
 	for _, b := range problems.Items {
-		// A Problem written by hand has no repository.
-		if planned(&b) && b.Spec.GitProviderRef.Name == gp.Name {
-			repos = append(repos, model.ProblemRepository(b.Name))
+		// A Problem written by hand has no repository, and a new one none yet.
+		if planned(&b) && b.Spec.GitProviderRef.Name == gp.Name && b.Status.RepositoryURL != "" {
+			repos = append(repos, problemRepository(&b))
 		}
 	}
 	slices.Sort(repos)

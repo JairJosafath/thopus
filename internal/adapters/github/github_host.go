@@ -226,6 +226,27 @@ func failed(what string, status int, data []byte) error {
 	return fmt.Errorf("github: %s failed (HTTP %d): %s", what, status, model.HostErrorText(text))
 }
 
+// RepositoryDescription returns the description of repo on GitHub.
+func (h *host) RepositoryDescription(ctx context.Context, repo ports.Repository) (string, error) {
+	what := "reading repository " + repo.Owner + "/" + repo.Name
+	status, data, err := h.do(ctx, http.MethodGet, h.repoPath(repo), nil)
+	switch {
+	case err != nil:
+		return "", err
+	case status == http.StatusNotFound:
+		return "", fmt.Errorf("github: %s: %w", what, ports.ErrRepositoryNotFound)
+	case status != http.StatusOK:
+		return "", failed(what, status, data)
+	}
+	var body struct {
+		Description string `json:"description"`
+	}
+	if err := json.Unmarshal(data, &body); err != nil {
+		return "", fmt.Errorf("github: %s: unreadable answer", what)
+	}
+	return body.Description, nil
+}
+
 // EnsureRepository returns the owner's repository name, making it, private
 // and empty, when the owner has none: in the organization, or for an owner
 // that is no organization, as the token's user's own.

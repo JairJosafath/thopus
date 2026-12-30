@@ -48,7 +48,7 @@ func TestAnIssueCutFromTheContext813(t *testing.T) {
 	t.Parallel()
 	issue := PlanIssue{Unit: "api", Title: "Take an order", Body: cutIssueBody, About: []string{"take-order"},
 		Check: "make check passes with a test that\npays and one that doesn't"}
-	got, err := readCutShop(cutShopContext()).CutIssue(issue, "shop", "abc123")
+	got, err := readCutShop(cutShopContext()).CutIssue(issue, "problem-shop", "abc123")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestAnIssueCutFromTheContext813(t *testing.T) {
 
 	// #820: an issue that names nothing stays as it was, to the byte.
 	plain := PlanIssue{Unit: "api", Title: "x", Body: cutIssueBody}
-	if got, err := readCutShop(nil).CutIssue(plain, "shop", "abc123"); err != nil || got.Body != cutIssueBody {
+	if got, err := readCutShop(nil).CutIssue(plain, "problem-shop", "abc123"); err != nil || got.Body != cutIssueBody {
 		t.Errorf("an issue without about: became %v\n%s", err, got.Body)
 	}
 }
@@ -81,7 +81,7 @@ func TestAnIssueCutFromTheContext813(t *testing.T) {
 func TestTheCommitACutIssueNames956(t *testing.T) {
 	t.Parallel()
 	cut, err := readCutShop(cutShopContext()).CutIssue(PlanIssue{Unit: "api", About: []string{"take-order"}, Check: "x",
-		Body: "Cut from `web`, in `context/` of `problem-shop` at commit 0ff1ce."}, "shop", "abc123")
+		Body: "Cut from `web`, in `context/` of `problem-shop` at commit 0ff1ce."}, "problem-shop", "abc123")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestACutIssueNamesTheRulesThatDontFit813(t *testing.T) {
 		files["context/"+name+".md"] = "---\nkind: Rule\ncore: rule\nname: " + name + "\nabout: [take-order]\nok: a\nno: b\n---\n" +
 			strings.Repeat("word ", 1200) + "\n"
 	}
-	got, err := readCutShop(files).CutIssue(PlanIssue{Unit: "api", Body: cutIssueBody, About: []string{"take-order"}, Check: "x"}, "shop", "c")
+	got, err := readCutShop(files).CutIssue(PlanIssue{Unit: "api", Body: cutIssueBody, About: []string{"take-order"}, Check: "x"}, "problem-shop", "c")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,7 @@ func TestAChoiceInACutIssue813(t *testing.T) {
 	t.Parallel()
 	files := map[string]string{"context/api-route.md": "---\nkind: Choice\ncore: rule\nname: api-route\ndecides: [route api]\n" +
 		"picks: kubernetes\nover: [\"aws: nobody has an account\"]\nsaid: in our cluster\nunits: [api]\n---\nIt runs beside the pages.\n"}
-	got, err := readCutShop(files).CutIssue(PlanIssue{Unit: "api", Body: cutIssueBody, About: []string{"api"}, Check: "x"}, "shop", "c")
+	got, err := readCutShop(files).CutIssue(PlanIssue{Unit: "api", Body: cutIssueBody, About: []string{"api"}, Check: "x"}, "problem-shop", "c")
 	if err != nil {
 		t.Fatal(err)
 	}

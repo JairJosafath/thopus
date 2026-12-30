@@ -2044,7 +2044,19 @@ deleting it deletes them.
 - **A planner Agent plans each round** (the idea, then each batch of new
   prompts or requests) as a Task, `spec.kind: Plan`, in the Problem's own
   repository, `problem-<name>`, where the operator writes `problem.md`,
-  the current model (`model/units.yaml`) and the catalog. It pushes its
+  the current model (`model/units.yaml`) and the catalog. **That
+  repository is one the operator made for this Problem,** and its description
+  on the Git host says so: `Problem <project>/<name>: the planner's
+  workspace`, written when it is made, as every release did, by no agent's
+  account ever. One that exists and says anything else is left alone and
+  unread, whosever it is, and the Problem gets `problem-<name>-<hash>`, the
+  hash made from its project and name, so two projects that share an owner
+  and a Problem's name each have their own. With both names taken the
+  Problem is `NeedsInput` and names them. Where a person changed the
+  description since, the repository in `status.repositoryURL` stays the
+  Problem's while the first commit on its main is the operator's.
+  `status.repositoryURL` says which repository it is, and everything reads
+  the name there. The planner pushes its
   Units, the issues and its choices (`plan/summary.md`), and, once, the
   Domains the idea is about (`plan/domains.yaml`) when the Problem names
   none.
