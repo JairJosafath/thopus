@@ -41,7 +41,8 @@ numbers and the script are in [runner-memory-953.md](../screenshots/runner-memor
    fewer jobs give that one no more of its limit.
 3. **`RunnerLost` names memory too.** Where the kubelet has the kernel kill a container as a whole, its default with
    cgroup v2, the runner dies with mypy, the log is cut off, and the same cause ends as `RunnerLost`. This and the
-   counter in decision 1 are from Kubernetes' and the kernel's documentation, and weren't tried on a node.
+   counter in decision 1 were read (the kubelet's `singleProcessOOMKill`, the kernel's `memory.events`, containerd's
+   `pkg/oom/v2`) and not tried on a node.
 4. **The default becomes 2 GiB** for `runners.base`, the runner that `python-standard` uses. 1536 MiB passes this
    project with 449 MiB to spare, but the runner's own process isn't in the measurement, and one more package of
    `pyarrow`'s size takes 185. The request stays at 128 MiB.
