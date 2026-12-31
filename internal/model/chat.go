@@ -296,6 +296,10 @@ const (
 	ChatEventTriageQuestion ChatEventKind = "TriageQuestion"
 	// specs
 	ChatEventSpecWaiting ChatEventKind = "SpecWaiting"
+	// ChatEventPlanWaiting is a plan of an agent outside that waits for a
+	// person (#962): a post with a link and no thread, as no message can show
+	// all that is approved. The app's page does, and takes the answer.
+	ChatEventPlanWaiting ChatEventKind = "PlanWaiting"
 	// reviews
 	ChatEventDeployWaiting ChatEventKind = "DeployWaiting"
 	ChatEventReviewVerdict ChatEventKind = "ReviewVerdict"
@@ -332,6 +336,7 @@ var chatRoutes = map[ChatEventKind]ChatRoute{
 	ChatEventTriaged:        {Room: ChatTriage},
 	ChatEventTriageQuestion: {Room: ChatTriage, Thread: true},
 	ChatEventSpecWaiting:    {Room: ChatSpecs, Thread: true},
+	ChatEventPlanWaiting:    {Room: ChatSpecs},
 	ChatEventDeployWaiting:  {Room: ChatReviews, Thread: true},
 	ChatEventReviewVerdict:  {Room: ChatReviews},
 	ChatEventChangeWaiting:  {Room: ChatReviews, Thread: true},

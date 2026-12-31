@@ -146,6 +146,7 @@ export const WORDS = {
  */
 export const DECISION_WORDS: Readonly<Record<string, Noun>> = {
   question: { one: 'Question', many: 'Questions' },
+  planReview: { one: 'Plan', many: 'Plans' },
   specReview: { one: 'Spec', many: 'Specs' },
   heldChange: { one: 'Held change', many: 'Held changes' },
   deploy: { one: 'Deploy', many: 'Deploys' },

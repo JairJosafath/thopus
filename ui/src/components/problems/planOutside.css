@@ -1,0 +1,179 @@
+/* A round planned by a person's own AI (#962): what thopus saw last, and the plan that waits, as a list to read
+   from top to bottom. A stranger wrote its words, so each stays in its own box, however long or odd it is. */
+
+.plan-callout p,
+.plan-contents p,
+.plan-change p {
+  margin: 0;
+}
+
+.plan-callout {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.plan-text,
+.plan-steps {
+  max-width: 72ch;
+  text-wrap: pretty;
+  margin: 0;
+  font: var(--type-body-m);
+  color: var(--text-primary);
+}
+
+.plan-steps {
+  display: grid;
+  gap: var(--space-4);
+  padding-left: var(--space-20);
+}
+
+.plan-steps + .field-hint {
+  margin-top: var(--space-8);
+}
+
+.plan-aside,
+.plan-left-out {
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+/* As wide as its longest choice, so that the arrow stands in it. */
+.plan-change .select-wrap {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+.plan-anew {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.plan-contents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+}
+
+.plan-contents > .problem-panel-head {
+  margin-bottom: 0;
+}
+
+.plan-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+}
+
+.plan-section-title {
+  margin: 0;
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.plan-list,
+.plan-differs {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-m);
+}
+
+.plan-plain {
+  gap: var(--space-8);
+}
+
+.plan-words,
+.plan-list li,
+.plan-criteria li {
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+  white-space: pre-line;
+}
+
+.plan-parts > li,
+.plan-issues > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4) var(--space-12);
+}
+
+.plan-part-name {
+  font: var(--type-mono-s);
+  overflow-wrap: anywhere;
+}
+
+.plan-part-kind,
+.plan-criteria {
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.plan-part-kind::first-letter {
+  text-transform: uppercase;
+}
+
+.plan-criteria summary {
+  color: var(--accent-fg);
+  cursor: pointer;
+}
+
+.plan-criteria ul {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-16);
+}
+
+.plan-differs {
+  gap: var(--space-4);
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.plan-removes > li {
+  padding-left: var(--space-12);
+  border-left: 3px solid var(--status-error-fg);
+}
+
+.plan-knows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  font: var(--type-body-m);
+}
+
+.plan-explorer {
+  min-width: 0;
+}
+
+.plan-change:empty {
+  display: none;
+}
+
+@container (min-width: 640px) {
+  .plan-parts > li {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+
+  .plan-parts > li > :not(.plan-part-name) {
+    grid-column: 2;
+  }
+
+  .plan-issues > li {
+    grid-template-columns: 10rem minmax(0, 1fr) auto;
+  }
+
+  .plan-issues .plan-criteria[open] {
+    grid-column: 2 / -1;
+  }
+}

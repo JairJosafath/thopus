@@ -195,7 +195,7 @@ describe('the demo factory', () => {
 
   it('names a Crew’s Tasks as the operator does, and calls an issue what its Task calls it', () => {
     const { tasks, problems = [] } = demoFactory(NOW)
-    const ofIssues = tasks.filter((t) => t.spec.issue)
+    const ofIssues = tasks.filter((t) => t.spec.issue && t.spec.unitRef)
     for (const t of ofIssues) {
       const kind = { Spec: '-spec', Triage: '-triage' }[t.spec.kind as string] ?? ''
       expect(t.metadata.name).toMatch(new RegExp(`^${t.spec.unitRef?.name}-${t.spec.issue}${kind}(-\\d+)?$`))

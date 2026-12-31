@@ -283,6 +283,7 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
   it('names every kind the approver decides, and the demo has most of them', () => {
     expect(decisionCounts(decisions(demo())).map((c) => c.kind)).toEqual([
       'question',
+      'planReview',
       'specReview',
       'deploy',
       'suggestion',
@@ -360,8 +361,8 @@ describe('one count everywhere (#568, audit finding 1)', () => {
     const cards = story.problems.map((p) => appDecisions(project, NS, p.metadata.name).length)
     const none = project.filter((d) => !d.app).length
     expect(cards.reduce((a, b) => a + b, 0) + none).toBe(project.length)
-    // Today's demo: 12, where Needs you said 5, the Loop 2 and the cards 1 and 2 before #568 (the audit's numbers).
-    expect(project).toHaveLength(12)
+    // Today's demo: 13, where Needs you said 5, the Loop 2 and the cards 1 and 2 before #568 (the audit's numbers).
+    expect(project).toHaveLength(13)
     expect(Object.fromEntries(story.problems.map((p, i) => [p.metadata.name, cards[i]]))).toMatchObject({
       webshop: 8,
       'loyalty-points': 1,

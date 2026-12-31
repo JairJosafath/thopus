@@ -93,6 +93,7 @@ function page(d: StoryData, kind: 'Unit' | 'Crew' | 'Task' | 'Problem', name: st
       unitWriter: none as UnitWriter,
       crewWriter: none as CrewWriter,
       standardWriter: none as StandardWriter,
+      taskWriter: none as TaskWriter,
       settingsWriter: LIVE_SETTINGS,
     }),
     session,

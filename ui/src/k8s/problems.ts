@@ -31,11 +31,13 @@ export interface ProblemOptions {
   layout?: Layout
   /** The Git host its repositories go to, one of the project's by name; unset is the CRD's default, `gitea` (#982). */
   gitHost?: string
+  /** The agent that plans it, one of the project's by name; unset is the CRD's default, `planner` (#962). */
+  planner?: string
 }
 
 /**
  * The Problem to POST: only its name, idea and, when chosen, its autopilot mode,
- * parallel, layout and Git host; the factory fills in the rest.
+ * parallel, layout, Git host and planner; the factory fills in the rest.
  */
 export function problemManifest(namespace: string, name: string, idea: string, options: ProblemOptions = {}): Problem {
   const spec: Problem['spec'] = { idea }
@@ -43,6 +45,7 @@ export function problemManifest(namespace: string, name: string, idea: string, o
   if (options.parallel !== undefined && options.parallel !== '') spec.parallel = options.parallel as number
   if (options.layout) spec.layout = options.layout
   if (options.gitHost) spec.gitProviderRef = { name: options.gitHost }
+  if (options.planner) spec.agents = { planner: { name: options.planner } }
   return {
     apiVersion: `${GROUP}/${VERSION}`,
     kind: 'Problem',
@@ -150,6 +153,15 @@ export function approvalPatch(was: ApprovalRule[], rules: ApprovalRule[]) {
   return [
     { op: 'test', path, value: was },
     { op: 'add', path, value: rules },
+  ]
+}
+
+/** The JSON patch that names another agent that plans an app, as the page read who does (#962). */
+export function plannerPatch(was: string, planner: string) {
+  const path = '/spec/agents/planner'
+  return [
+    { op: 'test', path, value: { name: was } },
+    { op: 'add', path, value: { name: planner } },
   ]
 }
 
@@ -268,6 +280,11 @@ export interface ProblemWriter {
    * it only from a person signed in who may change the project's settings, and refuses it once the list changed.
    */
   setApproval(namespace: string, name: string, was: ApprovalRule[], rules: ApprovalRule[]): Promise<void>
+  /**
+   * Names another agent that plans it, in place of the one the page read (`was`); the UI server takes it only from a
+   * person signed in who may change the project's settings, and only an agent that can plan.
+   */
+  setPlanner(namespace: string, name: string, was: string, planner: string): Promise<void>
   /** Sets what one attempt at an issue may cost in all its crews, sent as given; null takes the limit off. */
   setTaskBudget(namespace: string, name: string, usd: number | string | null): Promise<void>
   /** Sets how often the releases of the crews it made go out, from what the page read (`was`). */
@@ -327,6 +344,10 @@ export class LiveProblemWriter implements ProblemWriter {
 
   async setApproval(namespace: string, name: string, was: ApprovalRule[], rules: ApprovalRule[]): Promise<void> {
     await this.patch(namespace, name, approvalPatch(was, rules))
+  }
+
+  async setPlanner(namespace: string, name: string, was: string, planner: string): Promise<void> {
+    await this.patch(namespace, name, plannerPatch(was, planner))
   }
 
   async setTaskBudget(namespace: string, name: string, usd: number | string | null): Promise<void> {

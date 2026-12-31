@@ -419,6 +419,7 @@ func (b *Bot) news(ctx context.Context, namespace string) ([]model.ChatNews, err
 	for i := range tasks.Items {
 		v := taskView(&tasks.Items[i])
 		v.PageURL = model.ChatPageURL(b.UIURL, namespace, "Task", v.Name)
+		v.AppURL = model.ChatPageURL(b.UIURL, namespace, "Problem", v.App)
 		news = append(news, model.ChatTaskNews(v)...)
 	}
 	for i := range units.Items {
@@ -459,6 +460,9 @@ func taskView(t *factoryv1beta1.Task) model.ChatTaskView {
 		PullURL: s.PullRequestURL, Commit: s.Commit, Message: conditionMessage(s.Conditions, conditionProgressing),
 		Benchmark: t.Spec.Benchmark != nil, NoChange: taskfacts.EndedWithNoChange(t),
 		DoneByStandardChange: taskfacts.EndedByStandardChange(t)}
+	if p := t.Spec.ProblemRef; p != nil {
+		v.App = p.Name
+	}
 	if s.StandardChange != nil {
 		v.StandardChange = int(s.StandardChange.Issue)
 	}

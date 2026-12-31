@@ -12,6 +12,7 @@
 // screenshotted without writing to a cluster.
 
 import { GIFT_CARDS, giftCardsSeen } from './explorerFixture'
+import { demoPlan } from './planOutside'
 import type { StoryData } from '../k8s/sources'
 import type {
   Agent,
@@ -2151,6 +2152,12 @@ export function demoStory(now: number): StoryData {
       },
     },
   ]
+
+  // An app that a person's own AI plans, whose first plan waits for them (#962).
+  const wishLists = demoPlan(now, DEMO_NAMESPACE, GITEA_WEB)
+  agents.push(wishLists.agent)
+  problems.push(wishLists.problem)
+  tasks.push(wishLists.task)
 
   return {
     namespace: DEMO_NAMESPACE,

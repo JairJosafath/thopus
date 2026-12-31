@@ -11,7 +11,7 @@ import { fakeApi } from './fakeApi.mjs'
 
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src')
 
-/** Resolves to `{ demoStory, demoFactory }` of src/demo, and Settings' sections, bundled too. */
+/** Resolves to `{ demoStory, demoPlan, demoFactory }` of src/demo, and Settings' sections, bundled too. */
 export async function loadFixture() {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'c4ui-fixture-'))
   try {
@@ -19,6 +19,7 @@ export async function loadFixture() {
     await writeFile(
       entry,
       `export { demoStory } from ${JSON.stringify(path.join(src, 'demo/fixture.ts'))}\n` +
+        `export { demoPlan } from ${JSON.stringify(path.join(src, 'demo/planOutside.ts'))}\n` +
         `export { demoFactory } from ${JSON.stringify(path.join(src, 'demo/factoryFixture.ts'))}\n` +
         `export { SETTINGS_SECTIONS } from ${JSON.stringify(path.join(src, 'model/areas.ts'))}\n`,
     )
