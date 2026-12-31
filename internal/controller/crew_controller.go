@@ -232,10 +232,22 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	// untilSchedule is how long until the Crew's next schedule is due, 0 with
 	// none.
 	var untilSchedule time.Duration
-	hostDown := func(err error) (ctrl.Result, error) {
-		log.Error(err, "Failed to read the ready issues", "unit", unit.Name)
-		r.wait(&crew, status, "GitHostUnavailable", "Could not read the issues: "+err.Error())
-		setCrewPaused(&crew, status, tasks.Items)
+	// stopped ends a reconcile a tick stopped. With the host down, or a start
+	// refused as the Crew was paused since it was read, what the reconcile did
+	// before, a release tagged or an issue filed, is still written.
+	stopped := func(err error) (ctrl.Result, error) {
+		if hostErr, ok := errors.AsType[*engine.HostError](err); ok {
+			log.Error(hostErr.Err, "Failed to read the ready issues", "unit", unit.Name)
+			r.wait(&crew, status, "GitHostUnavailable", "Could not read the issues: "+hostErr.Err.Error())
+			setCrewPaused(&crew, status, tasks.Items)
+		} else if errors.Is(err, errPaused) {
+			log.Info("Started no Task: the Crew was paused meanwhile")
+			status.Phase = factoryv1beta1.CrewPaused
+			setCondition(&status.Conditions, crew.Generation, ConditionReady, metav1.ConditionTrue, model.CrewPaused,
+				"Paused; not picking up issues")
+		} else {
+			return ctrl.Result{}, err
+		}
 		return ctrl.Result{RequeueAfter: r.poll()}, r.writeStatus(ctx, &crew, status)
 	}
 	if facts.UnitReady {
@@ -278,11 +290,8 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	for _, f := range res.HandBack {
 		log.Error(f.Err, "Failed to hand an issue back", "issue", f.Issue)
 	}
-	if hostErr, ok := errors.AsType[*engine.HostError](err); ok {
-		return hostDown(hostErr.Err)
-	}
 	if err != nil {
-		return ctrl.Result{}, err
+		return stopped(err)
 	}
 	step := res.Step
 	status.ActiveTasks = slices.Clone(step.Active)
@@ -290,11 +299,8 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		status.ActiveTasks = append(status.ActiveTasks, s.Task)
 	}
 	err = triageTick(ctx, rt, host, triage, status, &step)
-	if hostErr, ok := errors.AsType[*engine.HostError](err); ok {
-		return hostDown(hostErr.Err)
-	}
 	if err != nil {
-		return ctrl.Result{}, err
+		return stopped(err)
 	}
 
 	status.Phase = factoryv1beta1.CrewPhase(step.Phase)

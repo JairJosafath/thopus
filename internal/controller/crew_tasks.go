@@ -18,6 +18,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -84,11 +85,44 @@ func (s *crewTaskStore) Tasks(ctx context.Context, unit string) ([]model.CrewTas
 	return out, nil
 }
 
-// Start creates the Task the Crew starts for an issue (crewIssueTask); one
-// that exists already is left as it is.
+// errPaused is a crewTaskStore's refusal to start a Task for a Crew paused since
+// its reconcile read it.
+var errPaused = errors.New("the Crew was paused while its reconcile was under way")
+
+// held is errPaused once the Crew, or the Problem that made it, is paused, both
+// read live. A reconcile reads the Crew once, and then its releases and issues,
+// which can take minutes; and a Problem's pause reaches its Crews only with the
+// Problem's next reconcile. So each start looks again (#1050).
+func (s *crewTaskStore) held(ctx context.Context) error {
+	var crew factoryv1beta1.Crew
+	if err := s.reader.Get(ctx, client.ObjectKeyFromObject(s.crew), &crew); err != nil {
+		return err
+	}
+	if crew.Spec.Paused {
+		return errPaused
+	}
+	name := crew.Labels[factoryv1beta1.LabelProblem]
+	if name == "" {
+		return nil
+	}
+	var problem factoryv1beta1.Problem
+	if err := s.reader.Get(ctx, client.ObjectKey{Namespace: crew.Namespace, Name: name}, &problem); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	if problem.Spec.Paused {
+		return errPaused
+	}
+	return nil
+}
+
+// Start creates the Task the Crew starts for an issue (crewIssueTask), unless
+// it is paused by now (errPaused); one that exists already is left as it is.
 func (s *crewTaskStore) Start(ctx context.Context, unit string, start model.IssueStart) error {
 	if unit != s.unit.Name {
 		return fmt.Errorf("the Crew %s starts Tasks on %s, not %s", s.crew.Name, s.unit.Name, unit)
+	}
+	if err := s.held(ctx); err != nil {
+		return err
 	}
 	task := crewIssueTask(s.crew, s.unit, start)
 	if err := s.writer.Create(ctx, task); err != nil && !apierrors.IsAlreadyExists(err) {
@@ -118,11 +152,15 @@ func (s *crewTaskStore) TriageTasks(ctx context.Context, unit string) ([]model.T
 }
 
 // StartTriage creates the Triage Task model.NextTriage starts: the Crew's
-// triager on the issue, with no reviewer.
+// triager on the issue, with no reviewer, unless the Crew is paused by now
+// (errPaused).
 func (s *crewTaskStore) StartTriage(ctx context.Context, unit string, start model.TriageStart,
 	triager string) error {
 	if unit != s.unit.Name {
 		return fmt.Errorf("the Crew %s starts Tasks on %s, not %s", s.crew.Name, s.unit.Name, unit)
+	}
+	if err := s.held(ctx); err != nil {
+		return err
 	}
 	task := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: s.crew.Namespace, Name: start.Task, Labels: map[string]string{

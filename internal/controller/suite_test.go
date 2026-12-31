@@ -613,7 +613,7 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			ModelProxyURL: testModelProxyURL, SharedList: readTestList,
 			Issues: ports.IssueTrackers{model.TrackerGitHub: trackerFakes, model.TrackerLinear: trackerFakes,
 				model.TrackerJira: trackerFakes}, Now: problemNow, GitEvents: gitEvents},
-		&CrewReconciler{Client: c, Scheme: s, APIReader: secretReader{mgr.GetAPIReader()}, Git: fakeGitClient{gitFake}, PollInterval: time.Second,
+		&CrewReconciler{Client: c, Scheme: s, APIReader: crewReads.reader(secretReader{mgr.GetAPIReader()}), Git: fakeGitClient{gitFake}, PollInterval: time.Second,
 			Recorder: mgr.GetEventRecorder("crew"), Publish: githubFake, Now: crewNow,
 			GoProxy:   goProxyFake.server.URL,
 			Deployers: ports.Deployers{model.DeployMemberGitHub: githubdeploy.New(githubFake)},

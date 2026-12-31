@@ -18,12 +18,14 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/contract"
 )
@@ -64,4 +66,60 @@ func TestCrewTaskStoreContract(t *testing.T) {
 			}
 		},
 	})
+}
+
+// #1050: a Crew read before a pause starts nothing after it, its Problem's
+// pause included, which reaches the Crew only with the Problem's next reconcile.
+func TestCrewTaskStoreHoldsAPauseSetSinceTheCrewWasRead(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		crewPaused, problemPaused, labelled, noProblem, held bool
+	}{
+		"neither paused":                {labelled: true},
+		"the Crew paused":               {crewPaused: true, labelled: true, held: true},
+		"its Problem paused":            {problemPaused: true, labelled: true, held: true},
+		"a Problem that didn't make it": {problemPaused: true},
+		"its Problem gone":              {labelled: true, noProblem: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			read := &factoryv1beta1.Crew{ObjectMeta: objectMeta("apps", "orders-crew"), Spec: factoryv1beta1.CrewSpec{
+				UnitRef:     factoryv1beta1.LocalRef{Name: "orders-api"},
+				Implementer: factoryv1beta1.LocalRef{Name: "implementer"},
+				Reviewer:    factoryv1beta1.LocalRef{Name: "reviewer"}}}
+			if tc.labelled {
+				read.Labels = map[string]string{factoryv1beta1.LabelProblem: "shop"}
+			}
+			now := read.DeepCopy()
+			now.Spec.Paused = tc.crewPaused
+			objects := []client.Object{now}
+			if !tc.noProblem {
+				objects = append(objects, &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "shop"),
+					Spec: factoryv1beta1.ProblemSpec{Paused: tc.problemPaused}})
+			}
+			c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(objects...).Build()
+			store := &crewTaskStore{reader: c, writer: c, crew: read,
+				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api")}}
+
+			want, started := error(nil), 2
+			if tc.held {
+				want, started = errPaused, 0
+			}
+			ctx := context.Background()
+			if err := store.Start(ctx, "orders-api", model.IssueStart{Issue: 1, Task: "orders-api-1", Attempt: 1}); !errors.Is(err, want) {
+				t.Errorf("Start = %v, want %v", err, want)
+			}
+			if err := store.StartTriage(ctx, "orders-api", model.TriageStart{Issue: 2, Task: "orders-api-2-triage",
+				Attempt: 1}, "triager"); !errors.Is(err, want) {
+				t.Errorf("StartTriage = %v, want %v", err, want)
+			}
+			var tasks factoryv1beta1.TaskList
+			if err := c.List(ctx, &tasks); err != nil {
+				t.Fatal(err)
+			}
+			if len(tasks.Items) != started {
+				t.Errorf("%d Tasks started, want %d", len(tasks.Items), started)
+			}
+		})
+	}
 }
