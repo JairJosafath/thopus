@@ -98,9 +98,12 @@ export interface UrlState {
   /** The node selected in a Problem page's context graph: node=unit:<name> or file:<name>, only beside an object. */
   node?: string
   project?: string
-  /** The form for a new project is open: new=1, only in Settings' Projects & budgets (#945). */
+  /** A form is open: new=1, for a new project in Settings' Projects & budgets (#945), and to connect an AI in Account settings (#962). */
   make?: boolean
 }
+
+/** Where new=1 opens a form. */
+const MAKES = ['settings/projects', 'account/agents']
 
 /** The Story's views before it listed Problems and their Units: a link with one opens Problems, which took its place (#505). */
 const OLD_VIEWS = ['context', 'containers']
@@ -165,7 +168,7 @@ export function mergeUrl(now: UrlState, next: Partial<UrlState>): UrlState {
     merged.otab = undefined
     merged.node = undefined
   }
-  if (merged.area !== 'settings' || merged.tab !== 'projects') merged.make = undefined
+  if (!MAKES.includes(`${merged.area}/${merged.tab}`)) merged.make = undefined
   return merged
 }
 

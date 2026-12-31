@@ -42,6 +42,7 @@ export function SettingForm({
   sendingNote,
   sendVariant = 'primary',
   blocked = false,
+  failed = failureOf,
   onDone,
   onCancel,
 }: {
@@ -61,6 +62,8 @@ export function SettingForm({
   sendVariant?: ButtonVariant
   /** Nothing can be sent now, and the text says why: only Cancel is there. */
   blocked?: boolean
+  /** A refusal in words, where the usual ones don't fit. */
+  failed?: typeof failureOf
   onDone: () => void
   onCancel: () => void
 }) {
@@ -92,7 +95,7 @@ export function SettingForm({
       await send(out)
       onDone()
     } catch (err) {
-      setFailure(failureOf(err, secrets.length > 0))
+      setFailure(failed(err, secrets.length > 0))
       setSending(false)
     }
   }

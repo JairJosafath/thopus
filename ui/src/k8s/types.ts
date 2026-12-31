@@ -1061,6 +1061,8 @@ export interface AgentExternal {
   graceMinutes?: number
   /** A person stopped it: it gets no work and no access. */
   stopped?: boolean
+  /** The Secret of the one-time code it was last connected with; none for an account of its holder's own (#962). */
+  codeSecretRef?: LocalRef
 }
 
 /** How an Agent's harness is run for its role (docs/plans/done/harness-choice.md). */
@@ -1096,7 +1098,16 @@ export interface Agent extends K8sObject {
     /** The image its next run is made with: spec.image, or without one the release's (#941). */
     image?: string
     /** What is known of an external Agent's account: when it was connected, and its last sign on the Git host. */
-    external?: { account?: string; connectedAt?: string; lastSignAt?: string }
+    external?: {
+      account?: string
+      /** thopus made the account, and closes it. */
+      accountMade?: boolean
+      /** The code last taken up, by its Secret, and until when it works while nobody has used it. */
+      codeSecret?: string
+      codeExpiresAt?: string
+      connectedAt?: string
+      lastSignAt?: string
+    }
     conditions?: Condition[]
   }
 }

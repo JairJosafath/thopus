@@ -223,6 +223,7 @@ export default function App() {
             ...factoryData,
             gitProviders: gitHostsUnread ? undefined : factoryData.gitProviders,
             signIn: signInState(session),
+            me: session?.user?.name,
             builtIn: session?.mode === 'account',
             secrets: modelKeys.credentials?.secrets,
             settings: session?.settings,
@@ -580,6 +581,8 @@ export default function App() {
         account: (
           <AccountSettings
             tab={url.tab}
+            make={url.make}
+            onMake={() => setUrl({ make: undefined }, true)}
             data={factoryData}
             connection={factory.connection}
             pageHref={pageHref}

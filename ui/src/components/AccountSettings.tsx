@@ -15,11 +15,16 @@ import { useSettingsAccess } from './settings/useSettings'
 
 export function AccountSettings({
   tab,
+  make,
+  onMake,
   writer,
   onSignOut,
   ...props
 }: SectionProps & {
   tab?: string
+  /** The address asks for the form that connects an AI (#962). */
+  make?: boolean
+  onMake: () => void
   /** Where the agents that act for the person are written. */
   writer: SettingsWriter
   onSignOut: () => Promise<void>
@@ -38,7 +43,7 @@ export function AccountSettings({
     >
       <Profile id="account-profile" onSignOut={onSignOut} />
       <Preferences id="account-preferences" />
-      <DelegatedAgents id="account-agents" {...props} access={access} />
+      <DelegatedAgents id="account-agents" {...props} {...{ access, make, onMake }} />
     </SettingsPage>
   )
 }

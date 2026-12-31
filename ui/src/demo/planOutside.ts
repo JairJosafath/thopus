@@ -8,6 +8,8 @@ const API_VERSION = 'factory.thopus.io/v1beta1'
 export const WISH_LISTS = 'wish-lists'
 export const MY_AI = 'my-ai'
 const TASK = 'wish-lists-plan-1'
+/** Where its one-time code was: thopus deleted that long ago. */
+const CODE_SECRET = 'ui-demo0my0ai'
 /** Who connected it: the demo's person. */
 const ADA = 'ada@example.com'
 
@@ -285,11 +287,20 @@ export function demoPlan(now: number, namespace: string, gitWeb: string, stage: 
     metadata: meta(MY_AI, ago(3 * 1440)),
     spec: {
       harness: 'external',
-      external: { account, delegateOf: ADA, roles: ['planner'], leaseMinutes: 60, graceMinutes: 5 },
+      external: {
+        account,
+        delegateOf: ADA,
+        roles: ['planner'],
+        leaseMinutes: 60,
+        graceMinutes: 5,
+        codeSecretRef: { name: CODE_SECRET },
+      },
     },
     status: {
       external: {
         account,
+        accountMade: true,
+        codeSecret: CODE_SECRET,
         connectedAt: ago(3 * 1440 - 10),
         lastSignAt: stage === 'claimed' ? ago(3) : stage === 'silent' ? ago(85) : ago(planned ? 12 : 1440),
       },

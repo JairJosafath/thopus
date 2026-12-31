@@ -1,25 +1,26 @@
 // Agents acting for you (#933, #942): the outside agents whose delegateOf is the person signed in
 // (docs/guides/external-agents.md), with the forms that register one, give it work of a crew, make the
 // file its machine reads, stop its work and remove it (#983). Its token is its holder's: this page never
-// takes or shows one, and says where to end it.
+// takes or shows one, and says where to end it. An AI of the person's own is connected here too (ConnectAI.tsx, #962).
 
-import { useContext, useState } from 'react'
+import { useCallback, useContext, useState } from 'react'
 import { signInState } from '../../k8s/session'
 import { SettingsError } from '../../k8s/settings'
 import { readOf, troublesOf } from '../../k8s/sources'
 import { RESOURCES, type Agent, type ExternalRole, type GitProvider } from '../../k8s/types'
 import { isInClusterURL, publicURL } from '../../lib/gitLinks'
-import { SessionContext } from '../../lib/hooks'
+import { SessionContext, useNow } from '../../lib/hooks'
 import { clusterFile, FILE_NAME, folderCommands, hostAddress, hostsOf } from '../../model/agentFile'
 import { handOvers, JOBS, underWay, workOf, workText } from '../../model/agentSettings'
 import { titleOf } from '../../model/describe'
+import { connectState } from '../../model/connect'
 import { gitHostName } from '../../model/gitHost'
 import { describeAccess } from '../../model/outside'
 import { removeAgent } from '../../model/removal'
 import { delegatesOf, OUTSIDE_AGENTS_GUIDE, spotsOf } from '../../model/settings'
 import { ExternalLinkIcon } from '../icons'
 import { PanelState } from '../PanelState'
-import { mayIn, projectField, WhoChanges } from '../settings/entries'
+import { mayIn, projectField, StateOf, WhoChanges } from '../settings/entries'
 import { HowToChange, SettingsCard } from '../settings/layout'
 import { Table, type SectionProps } from '../settings/Lists'
 import { RemoveForm } from '../settings/RemoveForm'
@@ -27,9 +28,16 @@ import { checked, SettingForm, type SettingField, type Values } from '../setting
 import { useOpenForm } from '../settings/useOpenForm'
 import type { SettingsAccess } from '../settings/useSettings'
 import { Button } from '../ui/kit'
+import { AgainForm, ConnectForm, Connection, type Connecting } from './ConnectAI'
+import { StopAI } from './StopAI'
+import { useHeldCode } from './useHeldCode'
 
 type Act = 'change' | 'work' | 'file' | 'stop' | 'remove'
-type Open = { act: 'register' } | { act: Act; agent: Agent }
+type Open =
+  | { act: 'register' }
+  | { act: 'connect' }
+  | { act: Act | 'again' | 'end'; agent: Agent }
+  | { act: 'connection'; at: Connecting }
 type FormProps = {
   agent: Agent
   data: SectionProps['data']
@@ -48,19 +56,41 @@ export function DelegatedAgents({
   connection,
   pageHref,
   access,
-}: SectionProps & { id: string; access: SettingsAccess }) {
+  make,
+  onMake,
+}: SectionProps & {
+  id: string
+  access: SettingsAccess
+  /** The address asks for the form that connects an AI. */
+  make?: boolean
+  /** Takes that out of the address. */
+  onMake: () => void
+}) {
   const session = useContext(SessionContext)
-  const { open, done, doneRef, show, close } = useOpenForm<Open>()
+  const now = useNow()
+  const me = session?.user?.name
+  const { open: chosen, done, doneRef, show, close: shut } = useOpenForm<Open>()
+  const [code, hold] = useHeldCode()
+  const forget = useCallback(() => hold(undefined), [hold])
   const [folder, setFolder] = useState<Made>()
-  const mine = delegatesOf(data.agents, session?.user?.name)
+  const mine = delegatesOf(data.agents, me)
   const state = signInState(session)
   const projects = mayIn(access, data.projects)
+  const open: Open | undefined = chosen ?? (make && state === 'in' && projects.length ? { act: 'connect' } : undefined)
   const start = (next: Open) => {
     setFolder(undefined)
+    if (make) onMake()
     show(next)
   }
+  const close = (said?: string) => {
+    if (make) onMake()
+    shut(said)
+  }
+  const showConnection = (at: Connecting) => start({ act: 'connection', at })
+  const connectionOf = ({ metadata: { namespace = '', name }, spec }: Agent) =>
+    showConnection({ namespace, name, account: spec.external?.account ?? '' })
   const button = (agent: Agent, act: Act, label: string) => (
-    <Button variant={act === 'work' ? 'secondary' : 'ghost'} size="s" onClick={() => start({ act, agent })}>
+    <Button variant="ghost" size="s" onClick={() => start({ act, agent })}>
       {label}
       <span className="visually-hidden"> ({agent.metadata.name})</span>
     </Button>
@@ -98,7 +128,12 @@ export function DelegatedAgents({
                       {href ? <a href={href}>{a.spec.displayName || name}</a> : a.spec.displayName || name}
                       {access.may(namespace) === 'act' ? (
                         <span className="settings-entry-actions">
-                          {button(a, 'work', 'Give it work')}
+                          <Button variant="secondary" size="s" onClick={() => connectionOf(a)}>
+                            Connection<span className="visually-hidden"> ({name})</span>
+                          </Button>
+                          {JOBS.some((j) => a.spec.external?.roles.includes(j.value))
+                            ? button(a, 'work', 'Give it work')
+                            : null}
                           {work.length ? button(a, 'file', 'Set up its folder') : null}
                           {button(a, 'change', 'Change')}
                           {work.length ? button(a, 'stop', 'Stop its work') : null}
@@ -108,6 +143,9 @@ export function DelegatedAgents({
                     </th>
                     <td data-label="Account on the Git host">
                       <span className="mono">{a.spec.external?.account}</span>
+                      <span className="connect-row">
+                        <StateOf state={connectState(a, now)} />
+                      </span>
                       <Access agent={a} data={data} />
                     </td>
                     <td data-label="May do">{spotsOf(a)}</td>
@@ -119,7 +157,11 @@ export function DelegatedAgents({
                           </span>
                         ))
                       ) : (
-                        <span className="muted">None: no crew gives it any</span>
+                        <span className="muted">
+                          {JOBS.some((j) => a.spec.external?.roles.includes(j.value))
+                            ? 'None: no crew gives it any'
+                            : 'The apps you choose it for, when you enter an idea'}
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -136,7 +178,10 @@ export function DelegatedAgents({
         {folder ? <Folder {...folder} /> : null}
         {projects.length ? (
           <div className="settings-form-actions">
-            <Button variant="secondary" size="s" onClick={() => start({ act: 'register' })}>
+            <Button variant="primary" size="s" onClick={() => start({ act: 'connect' })}>
+              Connect your AI
+            </Button>
+            <Button variant="ghost" size="s" onClick={() => start({ act: 'register' })}>
               Register an agent of yours
             </Button>
           </div>
@@ -151,11 +196,61 @@ export function DelegatedAgents({
         </WhoChanges>
         {projects.length ? (
           <HowToChange guide={OUTSIDE_AGENTS_GUIDE}>
-            An agent’s token works until you end it on the Git host: thopus never has it.
+            <em>Connect your AI</em> is for one that plans apps. Register an agent when it is to build, write specs or
+            triage: its token works until you end it on the Git host, as thopus never has it.
           </HowToChange>
         ) : null}
       </SettingsCard>
-      {open?.act === 'register' ? (
+      {open?.act === 'connect' ? (
+        <ConnectForm
+          key="connect"
+          {...{ projects, access }}
+          agents={data.agents}
+          hosts={data.gitProviders}
+          onMade={(ai, made) => {
+            hold(made && { ...made, namespace: ai.namespace, name: ai.name })
+            showConnection(ai)
+          }}
+          onCancel={() => close()}
+        />
+      ) : open?.act === 'connection' ? (
+        <Connection
+          key={`connection/${open.at.namespace}/${open.at.name}`}
+          at={open.at}
+          agent={data.agents.find(
+            (a) => a.metadata.namespace === open.at.namespace && a.metadata.name === open.at.name,
+          )}
+          hosts={data.gitProviders}
+          code={code?.namespace === open.at.namespace && code.name === open.at.name ? code : undefined}
+          may={access.may(open.at.namespace) === 'act'}
+          onForget={forget}
+          onAgain={(agent) => start({ act: 'again', agent })}
+          onStop={(agent) => start({ act: 'end', agent })}
+          onClose={() => close()}
+        />
+      ) : open?.act === 'again' ? (
+        <AgainForm
+          key={`again/${open.agent.metadata.uid}`}
+          {...{ data, access }}
+          agent={open.agent}
+          onMade={(ai, made) => {
+            hold(made && { ...made, namespace: ai.namespace, name: ai.name })
+            showConnection(ai)
+          }}
+          onCancel={() => connectionOf(open.agent)}
+        />
+      ) : open?.act === 'end' ? (
+        <StopAI
+          key={`end/${open.agent.metadata.uid}`}
+          {...{ data, me, access }}
+          agent={open.agent}
+          onDone={() => {
+            forget()
+            connectionOf(open.agent)
+          }}
+          onCancel={() => connectionOf(open.agent)}
+        />
+      ) : open?.act === 'register' ? (
         <SettingForm
           key="register"
           title="Register an agent of yours"
@@ -227,7 +322,12 @@ const OUTSIDE_FIELDS: SettingField[] = [
     placeholder: 'jane-agent',
     hint: 'The login. thopus lets it write while a crew gives it work, so leave it out of every team.',
   },
-  { key: 'roles', label: 'What it may do', type: 'checks', options: JOBS },
+  {
+    key: 'roles',
+    label: 'What it may do',
+    type: 'checks',
+    options: [...JOBS, { value: 'planner', label: 'Plan apps' }],
+  },
   {
     key: 'leaseMinutes',
     label: 'Minutes a claim holds',
@@ -248,13 +348,19 @@ function outsideValues({ roles, leaseMinutes, ...rest }: Values): Record<string,
 
 function ChangeForm({ agent, access, onClose }: FormProps) {
   const { name, namespace = '', resourceVersion = '' } = agent.metadata
-  const { account = '', roles = [], leaseMinutes = 60 } = agent.spec.external ?? {}
+  const { account = '', roles = [], leaseMinutes = 60, codeSecretRef } = agent.spec.external ?? {}
+  // An account that thopus made for a code changes with a new code alone.
+  const fields = OUTSIDE_FIELDS.filter((f) => f.key !== 'account' || !codeSecretRef)
   return (
     <SettingForm
       title={`Change ${name}`}
-      about="With another account, thopus lets the new one in and takes the old one’s access away."
+      about={
+        codeSecretRef
+          ? undefined
+          : 'With another account, thopus lets the new one in and takes the old one’s access away.'
+      }
       initial={{ account, roles: roles.join(','), leaseMinutes: String(leaseMinutes) }}
-      fields={() => OUTSIDE_FIELDS.map((f) => ({ ...f, optional: false }))}
+      fields={() => fields.map((f) => ({ ...f, optional: false }))}
       send={(values) =>
         access.writer.change(namespace, 'outside-agents', name, { version: resourceVersion, ...outsideValues(values) })
       }
