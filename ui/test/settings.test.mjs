@@ -229,7 +229,8 @@ describe('the writes of Settings (#940)', () => {
   })
 
   it('names no server in the token of a chat on the server of the install, which this page doesn’t know', async () => {
-    const { homeserver: _, ...body } = MATRIX()
+    const body = MATRIX()
+    delete body.homeserver
     assert.equal((await post('chats', body)).status, 201)
     assert.deepEqual(Object.keys(made1()[0].data), ['accessToken'])
   })

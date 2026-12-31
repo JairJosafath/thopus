@@ -20,7 +20,8 @@ Alerts are [Tested against fakes](../reference/status.md).
 Give each alert the label `thopus_unit`, in Sentry a tag, with the name of the part it is about. Then send a test from your tool:
 the list says when something came in, and how many alerts named no part that thopus knows.
 
-**The word is shown once.** If it gets lost, press *Make a new word*: the old one stops at once. *Disconnect* ends it all.
+**The word is shown once.** If it gets lost, press *Make a new word*: the old one stops at once. *How to set it up* shows the
+address and the settings again, and *Disconnect* ends it all.
 
 If the section says that thopus has no address for alerts, whoever runs the cluster [gives it
 one](../advanced/alerts.md#open-the-port-to-the-sender).
@@ -79,5 +80,5 @@ are read.
 | What you see | What to do |
 | --- | --- |
 | An alert fired, and there is no issue | It names no part, the day's limit is reached, or the same alert is filed already |
-| *Nothing has come in yet* | Compare the address and the word in your tool. If both are right, [look at the port](../advanced/alerts.md#when-it-doesnt-work) |
+| *Nothing has come in yet*, after a test | Your tool was refused: the word is wrong, so make a new one. It got no answer: [look at the port](../advanced/alerts.md#when-it-doesnt-work) |
 | `status/needs-human` on the issue | The checklist is missing |
