@@ -286,7 +286,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 7 | A crew's own rules, who helps, who takes which label, cost (**done**) | 4 | – |
 | 8 | Release schedule and schedules (**done**) | 7 | – |
 | 9 | The project's house rules, and a yes after a no (**done**) | 6 | – |
-| 10 | Linear and Jira | 8, 9 | – |
+| 10 | Linear and Jira (**done**) | 8, 9 | – |
 | 11 | Alerts | 9 | – |
 | 12 | The operator adopts a repository for an app | 3 | `dist/chart/` |
 | 13 | *I have a repository* | 10, 12 | – |
@@ -522,11 +522,29 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 10. Linear and Jira
 
+**Done.**
+
 - **What:** connect, replace the key, change the mode, take away. `accepted` and `declined` stay as they are.
-- **Files:** `ui/settings.mjs`, `ui/server.mjs`, new `ui/src/components/problems/RequestSources.tsx`,
-  `internal/controller/project_ui_secrets.go` (it also looks at Problems and AlertSources at once), `ui/test/`.
-  [requests]
+- **Files:** new `ui/settings-requests.mjs`, `ui/settings.mjs`, `ui/settings-projects.mjs`, `ui/Dockerfile`, new
+  `ui/src/model/requestSources.ts` and `ui/src/components/problems/RequestSources.tsx`,
+  `objects/{AppPage,ProblemPage,ObjectPage}.tsx`, `internal/controller/project_ui_secrets.go` (it also looks at
+  Problems and AlertSources at once), `ui/test/`, `docs/design.md`. [requests]
 - **Done when:** a second source for the same team is refused in words, and no answer holds the key.
+- **Chosen while building:**
+  - The panel is on the app's *Settings*, after what waits for you. Everybody sees what the app reads and whether it
+    works; the buttons are for who holds both rights, and else it says which one is missing and who has it.
+  - A new source always asks first; the form has no field for it. *Let each one through* says who may then give work
+    to the agents and who pays, and that what waits now goes through too.
+  - A write goes to the source the page showed: its name, and the team or project it reads. One that somebody changed
+    or took away since is refused, and the rest of the entry, `accepted` and `declined` too, stays as it is stored.
+  - The operator has one condition for all of an app's sources and names the first that fails. So the others say *Not
+    known now* while one fails, and not that they work.
+  - Jira asks for the cloud ID. The form links to the site's own page that shows it, and thopus calls no address that
+    somebody typed.
+  - Where one reads can't be changed: disconnect it and connect it anew, as its key was given for that place.
+- **Left:** the states that end an item in a Jira project with a workflow of its own (`close`) are still set by hand;
+  the page says so when closing fails. A state for each source needs a change of the operator. The words of the guides
+  are step 17's.
 
 ### 11. Alerts
 

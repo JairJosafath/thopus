@@ -49,7 +49,7 @@ A test file in `test/` runs by its name: `*.test.mjs` in `npm test` and `make ch
   sets a model key without ever reading one back; `model-servers.mjs` keeps the list of model servers with it. `settings.mjs` takes the forms of _Settings_
   (`/ui/settings`), with `settings-agents.mjs` for agents, a person's own AI and its one-time code included, and
   `settings-projects.mjs` for projects, their budgets
-  and house rules.
+  and house rules. `settings-requests.mjs` connects Linear and Jira to an app.
   `settings-remove.mjs` removes an app, or an entry that nothing uses, as `settings-uses.mjs` says, and
   `settings-remove-project.mjs` a whole project, step by step. `schedules.mjs` has the writes of when work and releases
   come round.

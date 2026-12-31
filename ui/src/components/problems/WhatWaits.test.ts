@@ -97,7 +97,9 @@ async function show(approval: ApprovalRule[] | undefined, shown: Shown = {}) {
       sent.push({ was: JSON.stringify(was), rules: JSON.stringify(rules) })
     },
   } as unknown as ProblemWriter
-  const settings = { rights: async () => ({ projects: rights, newProject: false }) } as unknown as SettingsWriter
+  const settings = {
+    rights: async () => ({ projects: rights, acts: rights, newProject: false }),
+  } as unknown as SettingsWriter
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)

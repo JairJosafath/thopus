@@ -3,7 +3,18 @@
 // uses an entry, and which ones stay, is ui/settings-uses.mjs, which the server asks too.
 
 import type { RemovableKind, Use } from '../../settings-uses.mjs'
-import type { Agent, Chat, DeployTarget, GitProvider, LocalRef, Problem, Project, Task, Unit } from '../k8s/types'
+import type {
+  Agent,
+  Chat,
+  DeployTarget,
+  GitProvider,
+  LocalRef,
+  Problem,
+  ProblemRequestSource,
+  Project,
+  Task,
+  Unit,
+} from '../k8s/types'
 import { memberOf } from './deploys'
 import { plural, titleOf } from './describe'
 import { isFinal } from './factory'
@@ -78,6 +89,26 @@ export function removeChat(chat: Chat, project: string): Removal {
     sendLabel: 'Disconnect the chat',
     sendingLabel: 'Disconnecting…',
     done: `The chat of ${project} is disconnected: thopus posts and asks nothing there any more. Connect another one, and what still waits for a person is asked there.`,
+  }
+}
+
+/** Linear or Jira as a source of an app's requests (#994); `name` is what the page calls it. */
+export function disconnectSource(source: ProblemRequestSource, name: string): Facts {
+  const tracker = source.jira ? 'Jira' : 'Linear'
+  return {
+    title: `Disconnect ${name}`,
+    facts: [
+      {
+        label: STOPS,
+        text: 'thopus reads nothing there any more, and what waits for you from there leaves your list. What is already planned goes on, but its item gets no answer.',
+      },
+      { label: LOST, text: 'Which requests from there you accepted or declined.' },
+      { label: STAYS, text: `The items in ${tracker} with all that is written on them, and what was built from them.` },
+      ...token(source.credentialsSecretRef, source.jira ? 'at Atlassian' : 'in Linear'),
+    ],
+    sendLabel: 'Disconnect',
+    sendingLabel: 'Disconnecting…',
+    done: `${name} is disconnected. End its key ${source.jira ? 'at Atlassian' : 'in Linear'} too, if nothing else uses it.`,
   }
 }
 

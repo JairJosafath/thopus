@@ -510,10 +510,10 @@ describe('the writes of Settings (#940)', () => {
   })
 
   it('says which projects the person may change, and stores nothing for who may not', async () => {
-    assert.deepEqual((await send('GET', '')).body, { projects: [NS], newProject: true })
+    assert.deepEqual((await send('GET', '')).body, { projects: [NS], acts: [NS], newProject: true })
     api.grantSettings(ME, false)
     try {
-      assert.deepEqual((await send('GET', '')).body, { projects: [], newProject: false })
+      assert.deepEqual((await send('GET', '')).body, { projects: [], acts: [NS], newProject: false })
       const body = GITLAB()
       const got = await post('git-hosts', body)
       assert.equal(got.status, 403)

@@ -85,6 +85,25 @@ describe('Settings in the demo (#940)', () => {
     expect(project().spec).toEqual({ ...was, license: undefined, layout: 'multirepo' })
   })
 
+  it('connects Linear, changes it and takes it away, on the page and in the list (#994)', async () => {
+    const factory = new DemoFactorySource()
+    const story = new DemoStorySource()
+    const settings = new DemoSettings(factory, story)
+    const app = () => story.getSnapshot().data.problems[0]
+    const listed = () => factory.getSnapshot().data.problems.find((p) => p.metadata.name === app().metadata.name)!
+    const was = app().spec.requestSources ?? []
+    await settings.connectRequests(app(), 'linear', { team: 'SHOP', label: 'factory' })
+    await settings.replaceRequestsKey(app())
+    const last = () => app().spec.requestSources!.at(-1)!
+    expect(last()).toMatchObject({ name: 'linear-shop', linear: { team: 'SHOP' }, mode: 'Ask' })
+    expect(listed().spec.requestSources).toEqual(app().spec.requestSources)
+    await expect(settings.connectRequests(app(), 'linear', { team: 'shop', label: 'x' })).rejects.toThrow('already')
+    await settings.setRequestsMode(app(), last(), 'On')
+    expect(last().mode).toBe('On')
+    await settings.stopRequests(app(), last())
+    expect(app().spec.requestSources ?? []).toEqual(was)
+  })
+
   it('removes an app from its page and the list, and a project in steps (#994)', async () => {
     const factory = new DemoFactorySource()
     const story = new DemoStorySource()

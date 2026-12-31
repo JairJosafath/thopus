@@ -4,7 +4,19 @@
 
 import { signedFetch } from './account'
 import type { Left } from '../../settings-uses.mjs'
-import type { Agent, AgentExternal, ExternalRole, K8sObject, Layout, License, Problem, Project } from './types'
+import { seenOf, type Tracker } from '../model/requestSources'
+import type {
+  Agent,
+  AgentExternal,
+  ExternalRole,
+  K8sObject,
+  Layout,
+  License,
+  Problem,
+  ProblemRequestSource,
+  ProblemRequestsMode,
+  Project,
+} from './types'
 import { ApiError } from './watch'
 
 export type SettingsKind = 'git-hosts' | 'environments' | 'chats'
@@ -72,9 +84,13 @@ export interface ConnectAgain {
   account?: string
 }
 
-/** What the person signed in may do: the projects whose settings they may change, and whether they may make one. */
+/**
+ * What the person signed in may do: the projects whose settings they may change, those whose apps they may act on,
+ * and whether they may make one.
+ */
 export interface SettingsRights {
   projects: string[]
+  acts: string[]
   newProject: boolean
 }
 
@@ -141,6 +157,12 @@ export interface SettingsWriter {
   remove: (kind: EntryKind, entry: K8sObject) => Promise<void>
   /** Removes an app with its parts, for good. `typed` is the name as the person typed it. */
   removeApp: (app: Problem, typed: string) => Promise<void>
+  /** Makes a team or a project, and a label, a source of the app's requests; each of them waits for a person at first. */
+  connectRequests: (app: Problem, tracker: Tracker, at: Record<string, string>, key: Credential) => Promise<void>
+  /** `source` is the one the page showed, here and below: one that reads elsewhere by now is refused. */
+  replaceRequestsKey: (app: Problem, source: ProblemRequestSource, key: Credential) => Promise<void>
+  setRequestsMode: (app: Problem, source: ProblemRequestSource, mode: ProblemRequestsMode) => Promise<void>
+  stopRequests: (app: Problem, source: ProblemRequestSource) => Promise<void>
   /** Begins to remove a project with `apps`, those the page showed; another one there refuses it. */
   removeProject: (project: Project, typed: string, apps: Problem[]) => Promise<Removing>
   /** The next step of a removal that began, here or on another page. */
@@ -161,6 +183,7 @@ async function send(method: string, path: string, body?: object, fetchImpl: type
         message?: string
         details?: { step?: string; done?: string[] }
         projects?: string[]
+        acts?: string[]
         newProject?: boolean
         state?: Removing['state']
         left?: Left[]
@@ -185,10 +208,15 @@ const removing = (answer: Awaited<ReturnType<typeof send>>): Removing => ({
   left: answer?.left ?? [],
 })
 
+/** A write on an app's request sources (ui/settings-requests.mjs): of the app the page showed. */
+const requests = async ({ metadata: { namespace = '', name, uid } }: Problem, verb: string, body: object) =>
+  void (await send('POST', at(namespace, 'apps', name, verb), { uid, ...body }))
+const shown = (source: ProblemRequestSource) => ({ name: source.name, seen: seenOf(source) })
+
 export const LIVE_SETTINGS: SettingsWriter = {
   rights: async () => {
     const answer = await send('GET', '')
-    return { projects: answer?.projects ?? [], newProject: answer?.newProject === true }
+    return { projects: answer?.projects ?? [], acts: answer?.acts ?? [], newProject: answer?.newProject === true }
   },
   makeProject: async (project) => void (await send('POST', '', project)),
   setProjectBudget: async (project, dailyBudgetUSD) => void (await send('PATCH', at(project), { dailyBudgetUSD })),
@@ -221,6 +249,11 @@ export const LIVE_SETTINGS: SettingsWriter = {
     void (await send('POST', at(namespace, kind, name, 'remove'), { uid, generation })),
   removeApp: async ({ metadata: { namespace = '', name, uid } }, typed) =>
     void (await send('POST', at(namespace, 'apps', name, 'remove'), { uid, name: typed })),
+  connectRequests: (app, tracker, place, credential) => requests(app, 'requests', { [tracker]: place, credential }),
+  replaceRequestsKey: (app, source, credential) => requests(app, 'requests-key', { ...shown(source), credential }),
+  setRequestsMode: (app, source, mode) =>
+    requests(app, 'requests-mode', { ...shown(source), was: source.mode ?? 'Ask', mode }),
+  stopRequests: (app, source) => requests(app, 'requests-stop', shown(source)),
   removeProject: async (project, typed, apps) =>
     removing(
       await send('POST', at(place(project), 'remove'), {
