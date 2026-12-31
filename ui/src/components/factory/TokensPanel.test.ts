@@ -80,7 +80,7 @@ describe('What agent runs use (#1086)', () => {
     }))
     const html = panel(standIn)
     expect(html).not.toContain('tokens-chart')
-    expect(text(html)).toContain('None of the 12 agent runs that ended reported how large it got')
+    expect(text(html)).toContain('None of the 13 agent runs that ended reported how large it got')
     expect(text(panel([], false))).toContain('Loading the agent runs…')
   })
 

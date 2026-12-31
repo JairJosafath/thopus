@@ -35,6 +35,7 @@ import { DeclinedTemplate, TemplateWay } from '../problems/AnswerTemplate'
 import { RequestButtons } from '../problems/RequestButtons'
 import { writeError, type WriteError } from '../problems/errors'
 import { ExternalLinkIcon, PauseIcon, PlayIcon } from '../icons'
+import type { AppPlan } from './appPlan'
 import { pageHref } from './links'
 import { plannerLimit } from './rows'
 import '../apps.css'
@@ -63,6 +64,7 @@ export function AppPage({
   shipped,
   goes,
   waits,
+  planned,
   crews,
   written,
   remove,
@@ -84,6 +86,8 @@ export function AppPage({
   goes?: ReactNode
   /** What waits for a person (#994, WhatWaits), after it. */
   waits?: ReactNode
+  /** A round that a person's own AI plans, and who plans it (#962). */
+  planned?: AppPlan
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
   /** How its code is written (#994, HowWritten), after them. */
@@ -94,7 +98,7 @@ export function AppPage({
   const ns = problem.metadata.namespace ?? ''
   const own = useMemo(() => (decisions ? undefined : decisionsOf(data)), [decisions, data])
   const all = decisions ?? own ?? []
-  const story = appStory(problem, { decisions: all, units: data.units, tasks: data.tasks })
+  const story = appStory(problem, { decisions: all, units: data.units, tasks: data.tasks, agents: data.agents })
   const view = describeProblem(problem, plannerLimit(data.agents, problem))
   const groups = useMemo(
     () => repositoryGroups(problem, data.units, data.sessions),
@@ -138,7 +142,7 @@ export function AppPage({
             {
               id: 'overview',
               label: APP_TABS.overview,
-              panel: <StoryTab story={story} view={view} problem={problem} writer={writer} shipped={shipped} />,
+              panel: <StoryTab {...{ story, view, problem, writer, shipped, planned }} />,
             },
             {
               id: 'units',
@@ -178,6 +182,7 @@ export function AppPage({
                 <div className="app-settings">
                   {goes}
                   {waits}
+                  {planned?.setting}
                   {crews}
                   {story.steerable ? (
                     <ProblemSettings problem={problem} writer={writer} app={story.title} />
@@ -248,19 +253,24 @@ function StoryTab({
   problem,
   writer,
   shipped,
+  planned,
 }: {
   story: AppStory
   view: ProblemView
   problem: Problem
   writer: ProblemWriter
   shipped?: ReactNode
+  planned?: AppPlan
 }) {
   const ns = problem.metadata.namespace ?? ''
-  const pinned = story.pinned
+  // A plan that waits is decided right here, above everything else (#962).
+  const pinned = story.pinned?.kind === 'planReview' && planned?.waits ? undefined : story.pinned
   const question = pinned?.kind === 'question' ? view.needsInput : undefined
-  // Nothing typed fixes the setup: no prompt field until it is fixed (#919).
+  // Nothing typed fixes the setup: no prompt field until it is fixed (#919). Nor while a plan waits: what should
+  // change goes to that plan, beside Approve, and a prompt would only wait for the round after it (#962).
+  const planWaits = planned?.plan?.stage === 'review' || planned?.plan?.stage === 'moved'
   const prompt =
-    story.steerable && !story.setupFault && !story.removing ? (
+    story.steerable && !story.setupFault && !story.removing && !planWaits ? (
       <PromptForm
         namespace={ns}
         name={view.name}
@@ -274,6 +284,14 @@ function StoryTab({
   const earlier = story.rounds.length - ROUNDS_SHOWN
   return (
     <div className="app-story">
+      {planned?.waits}
+      {planned?.waits && story.waiting > 1 && !pinned ? (
+        <p className="field-hint">
+          <a href={hrefFor(DECISIONS)}>
+            All {story.waiting} {WORDS.decisions.toLowerCase()}
+          </a>
+        </p>
+      ) : null}
       {pinned ? (
         <section className="app-pinned" aria-label="Waits on you">
           <header className="problem-callout-head">
@@ -312,6 +330,7 @@ function StoryTab({
         </section>
       ) : null}
 
+      {planned?.by}
       {story.removing ? null : <DeclinedTemplate problem={problem} writer={writer} />}
 
       {/* What is live (#573): Shipped's LiveNow, sentences only. */}

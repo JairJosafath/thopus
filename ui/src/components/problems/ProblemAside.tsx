@@ -33,11 +33,14 @@ export function ProblemAside({
   problem,
   made,
   namespace,
+  first,
 }: {
   view: ProblemView
   problem: Problem
   made: MadeRow[]
   namespace: string
+  /** Above the rest. */
+  first?: ReactNode
 }) {
   const planner = problem.spec.agents?.planner?.name
   const today = todaySpend(problem)
@@ -45,6 +48,7 @@ export function ProblemAside({
   const say = usePlain()
   return (
     <div className="problem-aside">
+      {first}
       <Panel title="What it made" hint={made.length ? say(madeSummary(made)) : undefined}>
         {made.length ? (
           <Clipped

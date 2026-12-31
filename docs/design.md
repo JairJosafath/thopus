@@ -3658,12 +3658,13 @@ field, and by RBAC for anything else:
 
 | Kind | Request | Fields |
 | --- | --- | --- |
-| Problem | `POST` | a new Problem |
+| Problem | `POST` | a new Problem. A `spec.agents.planner` that it names must be an Agent of the project that can plan: one inside, or an outside one with the role `planner` that isn't stopped or refused; else `422`, and nothing is made (#962) |
 | Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
 | Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
 | Problem | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account: `spec.templateAnswer`, whole, its `digest` and its `answer`, Yes or No, and nothing else. The server reads the Problem first and refuses as a `409` a digest that isn't `status.draft`'s, or a draft that takes no answer now (it takes one while `Waiting` or `Declined`). It needs the `patch` on `problems` that the actions already have (#935) |
 | Problem | `PATCH`, JSON patch | **Only as a person signed in**, with OIDC or the built-in account: the whole `spec.crewDefaults.approval`, after a `test` of the list as the page read it. The server asks the API server as that person whether they may `use` `settings` of `ui.thopus.io` and `patch` the Problem, and refuses who may not in words; the policy `approval-rules-by-settings` decides again. It refuses a list that isn't the stored one any more as a `409`, writes after a `test` of the `generation` it just read, and looks again when another field moved that. An empty list takes the field away (#994) |
+| Problem | `PATCH`, JSON patch | **Only as a person signed in** who may change the project's settings, by the same two questions as the rules above: `spec.agents.planner`, only a name, after a `test` of the one the page read (`planner`, the CRD's default, where none is named). The Agent must be able to plan, as for a new Problem. A stale page is refused as a `409`. No other Agent of the Problem is set (#962) |
 | Problem | `PATCH`, merge patch | `spec.crewDefaults.taskBudgetUSD`, a whole number, or null to take it away, and nothing else (#994) |
 | Crew | `PATCH`, JSON patch | **Only as a person signed in**, as the Problem's rules above and by the same two questions, about the Crew: the whole `spec.approval`, after a `test` of the list as the page read it. An empty list takes the field away, and the Crew follows its Problem's again (#994) |
 | Crew | `PATCH`, JSON patch | **Only as a person signed in**, by the same two questions: `spec.inheritedApproval`, a `test` of the whole list as the page read it, then an `add` of what is left of it. It only takes entries away: another one, a changed one or another order is refused. An empty list takes the field away |
@@ -3681,7 +3682,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, JSON patch | going back to a version at one `spec.deploy` entry, and following new versions again: after a `test` of the whole entry as the page read it, its `version` and its `approved`, both the same version, or the `remove` of its `version`. An approval of another version is refused, and the `remove` approves nothing, so the newest waits for a yes again where one is needed (#994) |
 | Unit | `PATCH`, JSON patch | what it promises, one or more of the five fields of `spec.operations` (`backups.retentionDays`, `backups.copyToRegion`, `recovery.rpo`, `recovery.rto`, `alerts.email`) in one write: first a `test` of each as the page read it, null for none, then an `add` or a `remove` of each. The server reads the Unit, refuses a stale page, and a Unit that is being removed, as a `409`, and leaves the other fields as they are. What a value may be is the CRD's to say (#994) |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
-| Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
+| Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane, or for a plan from its app's page (#962): annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and links to *Settings*, *Agents*, which makes and changes them |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
@@ -4320,7 +4321,14 @@ reads, and opening a merge request would take the scope of the whole API,
   words as for a spec. `Problem.status.proposal` says what the plan would make, and applying
   demands the approval once more, before anything is written; a branch that
   moved on ends the round with nothing made. Asked changes are the next offer's
-  feedback, and the count of tries starts again. A plan that only asks
+  feedback, and the count of tries starts again. The app's page shows all of the
+  proposal and takes both words, for the commit it shows alone: a plan that
+  changes while the page is open is shown anew, and has to be read again before it can be
+  approved. The proposal's words are a stranger's, so the page draws them as text,
+  with a mark for each character that would hide or turn them around. *Decisions*
+  has one entry per waiting plan, which opens that page, and chat says once
+  that a plan waits, with a link and no command: no message can show all that is
+  approved. A plan that only asks
   something builds nothing, so it needs no approval: its question is shown. A
   tending round is never offered outside, so failed issues of such a Problem wait for the
   person, whatever the autopilot.

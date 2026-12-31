@@ -43,8 +43,9 @@ type ChatNews struct {
 	Post ChatPost
 	// Line is the news in one line, for the updates digest.
 	Line string
-	// Open means a thread's item needs a person's decision now: its thread
-	// is started, or started anew when the last one was done.
+	// Open means the item needs a person's decision now: its thread is
+	// started, or started anew when the last one was done. A post that is Open
+	// is said on a Chat's first pass too.
 	Open bool
 	// Done means a thread's item ended: its root gets ✅.
 	Done bool
@@ -116,8 +117,8 @@ const ChatDoneReaction = "✅"
 
 // ChatNextPost decides what thopus-chat does for news n, given what it
 // posted of it before (nil for nothing). On the Chat's first pass
-// (baseline) the history is recorded as seen and only live threads are
-// started. A digest or plain news item is posted once. A thread starts when
+// (baseline) the history is recorded as seen, and only what needs a decision
+// is said. A digest or plain news item is posted once. A thread starts when
 // its item needs a decision; while it is open its root follows the item's
 // text, and it gets ✅ once the item is done; an item that needs a decision
 // again after that gets a new thread.
@@ -129,7 +130,7 @@ func ChatNextPost(prev *ChatPosted, n ChatNews, baseline bool) (ChatPostStep, er
 	switch {
 	case !route.Thread && prev != nil:
 		return ChatPostStep{}, nil
-	case !route.Thread && baseline:
+	case !route.Thread && baseline && !n.Open:
 		return ChatPostStep{Seen: true}, nil
 	case route.Digest:
 		return ChatPostStep{Digest: true}, nil
@@ -219,6 +220,9 @@ type ChatTaskView struct {
 	StandardChange       int
 	// PageURL is the Task's page in the UI (ChatPageURL), "" for none.
 	PageURL string
+	// App is the Problem whose round a Plan Task plans, and AppURL its page.
+	App    string
+	AppURL string
 }
 
 // ChatTriageView is a Triage Task's decision and what came of it.
@@ -261,7 +265,8 @@ func (t ChatTaskView) issue() string {
 
 // ChatTaskNews is what thopus-chat says of Task t: a Spec Task waiting for a
 // person's approval opens a thread in specs (its commit is what approve
-// approves); a parked issue's question opens one in triage; another triage
+// approves); a plan that waits is a post there that links to its app's page; a
+// parked issue's question opens one in triage; another triage
 // decision, a review's verdict and a failure are plain posts; a merge is in
 // the updates digest.
 func ChatTaskNews(t ChatTaskView) []ChatNews {
@@ -280,6 +285,9 @@ func ChatTaskNews(t ChatTaskView) []ChatNews {
 		// A thread only once the change waits for a person (Open); the news
 		// is there for every change so a thread follows its Task to the end.
 		news = append(news, chatChangeNews(t, final))
+	}
+	if t.Kind == chatKindPlan && t.Phase == chatPhaseWaiting && t.Commit != "" {
+		news = append(news, chatPlanNews(t))
 	}
 	if t.Kind == chatKindTriage && t.Triage != nil && t.Phase == chatPhaseMerged {
 		news = append(news, chatTriageNews(t))
@@ -380,6 +388,21 @@ func chatSpecNews(t ChatTaskView, final bool) ChatNews {
 	}
 	n.Post = ChatPost{Title: "Spec of " + t.issue(), Status: status, Links: t.chatLinks()}
 	return n
+}
+
+// chatPlanNews says that a plan waits for a person, once for each commit that
+// does (#962). It has none of the plan's words, which an agent outside wrote,
+// and takes no answer: only the app's page shows all that is approved.
+func chatPlanNews(t ChatTaskView) ChatNews {
+	var links []ChatLink
+	if t.AppURL != "" {
+		links = append(links, ChatLink{Text: "Read the plan in thopus", URL: t.AppURL})
+	}
+	return ChatNews{Key: ChatItemKey(ChatEventPlanWaiting, t.Name, t.Commit), Event: ChatEventPlanWaiting, Open: true,
+		Post: ChatPost{Title: fmt.Sprintf("The plan of app %s waits for you", orUnknown(t.App)),
+			Status: "Nothing is made until a person approves it. Read it on the app's page, and approve it or ask " +
+				"for changes there: a message can't show all of it.",
+			Links: links}}
 }
 
 // chatTriageNews is a Triage Task's decision: a parked issue's question as a

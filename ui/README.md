@@ -83,12 +83,13 @@ entry of it, changed since the page read it.
 
 | Kind      | Request     | What it may set                                                                                                                                                  |
 | --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Problem   | create      | its name and spec, nothing else; a `gitProviderRef` must name one of the project's Git hosts                                                                     |
+| Problem   | create      | its name and spec, nothing else; a `gitProviderRef` names one of the project's Git hosts, `agents.planner` an agent that can plan                                |
 | Problem   | JSON patch  | one prompt, added at the end                                                                                                                                     |
 | Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`; `releases`, which is tested                                                                                      |
 | Problem   | JSON patch  | `accepted` and `declined` of one entry of `requestSources` (tested)                                                                                              |
 | Problem   | merge patch | only as a person signed in, `templateAnswer`: Yes or No to the template it waits with, by the digest of its files as the server reads it                         |
 | Problem   | JSON patch  | only as a person signed in who may change settings, `crewDefaults.approval`, whole (tested): what waits for a person                                             |
+| Problem   | JSON patch  | only as a person signed in who may change settings, `agents.planner` (tested): another agent that can plan                                                       |
 | Problem   | JSON patch  | `releaseCadence`, whole (tested): when the releases of its crews go out                                                                                          |
 | Problem   | merge patch | `crewDefaults.taskBudgetUSD`, or null for none: what one attempt at an issue may cost in its crews                                                               |
 | Crew      | JSON patch  | only as a person signed in who may change settings, `approval`, whole (tested); an empty list takes it away, and the app's count again                           |

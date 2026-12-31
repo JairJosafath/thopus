@@ -50,6 +50,7 @@ function allKinds(data) {
 /** Each kind of decision: its filter's name, its primary action, and its secondary or none. */
 const KINDS = [
   ['question', 'Questions', 'Answer', undefined],
+  ['planReview', 'Plans', 'Read the plan', undefined],
   ['specReview', 'Specs', 'Approve spec', 'Ask for changes'],
   ['heldChange', 'Held changes', 'Approve change', 'Ask for changes'],
   ['deploy', 'Deploys', 'Release to production', 'Not yet'],
@@ -126,9 +127,13 @@ describe('Decisions (#569)', () => {
     assert.equal(new URL(page.url()).searchParams.get('area'), 'decisions')
     await page.getByRole('heading', { name: 'Decisions', exact: true }).waitFor()
     // Every list read: the decisions come in as their lists do.
-    await page.waitForFunction(() => globalThis.document.querySelectorAll('.chips .chip').length === 12, null, {
-      timeout: 10000,
-    })
+    await page.waitForFunction(
+      (n) => globalThis.document.querySelectorAll('.chips .chip').length === n,
+      KINDS.length + 1,
+      {
+        timeout: 10000,
+      },
+    )
     const chips = await page.locator('.chips .chip').allTextContents()
     assert.deepEqual(
       chips.map((c) => c.replace(/\d+$/, '')),
@@ -193,7 +198,10 @@ describe('Decisions (#569)', () => {
   it('moves with j/k, keeps the selection in the address, and opens the page on Enter', async () => {
     await page.goto(`${flagged.base}/?area=decisions`)
     await rows().first().waitFor({ timeout: 10000 })
-    await page.waitForFunction(() => globalThis.document.querySelectorAll('.chips .chip').length === 12)
+    await page.waitForFunction(
+      (n) => globalThis.document.querySelectorAll('.chips .chip').length === n,
+      KINDS.length + 1,
+    )
     const order = await rows().evaluateAll((os) => os.map((o) => o.getAttribute('data-key')))
     const isSelected = (key) =>
       page.locator(`[role="option"][aria-selected="true"][data-key="${key}"]`).waitFor({ timeout: 5000 })
