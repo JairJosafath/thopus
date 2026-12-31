@@ -104,7 +104,7 @@ func settingsProbes(namespace string) []settingsProbe {
 		{"projects-in-their-own-namespaces", "probe of projects-in-their-own-namespaces 2",
 			&factoryv1beta1.Project{ObjectMeta: metav1.ObjectMeta{Name: namespace, Namespace: namespace,
 				Labels: at.Labels}}},
-		{"approval-rules-by-settings", "probe of approval-rules-by-settings 3",
+		{"approval-rules-by-settings", "probe of approval-rules-by-settings 4",
 			&factoryv1beta1.Crew{ObjectMeta: at, Spec: factoryv1beta1.CrewSpec{
 				UnitRef: ref, Implementer: ref, Reviewer: ref}}},
 	}

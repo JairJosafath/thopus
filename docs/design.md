@@ -1494,6 +1494,17 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   that says `None` still merges it on CI. The cost cap and the pause stay
   those of the Crew that started the Task: they limit what a Crew does by
   itself.
+  A part that is split from another keeps what guarded its code
+  ([plans/done/a-split-keeps-its-rules.md](plans/done/a-split-keeps-its-rules.md)).
+  As the operator makes the new Unit's Crew, it writes the rules that the old
+  Unit's Crews have of their own, and those they inherited, in
+  `spec.inheritedApproval`, each list with its Crew's name. They hold beside
+  the new Unit's own rules or its app's: each list is asked of the whole
+  change, and the strictest answer counts. Where an inherited list decides,
+  `status.approval.reason` names its Crew and `rule` is unset. A Crew that
+  follows its app hands on nothing, as the app's rules hold for the new Unit
+  anyway. The operator never writes the field again: someone who may change
+  settings takes a list away.
   The Task asks the rules once its round's checks passed, and again when they
   change, and keeps the answer in `status.approval` with the
   rule and the file that decided. `None` merges then, with no reviewer and
@@ -3391,7 +3402,7 @@ Advanced, with a sentence that says it is at the reader's own risk.
   one only when it has the label `made-in=ui`. It also makes, changes and removes AlertSources,
   which everyone who sees the UI reads.
 - **Approval rules are a setting, not daily work** (#994). Policy `approval-rules-by-settings`
-  lets `crewDefaults.approval` of a Problem, and `approval` and `specApproval` of a Crew, be set,
+  lets `crewDefaults.approval` of a Problem, and `approval`, `inheritedApproval` and `specApproval` of a Crew, be set,
   changed or taken away, at create too, only by who may `use` `settings.ui.thopus.io` in the namespace or
   can `get` its Secrets. The same holds for who judges: `reviewer`, `verifier` and `triager` of a Crew and its
   routes, those routes' labels and order, a new Crew, and `agents.reviewer` of a Problem that exists. And for what

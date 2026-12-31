@@ -267,6 +267,64 @@ func TestFetchFolder816(t *testing.T) {
 	}
 }
 
+// A template's version is a commit of the repository's own: one that only a pull or
+// merge request's ref holds, or none, is refused by a host that sends any commit
+// asked for and by one that sends whole branches alone; and a host that can't be
+// reached is no refusal, so the caller tries again.
+func TestFetchTemplateOfItsOwnRepository(t *testing.T) {
+	t.Parallel()
+	for name, settings := range map[string][]string{
+		"a host that sends any commit":     {"uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"},
+		"a host that sends whole branches": nil,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			dir, first := templateRepo(t)
+			for _, setting := range settings {
+				//nolint:gosec // the test's own repository
+				if out, err := exec.Command("git", "-C", dir, "config", setting, "true").CombinedOutput(); err != nil {
+					t.Fatalf("%v: %s", err, out)
+				}
+			}
+			repo, err := git.PlainOpen(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			was, err := repo.CommitObject(plumbing.NewHash(first))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, ref := range []plumbing.ReferenceName{"", "refs/pull/1/head", "refs/merge-requests/1/head"} {
+				was.Message = "Proposed at " + ref.String()
+				object := repo.Storer.NewEncodedObject()
+				if err := was.Encode(object); err != nil {
+					t.Fatal(err)
+				}
+				commit, err := repo.Storer.SetEncodedObject(object)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if ref != "" {
+					if err := repo.Storer.SetReference(plumbing.NewHashReference(ref, commit)); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if _, err := (Client{}).FetchTemplate(ctx, dir, commit.String(), "", nil); !errors.Is(err, ports.ErrUnpinnedRef) {
+					t.Errorf("a commit on %q alone: error = %v, want ErrUnpinnedRef", ref, err)
+				}
+			}
+			if _, err := (Client{}).FetchTemplate(ctx, dir, first, "", nil); err != nil {
+				t.Errorf("a commit of main's history: error = %v", err)
+			}
+			if _, err := (Client{}).FetchTemplate(ctx, dir+"-gone", first, "", nil); err == nil ||
+				errors.Is(err, ports.ErrUnpinnedRef) {
+				t.Errorf("a host that isn't there: error = %v, want one that a retry may clear", err)
+			}
+		})
+	}
+}
+
 // A commit reachable only from a tag, such as a release cut from a branch that
 // has since been deleted, is still a valid pin.
 func TestFetchTemplateTaggedCommit(t *testing.T) {

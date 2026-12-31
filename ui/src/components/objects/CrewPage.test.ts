@@ -248,6 +248,15 @@ describe('the Crew page’s approval rules', () => {
     expect(at[0]).toBeGreaterThan(-1)
     expect(at[1]).toBeGreaterThan(at[0])
   })
+
+  it('says which rules the part has from the one it was split from', () => {
+    const c = crew()
+    expect(render(undefined, c)).not.toContain('split from')
+    c.spec.inheritedApproval = [{ crew: 'shop', approval: [{ paths: ['pay/'], require: 'Person' }] }]
+    const html = render(undefined, c)
+    expect(html).toContain('split from')
+    expect(html).toContain('pay/')
+  })
 })
 
 // #63, #72: a Crew's schedules are on its page, with when each is next due,
