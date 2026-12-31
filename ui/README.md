@@ -96,6 +96,7 @@ entry of it, changed since the page read it.
 | Unit      | merge patch | the annotation `factory.thopus.io/retry`, `factory.thopus.io/standard-take` or `factory.thopus.io/standard-keep`                                                 |
 | Unit      | JSON patch  | `checks`                                                                                                                                                         |
 | Unit      | JSON patch  | `approved` of one entry of `deploy` (tested)                                                                                                                     |
+| Unit      | JSON patch  | the fields of `operations` that the page changed (each tested)                                                                                                   |
 | Task      | create      | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal`                                                                                                  |
 | Task      | merge patch | only as a person signed in, the annotation `factory.thopus.io/approve-spec` or `factory.thopus.io/spec-changes`, for the commit it waits at; the server adds who |
 | Benchmark | create      | `unitRef`, `base` (a full commit), `goals`, `variants`, `repetitions`, `parallel`, `budgetUSD`                                                                   |

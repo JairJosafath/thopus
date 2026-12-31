@@ -6,13 +6,13 @@
 // request that brings the Standard into a repository it adopted, and when CI
 // runs its full check (UnitChecks, which sets it with UI actions on);
 // where it ships and what runs there (UnitDeploys, which approves a
-// version waiting with UI actions on);
+// version waiting with UI actions on), and what it promises (UnitOperations, #994);
 // with UI actions on, a scaffold retry, an answer to the Standard's files left
 // out, a Task from a goal and a Benchmark of the namespace's Agents (UnitActions). The files left out show what
 // the Standard changed in each, beside the take and keep buttons, or on their
 // own when nobody here may answer them. Its tabs: Overview (the actions, what
-// it is made from, where it ships), Status (conditions, checks, operations and
-// the Standard update), Activity (its Sessions) and Related (the Units it
+// it is made from, where it ships, what it promises), Status (conditions, checks
+// and the Standard update), Activity (its Sessions) and Related (the Units it
 // uses, its Connectors, links).
 
 import type { ReactNode } from 'react'
@@ -28,6 +28,7 @@ import {
   standardAdoptionPullRequest,
   standardWaits,
 } from '../../model/lifecycle'
+import { removingSince } from '../../model/removing'
 import { sessionsOf } from '../../model/units'
 import { LeftOutFiles, SessionRow } from '../bits'
 import { ExternalLinkIcon } from '../icons'
@@ -298,13 +299,24 @@ export function UnitPage({
 
               <UnitDeploys unit={unit} targets={deployTargets} writer={writer} goes={goes} />
 
+              <UnitOperations
+                unit={unit}
+                frameworks={frameworks}
+                targets={deployTargets}
+                going={Boolean(
+                  unit.metadata.deletionTimestamp ||
+                  problemObject?.metadata.deletionTimestamp ||
+                  removingSince(project),
+                )}
+                writer={writer}
+              />
+
               <UnitContext ns={ns} unit={unit} problem={problemObject} />
             </>
           ),
           status: (
             <>
               {choices.standard ? <UnitChecks unit={unit} writer={writer} /> : null}
-              <UnitOperations unit={unit} />
               {adoption && adopting ? (
                 <section className="panel" aria-labelledby="unit-standard-adoption">
                   <h2 className="panel-title small-title" id="unit-standard-adoption">
