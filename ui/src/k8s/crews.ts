@@ -1,14 +1,15 @@
 // A Crew's writes from its page (design.md, UI actions): pause or resume it or
 // its running Tasks, its parallel and release settings, a re-run of its failed release runs,
-// a run of one of its schedules now, and one more schedule: a proposal of its
-// Unit's Standard, taken. And who works on what (#994): its own approval rules,
-// who helps, who takes which label, and what an attempt may cost.
+// a run of one of its schedules now, and its schedules: one more, one changed or
+// taken away; and when its releases go out, where no app says so. And who
+// works on what (#994): its own approval rules, who helps, who takes which
+// label, and what an attempt may cost.
 // server.mjs passes on only these requests; the CRD's rules decide whether they
 // are accepted, so this file copies none of them: a refused write shows the API
 // server's message.
 
 import { signedFetch } from './account'
-import { pausedPatch, pauseRunsPatch } from './problems'
+import { cadencePatch, pausedPatch, pauseRunsPatch } from './problems'
 import {
   type InheritedApproval,
   RESOURCES,
@@ -20,6 +21,7 @@ import {
   type Crew,
   type CrewSchedule,
   type PublishSource,
+  type ReleaseCadence,
 } from './types'
 import { ApiError, errorFromResponse } from './watch'
 
@@ -206,6 +208,16 @@ export function addSchedulePatch(schedule: CrewSchedule): Op[] {
   return [{ op: 'add', path: '/spec/schedules/-', value: schedule }]
 }
 
+/**
+ * The JSON patch that makes `next` of the Crew's schedule at `at`, which the
+ * page read as `was`, or takes it away when null. server.mjs compares `was`
+ * with what is stored, so nobody's change of it is lost.
+ */
+export function schedulePatch(at: number, was: CrewSchedule, next: CrewSchedule | null) {
+  const path = `/spec/schedules/${at}`
+  return [{ op: 'test', path, value: was }, next ? { op: 'replace', path, value: next } : { op: 'remove', path }]
+}
+
 /** The fields that say who helps a Crew and who takes which label. */
 export type CrewChoices = Pick<Crew['spec'], 'triager' | 'specWriter' | 'specApproval' | 'verifier' | 'routes'>
 
@@ -298,6 +310,10 @@ export interface CrewWriter {
   runSchedule(namespace: string, name: string, schedule: string): Promise<void>
   /** Adds `schedule` to the Crew's spec.schedules, sent as given so the API server judges it. */
   addSchedule(namespace: string, name: string, schedule: CrewSchedule): Promise<void>
+  /** Changes the schedule at `at`, which the page read as `was`, or takes it away when null. */
+  setSchedule(namespace: string, name: string, at: number, was: CrewSchedule, next: CrewSchedule | null): Promise<void>
+  /** Sets how often its releases go out, from what the page read. An app writes its own on the crews it made. */
+  setCadence(namespace: string, name: string, was: ReleaseCadence | undefined, next: ReleaseCadence): Promise<void>
   /**
    * Sends a JSON patch of choicesPatch; with `dryRun` the API server only says whether it would take it. The UI
    * server takes it only from a person signed in who may change the project's settings.
@@ -353,6 +369,20 @@ export class LiveCrewWriter implements CrewWriter {
 
   addSchedule(namespace: string, name: string, schedule: CrewSchedule): Promise<void> {
     return this.patch(namespace, name, 'application/json-patch+json', addSchedulePatch(schedule))
+  }
+
+  setSchedule(
+    namespace: string,
+    name: string,
+    at: number,
+    was: CrewSchedule,
+    next: CrewSchedule | null,
+  ): Promise<void> {
+    return this.patch(namespace, name, 'application/json-patch+json', schedulePatch(at, was, next))
+  }
+
+  setCadence(namespace: string, name: string, was: ReleaseCadence | undefined, next: ReleaseCadence): Promise<void> {
+    return this.patch(namespace, name, 'application/json-patch+json', cadencePatch(was, next))
   }
 
   setChoices(namespace: string, name: string, ops: Op[], dryRun = false): Promise<void> {

@@ -1136,6 +1136,8 @@ export interface Crew extends K8sObject {
     verifier?: LocalRef
     /** Recurring goals: when one comes due, the Crew files an issue with its goal and works it. */
     schedules?: CrewSchedule[]
+    /** How often its releases go out; an app writes its own on the crews it made. Unset: each once it is done. */
+    releaseCadence?: ReleaseCadence
     /**
      * Which changes wait for a person and which merge on CI alone: each changed
      * file takes the first rule that matches it, and the change needs the
@@ -1167,6 +1169,10 @@ export interface Crew extends K8sObject {
     conditions?: Condition[]
     /** Where each of spec.schedules stands. */
     schedules?: CrewScheduleStatus[]
+    /** With a cadence of Day or Week: when a release went out by it last, or when it began; the next comes after that. */
+    lastCut?: string
+    /** When the next one goes out, and which release that is; no release while none holds work. */
+    nextCut?: { time: string; release?: string; merged?: number }
     /** The issue the Crew filed, once, on a repository it adopted: write AGENTS.md and say what it found. */
     onboarding?: { issue: number; filed: string }
   }
@@ -1191,6 +1197,14 @@ export interface ApprovalRule {
   labels?: string[]
   changedLinesOver?: number
   require: ApprovalRequirement
+}
+
+/** How often releases go out: each once it is done, or daily or weekly at a time (18:00 and Friday unset) in timeZone (UTC unset). */
+export interface ReleaseCadence {
+  every: 'Release' | 'Day' | 'Week'
+  at?: string
+  timeZone?: string
+  weekday?: string
 }
 
 /** One recurring goal of a Crew: a five-field cron expression in timeZone (UTC unset), and what its issue asks for. */
@@ -1541,6 +1555,8 @@ export interface Problem extends K8sObject {
     parallel?: number
     /** The Units whose releases are published to GitHub; each entry turns releases on for its Unit's Crew. */
     releases?: ProblemRelease[]
+    /** How often its parts' releases go out, for each crew it made; unset: every day at 18:00 UTC. */
+    releaseCadence?: ReleaseCadence
     /** Trackers the Problem takes requests from, besides the GitHub issues of a releases repository: a Linear team or a Jira project each. */
     requestSources?: ProblemRequestSource[]
     /** What a Crew it made has where the Crew says nothing itself: the approval rules, and what one Task may cost. */

@@ -38,6 +38,7 @@ import type {
   ProblemContextChange,
   Project,
   Unit,
+  ReleaseCadence,
 } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
@@ -204,6 +205,20 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
     const crewDefaults = { ...problem.spec.crewDefaults, taskBudgetUSD: usd === null ? undefined : Number(usd) }
     const changed = { ...problem, spec: { ...problem.spec, crewDefaults } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
+  }
+
+  /** Sets when releases go out; the demo has no operator to give it to its crews. */
+  async setCadence(
+    _namespace: string,
+    name: string,
+    _was: ReleaseCadence | undefined,
+    releaseCadence: ReleaseCadence,
+  ): Promise<void> {
+    const data = this.snapshot.data
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const changed = { ...problem, spec: { ...problem.spec, releaseCadence } }
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
