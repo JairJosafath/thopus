@@ -291,7 +291,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 12 | The operator adopts a repository for an app | 3 | `dist/chart/` |
 | 13 | *I have a repository* | 10, 12 | – |
 | 14 | The proxy and the operator read a list of model servers (**done**) | 12 | `internal/modelproxy/`, `dist/chart/` |
-| 15 | *Model servers* | 11, 14 | – |
+| 15 | *Model servers* (**done**) | 11, 14 | – |
 | 16 | What a part promises | 8 | – |
 | 17 | No guide says "no form" | all, #993 | – |
 
@@ -599,6 +599,21 @@ and its step 1 the CRDs: each goes in where the chain is free.
   `ui/test/`. [models, cost]
 - **Done when:** the e2e test adds a server without a key and one with, and an agent chooses it; a changed address asks
   for the key again.
+- **Status: done.** The rules are in [the design](../design.md#model-servers).
+- **Chosen while building:**
+  - *A module of its own,* `ui/model-servers.mjs`; the Secret's reads and writes stay in `ui/credentials.mjs`, for both.
+  - *The entry first, then the key.* A key without its entry would be left where nobody looks. The other way round the page
+    says *No key yet*, and *Change* mends it.
+  - *One table holds both readers,* `test/chart/testdata/model-servers.json`: the proxy's in Go and the page's in
+    JavaScript, for what is an entry and what its key is called.
+  - *What the installer set is read from the proxy's pod:* its servers' names, the private addresses it allows and the
+    Secret it reads. It needs no new right. So the page refuses a taken name, and says before the save that an
+    address won't be reached. The proxy still decides.
+  - *A server may go while agents use it,* unlike the entries of step 5, after the page named them: a server that
+    leaks or costs too much must be able to go at once. An agent the page didn't show refuses the removal.
+  - *What it costs has no default.* A guess of *It costs nothing* would make a budget count nothing.
+  - *Work that waits for a price* is a decision that leads to this page.
+- **Left:** a server isn't tried when it is saved, so a wrong address or key shows at an agent's first run.
 
 ### 16. What a part promises
 

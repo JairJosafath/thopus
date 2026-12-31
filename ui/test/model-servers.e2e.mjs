@@ -20,7 +20,6 @@ import { listen } from './fakeApi.mjs'
 import { fixtureApi } from './fixture.mjs'
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
-const NS = 'webshop'
 const HOME = 'thopus-system'
 const KEYS = 'claude-credentials'
 const LIST = 'thopus-models'
