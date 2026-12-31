@@ -202,6 +202,26 @@ var _ = Describe("Problem reshape", func() {
 		planRoundOf(ns, 1, "", apart(two, "payments"))
 		eventuallyUnit(ns, "payments", factoryv1beta1.UnitReady)
 
+		By("a person giving the crew of payments rules of its own")
+		rules := func(path string) []factoryv1beta1.ApprovalRule {
+			return []factoryv1beta1.ApprovalRule{{Paths: []string{path}, Require: factoryv1beta1.ApprovalPerson}}
+		}
+		setRules := func(path string) {
+			GinkgoHelper()
+			var crew factoryv1beta1.Crew
+			Eventually(func(g Gomega) {
+				g.Expect(k8sClient.Get(ctx, key(ns, "payments"), &crew)).To(Succeed())
+				g.Expect(patch(&crew, func() { crew.Spec.Approval = rules(path) })).To(Succeed())
+			}).Should(Succeed())
+		}
+		inherited := func(g Gomega) []factoryv1beta1.InheritedApproval {
+			var kept factoryv1beta1.Crew
+			g.Expect(k8sClient.Get(ctx, key(ns, "shop"), &kept)).To(Succeed())
+			g.Expect(kept.Spec.Approval).To(BeEmpty())
+			return kept.Spec.InheritedApproval
+		}
+		setRules("payments/")
+
 		By("a round merging payments into the shop, which goes ahead at once")
 		merge := webshopPlan("Payments are a few lines of the shop")
 		merge[model.PlanReshapeFile] = scaffold.File{Data: []byte("reshapes:\n  - merge: payments\n    into: shop\n" +
@@ -215,6 +235,11 @@ var _ = Describe("Problem reshape", func() {
 		Expect(shop.Spec.Reshape).To(HaveField("From.Unit", "payments"))
 		eventuallyUnit(ns, "payments", factoryv1beta1.UnitReady)
 
+		By("giving the shop's crew those rules before any code comes over")
+		first := factoryv1beta1.InheritedApproval{Crew: "payments", Approval: rules("payments/")}
+		Expect(inherited(Default)).To(Equal([]factoryv1beta1.InheritedApproval{first}))
+		setRules("shop/pay/")
+
 		By("deleting payments once the agents' issues are closed")
 		for _, i := range gitFake.OpenIssues(ns, "cel-lens") {
 			Expect(gitFake.CloseIssueByHand(ns, "cel-lens", i.Number)).To(Succeed())
@@ -224,8 +249,41 @@ var _ = Describe("Problem reshape", func() {
 			err := k8sClient.Get(ctx, key(ns, "payments"), &factoryv1beta1.Unit{})
 			g.Expect(apierrors.IsNotFound(err)).To(BeTrue())
 		}).Should(Succeed())
+		Expect(inherited(Default)).To(Equal([]factoryv1beta1.InheritedApproval{first,
+			{Crew: "payments", Approval: rules("shop/pay/")}}), "and those set since, each once")
 		Expect(gitFake.MainFiles(ns, "cel-lens")).To(HaveKey("payments/.thopus.yaml"),
 			"the repository is kept, its folder the agents' to empty")
+	})
+
+	It("keeps the app's rules for the code of a merged Unit whose Crew followed them", func() {
+		createFactory(ns)
+		problemAgents(ns, 3)
+		problem := newProblem(ns, "cel-lens")
+		problem.Spec.Autopilot = model.AutopilotOn
+		problem.Spec.Layout = factoryv1beta1.LayoutMonorepo
+		apps := []factoryv1beta1.ApprovalRule{{Paths: []string{"pay/"}, Require: factoryv1beta1.ApprovalPerson}}
+		problem.Spec.CrewDefaults.Approval = apps
+		mustCreate(newStandard(ns, "python-strict", "python-fastapi"), problem)
+		two := webshopPlan("A shop and its payments")
+		two[model.PlanModelFile] = scaffold.File{Data: []byte(webshopUnit("shop") + webshopUnit("payments"))}
+		planRoundOf(ns, 1, "", apart(two, "payments"))
+		eventuallyUnit(ns, "payments", factoryv1beta1.UnitReady)
+		var shop factoryv1beta1.Crew
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "shop"), &shop)).To(Succeed())
+			g.Expect(patch(&shop, func() {
+				shop.Spec.Approval = []factoryv1beta1.ApprovalRule{{Require: factoryv1beta1.ApprovalReviewer}}
+			})).To(Succeed())
+		}).Should(Succeed())
+
+		merge := webshopPlan("Payments are a few lines of the shop")
+		merge[model.PlanReshapeFile] = scaffold.File{Data: []byte("reshapes:\n  - merge: payments\n    into: shop\n" +
+			"    why: Payments are a few lines of the shop's code.\n")}
+		merge["plan/issues/01-shop.md"] = scaffold.File{Data: reshapeIssueFile("Bring the payment code into shop/", "")}
+		merge["plan/issues/02-payments.md"] = scaffold.File{Data: reshapeIssueFile("Take out the code shop took", "1")}
+		planRoundOf(ns, 2, "Fold payments into the shop.", merge)
+		Expect(k8sClient.Get(ctx, key(ns, "shop"), &shop)).To(Succeed())
+		Expect(shop.Spec.InheritedApproval).To(Equal([]factoryv1beta1.InheritedApproval{{Crew: "payments", Approval: apps}}))
 	})
 
 	It("refuses a Unit's place changed without a move", func() {

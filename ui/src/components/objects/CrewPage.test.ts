@@ -34,6 +34,7 @@ const writer: CrewWriter = {
   addSchedule: async () => {},
   setChoices: async () => {},
   setApproval: async () => {},
+  setInherited: async () => {},
   setTaskBudget: async () => {},
 }
 
@@ -249,12 +250,12 @@ describe('the Crew page’s approval rules', () => {
     expect(at[1]).toBeGreaterThan(at[0])
   })
 
-  it('says which rules the part has from the one it was split from', () => {
+  it('says which rules came with the code of another part', () => {
     const c = crew()
-    expect(render(undefined, c)).not.toContain('split from')
+    expect(render(undefined, c)).not.toContain('came from')
     c.spec.inheritedApproval = [{ crew: 'shop', approval: [{ paths: ['pay/'], require: 'Person' }] }]
     const html = render(undefined, c)
-    expect(html).toContain('split from')
+    expect(html).toContain('came from')
     expect(html).toContain('pay/')
   })
 })

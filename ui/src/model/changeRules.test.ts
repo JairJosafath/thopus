@@ -3,7 +3,15 @@
 import { describe, expect, it } from 'vitest'
 import type { ApprovalRule, Crew, Task, Unit } from '../k8s/types'
 import { crewsOf, rulesKey } from './approvalOutlook'
-import { appOutlook, crewOutlook, rulesFor, verifierOutlook, waitingIn } from './changeRules'
+import {
+  appOutlook,
+  crewOutlook,
+  inheritedOutlook,
+  rulesFor,
+  rulesName,
+  verifierOutlook,
+  waitingIn,
+} from './changeRules'
 
 const app: ApprovalRule[] = [{ require: 'Person' }]
 const own: ApprovalRule[] = [{ paths: ['docs/'], require: 'None' }]
@@ -84,6 +92,68 @@ describe('what another choice lets go', () => {
     expect(after(has)).toMatchObject({ merges: waits, maybe: [] })
     const split = { ...has, spec: { ...has.spec, inheritedApproval: [{ crew: 'shop', approval: app }] } }
     expect(after(split)).toMatchObject({ merges: [], maybe: waits })
+  })
+
+  // #1029: what the rules that came with another part's code let go once a person takes them away.
+  describe('once inherited rules are taken away', () => {
+    const pay: ApprovalRule[] = [{ paths: ['pay/'], require: 'Person' }]
+    const nobody: ApprovalRule[] = [{ require: 'None' }]
+    const web = (rules: ApprovalRule[], ...lists: [string, ApprovalRule[]][]): Crew => {
+      const c = crew('web', rules)
+      c.spec.inheritedApproval = lists.map(([from, approval]) => ({ crew: from, approval }))
+      return c
+    }
+    /** A change that waits, as the operator says it: by the crew's own rule, or by the list of `from`. */
+    const waits = (c: Crew, from?: string, by: string | null = 'web', reviewer?: string) => {
+      const t = task(by ?? undefined, app, reviewer)
+      const reason = `approval rule 1 (paths pay/) asks for a person${from ? `, by the rules of Crew ${from}, which came here with its code` : ''}`
+      const rules = rulesName(rulesFor(t, { crews: [c], app: [] }))
+      t.status!.approval = { ...t.status!.approval!, rule: from ? undefined : 1, reason, rules }
+      return t
+    }
+    const tell = (c: Crew, t: Task, at = 0) => {
+      const { merges, maybe } = inheritedOutlook(c, at, { crews: [c], app: [] }, [t])
+      return merges.length ? 'merges' : maybe.length ? 'maybe' : 'waits'
+    }
+    const one = web(enough, ['shop', pay])
+    const two = web(enough, ['shop', pay], ['mall', app])
+
+    it('names the rules as the operator does', () => {
+      expect(rulesName({ rules: enough, inherited: one.spec.inheritedApproval, person: false })).toBe(
+        'c2d5f4134b2726a3',
+      )
+    })
+    it.each<[string, Crew, Task, number, string]>([
+      ['the only list that holds it', one, waits(one, 'shop'), 0, 'merges'],
+      ['its own rule holds it', web(app, ['shop', pay]), waits(web(app, ['shop', pay])), 0, 'waits'],
+      ['another list holds it', two, waits(two, 'shop'), 1, 'waits'],
+      ['a later list may hold it', two, waits(two, 'shop'), 0, 'maybe'],
+      ['an earlier list didn’t', two, waits(two, 'mall'), 1, 'merges'],
+      ['an answer of other rules', one, waits(two, 'shop'), 0, 'maybe'],
+      ['work by hand with another judge', one, waits(one, 'shop', null, 'haiku'), 0, 'waits'],
+      [
+        'the same, where nobody need look any more',
+        web(nobody, ['shop', pay]),
+        waits(web(nobody, ['shop', pay]), 'shop', null, 'haiku'),
+        0,
+        'maybe',
+      ],
+    ])('%s', (_, c, t, at, want) => expect(tell(c, t, at)).toBe(want))
+    it('leaves a change that its reviewer called risky with a person', () => {
+      const t = waits(one)
+      t.status!.approval = { ...t.status!.approval!, rule: undefined, raisedByReviewer: true }
+      expect(tell(one, t)).toBe('waits')
+      const c = web(nobody, ['shop', enough])
+      const other = waits(c)
+      other.status!.approval = { ...other.status!.approval!, rule: undefined, raisedByReviewer: true }
+      expect(tell(c, other)).toBe('maybe')
+    })
+    it('says so where the changes can’t be read', () => {
+      const guard = { crews: [one], app: [] }
+      expect(inheritedOutlook(one, 0, guard, undefined).unread).toBe(true)
+      const soft = web(enough, ['shop', enough])
+      expect(inheritedOutlook(soft, 0, { crews: [soft], app: [] }, undefined).unread).toBe(false)
+    })
   })
 
   const byHand = task(undefined)

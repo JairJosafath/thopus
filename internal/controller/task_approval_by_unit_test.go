@@ -166,7 +166,7 @@ var _ = Describe("Approval rules, by the Unit a change is for", func() {
 		crew.Spec.InheritedApproval = []factoryv1beta1.InheritedApproval{{Crew: "shop", Approval: person}}
 		mustCreate(crew)
 		reviewed("reviewer", map[string]string{LabelCrew: unit})
-		waits(everyChange + ", by the rules of Crew shop, which this part was split from")
+		waits(everyChange + ", by the rules of Crew shop, which came here with its code")
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, unit), crew)).To(Succeed())
 			g.Expect(patch(crew, func() { crew.Spec.InheritedApproval = nil })).To(Succeed())
