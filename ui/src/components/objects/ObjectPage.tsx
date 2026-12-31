@@ -21,6 +21,7 @@ import { AppPage } from './AppPage'
 import { LiveNow } from '../Shipped'
 import { PartGoes, WhereItGoes } from '../problems/WhereItGoes'
 import { AppCrews } from '../problems/AppCrews'
+import { RemoveApp } from '../problems/RemoveApp'
 import { WhatWaits } from '../problems/WhatWaits'
 import { PlannerSetting } from '../problems/ChangePlanner'
 import { PlannedBy, PlanOutside } from '../problems/PlanOutside'
@@ -218,6 +219,15 @@ function pageFor(
       settings={settingsWriter}
     />
   )
+  const appRemove = (problem: Problem) => (
+    <RemoveApp
+      problem={problem}
+      project={data.project}
+      units={unitsOf(problem, data.units)}
+      tasks={data.tasks}
+      settings={settingsWriter}
+    />
+  )
   switch (kind) {
     case 'Problem': {
       const problem = named(data.problems)
@@ -233,6 +243,7 @@ function pageFor(
             waits={appWaits(problem)}
             planned={appPlan(problem)}
             crews={appCrews(problem)}
+            remove={appRemove(problem)}
             shipped={
               <LiveNow
                 problem={problem}
@@ -256,6 +267,7 @@ function pageFor(
             waits={appWaits(problem)}
             planned={appPlan(problem)}
             crews={appCrews(problem)}
+            remove={appRemove(problem)}
             writer={writer}
           />
         )

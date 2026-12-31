@@ -30,6 +30,8 @@ import (
 	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/rest"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -571,6 +573,34 @@ var _ = Describe("Removing with the settings grant (#994)", func() {
 		for _, name := range []string{"kube-system", operatorNamespace} {
 			noRight(owner.Delete(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: name}}))
 		}
+	})
+
+	It("says in a dry run whether it may take a namespace, and takes nothing", func() {
+		// What ui/settings-remove-project.mjs asks before it touches a project: the UI may not read namespaces,
+		// so the label, the uid and the resourceVersion are those of the answer.
+		dryRun := func(ns string) (*corev1.Namespace, error) {
+			cfg := rest.CopyConfig(testEnv.Config)
+			cfg.Impersonate = rest.ImpersonationConfig{UserName: testOwner}
+			clients, err := kubernetes.NewForConfig(cfg)
+			Expect(err).NotTo(HaveOccurred())
+			got := &corev1.Namespace{}
+			return got, clients.CoreV1().RESTClient().Delete().Resource("namespaces").Name(ns).
+				Body(&metav1.DeleteOptions{DryRun: []string{metav1.DryRunAll}}).Do(ctx).Into(got)
+		}
+		ns := madeInUI()
+		got, err := dryRun(ns.Name)
+		Expect(err).NotTo(HaveOccurred())
+		var kept corev1.Namespace
+		Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(ns), &kept)).To(Succeed())
+		Expect(kept.DeletionTimestamp.IsZero()).To(BeTrue())
+		Expect(got.Labels).To(HaveKeyWithValue("factory.thopus.io/made-in", "ui"))
+		Expect(got.UID).To(Equal(kept.UID))
+		Expect(got.ResourceVersion).NotTo(BeEmpty())
+
+		byHand := settingsNamespace()
+		may(testOwner, "delete", "", "namespaces", byHand)
+		_, err = dryRun(byHand)
+		refused(err, refusedDelete)
 	})
 
 	It("doesn't take a namespace that a project was put in by hand or by the install", func() {

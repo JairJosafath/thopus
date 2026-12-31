@@ -63,7 +63,10 @@ function letGo(tasks: Task[], was: Guard, nexts: Guard[]): Pick<Outlook, 'merges
   const out = { merges: [] as Task[], maybe: [] as Task[] }
   for (const task of tasks) {
     const all = nexts.map((next) => outcomeBy(task, rulesFor(task, was), rulesFor(task, next)))
-    const outcome = all.every((o) => o === all[0]) ? all[0] : 'maybe'
+    const agreed = all.every((o) => o === all[0]) ? all[0] : 'maybe'
+    // Rules from a split count beside these, and whether they hold the change isn't known here.
+    const split = was.crews.some((c) => c.spec.unitRef.name === task.spec.unitRef?.name && c.spec.inheritedApproval)
+    const outcome = split && agreed === 'merges' ? 'maybe' : agreed
     if (outcome !== 'waits') out[outcome].push(task)
   }
   return out

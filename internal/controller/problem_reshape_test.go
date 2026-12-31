@@ -104,6 +104,14 @@ var _ = Describe("Problem reshape", func() {
 			"shop/app/payments.py": {Data: []byte("def charge(order):\n    return order.total\n")}})
 		shopBefore := webshopFiles(ns, "shop/")
 
+		By("a person giving the shop's crew rules of its own")
+		own := []factoryv1beta1.ApprovalRule{{Paths: []string{"shop/app/"}, Require: factoryv1beta1.ApprovalPerson}}
+		var crew factoryv1beta1.Crew
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "shop"), &crew)).To(Succeed())
+			g.Expect(patch(&crew, func() { crew.Spec.Approval = own })).To(Succeed())
+		}).Should(Succeed())
+
 		By("round 2 proposing the split, which waits for the person under Ask")
 		proposal := webshopPlan("Payments are better on their own; asked the person")
 		proposal[model.PlanReshapeFile] = scaffold.File{Data: []byte(splitPayments)}
@@ -142,6 +150,12 @@ var _ = Describe("Problem reshape", func() {
 		Expect(p.Status.Reshapes).To(ConsistOf(And(HaveField("Phase", model.ReshapeCarrying),
 			HaveField("Round", int32(3)), HaveField("Issues", []int32{1, 2}))))
 		Expect(p.Status.NeedsYou).NotTo(ContainElement(HaveField("Kind", model.AttentionReshape)))
+
+		By("giving the new part's crew the shop's own rules, beside the app's")
+		var made factoryv1beta1.Crew
+		Eventually(func(g Gomega) { g.Expect(k8sClient.Get(ctx, key(ns, "payments"), &made)).To(Succeed()) }).Should(Succeed())
+		Expect(made.Spec.Approval).To(BeEmpty())
+		Expect(made.Spec.InheritedApproval).To(Equal([]factoryv1beta1.InheritedApproval{{Crew: "shop", Approval: own}}))
 
 		By("filing the code's move as issues, the take-out after the bring-in")
 		issues := gitFake.OpenIssues(ns, "cel-lens")

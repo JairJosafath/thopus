@@ -1046,6 +1046,8 @@ function taskDecisions(task: Task, input: DecisionsInput, ctx: Ctx): Decision[] 
     ]
   }
   if (task.spec.kind === 'Plan') {
+    // Nobody approves a plan for an app that is being removed (#994).
+    if (ctx.problemOf(nsOf(task), task.spec.problemRef?.name ?? '')?.metadata.deletionTimestamp) return []
     const plan = planDecision(task, ctx)
     if (plan) return [plan]
   }

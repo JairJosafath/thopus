@@ -3,7 +3,8 @@
 // no answer holds it.
 
 import { signedFetch } from './account'
-import type { ExternalRole, K8sObject } from './types'
+import type { Left } from '../../settings-uses.mjs'
+import type { ExternalRole, K8sObject, Problem, Project } from './types'
 import { ApiError } from './watch'
 
 export type SettingsKind = 'git-hosts' | 'environments' | 'chats'
@@ -68,6 +69,15 @@ export interface NewProject {
   dailyBudgetUSD?: number
 }
 
+/**
+ * How far the removal of a project is: `waiting` for what is `left`; `closing`, with the project itself on its
+ * way; or `gone`.
+ */
+export interface Removing {
+  state: 'waiting' | 'closing' | 'gone'
+  left: Left[]
+}
+
 /** Where the settings are written: the UI server, or the demo's own memory. */
 export interface SettingsWriter {
   rights: () => Promise<SettingsRights>
@@ -92,6 +102,14 @@ export interface SettingsWriter {
   stopWork: (project: string, agent: string, instead: Partial<Record<ExternalRole, string>>) => Promise<void>
   /** Removes the entry the page showed, for good: one that changed since, or that something uses, is refused. */
   remove: (kind: EntryKind, entry: K8sObject) => Promise<void>
+  /** Removes an app with its parts, for good. `typed` is the name as the person typed it. */
+  removeApp: (app: Problem, typed: string) => Promise<void>
+  /** Begins to remove a project with `apps`, those the page showed; another one there refuses it. */
+  removeProject: (project: Project, typed: string, apps: Problem[]) => Promise<Removing>
+  /** The next step of a removal that began, here or on another page. */
+  goOnRemoving: (project: Project) => Promise<Removing>
+  /** Ends a removal that began: what is gone stays gone. */
+  keepProject: (project: Project) => Promise<void>
 }
 
 async function send(method: string, path: string, body?: object, fetchImpl: typeof fetch = signedFetch) {
@@ -102,7 +120,14 @@ async function send(method: string, path: string, body?: object, fetchImpl: type
     body: body && JSON.stringify(body),
   })
   const answer = (await res.json().catch(() => undefined)) as
-    | { message?: string; details?: { step?: string; done?: string[] }; projects?: string[]; newProject?: boolean }
+    | {
+        message?: string
+        details?: { step?: string; done?: string[] }
+        projects?: string[]
+        newProject?: boolean
+        state?: Removing['state']
+        left?: Left[]
+      }
     | undefined
   if (res.ok) return answer
   const step = answer?.details?.step
@@ -115,6 +140,12 @@ async function send(method: string, path: string, body?: object, fetchImpl: type
 }
 
 const at = (...parts: string[]) => parts.map((p) => `/${encodeURIComponent(p)}`).join('')
+
+const place = ({ metadata: { namespace, name } }: Project) => namespace ?? name
+const removing = (answer: Awaited<ReturnType<typeof send>>): Removing => ({
+  state: answer?.state ?? 'waiting',
+  left: answer?.left ?? [],
+})
 
 export const LIVE_SETTINGS: SettingsWriter = {
   rights: async () => {
@@ -139,4 +170,17 @@ export const LIVE_SETTINGS: SettingsWriter = {
     void (await send('POST', at(project, 'outside-agents', agent, 'stop'), { instead })),
   remove: async (kind, { metadata: { namespace = '', name, uid, generation } }) =>
     void (await send('POST', at(namespace, kind, name, 'remove'), { uid, generation })),
+  removeApp: async ({ metadata: { namespace = '', name, uid } }, typed) =>
+    void (await send('POST', at(namespace, 'apps', name, 'remove'), { uid, name: typed })),
+  removeProject: async (project, typed, apps) =>
+    removing(
+      await send('POST', at(place(project), 'remove'), {
+        uid: project.metadata.uid,
+        name: typed,
+        apps: apps.map((a) => a.metadata.uid),
+      }),
+    ),
+  goOnRemoving: async (project) =>
+    removing(await send('POST', at(place(project), 'go-on'), { uid: project.metadata.uid })),
+  keepProject: async (project) => void (await send('POST', at(place(project), 'keep'), { uid: project.metadata.uid })),
 }

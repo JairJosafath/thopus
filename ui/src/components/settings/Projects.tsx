@@ -1,7 +1,9 @@
 // Projects & budgets in Settings (#945): each project, how far thopus is with setting up a new one, and
-// what it and each of its apps may cost a day; and the forms that make a project and set a budget.
+// what it and each of its apps may cost a day; the forms that make a project and set a budget; and the removal of
+// a whole project (#994), with how far it is.
 
-import { useContext, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { whyKept } from '../../../settings-uses.mjs'
 import type { ProblemWriter } from '../../k8s/problems'
 import { canWrite } from '../../k8s/session'
 import { SettingsError, type NewProject } from '../../k8s/settings'
@@ -12,6 +14,8 @@ import { hrefFor, SessionContext, UrlContext } from '../../lib/hooks'
 import { useAdvanced } from '../../lib/prefs'
 import { budgetCells } from '../../model/dailyBudget'
 import { titleOf } from '../../model/describe'
+import { removeProject } from '../../model/removal'
+import { REMOVING_STATE, removingSince } from '../../model/removing'
 import { projectRow, SECTION_GUIDES } from '../../model/settings'
 import { failureOf, type Failure } from '../../model/settingsFailure'
 import { starterState } from '../../model/settingsState'
@@ -21,11 +25,14 @@ import { Button } from '../ui/kit'
 import { StateOf, WhoChanges } from './entries'
 import { SettingsCard } from './layout'
 import { projectTitle, Table, type SectionProps } from './Lists'
+import { ProjectRemoval } from './ProjectRemoval'
+import { RemoveFacts } from './RemoveFacts'
 import { SettingForm, type SettingField, type Values } from './SettingForm'
 import { useOpenForm } from './useOpenForm'
 import type { SettingsAccess } from './useSettings'
 
-type Open = { act: 'project'; project: Project } | { act: 'app'; app: Problem }
+type Budget = { act: 'project'; project: Project } | { act: 'app'; app: Problem }
+type Open = Budget | { act: 'remove'; project: Project }
 
 /** Whole dollars, or null for an empty field; anything else is refused here, so that it can't read as no limit. */
 function dollarsOf({ budget }: Values): number | null {
@@ -68,7 +75,10 @@ export function ProjectsSection({
   // The form for a new project is in the address: the project switcher and Set up open it.
   const making = Boolean(url?.make) && canMake
   const canSetApp = canWrite(session, 'setting') === 'act'
-  const showBudget = (next: Open) => {
+  const appsOf = (p: Project) => problems.filter((app) => app.metadata.namespace === p.metadata.namespace)
+  const going = projects.filter(removingSince)
+  const gone = useGone(projects, going, readOf(connection, RESOURCES.projects))
+  const openForm = (next: Open) => {
     if (making) setUrl({ make: undefined }, true)
     show(next)
   }
@@ -89,16 +99,19 @@ export function ProjectsSection({
           <Table heads={['Project', 'State', 'Apps', 'Spent today', 'At most a day']}>
             {projects.map((p) => {
               const r = projectRow(p, data)
-              const state = starterState(p)
+              const removing = Boolean(removingSince(p))
+              const starting = starterState(p)
+              const state = removing ? REMOVING_STATE : starting
               const mine = access.may(r.key) === 'act'
+              const kept = whyKept('projects', p)
               return (
                 <tr key={r.key}>
                   <th scope="row">
                     <a href={hrefFor({ area: 'problems', tab: undefined, project: r.key })}>{r.title}</a>
                     <span className="op-agents-project">{r.about}</span>
-                    {mine ? (
+                    {mine && !removing ? (
                       <span className="settings-entry-actions">
-                        {state?.again ? (
+                        {starting?.again ? (
                           <Button
                             variant="primary"
                             size="s"
@@ -109,10 +122,15 @@ export function ProjectsSection({
                             <span className="visually-hidden"> to set up {r.title}</span>
                           </Button>
                         ) : null}
-                        <Button variant="secondary" size="s" onClick={() => showBudget({ act: 'project', project: p })}>
+                        <Button variant="secondary" size="s" onClick={() => openForm({ act: 'project', project: p })}>
                           {p.spec?.dailyBudgetUSD ? 'Change the daily budget' : 'Set a daily budget'}
                           <span className="visually-hidden"> of {r.title}</span>
                         </Button>
+                        {kept ? null : (
+                          <Button variant="ghost" size="s" onClick={() => openForm({ act: 'remove', project: p })}>
+                            Remove<span className="visually-hidden"> {r.title}</span>
+                          </Button>
+                        )}
                       </span>
                     ) : null}
                   </th>
@@ -144,6 +162,17 @@ export function ProjectsSection({
             {done}
           </p>
         ) : null}
+        {gone ? (
+          <p className="form-done" role="status">
+            {gone}
+          </p>
+        ) : null}
+        {projects.some((p) => access.may(p.metadata.namespace) === 'act' && whyKept('projects', p)) ? (
+          <p className="settings-how">
+            A project that wasn’t made on this page has no Remove here: whoever installed thopus removes it, as an
+            upgrade may bring it back. You can remove its apps, each on its own page.
+          </p>
+        ) : null}
         {canMake ? (
           <span ref={newButton} className="settings-form-actions">
             <Button
@@ -162,7 +191,7 @@ export function ProjectsSection({
           access={access}
           projects={projects}
           guide={SECTION_GUIDES.projects}
-          what="make a project or set a daily budget"
+          what="make or remove a project, or set a daily budget"
         >
           Whoever installed thopus adds or removes a project.
         </WhoChanges>
@@ -170,6 +199,17 @@ export function ProjectsSection({
           <p className="settings-how">You may not make a project here. Whoever installed thopus gives that right.</p>
         ) : null}
       </SettingsCard>
+      {going.map((p) => (
+        <ProjectRemoval
+          key={p.metadata.uid}
+          project={p}
+          apps={appsOf(p)}
+          units={data.units}
+          access={access}
+          onAgain={() => openForm({ act: 'remove', project: p })}
+          onKept={close}
+        />
+      ))}
       {making ? (
         <NewProjectForm
           make={access.writer.makeProject}
@@ -181,6 +221,16 @@ export function ProjectsSection({
             setUrl({ make: undefined }, true)
             newButton.current?.querySelector('button')?.focus()
           }}
+        />
+      ) : open?.act === 'remove' ? (
+        <RemoveFacts
+          key={`remove/${open.project.metadata.uid}`}
+          facts={removeProject(open.project, appsOf(open.project), data.units, data.tasks)}
+          name={open.project.metadata.name}
+          send={async (typed) => {
+            await access.writer.removeProject(open.project, typed, appsOf(open.project))
+          }}
+          onClose={close}
         />
       ) : open ? (
         <BudgetForm
@@ -209,7 +259,7 @@ export function ProjectsSection({
                     <span className="op-agents-project">{projectTitle(data, app)}</span>
                     {canSetApp ? (
                       <span className="settings-entry-actions">
-                        <Button variant="secondary" size="s" onClick={() => showBudget({ act: 'app', app })}>
+                        <Button variant="secondary" size="s" onClick={() => openForm({ act: 'app', app })}>
                           {app.spec.dailyBudgetUSD ? 'Change the daily budget' : 'Set a daily budget'}
                           <span className="visually-hidden"> of {name}</span>
                         </Button>
@@ -229,6 +279,23 @@ export function ProjectsSection({
       ) : null}
     </>
   )
+}
+
+/** Says that a project which was on its way out is gone: nothing else on the page is left to say it. */
+function useGone(projects: Project[], going: Project[], loaded: boolean): string | undefined {
+  const [url, setUrl] = useContext(UrlContext) ?? [undefined, () => undefined]
+  const [gone, setGone] = useState<string>()
+  const before = useRef<Project[]>([])
+  useEffect(() => {
+    if (!loaded) return
+    const left = before.current.find((b) => !projects.some((p) => p.metadata.uid === b.metadata.uid))
+    before.current = going
+    if (!left) return
+    setGone(`${titleOf(left)} is removed. Its repositories stay as they are.`)
+    // The other pages would look for its apps still.
+    if (url?.project === left.metadata.namespace) setUrl({ project: undefined }, true)
+  }, [projects, going, loaded, url, setUrl])
+  return gone
 }
 
 /** Another try of a project's setup, one at a time. */
@@ -298,7 +365,7 @@ function BudgetForm({
   problemWriter,
   onClose,
 }: {
-  open: Open
+  open: Budget
   access: SettingsAccess
   problemWriter: ProblemWriter
   onClose: (said?: string) => void

@@ -430,9 +430,9 @@ func (r *ProblemReconciler) applyObject(ctx context.Context, run *roundApply, o 
 // ensureCrew makes the Crew of a Unit the round created (B9): named
 // after it, with the Problem's implementer and reviewer, as many Tasks at a time
 // as the Problem says (problemParallel), its approval rules and task budget
-// (setCrewDefaults, #736), and releases on only when the round
-// releases the Unit (R4, R5). An existing Crew of that name is left
-// alone here; syncParallel keeps the parallel and the defaults of one the
+// (setCrewDefaults, #736), the rules a split's part inherits (splitRules), and
+// releases on only when the round releases the Unit (R4, R5). An existing Crew
+// of that name is left alone here; syncParallel keeps the parallel and the defaults of one the
 // Problem made, and syncPaused its pause.
 func (r *ProblemReconciler) ensureCrew(ctx context.Context, run *roundApply, c *factoryv1beta1.Unit) error {
 	problem := run.problem
@@ -464,6 +464,9 @@ func (r *ProblemReconciler) ensureCrew(ctx context.Context, run *roundApply, c *
 		return nil
 	}
 	if !apierrors.IsNotFound(err) {
+		return err
+	}
+	if crew.Spec.InheritedApproval, err = r.splitRules(ctx, problem, c); err != nil {
 		return err
 	}
 	if err := r.Create(ctx, crew); err != nil {

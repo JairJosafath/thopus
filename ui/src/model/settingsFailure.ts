@@ -12,8 +12,11 @@ export interface Failure {
 
 const AGAIN = 'To try again, type the token once more: this page has forgotten it.'
 
-/** The refusal in words. `token` says whether one was sent, which the form has forgotten by now. */
-export function failureOf(err: unknown, token: boolean): Failure {
+/**
+ * The refusal in words. `token` says whether one was sent, which the form has forgotten by now; `begun`, whether
+ * it is a removal under way, some of which may be gone.
+ */
+export function failureOf(err: unknown, token: boolean, begun = false): Failure {
   const own = err instanceof Error ? err.message : String(err)
   const code = err instanceof ApiError ? err.code : undefined
   const step = err instanceof SettingsError ? err.step : undefined
@@ -25,6 +28,7 @@ export function failureOf(err: unknown, token: boolean): Failure {
   const ended = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`)
   if (code === 401) return say('You are not signed in any more, so nothing was changed.')
   if (step === 'form') return say(ended(own))
+  if (step === 'read' && begun) return say('thopus could not read what is left, so it removed nothing more.', own)
   if (step === 'read') return say('thopus could not read what is there now, so nothing was changed.', own)
   if (step === 'check') {
     if (code === 409) return say('There is one with that name already. Choose another name.', own)
@@ -44,9 +48,12 @@ export function failureOf(err: unknown, token: boolean): Failure {
   }
   if (step === 'remove') {
     if (code === 404) return say('It is gone already.', own)
-    if (code === 409) return say('It changed at the same time, so nothing was removed. Try again.', own)
-    if (code === 403) return say('You may not remove this here, so nothing was removed.', own)
-    return say('The cluster didn’t take this, so nothing was removed.', own)
+    // A removal in steps is cut short, and what went before stays gone.
+    const stop = (why: string) =>
+      begun ? `${why}. What is gone stays gone, and the rest is as it was.` : `${why}, so nothing was removed.`
+    if (code === 409) return say(`${stop('It changed at the same time')} Try again.`, own)
+    if (code === 403) return say(stop('You may not remove this here'), own)
+    return say(stop('The cluster didn’t take this'), own)
   }
   if (step === 'note') return say('It stopped before the token was stored. Nothing works differently now.', own)
   if (step === 'token')

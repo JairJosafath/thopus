@@ -15,6 +15,9 @@ export interface ObjectMeta {
   deletionTimestamp?: string
   labels?: Record<string, string>
   annotations?: Record<string, string>
+  /** What holds it, once it is deleted, until that is done. */
+  finalizers?: string[]
+  ownerReferences?: { uid: string }[]
 }
 
 export interface ListMeta {
@@ -1139,6 +1142,8 @@ export interface Crew extends K8sObject {
      * strictest of what its files need. Unset, the reviewer's approval merges.
      */
     approval?: ApprovalRule[]
+    /** The rules another crew had when this part was split from its part: they hold beside the crew's, or its app's. */
+    inheritedApproval?: { crew: string; approval: ApprovalRule[] }[]
     /** The most one Task may cost, in whole US dollars; at it, the Task waits. Unset, no limit but its app's. */
     taskBudgetUSD?: number
   }

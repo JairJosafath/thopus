@@ -13,6 +13,7 @@ import { plural, titleOf, type Tone } from './describe'
 import { HARNESS_EXTERNAL } from './outside'
 import { outsidePlan, type OutsidePlan } from './planOutside'
 import { describeProblem, formatCost, SETUP_FIX, type ProblemRoundView } from './problem'
+import { appLeft, leftLines } from './removing'
 import { unitsOf } from './units'
 import { KIND_WORDS } from './words'
 
@@ -46,6 +47,8 @@ export interface AppStory {
   /** Whether a prompt reaches a planner: a hand-written app has none. */
   steerable: boolean
   paused: boolean
+  /** It is on its way out: nothing is asked of it any more (#994). */
+  removing: boolean
   /** The setup stops it, and no prompt helps: whoever runs thopus fixes that (#919). */
   setupFault: boolean
 }
@@ -92,7 +95,19 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
     steerable: !view.handWritten,
     paused: view.paused,
     setupFault: Boolean(view.setupFault),
+    removing: Boolean(problem.metadata.deletionTimestamp),
   }
+  if (base.removing)
+    return {
+      ...base,
+      pinned: undefined,
+      waiting: 0,
+      now: 'Being removed.',
+      means: leftLines(appLeft(problem, input.units)).join(' '),
+      next: 'Nothing to do: it goes by itself, and its repositories stay.',
+      yours: false,
+      tone: 'progress',
+    }
   const asks = view.needsInput || view.setupFault || problem.status?.phase === 'Failed'
   const plan = asks ? undefined : outsidePlan(problem, input.tasks, input.agents)
   const day = asks || plan ? undefined : projectDay(problem, input)
@@ -376,7 +391,8 @@ export function appCostMilliUSD(problem: Problem, units: Unit[], tasks: Task[]):
 }
 
 /** The app's work: what names it, and what names one of its parts. */
-function workOf(problem: Problem, units: Unit[], tasks: Task[]): Task[] {
+/** The app's work: on the app itself and on its parts. */
+export function workOf(problem: Problem, units: Unit[], tasks: Task[]): Task[] {
   const ns = problem.metadata.namespace ?? ''
   const name = problem.metadata.name
   const parts = new Set(unitsOf(problem, units).map((u) => u.metadata.name))

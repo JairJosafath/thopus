@@ -99,6 +99,7 @@ var _ = Describe("Approval rules, by who may change settings (#994)", func() {
 		c.Labels = map[string]string{factoryv1beta1.LabelProblem: "webshop"}
 		c.Annotations = map[string]string{factoryv1beta1.AnnotationProblemCrewDefaults: `{"taskBudgetUSD":5}`}
 		c.Spec.Approval = strict()
+		c.Spec.InheritedApproval = []factoryv1beta1.InheritedApproval{{Crew: "shop", Approval: strict()}}
 		c.Spec.SpecWriter = &factoryv1beta1.LocalRef{Name: "writer"}
 		c.Spec.SpecApproval = factoryv1beta1.SpecApprovalPerson
 		c.Spec.Verifier = &factoryv1beta1.LocalRef{Name: "tester"}
@@ -161,6 +162,12 @@ var _ = Describe("Approval rules, by who may change settings (#994)", func() {
 			c.Spec.Approval[0], c.Spec.Approval[1] = c.Spec.Approval[1], c.Spec.Approval[0]
 		}),
 		Entry("the list taken away", refusedRules, func(c *factoryv1beta1.Crew) { c.Spec.Approval = nil }),
+		Entry("the rules it has from a split, taken away", refusedRules, func(c *factoryv1beta1.Crew) {
+			c.Spec.InheritedApproval = nil
+		}),
+		Entry("the rules it has from a split, made looser", refusedRules, func(c *factoryv1beta1.Crew) {
+			c.Spec.InheritedApproval[0].Approval[0].Require = factoryv1beta1.ApprovalNone
+		}),
 		Entry("who approves a plan", refusedRules, func(c *factoryv1beta1.Crew) {
 			c.Spec.SpecApproval = factoryv1beta1.SpecApprovalReviewer
 		}),

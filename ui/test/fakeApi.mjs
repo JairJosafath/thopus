@@ -16,7 +16,9 @@
 // an empty one, as the install does), with a uid and the lock on resourceVersion the built-in account needs (#934).
 // Who grantSettings() names may create a Secret too, and change a project's settings, held
 // to the rules of config/policy/settings_*.yaml, chat_people_policy.yaml and external_agent_policy.yaml (#940, #942); a write with dryRun is judged and not kept.
-// They may delete an entry of Settings too, held to the preconditions they send (#983).
+// They may delete an entry of Settings too, held to the preconditions they send (#983), an app with all that names it as
+// its owner, and the namespace of a project made in the UI with all in it (#994). What has a finalizer stays, with a
+// deletionTimestamp, until release(); a dry run deletes nothing.
 // They may make a namespace and a Project in it too (#945), held to settings_project_policy.yaml. The
 // operator's part, letting them into the new namespace, is done at once, or by letIn() after holdNamespaces().
 
@@ -383,7 +385,22 @@ export function fakeApi(namespace) {
     store.get(plural).delete(k)
     send(plural, 'DELETED', { ...obj, metadata: { ...obj.metadata, resourceVersion: String(++rv) } })
   }
-  /** A delete by a person: an entry of Settings alone, whose preconditions hold. */
+  const owned = (uid) =>
+    [...store].flatMap(([plural, objs]) =>
+      [...objs].filter(([, o]) => o.metadata.ownerReferences?.some((r) => r.uid === uid)).map(([k]) => ({ plural, k })),
+    )
+  /** What a delete does: all that it owns goes first, and it stays while a finalizer or something it owns does. */
+  const take = (plural, k) => {
+    const obj = store.get(plural).get(k)
+    if (!obj) return
+    const { uid } = obj.metadata
+    for (const child of uid ? owned(uid) : []) take(child.plural, child.k)
+    if (!obj.metadata.finalizers?.length && !(uid && owned(uid).length)) return drop(plural, k)
+    if (obj.metadata.deletionTimestamp) return
+    const metadata = { ...obj.metadata, deletionTimestamp: new Date().toISOString() }
+    send(plural, 'MODIFIED', put(plural, { ...obj, metadata }))
+  }
+  /** A delete by a person who may change the settings there: of what Settings removes, whose preconditions hold. */
   const erase = async (req, res, plural, ns, name) => {
     const body = await readJson(req)
     const as = req.headers['impersonate-user']
@@ -392,16 +409,33 @@ export function fakeApi(namespace) {
     const word = refusedNow(entry)
     if (word) return status(res, 403, 'Forbidden', word)
     move()
-    if (!as || !mayIn(as, ns) || !['agents', 'chats', 'deploytargets', 'gitproviders'].includes(plural))
+    const space = plural === 'namespaces'
+    const may = [
+      ...['agents', 'chats', 'deploytargets', 'gitproviders', 'namespaces'],
+      ...['problems', 'units', 'testenvironments'],
+    ]
+    if (!as || !mayIn(as, ns) || !may.includes(plural))
       return status(res, 403, 'Forbidden', `User "${as}" cannot delete resource "${plural}"`)
-    const old = store.get(plural).get(`${ns}/${name}`)
+    const at = spaces.get(ns)
+    const old = space
+      ? at && { metadata: { name, labels: at.labels, uid: `uid-of-${name}`, resourceVersion: '1', ...at.metadata } }
+      : store.get(plural).get(`${ns}/${name}`)
     if (!old) return status(res, 404, 'NotFound', `${plural} "${name}" not found`)
     for (const [field, value] of Object.entries(body?.preconditions ?? {}))
       if (old.metadata[field] !== value)
         return status(res, 409, 'Conflict', `the ${field} in the precondition does not match`)
-    drop(plural, `${ns}/${name}`)
+    // config/policy/settings_project_policy.yaml, which lets those pass who may update namespaces anyway.
+    if (space && at.labels?.['factory.thopus.io/made-in'] !== 'ui' && !at.admins?.includes(as))
+      return status(res, 403, 'Forbidden', `denied request: namespace ${name} was not made in the UI`)
+    if (!body?.dryRun?.includes('All')) {
+      if (!space) take(plural, `${ns}/${name}`)
+      else {
+        for (const [kind, objs] of store) for (const k of [...objs.keys()]) if (k.startsWith(`${ns}/`)) drop(kind, k)
+        spaces.delete(ns)
+      }
+    }
     res.writeHead(200, { 'content-type': 'application/json' })
-    res.end(JSON.stringify({ kind: 'Status', status: 'Success' }))
+    res.end(JSON.stringify(space ? old : { kind: 'Status', status: 'Success' }))
   }
   const write = async (req, res, plural, ns, name) => {
     const body = await readJson(req)
@@ -541,11 +575,15 @@ export function fakeApi(namespace) {
       })
       return
     }
+    const space = url.pathname.match(/^\/api\/v1\/namespaces\/([^/]+)$/)
+    if (space && req.method === 'DELETE') {
+      void erase(req, res, 'namespaces', space[1], space[1])
+      return
+    }
     if (url.pathname === '/api/v1/namespaces' && req.method === 'POST') {
       void makeSpace(req, res)
       return
     }
-    const space = url.pathname.match(/^\/api\/v1\/namespaces\/([^/]+)$/)
     if (space && req.method === 'GET') {
       const at = spaces.get(space[1])
       if (!at?.readers?.includes(req.headers['impersonate-user']))
@@ -625,9 +663,23 @@ export function fakeApi(namespace) {
     },
     /** The namespaces beside its own: name -> { labels, open }. */
     spaces,
-    /** Puts a namespace there; `readers` may read it, `open` is whether who may change settings may write in it. */
-    addSpace(name, { labels = {}, open = false, readers, metadata } = {}) {
-      spaces.set(name, { labels, open, readers, metadata })
+    /**
+     * Puts a namespace there; `readers` may read it, `admins` change any, and `open` is whether who may change
+     * settings may write in it.
+     */
+    addSpace(name, { labels = {}, open = false, readers, admins, metadata } = {}) {
+      spaces.set(name, { labels, open, readers, admins, metadata })
+    },
+    /** What the operator does once its part outside is done: takes the finalizers off, and what was going is gone. */
+    release(plural, name, ns = namespace) {
+      const obj = store.get(plural).get(`${ns}/${name}`)
+      send(plural, 'MODIFIED', put(plural, { ...obj, metadata: { ...obj.metadata, finalizers: [] } }))
+      if (!obj.metadata.deletionTimestamp) return
+      take(plural, `${ns}/${name}`)
+      for (const [kind, objs] of store)
+        for (const [k, o] of [...objs])
+          if (o.metadata.deletionTimestamp && obj.metadata.ownerReferences?.some((r) => r.uid === o.metadata.uid))
+            take(kind, k)
     },
     /** From now on a new namespace stays closed, as while the operator is down, until letIn(). */
     holdNamespaces(on = true) {

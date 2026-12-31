@@ -67,6 +67,44 @@ func modelApprovalRules(in []factoryv1beta1.ApprovalRule) []model.ApprovalRule {
 	return rules
 }
 
+// unitCrews are the Crews of a Unit as the model reads their rules, by name.
+func unitCrews(items []factoryv1beta1.Crew) []model.UnitCrew {
+	crews := make([]model.UnitCrew, 0, len(items))
+	for i := range items {
+		c := &items[i]
+		crew := model.UnitCrew{Name: c.Name, Rules: approvalRules(c), Reviewer: c.Spec.Reviewer.Name,
+			Verifier: refName(c.Spec.Verifier), FollowsApp: followsApp(c)}
+		for _, in := range c.Spec.InheritedApproval {
+			crew.Inherited = append(crew.Inherited, model.InheritedRules{Crew: in.Crew, Rules: modelApprovalRules(in.Approval)})
+		}
+		crews = append(crews, crew)
+	}
+	slices.SortFunc(crews, func(a, b model.UnitCrew) int { return strings.Compare(a.Name, b.Name) })
+	return crews
+}
+
+// followsApp reports whether the Crew's rules are those its Problem wrote.
+func followsApp(crew *factoryv1beta1.Crew) bool {
+	last := model.ParseCrewDefaultsRecord(crew.Annotations[factoryv1beta1.AnnotationProblemCrewDefaults])
+	return last.Approval != "" && last.Approval == model.ApprovalRulesKey(approvalRules(crew))
+}
+
+// inheritedApproval is what the Crew of the part a split makes inherits from the Crews
+// of the Unit it is split from (model.Inherit).
+func inheritedApproval(from []factoryv1beta1.Crew) []factoryv1beta1.InheritedApproval {
+	inherited := model.Inherit(unitCrews(from))
+	out := make([]factoryv1beta1.InheritedApproval, 0, len(inherited))
+	for _, in := range inherited {
+		rules := make([]factoryv1beta1.ApprovalRule, 0, len(in.Rules))
+		for _, r := range in.Rules {
+			rules = append(rules, factoryv1beta1.ApprovalRule{Paths: r.Paths, Labels: r.Labels,
+				ChangedLinesOver: int32(r.ChangedLinesOver), Require: factoryv1beta1.ApprovalRequirement(r.Require)})
+		}
+		out = append(out, factoryv1beta1.InheritedApproval{Crew: in.Crew, Approval: rules})
+	}
+	return out
+}
+
 // changeRules are what holds for the Task's change (model.RulesFor), by the Crews of
 // its Unit and the rules of its app as they are now.
 func (r *TaskReconciler) changeRules(ctx context.Context, task *factoryv1beta1.Task, unit *factoryv1beta1.Unit) (
@@ -76,13 +114,7 @@ func (r *TaskReconciler) changeRules(ctx context.Context, task *factoryv1beta1.T
 		client.MatchingFields{indexUnit: unit.Name}); err != nil {
 		return model.ChangeRules{}, err
 	}
-	crews := make([]model.UnitCrew, 0, len(list.Items))
-	for i := range list.Items {
-		c := &list.Items[i]
-		crews = append(crews, model.UnitCrew{Name: c.Name, Rules: approvalRules(c), Reviewer: c.Spec.Reviewer.Name,
-			Verifier: refName(c.Spec.Verifier)})
-	}
-	slices.SortFunc(crews, func(a, b model.UnitCrew) int { return strings.Compare(a.Name, b.Name) })
+	crews := unitCrews(list.Items)
 	app, err := r.appRules(ctx, unit)
 	if err != nil {
 		return model.ChangeRules{}, err
@@ -117,7 +149,7 @@ func (r *TaskReconciler) ruleFacts(ctx context.Context, task *factoryv1beta1.Tas
 	if err != nil {
 		return err
 	}
-	held, err := r.heldLabels(ctx, task, status, unit, rules.Rules, facts)
+	held, err := r.heldLabels(ctx, task, status, unit, rules.All(), facts)
 	if err != nil || status.PullRequest == 0 {
 		return err
 	}
@@ -216,7 +248,7 @@ func (r *TaskReconciler) askRules(ctx context.Context, task *factoryv1beta1.Task
 		if err != nil && !errors.Is(err, ports.ErrIssueNotFound) {
 			return err
 		}
-		if change.NoPersonPut, err = r.labelsNoPersonPut(ctx, task, unit, rules.Rules, change.Labels); err != nil {
+		if change.NoPersonPut, err = r.labelsNoPersonPut(ctx, task, unit, rules.All(), change.Labels); err != nil {
 			return err
 		}
 	}

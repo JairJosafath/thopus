@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { demoStory } from '../demo/fixture'
 import { demoPlan, type DemoPlanStage } from '../demo/planOutside'
 import type { Agent } from '../k8s/types'
+import { decisions } from './decisions'
 import {
   buildingWaits,
   lateOffer,
@@ -71,6 +73,15 @@ describe('how far a plan outside is (#962)', () => {
       () => {
         const it = plan('claimed')
         it.task.status!.phase = 'Failed'
+        return it
+      },
+      undefined,
+    ],
+    [
+      'the app is being removed (#994)',
+      () => {
+        const it = plan('review')
+        it.problem.metadata.deletionTimestamp = '2026-06-01T11:00:00Z'
         return it
       },
       undefined,
@@ -195,5 +206,33 @@ describe('the operator’s sentences that the page knows (#962)', () => {
     const moved = 'branch p moved on after the plan at commit 4be19f2, so nothing of that plan can be made'
     expect(waits(moved)).toBeUndefined()
     expect(planMoved({ ...plan().problem.status!.proposal!, waits: moved })).toBe(true)
+  })
+})
+
+describe('Decisions, of a plan (#962)', () => {
+  const decided = (change: (it: ReturnType<typeof plan>) => void = () => {}, stage?: DemoPlanStage) => {
+    const story = demoStory(NOW)
+    const it = plan(stage)
+    change(it)
+    const put = <T extends { metadata: { name: string } }>(list: T[], obj: T) =>
+      list.map((o) => (o.metadata.name === obj.metadata.name ? obj : o))
+    story.problems = put(story.problems, it.problem)
+    story.tasks = put(story.tasks, it.task)
+    return decisions(story).filter((d) => d.app === it.problem.metadata.name)
+  }
+
+  it('has one entry for a plan that waits, which opens the app’s page', () => {
+    const [entry, ...more] = decided()
+    expect(more).toEqual([])
+    expect(entry).toMatchObject({ kind: 'planReview', title: 'Approve the plan for wish-lists', verb: 'Read the plan' })
+  })
+
+  it('has one for an offer that waits too long, and none while there is nothing to do', () => {
+    expect(decided(undefined, 'late').map((d) => d.title)).toEqual(['Nobody has taken the plan for wish-lists'])
+    for (const stage of ['offered', 'claimed', 'approved'] as const) expect(decided(undefined, stage)).toEqual([])
+  })
+
+  it('has none for an app that is being removed (#994)', () => {
+    expect(decided((it) => void (it.problem.metadata.deletionTimestamp = '2026-06-01T11:00:00Z'))).toEqual([])
   })
 })

@@ -97,7 +97,7 @@ function planTask(problem: Problem, tasks: Task[]): Task | undefined {
 /** What an app's round that is planned outside waits for; undefined for a round planned inside, or none. */
 export function outsidePlan(problem: Problem, tasks: Task[], agents: Agent[] = []): OutsidePlan | undefined {
   const task = planTask(problem, tasks)
-  if (!task) return undefined
+  if (!task || problem.metadata.deletionTimestamp) return undefined
   const status = task.status ?? {}
   const proposal = problem.status?.proposal
   const name = proposal?.agent ?? task.spec.agentRef.name

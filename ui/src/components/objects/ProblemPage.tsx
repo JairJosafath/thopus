@@ -61,6 +61,7 @@ export function ProblemPage({
   goes,
   waits,
   planned,
+  remove,
   crews,
   writer,
 }: {
@@ -78,6 +79,8 @@ export function ProblemPage({
   waits?: ReactNode
   /** A round that a person's own AI plans, and who plans it (#962). */
   planned?: AppPlan
+  /** Its removal (#994, RemoveApp), the last. */
+  remove?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
   writer: ProblemWriter
@@ -239,6 +242,7 @@ export function ProblemPage({
                 {planned?.setting}
                 {crews}
                 <ProblemSettings problem={problem} writer={writer} />
+                {remove}
               </div>
               <ProblemAside view={view} problem={problem} made={made} namespace={ns} first={planned?.by} />
             </div>
