@@ -13,6 +13,7 @@ import type { SetupReport } from '../model/setup'
 import { WORDS } from '../model/words'
 import { SettingsPage } from './settings/layout'
 import { AgentsSection } from './settings/Agents'
+import { AlertsSection } from './settings/Alerts'
 import { ChatSection } from './settings/Chats'
 import { EnvironmentsSection } from './settings/Environments'
 import { GitHostsSection } from './settings/GitHosts'
@@ -44,7 +45,7 @@ export function Settings({
   keys: ModelKeysState
   /** Where the model servers are read and written; none while the demo is loading. */
   serverStore?: ModelServerStore
-  /** Where projects, agents, Git hosts, environments and chats are written. */
+  /** Where projects, agents, Git hosts, environments, chats and alerts are written. */
   writer: SettingsWriter
   /** Where an app's own daily budget is written. */
   problemWriter: ProblemWriter
@@ -84,6 +85,8 @@ export function Settings({
         <EnvironmentsSection {...props} access={access} />
       ) : key === 'chat' ? (
         <ChatSection {...props} access={access} />
+      ) : key === 'alerts' ? (
+        <AlertsSection {...props} access={access} />
       ) : (
         <AccessSection />
       )}

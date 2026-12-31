@@ -22,9 +22,9 @@
 //   GET and POST /ui/model-servers, POST /ui/model-servers/<name>/...
 //                         the model servers a person adds, with the same (model-servers.mjs)
 //   GET and POST /ui/settings, POST and PATCH /ui/settings/<project>/...
-//                         projects and their budgets, agents, Git hosts, environments and
-//                         chats, and their write-only tokens,
-//                         with UI_ACTIONS=oidc or account (settings.mjs)
+//                         projects and their budgets, agents, Git hosts, environments,
+//                         chats and alerts, and their write-only tokens, with UI_ACTIONS=oidc or
+//                         account (settings.mjs); alerts with UI_ALERTS_URL too, the address tools send to
 //   POST /ui/account/...  the built-in account's sign-in, with UI_ACTIONS=account (account.mjs)
 //
 // Read-only but for the action table's writes: GET reaches the API only under
@@ -70,6 +70,7 @@ import { componentsFromEnv, createHealthHandler } from './health.mjs'
 import { createOIDC, oidcFromEnv } from './oidc.mjs'
 import { PLANNER_PATH, plannerOps, setsPlanner, whyNotPlanner } from './planner.mjs'
 import { SCHEDULE_FIELDS, scheduleActions } from './schedules.mjs'
+import { alertsURLFromEnv } from './settings-alerts.mjs'
 import { createSettings } from './settings.mjs'
 
 const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount'
@@ -1806,7 +1807,7 @@ const by = (as) => (as ? ` as ${as.user}` : '')
  * and the writes the table takes. With the built-in account, `account` is what
  * its sign-in page needs to know. Never a token.
  */
-function session(actions, table, person, gitLinks, credentials, account) {
+function session(actions, table, person, gitLinks, credentials, account, alertsURL) {
   const answer = {
     actions: Boolean(actions),
     mode: actions || 'off',
@@ -1820,6 +1821,8 @@ function session(actions, table, person, gitLinks, credentials, account) {
   if (credentials) answer.credentials = credentials.names
   // Whether the page may ask which projects' settings the person may change (settings.mjs).
   if (signsIn(actions)) answer.settings = true
+  // The address a tool sends its alerts to, which a person copies from Settings (settings-alerts.mjs).
+  if (person && alertsURL) answer.alertsURL = alertsURL
   return answer
 }
 
@@ -1995,6 +1998,7 @@ export function createApiHandler({
   fetch: fetchIssuer = fetch,
   explorer: program,
   settingsWait,
+  alertsURL = alertsURLFromEnv(process.env, log),
 } = {}) {
   const table = actionTable(actions)
   // Sign-in, only with UI_ACTIONS=oidc; without its settings nobody can sign in.
@@ -2050,6 +2054,7 @@ export function createApiHandler({
       readBody,
       credentials: credentialSettings?.names,
       wait: settingsWait,
+      alertsURL,
     })
   return (req, res) => {
     let url
@@ -2096,7 +2101,12 @@ export function createApiHandler({
         return true
       }
       const say = (person, state) =>
-        send(res, 200, `${JSON.stringify(session(actions, table, person, gitLinks, credentials, state))}\n`, JSON_TYPE)
+        send(
+          res,
+          200,
+          `${JSON.stringify(session(actions, table, person, gitLinks, credentials, state, alertsURL))}\n`,
+          JSON_TYPE,
+        )
       if (account) void account.describe(req).then((now) => say(now.person, now.account))
       else say(signIn?.who(req))
       return true

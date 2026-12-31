@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { SettingsWriter } from '../k8s/settings'
 import { removingSince } from '../model/removing'
 import { starterState } from '../model/settingsState'
 import { DEMO_SETUP_MS, DemoFactorySource, DemoSettings, DemoStorySource } from './demoSource'
@@ -70,6 +71,23 @@ describe('Settings in the demo (#940)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('connects a tool that sends alerts, gives it another word and takes it away, and keeps no word (#994)', async () => {
+    const factory = new DemoFactorySource()
+    const settings: SettingsWriter = new DemoSettings(factory)
+    const all = () => factory.getSnapshot().data.alertSources
+    const [project] = (await settings.rights()).projects
+    const word = crypto.randomUUID()
+    await settings.connectAlerts(project, 'pager', 'generic', word)
+    const made = () => all().find((s) => s.metadata.namespace === project && s.metadata.name === 'pager')!
+    expect(made().spec.type).toBe('generic')
+    await expect(settings.connectAlerts(project, 'pager', 'sentry', word)).rejects.toThrow('exists')
+    await settings.replaceAlertsWord(made(), word)
+    expect(made().spec.type).toBe('generic')
+    expect(JSON.stringify(factory.getSnapshot().data)).not.toContain(word)
+    await settings.remove('alerts', made())
+    expect(made()).toBeUndefined()
   })
 
   it('changes the house rules that were changed, and takes one away (#994)', async () => {

@@ -48,7 +48,8 @@ A test file in `test/` runs by its name: `*.test.mjs` in `npm test` and `make ch
   it, `oidc.mjs` and `account.mjs` sign people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
   sets a model key without ever reading one back; `model-servers.mjs` keeps the list of model servers with it. `settings.mjs` takes the forms of _Settings_
   (`/ui/settings`), with `settings-agents.mjs` for agents and `settings-projects.mjs` for projects, their budgets
-  and house rules. `settings-requests.mjs` connects Linear and Jira to an app.
+  and house rules. `settings-requests.mjs` connects Linear and Jira to an app, and
+  `settings-alerts.mjs` the tools that send alerts.
   `settings-remove.mjs` removes an app, or an entry that nothing uses, as `settings-uses.mjs` says, and
   `settings-remove-project.mjs` a whole project, step by step. `schedules.mjs` has the writes of when work and releases
   come round.
@@ -141,6 +142,7 @@ The chart sets these. By hand, the first two are enough.
 - `FACTORY_SAMPLE_SECONDS`: how often _Health_ samples: 15 unless set, 0 for never.
 - `FACTORY_COMPONENTS`: JSON that replaces the components _Health_ looks for.
 - `UI_ACCOUNT_NAMESPACE`: where Secret `thopus-ui-account` is; `UI_ACTIONS=account` needs it.
+- `UI_ALERTS_URL`: the address that alerts are sent to; without it _Alerts_ in _Settings_ says so and connects nothing.
 - `OIDC_*` and `UI_CREDENTIALS*`: see `oidc.mjs` and `credentials.mjs`.
 
 ## Pictures

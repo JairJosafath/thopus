@@ -45,6 +45,24 @@ const uids = (value) => {
   return value.map(text)
 }
 
+/**
+ * Refuses, for the other writes of Settings, in a project that is being removed: the removal takes all of it, and a
+ * new key would only stay behind. False once another refusal is sent.
+ */
+export const createStaying =
+  ({ request, fail }) =>
+  async (res, namespace) => {
+    const got = await request(`${API}/namespaces/${namespace}/projects/${namespace}`)
+    if (got.status !== 200) {
+      fail(res, 'read', statusOf(got))
+      return false
+    }
+    const { deletionTimestamp, annotations } = got.body?.metadata ?? {}
+    if (deletionTimestamp || annotations?.[REMOVING])
+      throw new Refused(409, `${namespace} is being removed, so nothing was saved`)
+    return true
+  }
+
 /** `request`, `write`, `answer`, `fail` and `log` are those of settings-projects.mjs. */
 export function createProjectRemoval({ request, write, answer, fail, log }) {
   /** The project the page means, or nothing once the refusal is sent; undefined in `project` when it is gone. */

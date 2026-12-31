@@ -1,5 +1,6 @@
 import type {
   Agent,
+  AlertSource,
   Benchmark,
   Chat,
   Crew,
@@ -14,7 +15,7 @@ import type {
 } from './src/k8s/types'
 
 /** The kinds of Settings that can be removed; an outside agent is one of `agents` here. */
-export type RemovableKind = 'chats' | 'environments' | 'git-hosts' | 'agents'
+export type RemovableKind = 'chats' | 'alerts' | 'environments' | 'git-hosts' | 'agents'
 
 export interface UseLists {
   problems?: Problem[]
@@ -40,7 +41,7 @@ export const USED_BY: Record<RemovableKind, (keyof UseLists)[]>
 export function usesOf(kind: RemovableKind, namespace: string | undefined, name: string, lists: UseLists): Use[]
 export function whyKept(
   kind: RemovableKind | 'projects',
-  entry: Chat | DeployTarget | GitProvider | Agent | Project,
+  entry: Chat | AlertSource | DeployTarget | GitProvider | Agent | Project,
 ): string | undefined
 
 /** One thing that a removal under way still waits for. */

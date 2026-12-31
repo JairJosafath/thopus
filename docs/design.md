@@ -3523,8 +3523,8 @@ Advanced, with a sentence that says it is at the reader's own risk.
   read only; a chat has no form for another server: it is disconnected, and another connected. A person adds
   or removes only themselves in a chat, with their groups as the sign-in gives them.
 - **Removing an entry** (#983, `ui/settings-remove.mjs`) can't be undone, so the page first says what stops, what is
-  lost, what stays and what becomes of the token, and the button is a second click. A chat, an environment, a Git host
-  and an agent go this way, and one's own outside agent in *Account settings*.
+  lost, what stays and what becomes of the token, and the button is a second click. A chat, an environment, a Git host,
+  an agent and a tool that sends alerts go this way, and one's own outside agent in *Account settings*.
   - *One in use is refused, with the names of what uses it*: a part that ships to the environment, an app or part on the
     Git host, an app, crew, comparison or task that names the agent. A comparison or task that is over doesn't count.
     The page and the server read the same rule (`ui/settings-uses.mjs`); the server lists afresh, and refuses when it
@@ -3603,6 +3603,18 @@ Advanced, with a sentence that says it is at the reader's own risk.
   write names the Problem's UID, the entry and the team or project it reads, as the page showed them, and one that is
   another by now is a `409`. The JSON patch carries a `test` of the UID and the `generation` it read, and
   the server reads again when another field moved that. It never writes `accepted`, `declined` or `close`.
+- ***Alerts*** (#994, `ui/settings-alerts.mjs`) are AlertSources of a project. A person connects Alertmanager, Sentry or
+  anything that posts JSON, gives one a new word, or disconnects it.
+  - *Only with an address.* The chart gives the server `UI_ALERTS_URL`, the address that senders use. Without it the
+    section says so, and the server refuses both writes.
+  - *The word.* The browser makes it for Alertmanager and for a tool that posts JSON (32 random bytes, sent as
+    `Authorization: Bearer`), and shows it once, after the server stored it. Sentry's client secret is pasted. The
+    server takes no word that is short or has other characters than base64url's, and answers, logs and reads back none.
+    Its Secret is named for no address, so nothing that sends a credential somewhere can name it.
+  - *The writes.* To connect: a dry run of the AlertSource, the Secret, then the AlertSource. A new word is a new Secret
+    and a JSON patch of `spec.secretRef` with a `test` of the UID and the `generation` the page showed, so a `409` when
+    somebody changed it since. `unitLabel`, `namespaceLabel`, `routes`, `commentInterval` and `dailyLimit` are never
+    written: the page says which of them somebody set by hand.
 - ***Set a daily budget*** is a row of *Set up*: done with a budget on the Project, or *No limit*, which only the
   browser remembers. Once an app is under way without one, the row no longer counts as missing.
 - **A project made in the UI** is a namespace and a Project with

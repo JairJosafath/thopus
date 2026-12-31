@@ -72,8 +72,8 @@ export const OPERATOR_REASONS: Record<string, readonly string[]> = {
   Scheduled: ['Scheduled'],
 
   // A Crew's phase or UnitNotReady (crewReady in internal/controller/crew_controller.go); of a Chat, a
-  // DeployTarget and a TestEnvironment, Ready or what is wrong (chat.go, deploy.go and testenv*.go in internal/model).
-  Ready: ['CredentialsInvalid', 'Paused', 'Ready', 'UnitNotReady', 'Working'],
+  // DeployTarget and a TestEnvironment, Ready or what is wrong (chat.go, deploy.go and testenv*.go in internal/model); of an AlertSource, Receiving.
+  Ready: ['CredentialsInvalid', 'Paused', 'Ready', 'Receiving', 'UnitNotReady', 'Working'],
   CI: ['Serving'],
   CredentialsValid: ['CredentialRefused', 'Valid'],
   Invited: ['InviteRefused'],

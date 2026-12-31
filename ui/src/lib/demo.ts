@@ -17,6 +17,7 @@ export const DEMO_SESSION: UiSession = {
   user: { name: 'ada@example.com', groups: [] },
   credentials: ['claude-credentials'],
   settings: true,
+  alertsURL: 'https://alerts.example.com',
 }
 
 /** How long demo mode waits before it tries to load its chunk again. */

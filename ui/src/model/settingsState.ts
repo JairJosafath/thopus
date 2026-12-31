@@ -23,11 +23,11 @@ export interface EntryState {
 }
 
 /** Whether the condition is about the entry as it was before its last change. */
-function stale(o: { metadata: { generation?: number } }, c: Condition | undefined): boolean {
+export function stale(o: { metadata: { generation?: number } }, c: Condition | undefined): boolean {
   return Boolean(c?.observedGeneration && o.metadata.generation && c.observedGeneration < o.metadata.generation)
 }
 
-const checking = (condition?: Condition): EntryState => ({
+export const checking = (condition?: Condition): EntryState => ({
   works: condition?.status === 'True',
   label: 'Being checked',
   tone: 'waiting',
