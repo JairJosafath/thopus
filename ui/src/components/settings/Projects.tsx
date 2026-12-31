@@ -1,6 +1,6 @@
 // Projects & budgets in Settings (#945): each project, how far thopus is with setting up a new one, and
-// what it and each of its apps may cost a day; the forms that make a project and set a budget; and the removal of
-// a whole project (#994), with how far it is.
+// what it and each of its apps may cost a day; the forms that make a project and set a budget; the house rules
+// (#994, HouseRules.tsx); and the removal of a whole project, with how far it is.
 
 import { useContext, useEffect, useRef, useState } from 'react'
 import { whyKept } from '../../../settings-uses.mjs'
@@ -23,6 +23,7 @@ import { PanelState } from '../PanelState'
 import { FormError } from '../problems/PromptForm'
 import { Button } from '../ui/kit'
 import { StateOf, WhoChanges } from './entries'
+import { HouseRules } from './HouseRules'
 import { SettingsCard } from './layout'
 import { projectTitle, Table, type SectionProps } from './Lists'
 import { ProjectRemoval } from './ProjectRemoval'
@@ -191,7 +192,7 @@ export function ProjectsSection({
           access={access}
           projects={projects}
           guide={SECTION_GUIDES.projects}
-          what="make or remove a project, or set a daily budget"
+          what="make or remove a project, or set its budget or house rules"
         >
           Whoever installed thopus adds or removes a project.
         </WhoChanges>
@@ -241,6 +242,7 @@ export function ProjectsSection({
           onClose={close}
         />
       ) : null}
+      {projects.length ? <HouseRules projects={projects} problems={problems} access={access} /> : null}
       {problems.length ? (
         <SettingsCard
           small

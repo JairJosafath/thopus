@@ -44,9 +44,11 @@ the explorer is then the plain graph. `THOPUS_UI_SHOTS=<folder>` saves the pictu
 - `server.mjs` serves the page, reads the Kubernetes API and holds `ACTIONS`, the table of writes. Beside
   it, `oidc.mjs` and `account.mjs` sign people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
   sets a model key without ever reading one back. `settings.mjs` takes the forms of _Settings_
-  (`/ui/settings`), with `settings-agents.mjs` for agents and `settings-projects.mjs` for projects and their budgets.
+  (`/ui/settings`), with `settings-agents.mjs` for agents and `settings-projects.mjs` for projects, their budgets
+  and house rules.
   `settings-remove.mjs` removes an app, or an entry that nothing uses, as `settings-uses.mjs` says, and
-  `settings-remove-project.mjs` a whole project, step by step.
+  `settings-remove-project.mjs` a whole project, step by step. `schedules.mjs` has the writes of when work and releases
+  come round.
   `explorer.mjs` asks the ontology engine, a Go program in `bin/` (`cmd/thopus-explorer`), for the explorer.
 - `src/k8s/` has the shapes of the CRDs, the watches and the browser's side of each write.
 - `src/model/` works out what the page says from the resources. No React here, nor in `src/k8s/`.
@@ -85,12 +87,14 @@ entry of it, changed since the page read it.
 | Problem   | merge patch | only as a person signed in, `templateAnswer`: Yes or No to the template it waits with, by the digest of its files as the server reads it                         |
 | Problem   | JSON patch  | only as a person signed in who may change settings, `crewDefaults.approval`, whole (tested): what waits for a person                                             |
 | Problem   | JSON patch  | only as a person signed in who may change settings, `agents.planner` (tested): another agent that can plan                                                       |
+| Problem   | JSON patch  | `releaseCadence`, whole (tested): when the releases of its crews go out                                                                                          |
 | Problem   | merge patch | `crewDefaults.taskBudgetUSD`, or null for none: what one attempt at an issue may cost in its crews                                                               |
 | Crew      | JSON patch  | only as a person signed in who may change settings, `approval`, whole (tested); an empty list takes it away, and the app's count again                           |
 | Crew      | JSON patch  | only as a person signed in who may change settings, `triager`, `specWriter`, `specApproval`, `verifier`, `routes` (each tested); a dry run too                   |
 | Crew      | merge patch | `taskBudgetUSD`, or null for none                                                                                                                                |
 | Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases`, which is tested and may also be removed                                  |
-| Crew      | JSON patch  | one schedule, added at the end; it changes and removes none                                                                                                      |
+| Crew      | JSON patch  | one schedule, added at the end; or one changed, by its name, or removed (tested)                                                                                 |
+| Crew      | JSON patch  | `releaseCadence`, whole (tested): when the releases of a crew that no app made go out                                                                            |
 | Crew      | merge patch | the annotation `factory.thopus.io/rerun-release` or `factory.thopus.io/run-schedule`                                                                             |
 | Unit      | merge patch | the annotation `factory.thopus.io/retry`, `factory.thopus.io/standard-take` or `factory.thopus.io/standard-keep`                                                 |
 | Unit      | JSON patch  | `checks`                                                                                                                                                         |

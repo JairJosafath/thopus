@@ -942,7 +942,7 @@ describe('server.mjs', () => {
     it('says on /ui/session that actions are on, made as the ServiceAccount, with every write', async () => {
       const answer = await (await fetch(`${actionBase}/ui/session`)).json()
       assert.deepEqual([answer.actions, answer.mode, answer.user], [true, 'service-account', null])
-      assert.equal(answer.writes.length, 21)
+      assert.equal(answer.writes.length, 24)
       assert.ok(!JSON.stringify(answer).includes(browserToken))
     })
 
@@ -1831,7 +1831,7 @@ describe('server.mjs', () => {
       ["a Problem's context changes set whole", 'PATCH', '/problems/lens', JP, [add('/spec/contextChanges', [])], 403],
       ["a Problem's context itself", 'PATCH', '/problems/lens', JP, [add('/status/context', [])], 403],
       ["a Crew's implementer", 'PATCH', '/crews/orders-api', JP, [add('/spec/implementer', { name: 'x' })], 403],
-      // #72: the UI adds one schedule to a Crew; it sets, changes and removes none.
+      // #72: the UI adds one schedule to a Crew; it changes or removes one only with a test of it (schedules.test.mjs).
       ["a Crew's schedules set whole", 'PATCH', '/crews/timed', JP, [add('/spec/schedules', [taken])], 403],
       [
         "a Crew's schedules set whole after a test of its resourceVersion",

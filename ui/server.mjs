@@ -66,6 +66,7 @@ import { createExplorer } from './explorer.mjs'
 import { componentsFromEnv, createHealthHandler } from './health.mjs'
 import { createOIDC, oidcFromEnv } from './oidc.mjs'
 import { PLANNER_PATH, plannerOps, setsPlanner, whyNotPlanner } from './planner.mjs'
+import { SCHEDULE_FIELDS, scheduleActions } from './schedules.mjs'
 import { createSettings } from './settings.mjs'
 
 const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount'
@@ -687,15 +688,14 @@ const PROBLEM_SETTINGS = {
 const RELEASES_PATH = '/spec/releases'
 const DAILY_BUDGET_PATH = '/spec/dailyBudgetUSD'
 const SCHEDULE_PATH = '/spec/schedules/-'
-const SCHEDULE_FIELDS = ['name', 'cron', 'timeZone', 'goal']
 const PUBLISH_PATH = '/spec/publishReleases'
 const RV_PATH = '/metadata/resourceVersion'
 
 /**
  * A JSON patch of one operation, the `add` of one schedule at the end of
  * /spec/schedules: an object of name, cron, timeZone and goal, each a string
- * where given. Returns that operation, or undefined. No patch of a schedule
- * the Crew has passes: the UI adds one, and changes and removes none.
+ * where given. Returns that operation, or undefined. One that is there is
+ * changed or removed by a write of schedules.mjs.
  */
 function addsSchedule(body) {
   if (!Array.isArray(body) || body.length !== 1 || !addsFields({ [SCHEDULE_PATH]: 'object' })(body)) return undefined
@@ -1353,6 +1353,7 @@ const ACTIONS = [
     check: addsSchedule,
     write: addSchedule,
   },
+  ...scheduleActions({ resourcePath, writeAsRead }),
   {
     what: 'set annotation factory.thopus.io/retry on a Unit',
     method: 'PATCH',

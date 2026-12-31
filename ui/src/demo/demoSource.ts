@@ -16,6 +16,7 @@ import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8
 import {
   SettingsError,
   type EntryKind,
+  type HouseRulesChange,
   type NewProject,
   type Removing,
   type SettingsRights,
@@ -37,6 +38,7 @@ import type {
   ProblemContextChange,
   Project,
   Unit,
+  ReleaseCadence,
 } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
@@ -218,6 +220,20 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
+  /** Sets when releases go out; the demo has no operator to give it to its crews. */
+  async setCadence(
+    _namespace: string,
+    name: string,
+    _was: ReleaseCadence | undefined,
+    releaseCadence: ReleaseCadence,
+  ): Promise<void> {
+    const data = this.snapshot.data
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const changed = { ...problem, spec: { ...problem.spec, releaseCadence } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
+  }
+
   /** Sets the answer; the demo has no operator to install the template. */
   async answerTemplate(_namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void> {
     const data = this.snapshot.data
@@ -372,6 +388,11 @@ export class DemoSettings implements SettingsWriter {
 
   async setProjectBudget(project: string, dailyBudgetUSD: number | null): Promise<void> {
     this.project(project, (p) => ({ ...p, spec: { ...p.spec, dailyBudgetUSD: dailyBudgetUSD ?? undefined } }))
+  }
+
+  async setHouseRules({ metadata: { namespace = '' } }: Project, { next }: HouseRulesChange): Promise<void> {
+    const set = Object.fromEntries(Object.entries(next).map(([key, value]) => [key, value ?? undefined]))
+    this.project(namespace, (p) => ({ ...p, spec: { ...p.spec, ...set } }))
   }
 
   async retryProject(project: string): Promise<void> {

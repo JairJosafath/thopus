@@ -1665,6 +1665,14 @@ A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
   `Scheduled` condition's message says which. A name that is none of the
   Crew's schedules leaves `Scheduled` False, reason `UnknownSchedule`,
   naming the ones it has.
+  A person asks for one on the Crew's page without a cron line (#994): every
+  day, weekday, week or month at a time, on their own clock. The page stores
+  it in the browser's IANA zone, so it stays at that time when the clocks
+  change, and shows one stored in another zone at the reader's time, with
+  what it is set to. A cron the choices can't say is shown as written by
+  hand, as is under Advanced, and a save of its goal leaves its cron and zone
+  as they are. As a changed time counts from `since`, one that has passed
+  since then is due at once: the page says so before the save.
   A Standard proposes schedules (`Standard.spec.schedules`, #72): up to
   eight, each in the shape of a Crew's schedule and held by the CRD to the
   same patterns, such as its language's weekly dependency update. A proposal
@@ -3033,7 +3041,8 @@ yes is for the digest of all the files, so whatever changes asks again.
   they write as themselves. A person signed in to the UI answers there, on the app's page or under
   *Decisions*, beside a link to what its branch adds.
 - **After a no** nothing is installed, and the same Framework isn't drafted again while that answer
-  stands. A later yes to the same digest still counts.
+  stands. A later yes to the same digest still counts: the app's page keeps the template a person said no to, with
+  its files and *Say yes after all*, for as long as that is so, and its question says that too (#994).
 - **A listed template is a stranger's.** It is proven again here, since the list proved it on
   another machine. The question and the review say which entry of which list it is, and
   that nobody of the project wrote it. After the yes its entries are at the commit the list
@@ -3508,6 +3517,13 @@ Advanced, with a sentence that says it is at the reader's own risk.
   was made for one. A name is refused in a sentence when it is the cluster's own, a project's of
   the person or of somebody else, or anything else's on the cluster. The wait for the setup is `Started` in words, so a reload
   shows the same; *Try again* is there after a failure, and not for a name that the Git host refuses.
+- **A project's house rules** (#994, `ui/settings-projects.mjs`) are four fields of its Project: `preferences`,
+  `license`, `layout` and `templateDrafts`. The page sends the ones that were changed, each as the person saw it and
+  as it is to be, and the server passes those four and no other. It reads the Project first and refuses as a `409`
+  one that is another by now or is being removed, and a rule that somebody else changed since; the merge patch
+  carries the `resourceVersion` it read. A sentence of several lines, which only a person at the YAML writes, is
+  shown apart and kept. A licence and a layout count for repositories made from then on. An app that has a list of its own
+  is named beside the project's, as its own replaces it.
 - ***Set a daily budget*** is a row of *Set up*: done with a budget on the Project, or *No limit*, which only the
   browser remembers. Once an app is under way without one, the row no longer counts as missing.
 - **A project made in the UI** is a namespace and a Project with
@@ -3594,7 +3610,9 @@ field, and by RBAC for anything else:
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/run-schedule` |
-| Crew | `PATCH`, JSON patch | one schedule appended to `spec.schedules`, a Standard's proposal taken; none set, changed or removed |
+| Crew | `PATCH`, JSON patch | one schedule appended to `spec.schedules`: a person's own, or a Standard's proposal taken |
+| Crew | `PATCH`, JSON patch | one entry of `spec.schedules` changed or removed: a `test` of the whole entry at `N` as the page read it, then a `replace` of it, only `name`, `cron`, `timeZone` and `goal` and by the same `name`, or its `remove`. Another entry at `N` is refused as a `409`, as is a list that moves between the server's read and its write (`ui/schedules.mjs`, #994) |
+| Problem, Crew | `PATCH`, JSON patch | the whole `spec.releaseCadence`, after a `test` of it as the page read it, null for none; a stale page is refused as a `409`. On a Crew that a Problem made, the Problem writes its own back, so the page only shows it there (#994) |
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Unit | `PATCH`, JSON patch | the whole `spec.deploy`, after a `test` of `metadata.generation` as the page read it: at most five entries, each only a `target` and an `after`. The server reads the Unit, refuses a generation that moved as a `409`, and puts back each entry's stored `version` and `approved`, so this write approves and pins nothing; one that carries either is refused. With `?dryRun=All` the API server only judges it; so it does who helps a Crew, and every other write refuses a dry run (#994) |

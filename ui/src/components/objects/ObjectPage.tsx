@@ -19,8 +19,10 @@ import type { AppPlan } from './appPlan'
 import { ProblemPage } from './ProblemPage'
 import { AppPage } from './AppPage'
 import { LiveNow } from '../Shipped'
+import { AppReleases } from '../crews/WhenReleases'
 import { PartGoes, WhereItGoes } from '../problems/WhereItGoes'
 import { AppCrews } from '../problems/AppCrews'
+import { HowWritten } from '../problems/HowWritten'
 import { RemoveApp } from '../problems/RemoveApp'
 import { WhatWaits } from '../problems/WhatWaits'
 import { PlannerSetting } from '../problems/ChangePlanner'
@@ -173,11 +175,14 @@ function pageFor(
   decisions: Decision[] | undefined,
 ) {
   const named = <T extends K8sObject>(list: T[]) => list.find((o) => o.metadata.name === name)
-  // Where an app and a part go (#994).
+  // Where an app and a part go, and when (#994).
   const places = { targets: data.deployTargets, frameworks: data.frameworks }
   const goesBy = { places, placesRead: readOf(connection, RESOURCES.deployTargets), writer: unitWriter, crewWriter }
   const appGoes = (problem: Problem) => (
-    <WhereItGoes problem={problem} units={unitsOf(problem, data.units)} crews={data.crews} {...goesBy} />
+    <>
+      <WhereItGoes problem={problem} units={unitsOf(problem, data.units)} crews={data.crews} {...goesBy} />
+      <AppReleases problem={problem} units={unitsOf(problem, data.units)} crews={data.crews} writer={writer} />
+    </>
   )
   const changesRead =
     readOf(connection, RESOURCES.tasks, RESOURCES.crews) &&
@@ -243,6 +248,7 @@ function pageFor(
             waits={appWaits(problem)}
             planned={appPlan(problem)}
             crews={appCrews(problem)}
+            written={<HowWritten problem={problem} project={data.project} />}
             remove={appRemove(problem)}
             shipped={
               <LiveNow
@@ -267,6 +273,7 @@ function pageFor(
             waits={appWaits(problem)}
             planned={appPlan(problem)}
             crews={appCrews(problem)}
+            written={<HowWritten problem={problem} project={data.project} />}
             remove={appRemove(problem)}
             writer={writer}
           />

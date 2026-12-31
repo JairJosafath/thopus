@@ -4,6 +4,7 @@
 //
 //   GET   /ui/settings                                the projects whose settings the person may change, and whether they may make one
 //   ...   /ui/settings, /ui/settings/<project>, .../retry  settings-projects.mjs (#945): makes a project, and its daily budget
+//   POST  /ui/settings/<project>/house-rules          settings-projects.mjs (#994): how the project's apps are built
 //   POST  /ui/settings/<project>/remove, .../go-on, .../keep  settings-remove-project.mjs (#994): removes a whole project
 //   POST  /ui/settings/<project>/<kind>               connects one: its name, address and token
 //   POST  /ui/settings/<project>/<kind>/<name>/token    a new token for the address the person saw

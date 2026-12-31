@@ -95,3 +95,82 @@
 .crew-panel fieldset {
   min-width: 0;
 }
+
+/* What a crew is asked for regularly, and when releases go out. */
+.timers {
+  display: grid;
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-s);
+}
+
+.timers > li {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+  padding-bottom: var(--space-16);
+  border-bottom: 1px solid var(--border-default);
+}
+
+/* The form for a new one has a line of its own above it. */
+.timers:has(+ form) > li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.timer {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.timer p {
+  margin: 0;
+}
+
+.timer-goal {
+  white-space: pre-line;
+}
+
+.timer > .where-buttons,
+.timer-sure {
+  margin-top: var(--space-8);
+}
+
+.timer-sure {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.timer-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.timer-examples .field-hint {
+  flex-basis: 100%;
+}
+
+.timer-notes {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.timer-notes:empty {
+  display: none;
+}
+
+.timing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.timing .rules-field {
+  flex: 0 1 auto;
+  min-width: 0;
+}

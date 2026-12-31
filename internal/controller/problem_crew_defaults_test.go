@@ -138,6 +138,8 @@ var _ = Describe("Problem crew defaults", func() {
 			c.Spec.SpecWriter, c.Spec.SpecApproval = named("planner"), factoryv1beta1.SpecApprovalReviewer
 			c.Spec.Routes = []factoryv1beta1.CrewRoute{{Label: "hard", Implementer: named("planner")}}
 			c.Spec.Approval, c.Spec.TaskBudgetUSD = personFor("docs/"), 5
+			c.Spec.Schedules = []factoryv1beta1.CrewSchedule{{Name: "docs", Cron: "30 7 * * 1",
+				TimeZone: "Europe/Amsterdam", Goal: "Read the docs against the code."}}
 			chosen = *c.Spec.DeepCopy()
 		})
 		planRoundOf(ns, 2, "Lint VAPs too.", linterPlan(2))

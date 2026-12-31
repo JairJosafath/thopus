@@ -5,6 +5,7 @@
 //   POST  /ui/settings                  makes a project: its name, the name to show, its daily budget
 //   PATCH /ui/settings/<project>        its daily budget; null is no limit
 //   POST  /ui/settings/<project>/retry  sets it up again, after that failed
+//   POST  /ui/settings/<project>/house-rules  { uid, seen, next }: how its apps are built (#994), below
 //   POST  /ui/settings/<project>/remove, go-on, keep  settings-remove-project.mjs (#994): removes it, step by step
 //
 // A project is a namespace of its own and, once the operator let the person into it, a Project
@@ -18,8 +19,10 @@
 //     as whoever runs the cluster, may make one anywhere, so there the label is looked at first;
 //   - neither: something else has the name.
 
-import { createProjectRemoval } from './settings-remove-project.mjs'
-import { invalid, isObject, matching, read, Refused, statusOf } from './settings-read.mjs'
+import { isDeepStrictEqual } from 'node:util'
+import { createProjectRemoval, REMOVING } from './settings-remove-project.mjs'
+import { invalid, isObject, matching, oneOf, read, Refused, statusOf } from './settings-read.mjs'
+import { text } from './settings-remove.mjs'
 
 const API = '/apis/factory.thopus.io/v1beta1'
 const REVIEWS = '/apis/authorization.k8s.io/v1/selfsubjectaccessreviews'
@@ -56,6 +59,42 @@ const dollars = (value) => {
     throw invalid('The daily budget is whole US dollars, 1 to 1000000')
   return value
 }
+
+/** The most sentences on how code is written, and the most characters of one: the CRD's caps. */
+const SENTENCES = 20
+const SENTENCE = 300
+
+function sentences(value) {
+  if (!Array.isArray(value) || value.length > SENTENCES)
+    throw invalid(`How code is written here takes at most ${SENTENCES} lines`)
+  for (const line of value) {
+    if (typeof line !== 'string' || !line.trim()) throw invalid('A line of how code is written here is empty')
+    // As the cluster counts them: a character outside the basic plane is one.
+    if ([...line].length > SENTENCE) throw invalid(`A line has at most ${SENTENCE} characters`)
+  }
+  return value
+}
+
+/**
+ * The house rules, the four fields of a Project that say how its apps are built: how to say each, and what a new value
+ * must look like. Which licences there are is the CRD's to say. null is unset, and so is an empty list.
+ */
+const HOUSE_RULES = {
+  preferences: { word: 'how code is written here', check: sentences },
+  license: {
+    word: 'the licence',
+    check: matching(/^[A-Za-z0-9][A-Za-z0-9.+-]*$/, 64, 'The licence is its short name, such as MIT'),
+  },
+  layout: { word: 'the repositories', check: oneOf('monorepo', 'multirepo') },
+  templateDrafts: { word: 'missing templates', check: oneOf('On', 'Off') },
+}
+const unsetOr = (check) => (value, key) =>
+  value === null || (Array.isArray(value) && !value.length) ? null : check(value, key)
+const RULE_CHECKS = Object.fromEntries(Object.entries(HOUSE_RULES).map(([key, { check }]) => [key, unsetOr(check)]))
+const RULES_SEEN = Object.fromEntries(Object.keys(HOUSE_RULES).map((key) => [key, unsetOr((value) => value)]))
+
+/** How often a write of somebody else's in between, such as the operator's status, is tried past. */
+const TRIES = 4
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -224,7 +263,57 @@ export function createProjectRoutes({ request, write, answer, fail, log, wait = 
     await patch(res, { namespace, as, what: 'set up again', body: { metadata: { annotations } } })
   }
 
-  const steps = { retry, ...createProjectRemoval({ request, write, answer, fail, log }) }
+  /**
+   * Changes house rules. The request has only the ones the person changed, each as the page showed it and as it is to
+   * be: a rule that somebody else changed since refuses the whole, and one they changed beside it stays theirs. The
+   * write names the version just read, so nothing comes in between unseen.
+   */
+  async function houseRules(res, { namespace, as, body }) {
+    const page = read(body, 'the house rules', { uid: text, seen: (v) => v, next: (v) => v }, ['uid', 'seen', 'next'])
+    const seen = read(page.seen, 'what the page showed', RULES_SEEN)
+    const next = read(page.next, 'the house rules', RULE_CHECKS)
+    const keys = Object.keys(next)
+    if (!keys.length) throw invalid('Nothing to change')
+    if (!isDeepStrictEqual(Object.keys(seen), keys)) throw invalid('Say of each rule how the page showed it')
+    const own = Array.isArray(seen.preferences) ? seen.preferences : []
+    // The form has a line for each. One with a break inside was written by hand, and only stays.
+    if (next.preferences?.some((line) => /[\r\n]/.test(line) && !own.includes(line)))
+      throw invalid('A line of how code is written here has a line break inside it')
+
+    const path = `${projectAt(namespace)}/${namespace}`
+    for (let left = TRIES; ; left--) {
+      const got = await request(path)
+      if (got.status === 404) throw new Refused(404, `There is no project ${namespace} here any more`)
+      if (got.status !== 200 || !isObject(got.body?.metadata)) return fail(res, 'read', statusOf(got))
+      const { metadata, spec = {} } = got.body
+      if (metadata.uid !== page.uid)
+        throw new Refused(409, `${namespace} is another project by now, so nothing was saved. Look at the list`)
+      if (metadata.deletionTimestamp || metadata.annotations?.[REMOVING])
+        throw new Refused(409, `${namespace} is being removed, so nothing was saved`)
+      const now = read(Object.fromEntries(keys.map((key) => [key, spec[key] ?? null])), 'the project', RULES_SEEN)
+      const moved = keys.filter((key) => !isDeepStrictEqual(now[key], seen[key]))
+      if (moved.length)
+        throw new Refused(
+          409,
+          `Somebody changed ${moved.map((key) => HOUSE_RULES[key].word).join(' and ')} while this was open, so nothing ` +
+            'was saved. Cancel, and open it again to see it as it is now',
+        )
+      const change = { metadata: { uid: metadata.uid, resourceVersion: metadata.resourceVersion }, spec: next }
+      const done = await write('PATCH', path, change, as)
+      // Something was written since it was read: look whether it was one of these.
+      if (done.status === 409 && left > 1) continue
+      const what = `change ${keys.join(', ')} of project ${namespace} as ${as.user}`
+      if (done.status !== 200) {
+        const status = statusOf(done)
+        log(`Settings write refused: ${what}: ${done.status} ${status.reason}`)
+        return fail(res, 'entry', status)
+      }
+      log(`Settings write: ${what}`)
+      return answer(res, 200, { name: namespace })
+    }
+  }
+
+  const steps = { retry, 'house-rules': houseRules, ...createProjectRemoval({ request, write, answer, fail, log }) }
 
   return {
     mayMake,

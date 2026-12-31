@@ -199,10 +199,10 @@ describe('the Standard page’s proposals', () => {
     const html = panel(page('Standard', 'python-standard'))
     expect(html).toContain('Schedules it proposes')
     expect(html).toContain(
-      '<span class="mono">dependencies</span><span class="muted"> · </span><span class="mono">0 6 * * 1</span><div>Update the dependencies in pyproject.toml',
+      '<span class="mono">dependencies</span><span class="muted"> · </span>Every Monday at 6:00 AM <span class="mono">0 6 * * 1</span><div>Update the dependencies in pyproject.toml',
     )
     expect(html).toContain(
-      '<span class="mono">flaky-tests</span><span class="muted"> · </span><span class="mono">0 3 * * 6</span><div>Find the tests that failed',
+      '<span class="mono">flaky-tests</span><span class="muted"> · </span>Every Saturday at 3:00 AM <span class="mono">0 3 * * 6</span><div>Find the tests that failed',
     )
     expect(html.indexOf('>dependencies<')).toBeLessThan(html.indexOf('>flaky-tests<'))
     // The orders-api Crew has dependencies in another zone; no Crew has flaky-tests.
@@ -313,11 +313,11 @@ describe('the Standard page’s proposals', () => {
     const [dependencies] = panel(page('Standard', 'python-standard', data))
       .split('<li>')
       .slice(1)
-    expect(text(dependencies)).toContain('orders-api (differs from the proposal in cron, time zone and goal)')
+    expect(text(dependencies)).toContain('orders-api (differs from the proposal in time, time zone and goal)')
     // The demo's own Crew differs in its zone only.
     const demo = panel(page('Standard', 'python-standard')).split('<li>')[1]
     expect(text(demo)).toContain('orders-api (differs from the proposal in time zone)')
-    expect(text(demo)).not.toContain('in cron')
+    expect(text(demo)).not.toContain('in time,')
   })
 })
 
@@ -335,10 +335,10 @@ describe('the demo’s schedules', () => {
       '2 schedules, the next due at 2026-06-05T00:00:00Z',
     )
     const t = text(page('Crew', 'orders-api', data))
-    expect(t).toContain('Work on a timer')
-    expect(t).toMatch(/dependencies · 0 6 \* \* 1 \(Asia\/Tokyo\)/)
-    expect(t).toMatch(/docs · 0 9 \* \* 5 \(Asia\/Tokyo\)/)
-    expect(t).toContain('last filed issue #9')
+    expect(t).toContain('Ask for something regularly')
+    expect(t).toMatch(/dependencies \. 0 6 \* \* 1 \(Asia\/Tokyo\)/)
+    expect(t).toMatch(/docs \. 0 9 \* \* 5 \(Asia\/Tokyo\)/)
+    expect(t).toContain('Last asked in issue #9')
     // #144: issue #13 is the demo's refund Task (orders-api-13), not a schedule's issue.
     expect(crew.status?.schedules?.map((s) => s.lastIssue)).toEqual([undefined, 9])
     expect(data.tasks.some((task) => task.metadata.name === 'orders-api-9')).toBe(false)
@@ -354,17 +354,17 @@ describe('the demo’s schedules', () => {
     const from = html.indexOf('<section class="panel" aria-labelledby="crew-proposals">')
     const t = text(html.slice(from, html.indexOf('</section>', from)))
     expect(t).toContain('Schedules its Standard proposes')
-    expect(t).toMatch(/Not in use by this Crew .* flaky-tests · 0 3 \* \* 6 /)
+    expect(t).toMatch(/Not in use by this Crew .* flaky-tests · Every Saturday at 3:00 AM 0 3 \* \* 6 /)
     expect(t).toMatch(
       /Names this Crew uses dependencies · the Crew’s schedule of this name differs from the proposal: Time zone The Crew’s: Asia\/Tokyo The proposal: UTC/,
     )
     // Only the zone differs: the cron and the goal are the proposal's.
-    expect(t).not.toMatch(/Cron The Crew’s|Goal The Crew’s/)
+    expect(t).not.toMatch(/Time The Crew’s|Goal The Crew’s/)
   })
 
-  it('shows neither panel for a Crew with no schedule whose Unit has no Standard', () => {
+  it('shows no proposals for a Crew with no schedule whose Unit has no Standard', () => {
     const t = text(page('Crew', 'storefront'))
-    expect(t).not.toContain('Work on a timer')
+    expect(t).toContain('Nothing yet. It works only on the issues it gets.')
     expect(t).not.toContain('Schedules its Standard proposes')
   })
 })

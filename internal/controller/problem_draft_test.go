@@ -269,6 +269,12 @@ var _ = Describe("Problem template drafts", func() {
 		digest := draftIs(factoryv1beta1.DraftWaiting).Digest
 		answerTemplate(ns, digest, factoryv1beta1.TemplateNo)
 		draftIs(factoryv1beta1.DraftDeclined)
+		// It says where a person takes the no back, and names no field (#994).
+		Eventually(func(g Gomega) {
+			g.Expect(condition(getProblem(g, ns).Status.Conditions, factoryv1beta1.ConditionNeedsInput)).To(
+				HaveField("Message", And(ContainSubstring("say yes after all on the app's page"),
+					Not(ContainSubstring("spec.")))))
+		}, orderWait).Should(Succeed())
 		notInstalled()
 
 		By("leaving a Framework of that name that somebody else added since as it is")

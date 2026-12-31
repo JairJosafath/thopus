@@ -491,6 +491,35 @@
   overflow-wrap: anywhere;
 }
 
+/* How code is written here (#994): a sentence somebody wrote over several lines keeps them. */
+.settings-sentences {
+  max-width: 68ch;
+  white-space: pre-line;
+}
+
+.settings-apart {
+  margin: var(--space-4) 0 0;
+}
+
+.settings-rules {
+  margin-top: var(--space-8);
+}
+
+@media (min-width: 641px) {
+  .settings-rules > div {
+    grid-template-columns: 20ch 1fr;
+  }
+}
+
+.how-written {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.how-written > * {
+  margin: 0;
+}
+
 /* The order a project goes in, and how far it is. */
 .settings-steps {
   display: grid;
