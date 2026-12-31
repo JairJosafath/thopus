@@ -83,7 +83,10 @@ type ChatSpec struct {
 	// user creates, holding the bot's access token under accessToken. The
 	// bot is an ordinary Matrix account on the homeserver; it makes the Space
 	// and the rooms and posts in them. Only the operator and thopus-chat read
-	// it.
+	// it. The Secret may also say under homeserver which address its token
+	// is for: while that is another than the Chat's, the token is sent
+	// nowhere. So a Secret that holds both can change first, and the Chat's
+	// address, or the operator's --chat-homeserver, after it.
 	// +required
 	CredentialsSecretRef LocalRef `json:"credentialsSecretRef"`
 
@@ -307,18 +310,36 @@ type ChatRefusedPerson struct {
 	Rooms []string `json:"rooms,omitempty"`
 }
 
+// ChatPersonStatus is the server one of a Chat's people was added on.
+type ChatPersonStatus struct {
+	// id is the person's ID on the chat host, as the Chat lists it.
+	// +required
+	ID string `json:"id"`
+
+	// entry is a digest of the person's entry, its ID, user and groups: a
+	// changed entry is a new one.
+	// +required
+	Entry string `json:"entry"`
+
+	// server is the address of the server the entry was added on, and after
+	// a # the workspace's ID on Slack.
+	// +required
+	Server string `json:"server"`
+}
+
 // ConditionChatReady on a Chat says whether its six rooms, and their Space
 // on Matrix, are there with the people invited. Its reasons are Ready,
-// SecretMissing, SecretIncomplete, HomeserverUnset, CredentialRefused,
-// ScopeMissing, Unreachable, AliasTaken, Duplicate and HostNotSupported;
+// SecretMissing, SecretIncomplete, SecretForAnotherServer, HomeserverUnset,
+// CredentialRefused, ScopeMissing, Unreachable, AliasTaken, Duplicate and HostNotSupported;
 // its message carries the last error. A person the host refuses to invite
 // leaves it True and shows on ConditionChatInvited.
 const ConditionChatReady = "Ready"
 
 // ConditionChatInvited on a Chat says whether every person it lists is
-// invited to every room (#251). Its reasons are Invited and InviteRefused,
+// invited to every room (#251). Its reasons are Invited; InviteRefused,
 // whose message names each person the host refused to invite with the
-// host's error code, and NotChecked (Unknown): the last pass ended before
+// host's error code; AddedElsewhere, whose message names each person added
+// while the Chat was on another server; and NotChecked (Unknown): the last pass ended before
 // the invites, the Chat not Ready. Each pass that reaches the invites
 // sets True or False; a pass that ends not Ready turns an Invited
 // condition already there to Unknown.
@@ -331,6 +352,11 @@ type ChatStatus struct {
 	// reaches the host there.
 	// +optional
 	Homeserver string `json:"homeserver,omitempty"`
+
+	// workspace is the ID of the Slack workspace the bot's token is of: every
+	// workspace is at the one address. Unset on Matrix.
+	// +optional
+	Workspace string `json:"workspace,omitempty"`
 
 	// bot is the user ID on the chat host the bot's token belongs to.
 	// +optional
@@ -347,6 +373,14 @@ type ChatStatus struct {
 	// +listMapKey=purpose
 	// +optional
 	Rooms []ChatRoomStatus `json:"rooms,omitempty"`
+
+	// people says which server each of the Chat's people was added on. The
+	// same ID on another server may be another person, so only those added on
+	// the one the Chat is on now are invited.
+	// +listType=map
+	// +listMapKey=id
+	// +optional
+	People []ChatPersonStatus `json:"people,omitempty"`
 
 	// invited are the people invited to the Space and every room.
 	// +listType=set

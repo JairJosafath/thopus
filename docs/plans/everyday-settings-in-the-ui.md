@@ -282,7 +282,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 3 | The rights, the policies and what ran before (**done**) | – | `dist/chart/` |
 | 4 | What waits for you, on the app (**done**) | 2, 3 | – |
 | 5 | Remove a chat, an environment, a Git host, an agent (closes #983) (**done**) | 3 | – |
-| 6 | Remove an app, a project | 4, 5 | – |
+| 6 | Remove an app, a project (**done**) | 4, 5 | – |
 | 7 | A crew's own rules, who helps, who takes which label, cost (**done**) | 4 | – |
 | 8 | Release schedule and schedules | 7 | – |
 | 9 | The project's house rules, and a yes after a no | 6 | – |
@@ -407,11 +407,38 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 6. Remove an app or a project
 
+**Done.**
+
 - **What:** both, with the name typed, the order for a project and its progress after a reload.
-- **Files:** `ui/settings-projects.mjs`, `ui/server.mjs`, `ui/src/components/settings/Projects.tsx`,
-  `problems/ProblemSettings.tsx`, `ui/test/`. [steer, operate]
+- **Files:** new `ui/settings-remove-project.mjs`, `ui/settings-{remove,uses,projects}.mjs`,
+  `ui/src/model/{removal,removing,story}.ts`, `ui/src/components/settings/{Projects,ProjectRemoval,RemoveFacts}.tsx`,
+  `problems/RemoveApp.tsx`, `objects/{AppPage,ProblemPage}.tsx`, `ui/test/`. [steer, operate]
 - **Done when:** the server deletes no namespace while an app, part or test machine is left, and none without the label;
   a removal cut short goes on.
+- **Chosen while building:**
+  - The page drives a project's removal, one step a request, and the server keeps nothing: that it began, and when, is
+    the annotation `factory.thopus.io/removing` on the Project. Each step lists what is there, deletes what doesn't go
+    yet, and answers what is left. So a reload, another browser or somebody else who may goes on where it was. The price
+    is that it stands still while nobody has the page open, which the page says. The operator could go on by itself, but
+    it would need the right to delete namespaces, which this plan keeps from it.
+  - The server deletes the namespace only after a step whose fresh lists of apps, parts, test machines and outside
+    agents were all empty. A list that can't be read counts as something left. An app made in the instant between that
+    look and the delete goes along: Kubernetes has no delete that asks for an empty namespace.
+  - The UI may not read namespaces. A dry run of the delete, made as the person, answers with the namespace: the
+    policy refuses one without the label, and the server looks at the label too, for who the policy lets pass. It runs
+    before the first delete, so nobody loses the apps of a project that can't go, and again before the last.
+  - Only what the person said yes to goes. The request names the apps the page showed, and another one refuses it. What
+    is made after the start stays, and is named: *Remove these too* or *Stop and keep the project*.
+  - An app is deleted in the foreground, so that it stays on its page, *Being removed*, until its parts are gone. Its
+    `generation` isn't compared, as a prompt or a round moves it; the name typed and the `uid` say which it is.
+  - Since #1027 a part waits up to ten minutes for a Git host that doesn't answer, and test machines up to fifteen, a
+    rented Mac a day more. The page says for each what it waits for and until when, from its finalizers and its
+    `deletionTimestamp`. The UI may not read Events, so it says in general that access may be left on the Git host.
+  - A project without `spec.starter` wasn't made in the UI, so it has no *Remove*: an upgrade may bring it back. Its
+    apps can be removed.
+  - While a project goes, no new idea starts in it, and its pages say why.
+- **Left:** the page can't name the account that stays on a Git host, which the Event `AgentAccessLeft` does: reading
+  Events is a right of `dist/chart/`. A person may still make an app in a project that is going with their own tools.
 
 ### 7. The crew
 

@@ -342,9 +342,9 @@ func TestNextTaskStepChecksWait(t *testing.T) {
 		message string
 	}{
 		{"queued 45 minutes with a runner online waits", queued, 45 * time.Minute, ActionWait,
-			"Waiting for checks: queued behind other jobs since 01:13Z"},
+			"Waiting for checks: queued until a runner takes them, since 01:13Z"},
 		{"queued with a runner unknown waits", CIRun{State: CIRunQueued}, 45 * time.Minute, ActionWait,
-			"queued behind other jobs"},
+			"queued until a runner takes them"},
 		{"queued past 6 hours fails", queued, 6*time.Hour + time.Minute, ActionFail,
 			"CI run http://gitea/runs/7 has been queued for 6h0m0s"},
 		{"queued with no runner online waits 30 minutes", noRunner, 20 * time.Minute, ActionWait,
@@ -414,10 +414,10 @@ func TestCommitRunState(t *testing.T) {
 func TestChecksBound(t *testing.T) {
 	t.Parallel()
 	for message, want := range map[string]string{
-		"Waiting for checks: no CI run has started yet":                 "if no CI run starts within 30 minutes",
-		"Waiting for checks: queued behind other jobs since 01:13Z":     "still queued 6 hours into its checks",
-		"Waiting for checks: queued with no runner online since 01:13Z": "30 minutes into its checks unless a runner comes online",
-		"Waiting for checks: running since 01:40Z":                      "still running 3 hours 15 minutes after it started",
+		"Waiting for checks: no CI run has started yet":                      "if no CI run starts within 30 minutes",
+		"Waiting for checks: queued until a runner takes them, since 01:13Z": "still queued 6 hours into its checks",
+		"Waiting for checks: queued with no runner online since 01:13Z":      "30 minutes into its checks unless a runner comes online",
+		"Waiting for checks: running since 01:40Z":                           "still running 3 hours 15 minutes after it started",
 	} {
 		if got := ChecksBound(message); !strings.Contains(got, want) {
 			t.Errorf("ChecksBound(%q) = %q, want it to contain %q", message, got, want)
@@ -1993,7 +1993,7 @@ func TestKilledRunsFailureIsNotRead(t *testing.T) {
 		message string
 	}{
 		{"queued since the rerun waits", CIRun{Commit: "296c7ab1", State: CIRunQueued}, 5 * time.Minute,
-			ActionWait, "queued behind other jobs since 14:40Z"},
+			ActionWait, "queued until a runner takes them, since 14:40Z"},
 		{"not yet listed again waits", CIRun{Commit: "296c7ab1", State: CIRunCompleted}, 5 * time.Minute,
 			ActionWait, "the failed jobs run again since 14:40Z"},
 		{"not started 30 minutes after the rerun fails", CIRun{Commit: "296c7ab1", State: CIRunCompleted},

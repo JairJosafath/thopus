@@ -3,22 +3,30 @@
 // uses an entry, and which ones stay, is ui/settings-uses.mjs, which the server asks too.
 
 import type { RemovableKind, Use } from '../../settings-uses.mjs'
-import type { Agent, Chat, DeployTarget, GitProvider, LocalRef } from '../k8s/types'
+import type { Agent, Chat, DeployTarget, GitProvider, LocalRef, Problem, Project, Task, Unit } from '../k8s/types'
 import { memberOf } from './deploys'
+import { plural, titleOf } from './describe'
+import { isFinal } from './factory'
 import { gitHostName } from './gitHost'
+import { workOf } from './story'
 import { whereToStop } from './whereItGoes'
 
-export interface Removal {
-  kind: RemovableKind | 'outside-agents'
+/** What a person reads before a thing goes for good. */
+export interface Facts {
   title: string
   /** What stops now, what is lost, what stays: each a name and a text. */
   facts: { label: string; text: string }[]
-  /** What to do first while something uses it. */
-  first: string
   sendLabel: string
   sendingLabel: string
-  /** Said once it is gone. */
+  /** Said once it is gone, or on its way. */
   done: string
+}
+
+/** An entry of Settings, which goes only while nothing uses it. */
+export interface Removal extends Facts {
+  kind: RemovableKind | 'outside-agents'
+  /** What to do first while something uses it. */
+  first: string
 }
 
 const STOPS = 'Stops now'
@@ -150,6 +158,74 @@ export function removeAgent(agent: Agent): Removal {
     sendLabel: `Remove ${name}`,
     sendingLabel: 'Removing…',
     done: `${name} is removed. Its past work stays.`,
+  }
+}
+
+/** What is worked on now in these apps, which their agents drop. */
+function stops(apps: Problem[], units: Unit[], tasks: Task[]): string {
+  const work = new Set(apps.flatMap((app) => workOf(app, units, tasks)).filter((t) => !isFinal(t.status?.phase))).size
+  if (!work) return 'Its agents. They work on nothing now.'
+  return `Its agents, in the middle of what they do: ${plural(work, 'issue is', 'issues are')} being worked on now.`
+}
+
+const KEPT =
+  'Every repository, with its issues, its changes and all that is in it. What was released keeps running, and costs what it costs.'
+
+/** An app with its parts (#994). */
+export function removeApp(app: Problem, units: Unit[], tasks: Task[]): Facts {
+  const title = titleOf(app)
+  return {
+    title: `Remove ${title}`,
+    facts: [
+      { label: STOPS, text: stops([app], units, tasks) },
+      {
+        label: LOST,
+        text: 'All that thopus keeps of it: your idea and what you asked for, its plans, its crews, what they did, and what it cost.',
+      },
+      { label: STAYS, text: KEPT },
+      {
+        label: 'Its names',
+        text: 'A new app can take its name. A new part can’t take the name of an old one as long as that one’s repository is there.',
+      },
+    ],
+    sendLabel: `Remove ${title}`,
+    sendingLabel: 'Removing…',
+    done: `${title} is being removed. This page says what is left.`,
+  }
+}
+
+/** A whole project (#994). `apps` are those in it now. */
+export function removeProject(project: Project, apps: Problem[], units: Unit[], tasks: Task[]): Facts {
+  const title = titleOf(project)
+  return {
+    title: `Remove the project ${title}`,
+    facts: [
+      ...(apps.length
+        ? [
+            {
+              label: 'Go first',
+              text: `Its ${apps.length === 1 ? 'app' : `${apps.length} apps`}, with all parts: ${apps.map(titleOf).join(', ')}.`,
+            },
+          ]
+        : []),
+      { label: STOPS, text: stops(apps, units, tasks) },
+      {
+        label: LOST,
+        text: 'All that thopus keeps of the project: its agents, Git hosts, environments and chat as they are set here, its daily budget, and what its apps did and cost.',
+      },
+      { label: STAYS, text: KEPT },
+      {
+        label: 'Its tokens',
+        text: 'thopus deletes its copies. The tokens themselves work until you end them where you made them.',
+      },
+      {
+        label: 'Its name',
+        text: `On the Git host that came with thopus, ${project.metadata.name} stays taken as long as its repositories are there. So choose another name for a new project.`,
+      },
+    ],
+    sendLabel: `Remove ${title}`,
+    sendingLabel: 'Beginning…',
+    done: '',
   }
 }
 

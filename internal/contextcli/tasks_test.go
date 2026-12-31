@@ -30,6 +30,11 @@ import (
 func TestTasksOfAPlan813(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
+	folder, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = folder.Close() })
 	write := func(name, text string) {
 		p := filepath.Join(root, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
@@ -40,7 +45,8 @@ func TestTasksOfAPlan813(t *testing.T) {
 		}
 	}
 	run := func(command string, args ...string) string {
-		text, err := CLI{Program: "thopus-agent", Dir: root}.tasks("context", []ontology.Unit(nil), command, args, io.Discard)
+		text, err := CLI{Program: "thopus-agent", Root: folder}.tasks("context", []ontology.Unit(nil), command, args,
+			io.Discard)
 		if err != nil {
 			return "error: " + err.Error()
 		}

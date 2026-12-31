@@ -115,6 +115,7 @@ func main() {
 	var sandboxPlacement string
 	var leaseDuration time.Duration
 	var workspaceMemory string
+	var runnerStartLimit time.Duration
 	var checkpointStorageClass string
 	var retiredSandboxGoCache, retiredCIGoCache string
 	var goCacheClass, goCacheSize, goCacheAccessMode string
@@ -184,6 +185,9 @@ func main() {
 		"Where agent sandboxes run unless their Agent says: a JSON object of nodeSelector, tolerations, "+
 			"affinity and runtimeClassName, as a pod spec spells them, such as "+
 			`{"nodeSelector":{"pool":"agents"}}. Each field an Agent sets replaces the install's.`)
+	flag.DurationVar(&runnerStartLimit, "ci-runner-start-limit", model.DefaultRunnerStartLimit,
+		"How long a pod of a project's CI runner pool may take to start its runner, its image pull and the "+
+			"copy of its build cache included, before it is replaced. Longer for a node with a slow line.")
 	flag.StringVar(&workspaceMemory, "sandbox-workspace-memory", "",
 		"When set, such as 3Gi, each agent sandbox's workspace is in memory, up to this size, instead of "+
 			"on the node's disk; it counts against the Agent's memory limit. On a small cluster, checks "+
@@ -642,6 +646,7 @@ func main() {
 		SharedPullSecrets: sharedPullSecrets,
 		SourceNamespace:   podNamespace,
 		ModelProxyURL:     modelProxyURL,
+		RunnerStartLimit:  runnerStartLimit,
 		OperatorVersion:   buildinfo.Version,
 		ChartVersion:      os.Getenv("THOPUS_CHART_VERSION"),
 		UIServiceAccount:  uiAccount,

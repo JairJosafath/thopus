@@ -135,6 +135,22 @@ type ProposalFacts struct {
 	Waits          string
 }
 
+// PlanURL is the page of plan/ at commit in the repository whose page is web, on
+// a Git host of the kind a GitProvider names, or "" without a page.
+func PlanURL(host, web, commit string) string {
+	if web == "" {
+		return ""
+	}
+	at := "/src/commit/"
+	switch host {
+	case "github":
+		at = "/tree/"
+	case "gitlab":
+		at = "/-/tree/"
+	}
+	return strings.TrimRight(web, "/") + at + commit + "/" + PlanDir
+}
+
 // ProposePlan is the proposal of a plan that CheckOutsidePlan accepts, or why the
 // plan can't be shown whole enough to approve: the reasons then go back to the
 // planner like any refusal, and nothing waits.

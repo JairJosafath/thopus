@@ -455,6 +455,11 @@
   font: var(--type-body-s);
 }
 
+.settings-removal + .settings-field,
+.panel-text + .settings-uses {
+  margin-top: var(--space-12);
+}
+
 .settings-removal > div {
   display: grid;
   grid-template-columns: 9ch 1fr;
@@ -484,4 +489,31 @@
   padding-left: var(--space-16);
   font: var(--type-body-s);
   overflow-wrap: anywhere;
+}
+
+/* The order a project goes in, and how far it is. */
+.settings-steps {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-12);
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-s);
+}
+
+.settings-steps li {
+  display: grid;
+  grid-template-columns: 12ch 1fr;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-12);
+}
+
+.settings-steps .badge {
+  justify-self: start;
+}
+
+@media (max-width: 640px) {
+  .settings-steps li {
+    grid-template-columns: 1fr;
+  }
 }

@@ -122,10 +122,10 @@ The page of the work has its reason. You find it under *Work in progress*.
 
 | You see | Why, and what to do |
 | --- | --- |
-| A job waits for a runner | *Health* says why. Often the cluster has no room |
+| A job waits for a runner | *Health* says why. Often the cluster has no room. A runner that doesn't start within 30 minutes is replaced |
 | A `runs-on: image` job waits | On the built-in Gitea, someone has to [register a runner for it](../operate/gitea.md#build-container-images) |
 | A job is out of space | Free disk space on the machine it runs on |
-| `RunnerOutOfMemory`: the checks were killed for memory | The job needs more than its runner may use, or the node ran out. [Raise](../install/upgrade.md#change-a-setting) `runners.base.resources.limits.memory`, such as to `2Gi`; for a job that says `runs-on: go`, `runners.go`. The checkout, with the packages it installs, is in memory too and counts |
+| `RunnerOutOfMemory`: the checks were killed for memory | The job needs more than its runner may use, or the node ran out. [Raise](../install/upgrade.md#change-a-setting) `runners.base.resources.limits.memory` (`2Gi` by default), such as to `4Gi`; for a job that says `runs-on: go`, `runners.go`. The checkout, with the packages it installs, is in memory too and counts |
 | `AgentAccountNotOurs`, or an app waits for you over an account in Gitea | [An agent's name is taken](#an-agents-name-is-taken-in-gitea) |
 
 ## An agent's name is taken in Gitea
@@ -150,6 +150,18 @@ thopus then makes its own account, within about a minute.
 
 An account such as `webshop-orders-api-1a2b3c4d-agent` is no fault: a part of another project had the
 shorter name first.
+
+## A deleted part's agents are still on the Git host
+
+A part's agents lose their access when you delete the part ([`after v0.34.1`](../reference/status.md)). It stays when an
+older release deleted the part, or when the Git host didn't answer for ten minutes: then an Event `AgentAccessLeft` names
+the account. End it yourself:
+
+| Git host | Do |
+| --- | --- |
+| Gitea | delete the account, such as `webshop-orders-api-agent`, under *Site administration*, *User accounts* |
+| GitLab | in the project, *Settings*, *Access tokens*, revoke those whose name starts with `thopus-agent` |
+| GitHub | nothing: the token ends within an hour |
 
 ## A release has no files
 

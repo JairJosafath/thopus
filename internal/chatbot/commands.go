@@ -34,6 +34,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -75,25 +76,6 @@ func (b *Bot) commands(ctx context.Context, chat *factoryv1beta1.Chat, host chat
 	return errors.Join(errs...)
 }
 
-// people are chat's people on its host as model.ChatPersonFor reads them:
-// spec.slack.people by member ID on Slack, spec.people by Matrix ID on
-// Matrix (docs/plans/done/requests-and-chat.md, decision 10).
-func people(chat *factoryv1beta1.Chat, system model.ChatSystem) []model.ChatPerson {
-	var out []model.ChatPerson
-	if system.Name == model.ChatSlack {
-		if chat.Spec.Slack != nil {
-			for _, p := range chat.Spec.Slack.People {
-				out = append(out, model.ChatPerson{ID: p.SlackID, User: p.User, Groups: p.Groups})
-			}
-		}
-		return out
-	}
-	for _, p := range chat.Spec.People {
-		out = append(out, model.ChatPerson{ID: p.MatrixID, User: p.User, Groups: p.Groups})
-	}
-	return out
-}
-
 // command runs one message said in room purpose: words outside a thread
 // thopus-chat started that aren't a command are people talking, and left
 // alone; a sender who isn't one of the Chat's people, or whose entry was
@@ -118,7 +100,7 @@ func (b *Bot) command(ctx context.Context, chat *factoryv1beta1.Chat, host chatH
 	}
 	say := func(line string) error { return reply(model.ChatPost{Status: line}) }
 	log := logf.FromContext(ctx).WithValues("room", purpose, "sender", ev.Sender)
-	person, ok := model.ChatPersonFor(people(chat, host.system), ev.Sender)
+	person, ok := model.ChatPersonFor(modelfacts.ChatPeople(chat, host.system), ev.Sender)
 	if !ok {
 		log.Info("Refused a command from someone not among the Chat's people")
 		return say(model.ChatStrangerRefusal(ev.Sender, chat.Name, host.system.People))

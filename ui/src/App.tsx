@@ -17,7 +17,7 @@ import { useSession } from './lib/useSession'
 import { SignIn } from './components/SignIn'
 import { AccountSettings } from './components/AccountSettings'
 import { Settings } from './components/Settings'
-import { SetupLine } from './components/settings/SetUp'
+import { RemovingLine, SetupLine } from './components/settings/SetUp'
 import { LIVE_KEYS, useModelKeys } from './components/settings/useModelKeys'
 import { Shell } from './components/Shell'
 import { KubernetesArea } from './components/Kubernetes'
@@ -62,6 +62,7 @@ import { titleOf } from './model/describe'
 import { factoryVersions } from './model/versions'
 import { hasPage } from './model/lifecycle'
 import { decisions } from './model/decisions'
+import { removingSince } from './model/removing'
 import { setupReport } from './model/setup'
 import { needOf } from './model/needs'
 import { chatOf } from './model/chat'
@@ -260,9 +261,12 @@ export default function App() {
   const settingsWriter = useMemo(
     () =>
       demoModule && factorySource instanceof demoModule.DemoFactorySource
-        ? new demoModule.DemoSettings(factorySource)
+        ? new demoModule.DemoSettings(
+            factorySource,
+            storySource instanceof demoModule.DemoStorySource ? storySource : undefined,
+          )
         : LIVE_SETTINGS,
-    [demoModule, factorySource],
+    [demoModule, factorySource, storySource],
   )
 
   // A Task, as namespace/name, opens its page.
@@ -326,7 +330,7 @@ export default function App() {
   // New problem, in a modal: where the Problems form showed, a namespace with a
   // Project, from the top bar of the project's areas, the Problems area and Search or jump.
   const [problemOpen, setProblemOpen] = useState(false)
-  const canCreateProblem = Boolean(namespace && data.project)
+  const canCreateProblem = Boolean(namespace && data.project && !removingSince(data.project))
   // A list read before a read failed still says where an app can go.
   const hostsUnread = !data.gitProviders.length && troublesOf(story.connection, RESOURCES.gitProviders).length > 0
   const openNewProblem = useCallback(() => setProblemOpen(true), [])
@@ -403,6 +407,7 @@ export default function App() {
           ...(factory.connection.warnings ?? []),
         ]}
       />
+      {data.project && removingSince(data.project) && storyView ? <RemovingLine title={titleOf(data.project)} /> : null}
       {!objectFull && HOMES.includes(area) ? <SetupLine report={setup} /> : null}
     </>
   )
@@ -483,7 +488,7 @@ export default function App() {
                 decisions={factoryDecisions}
                 units={data.units}
                 tasks={data.tasks}
-                canCreate={Boolean(data.project)}
+                canCreate={canCreateProblem}
                 onNewIdea={openNewProblem}
                 pageHref={(name) => pageHref(namespace, 'Problem', name)!}
                 loaded={readOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
@@ -492,7 +497,7 @@ export default function App() {
             ) : (
               <Problems
                 problems={data.problems}
-                canCreate={Boolean(data.project)}
+                canCreate={canCreateProblem}
                 onNewProblem={openNewProblem}
                 agents={data.agents}
                 pageHref={(name) => pageHref(namespace, 'Problem', name)!}

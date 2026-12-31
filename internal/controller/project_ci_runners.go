@@ -54,13 +54,18 @@ const ConditionCIRunners = "CIRunners"
 // its fate annotation, for the Task that asks who cancelled its job.
 const DefaultRunnerRecordKept = 2 * time.Hour
 
+// AnnotationRunnerUnlisted is when a started pool pod's runner was first
+// missing from its Git host's list, RFC3339; gone once it is listed again.
+const AnnotationRunnerUnlisted = "factory.thopus.io/runner-unlisted-since"
+
 // ciPool is one label's pool of one GitProvider: what buildRunnerPod needs,
 // the hash of the pod spec it makes, how many pods are not ended, which of
 // those the Git host has given no job, whether the pool gets no new pod this
 // reconcile (its provider gave no token, or it backs off from failures), and
 // whether its host gave no token, so which pods have a job is not known.
 // failed are when its kept pods that failed on their own (AnnotationRunnerFailure)
-// went, and ended when its newest pod that ran its job went.
+// went, and ended when its newest pod that ran its job went. waits is what its
+// pods wait for before they can take a job (model.RunnerPlaceStep).
 type ciPool struct {
 	in     runnerPodInput
 	spec   string
@@ -70,6 +75,7 @@ type ciPool struct {
 	blind  bool
 	failed []time.Time
 	ended  time.Time
+	waits  []string
 }
 
 // stale is whether a pod was built from another spec than the pool's: a
@@ -147,6 +153,14 @@ func (r *ProjectReconciler) runnerBackoffBase() time.Duration {
 	return DefaultRunnerBackoff
 }
 
+// runnerStartLimit is how long a pool pod may take to start its runner.
+func (r *ProjectReconciler) runnerStartLimit() time.Duration {
+	if r.RunnerStartLimit > 0 {
+		return r.RunnerStartLimit
+	}
+	return model.DefaultRunnerStartLimit
+}
+
 // ensureCIRunners keeps the project's CI runner pool: for every GitProvider with
 // a ci block that keeps a runner pool, a Secret with its runner registration token, and per
 // label size pods not ended, each registered ephemeral for one job; the job.env
@@ -157,7 +171,8 @@ func (r *ProjectReconciler) runnerBackoffBase() time.Duration {
 // has given no job goes when it is above a lowered size, or was built from
 // another spec than the block now says, and the pool fills back up with
 // pods of the new spec; a pod running a job stays until it ends. A pod that
-// failed on its own is replaced only after the pool's backoff (#1699). A
+// failed on its own is replaced only after the pool's backoff (#1699), and so
+// is one that holds its place without a runner that takes jobs (keepsPlace). A
 // label that builds images gets no pool (model.ImageRunnerLabel). A
 // provider whose host gives no registration token keeps its pods but gets
 // none added, and the returned retry says so. A provider whose ci block went
@@ -178,7 +193,7 @@ func (r *ProjectReconciler) ensureCIRunners(ctx context.Context, project *factor
 		return ciRunners{}, err
 	}
 	pools := map[poolKey]*ciPool{}
-	busy := map[string]bool{}
+	registered := map[string]bool{}
 	var failures, refused, clashes []string
 	var retry error
 	failedReason := "ProviderUnavailable"
@@ -190,7 +205,7 @@ func (r *ProjectReconciler) ensureCIRunners(ctx context.Context, project *factor
 			}
 			continue
 		}
-		token, reason, tokenErr, err := r.runnerToken(ctx, project.Namespace, p.Name, busy)
+		token, reason, tokenErr, err := r.runnerToken(ctx, project.Namespace, p.Name, registered)
 		if err != nil {
 			return ciRunners{}, err
 		}
@@ -236,7 +251,7 @@ func (r *ProjectReconciler) ensureCIRunners(ctx context.Context, project *factor
 		}
 	}
 
-	next, err := r.sweepRunnerPods(ctx, project.Namespace, pools, busy)
+	next, err := r.sweepRunnerPods(ctx, project.Namespace, pools, registered)
 	if err != nil {
 		return ciRunners{}, err
 	}
@@ -256,19 +271,20 @@ func (r *ProjectReconciler) ensureCIRunners(ctx context.Context, project *factor
 	if err := r.fillPools(ctx, project, pools); err != nil {
 		return ciRunners{}, err
 	}
+	waits := poolWaits(pools)
 	switch {
 	case len(failures) > 0:
 		setCondition(&status.Conditions, project.Generation, ConditionCIRunners, metav1.ConditionFalse,
-			failedReason, strings.Join(slices.Concat(failures, refused, clashes), "; "))
+			failedReason, strings.Join(slices.Concat(failures, refused, clashes, waits), "; "))
 	case len(refused) > 0:
 		setCondition(&status.Conditions, project.Generation, ConditionCIRunners, metav1.ConditionFalse,
-			model.ReasonImagePoolRefused, strings.Join(slices.Concat(refused, clashes), "; "))
+			model.ReasonImagePoolRefused, strings.Join(slices.Concat(refused, clashes, waits), "; "))
 	case len(clashes) > 0:
 		setCondition(&status.Conditions, project.Generation, ConditionCIRunners, metav1.ConditionFalse,
-			model.ReasonLabelClash, strings.Join(clashes, "; "))
+			model.ReasonLabelClash, strings.Join(slices.Concat(clashes, waits), "; "))
 	case len(pools) > 0:
 		setCondition(&status.Conditions, project.Generation, ConditionCIRunners, metav1.ConditionTrue,
-			"PoolKept", fmt.Sprintf("%d pools", len(pools)))
+			"PoolKept", strings.Join(slices.Concat([]string{fmt.Sprintf("%d pools", len(pools))}, waits), "; "))
 	default:
 		meta.RemoveStatusCondition(&status.Conditions, ConditionCIRunners)
 	}
@@ -341,11 +357,12 @@ func (r *ProjectReconciler) holdBackingOff(ctx context.Context, pools map[poolKe
 
 // sweepRunnerPods goes over the project's pool pods: one not ended, of a pool
 // still wanted, counts as live, and as idle unless the host says its runner
-// is busy; an ended one, or one of no pool, gets its fate recorded and is
+// is busy, as long as it keeps its place (keepsPlace); an ended one, or one of no pool, gets its fate recorded and is
 // deleted; a deleted one is kept until its record expires. Returns when the
-// next record expires, zero for none.
+// next record expires or a live pod is to be looked at again, zero for none.
+// registered holds the runners the hosts list, and whether each has a job.
 func (r *ProjectReconciler) sweepRunnerPods(ctx context.Context, ns string, pools map[poolKey]*ciPool,
-	busy map[string]bool) (time.Duration, error) {
+	registered map[string]bool) (time.Duration, error) {
 	log := logf.FromContext(ctx)
 	var pods corev1.PodList
 	if err := r.List(ctx, &pods, client.InNamespace(ns), client.MatchingLabels{LabelCIRunner: ciRunnerValue}); err != nil {
@@ -363,13 +380,22 @@ func (r *ProjectReconciler) sweepRunnerPods(ctx context.Context, ns string, pool
 				fate = RunnerFateLost
 			}
 			if fate == "" {
-				pool.live++
-				if !busy[pod.Name] {
-					pool.idle = append(pool.idle, pod)
+				step, err := r.keepsPlace(ctx, pod, pool, registered)
+				if err != nil {
+					return 0, err
 				}
-				continue
-			}
-			if fate == RunnerFateLost {
+				if step.Recheck > 0 && (next == 0 || step.Recheck < next) {
+					next = step.Recheck
+				}
+				if step.Failed == "" {
+					pool.live++
+					if !registered[pod.Name] {
+						pool.idle = append(pool.idle, pod)
+					}
+					continue
+				}
+				fate, failure = RunnerFateLost, step.Failed
+			} else if fate == RunnerFateLost {
 				failure = runnerPodFailure(pod)
 			}
 			if err := r.recordRunnerFate(ctx, pod, fate, failure); err != nil {
@@ -407,6 +433,61 @@ func (r *ProjectReconciler) sweepRunnerPods(ctx context.Context, ns string, pool
 	return next, nil
 }
 
+// keepsPlace decides whether a pod that hasn't ended keeps its place in pool
+// (model.RunnerPlace), remembers on it since when the host doesn't list its
+// runner, and adds what it waits for to pool.waits. Of a blind pool every pod
+// keeps its place: the host listed no runners.
+func (r *ProjectReconciler) keepsPlace(ctx context.Context, pod *corev1.Pod, pool *ciPool,
+	registered map[string]bool) (model.RunnerPlaceStep, error) {
+	if pool.blind {
+		return model.RunnerPlaceStep{}, nil
+	}
+	busy, listed := registered[pod.Name]
+	since, _ := time.Parse(time.RFC3339, pod.Annotations[AnnotationRunnerUnlisted])
+	started, reason := runnerStarted(pod)
+	step := model.RunnerPlace{Created: pod.CreationTimestamp.Time, Started: started, Reason: reason,
+		Listed: listed, Busy: busy, UnlistedSince: since}.Step(r.runnerStartLimit(), time.Now())
+	if step.Waits != "" {
+		pool.waits = append(pool.waits, fmt.Sprintf("%s/%s waits for pod %s, %s", pool.in.provider,
+			pool.in.runner.Label, pod.Name, step.Waits))
+	}
+	if step.Failed != "" || step.UnlistedSince.Equal(since) {
+		return step, nil
+	}
+	orig := pod.DeepCopy()
+	if step.UnlistedSince.IsZero() {
+		delete(pod.Annotations, AnnotationRunnerUnlisted)
+	} else {
+		metav1.SetMetaDataAnnotation(&pod.ObjectMeta, AnnotationRunnerUnlisted, step.UnlistedSince.Format(time.RFC3339))
+	}
+	return step, client.IgnoreNotFound(r.Patch(ctx, pod, client.MergeFrom(orig)))
+}
+
+// runnerStarted is whether a pool pod's runner container has started, and if
+// not, what the pod waits for: the reason of the container that waits, in the
+// order they run, or why no node takes the pod.
+func runnerStarted(pod *corev1.Pod) (started bool, reason string) {
+	for _, cs := range pod.Status.ContainerStatuses {
+		if cs.Name == ciRunnerContainer && cs.State.Waiting == nil && (cs.State.Running != nil || cs.State.Terminated != nil) {
+			return true, ""
+		}
+	}
+	for _, cs := range slices.Concat(pod.Status.InitContainerStatuses, pod.Status.ContainerStatuses) {
+		if cs.State.Running != nil {
+			return false, cs.Name + " runs"
+		}
+		if w := cs.State.Waiting; w != nil && w.Reason != "" && w.Reason != "PodInitializing" {
+			return false, w.Reason
+		}
+	}
+	for _, c := range pod.Status.Conditions {
+		if c.Type == corev1.PodScheduled && c.Status == corev1.ConditionFalse {
+			return false, c.Reason
+		}
+	}
+	return false, ""
+}
+
 // dropPool takes a namespace's pool down once its Project is gone: every pool
 // pod is let go and deleted, the kept records too, since no Task of the
 // project is left to read how one ended. Garbage collection deletes the pods
@@ -433,6 +514,15 @@ func (r *ProjectReconciler) dropPool(ctx context.Context, ns string) error {
 		logf.FromContext(ctx).Info("Took the CI runner pool down with its Project", "namespace", ns, "pods", len(pods.Items))
 	}
 	return nil
+}
+
+// poolWaits is what the pools wait for before they can take jobs.
+func poolWaits(pools map[poolKey]*ciPool) []string {
+	var waits []string
+	for _, key := range sortedPoolKeys(pools) {
+		waits = append(waits, pools[key].waits...)
+	}
+	return waits
 }
 
 // sortedPoolKeys are the pools' keys in name order.
@@ -529,13 +619,14 @@ func runnerSpecHash(in runnerPodInput) string {
 }
 
 // runnerToken is a GitProvider's runner registration token, and the names of
-// its runners the host has given a job are added to busy. A provider whose
+// the runners its host lists are added to registered, true for one the host
+// has given a job. A provider whose
 // host cannot register runners, or whose credentials cannot be read, gives a
 // reason instead and no error: the Project's condition says it. A host that
 // gives no token (a 403, the host down) gives a reason and tokenErr, which the
 // reconcile retries with (#1699).
 func (r *ProjectReconciler) runnerToken(ctx context.Context, ns, name string,
-	busy map[string]bool) (token, reason string, tokenErr, err error) {
+	registered map[string]bool) (token, reason string, tokenErr, err error) {
 	provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, ns, name)
 	if err != nil {
 		if apierrors.IsNotFound(err) {
@@ -559,14 +650,12 @@ func (r *ProjectReconciler) runnerToken(ctx context.Context, ns, name string,
 		return "", "runner registration token: " + err.Error(),
 			fmt.Errorf("runner registration token of GitProvider %s: %w", name, err), nil
 	}
-	registered, err := runners.Runners(ctx)
+	listed, err := runners.Runners(ctx)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("runners of GitProvider %s: %w", name, err)
 	}
-	for _, runner := range registered {
-		if runner.Busy {
-			busy[runner.Name] = true
-		}
+	for _, runner := range listed {
+		registered[runner.Name] = registered[runner.Name] || runner.Busy
 	}
 	return token, "", nil, nil
 }

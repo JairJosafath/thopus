@@ -405,6 +405,11 @@ const (
 	// AnnotationPlanRefusals are the Problem's reasons for refusing the checked
 	// plan; absent when it accepted it.
 	AnnotationPlanRefusals = "factory.thopus.io/plan-refusals"
+	// AnnotationPlanAsks is the commit of an accepted plan that builds nothing and
+	// only asks the person something. One an outside agent wrote then ends its
+	// Task without a person's approval (#962). It frees no other plan: applying
+	// demands the approval whatever stands here.
+	AnnotationPlanAsks = "factory.thopus.io/plan-asks"
 	// AnnotationPlanTries is how many tries a pass's Plan Task has, when that is
 	// fewer than its Agent's maxRounds.
 	AnnotationPlanTries = "factory.thopus.io/plan-tries"

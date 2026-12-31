@@ -67,13 +67,14 @@ git worktree add -q "$T/other" HEAD 2>/dev/null
 
 # The tiers (#1285): each key moves with its own inputs only. A module whose
 # hack/render builds internal/scaffold, as validate-yaml's go run does.
-mkdir -p ui hack/render hack/runner-fence internal/scaffold internal/other config docs/dev
+mkdir -p ui hack/render hack/runner-fence internal/scaffold internal/other config docs/dev deploy/dedicated
 printf 'module example.com/r\n\ngo 1.22\n' >go.mod
 printf 'package scaffold\n' >internal/scaffold/s.go
 printf 'package other\n' >internal/other/o.go
 printf 'package main\n\nimport _ "example.com/r/internal/scaffold"\n\nfunc main() {}\n' >hack/render/main.go
 printf 'package main\n\nfunc main() {}\n' >hack/runner-fence/main.go
-for f in ui/app.ts hack/x.sh config/a.yaml docs/notes.md docs/dev/testenv.md; do echo 1 >"$f"; done
+for f in ui/app.ts hack/x.sh config/a.yaml docs/notes.md docs/dev/testenv.md \
+  deploy/dedicated/values.yaml deploy/dedicated/customer.example.yaml deploy/dedicated/lib.sh; do echo 1 >"$f"; done
 git add -A && git commit -qm tiers
 keys() { local t; for t in ui-test test-hack validate-yaml; do "$CACHE" key "$t" || echo "$t: no key"; done; }
 k0=$(keys)
@@ -94,6 +95,10 @@ moved() {
 check "ui/ changed: only ui-test" "$(moved ui/app.ts)" "ui-test"
 check "hack/ changed: only test-hack" "$(moved hack/x.sh)" "test-hack"
 check "config/ changed: test-hack and validate-yaml" "$(moved config/a.yaml)" "test-hack validate-yaml"
+# #973: make helm-lint renders the chart with the dedicated profile and its example.
+check "the dedicated profile changed: validate-yaml too (#973)" "$(moved deploy/dedicated/values.yaml)" "test-hack validate-yaml"
+check "its example changed: validate-yaml too (#973)" "$(moved deploy/dedicated/customer.example.yaml)" "test-hack validate-yaml"
+check "a script of the dedicated install changed: only test-hack" "$(moved deploy/dedicated/lib.sh)" "test-hack"
 check "docs/ changed: none" "$(moved docs/notes.md)" ""
 check "docs/dev/testenv.md changed: test-hack, whose tests read it" "$(moved docs/dev/testenv.md)" "test-hack"
 check "a package hack/render builds changed: validate-yaml" "$(moved internal/scaffold/s.go)" "validate-yaml"
@@ -174,6 +179,9 @@ echo 2 >>config/a.yaml
 check "changed, config/: an input of the shell tests" "$(differs test-hack)" "config/a.yaml [0]"
 check "changed, config/: and of validate-yaml" "$(differs validate-yaml)" "config/a.yaml [0]"
 git checkout -q -- config/a.yaml
+echo 2 >>deploy/dedicated/values.yaml
+check "changed, the dedicated profile: validate-yaml (#973)" "$(differs validate-yaml)" "deploy/dedicated/values.yaml [0]"
+git checkout -q -- deploy/dedicated/values.yaml
 echo 2 >>internal/scaffold/s.go
 check "changed, a package hack/render builds: validate-yaml" "$(differs validate-yaml)" "internal/scaffold/s.go [0]"
 git checkout -q -- internal/scaffold/s.go

@@ -4,6 +4,7 @@
 //
 //   GET   /ui/settings                                the projects whose settings the person may change, and whether they may make one
 //   ...   /ui/settings, /ui/settings/<project>, .../retry  settings-projects.mjs (#945): makes a project, and its daily budget
+//   POST  /ui/settings/<project>/remove, .../go-on, .../keep  settings-remove-project.mjs (#994): removes a whole project
 //   POST  /ui/settings/<project>/<kind>               connects one: its name, address and token
 //   POST  /ui/settings/<project>/<kind>/<name>/token    a new token for the address the person saw
 //   POST  /ui/settings/<project>/<kind>/<name>/address  a new address, always with its token
@@ -11,7 +12,7 @@
 //   PATCH /ui/settings/<project>/chats/<name>           how long the news waits
 //   POST  /ui/settings/<project>/chats/<name>/me        the person's own entry among a chat's people
 //   ...   /ui/settings/<project>/agents, outside-agents   settings-agents.mjs (#942); neither takes a token
-//   POST  /ui/settings/<project>/<kind>/<name>/remove   settings-remove.mjs (#983): removes one that nothing uses
+//   POST  /ui/settings/<project>/<kind>/<name>/remove   settings-remove.mjs (#983): removes one that nothing uses; with apps, an app (#994)
 //
 // <kind> is git-hosts, environments or chats. A request says what a person chose, never a
 // Kubernetes object: this module reads the fields listed here, refuses any other, and

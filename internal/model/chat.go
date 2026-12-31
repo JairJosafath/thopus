@@ -95,14 +95,19 @@ const (
 	// ChatScopeMissing is a bot token the host takes but that lacks a scope
 	// a call needs (docs/plans/done/requests-and-chat.md, decision 9).
 	ChatScopeMissing = "ScopeMissing"
+	// ChatSecretForAnotherServer is a Secret whose homeserver key names
+	// another server than the Chat is on (ChatAddressKey).
+	ChatSecretForAnotherServer = "SecretForAnotherServer" //nolint:gosec // a reason, not a credential
 )
 
 // The reasons of a Chat's Invited condition (#251): every person listed
-// is invited to every room, the host refused to invite some of them, or
-// the last pass ended before the invites (NotChecked, Unknown).
+// is invited to every room, the host refused to invite some of them, some
+// were added while the Chat was on another server, or the last pass ended
+// before the invites (NotChecked, Unknown).
 const (
 	ChatInvited          = "Invited"
 	ChatInviteRefused    = "InviteRefused"
+	ChatAddedElsewhere   = "AddedElsewhere"
 	ChatInviteNotChecked = "NotChecked"
 )
 
@@ -119,21 +124,37 @@ type ChatRefusal struct {
 	Person, Code string
 }
 
-// ChatInvitedReason is the reason of a Chat's Invited condition when the
-// host refused refused.
-func ChatInvitedReason(refused []ChatRefusal) string {
-	if len(refused) > 0 {
+// ChatInvitedReason is the reason of a Chat's Invited condition: a refusal
+// of the host's comes before a person of another server.
+func ChatInvitedReason(c ChatCheck) string {
+	switch {
+	case len(c.Refused) > 0:
 		return ChatInviteRefused
+	case len(c.Elsewhere) > 0:
+		return ChatAddedElsewhere
 	}
 	return ChatInvited
 }
 
 // ChatInvitedMessage is the message of a Chat's Invited condition: how many
-// people are invited, and each person the host refused with its code.
+// people are invited, each person the host refused with its code, and each
+// one added on another server.
 func ChatInvitedMessage(c ChatCheck) string {
 	field := "spec.people"
 	if system, ok := chatSystems[ChatHostName(c.Host)]; ok && system.People != "" {
 		field = system.People
+	}
+	if len(c.Elsewhere) > 0 {
+		message := chatElsewhereMessage(c.Elsewhere, field)
+		switch others := c; {
+		case len(c.Refused) > 0:
+			others.Elsewhere = nil
+			message = ChatInvitedMessage(others) + ". " + message
+		case c.People > 0:
+			message += fmt.Sprintf(". The other %d %s in %s %s invited to every room", c.People,
+				plural(c.People, "person", "people"), field, plural(c.People, "is", "are"))
+		}
+		return message
 	}
 	if len(c.Refused) == 0 {
 		return fmt.Sprintf("The %d %s in %s %s invited to every room", c.People, plural(c.People, "person", "people"),
@@ -171,6 +192,12 @@ type ChatCheck struct {
 	// Refused are the people the host refused to invite, for the Invited
 	// condition (#251).
 	Refused []ChatRefusal
+	// Elsewhere are the people added while the Chat was on another server,
+	// for the Invited condition.
+	Elsewhere []string
+	// SecretFor is the address the Secret says it is for, for
+	// SecretForAnotherServer.
+	SecretFor string
 	// Other is the Chat that already serves the namespace, for Duplicate.
 	Other string
 	// Host is the Chat's chat host, the name of its ChatSystem; "" is the
@@ -218,6 +245,9 @@ func ChatReadyMessage(reason string, c ChatCheck) string {
 				"under %s", c.Secret, key, system.TokenKey, system.AppTokenKey)
 		}
 		return fmt.Sprintf("Secret %s has no %s; it holds the bot's access token there", c.Secret, key)
+	case ChatSecretForAnotherServer:
+		return fmt.Sprintf("Secret %s is for %s, as its %s says, and the Chat is on %s, so its token was sent nowhere; "+
+			"make the two the same", c.Secret, c.SecretFor, ChatAddressKey, c.Homeserver)
 	case ChatHomeserverUnset:
 		if known && !system.Spaces {
 			return fmt.Sprintf("The operator has no address for %s (%s), so Chat %s reaches no host; run the "+

@@ -1,6 +1,7 @@
 // What still uses an entry of Settings, and which entries are no one's to remove from a page
 // (#983, #994; docs/plans/everyday-settings-in-the-ui.md, Remove). The server asks before it removes
-// (settings-remove.mjs) and the page before it offers to, so both read it here.
+// (settings-remove.mjs) and the page before it offers to, so both read it here. So they do what a removal
+// under way still waits for (leftOf), which settings-remove-project.mjs asks.
 //
 // It is a help and no guard: two people can still cross, and then the part or crew says what it misses.
 
@@ -104,6 +105,11 @@ const inCluster = (url) => {
 
 /** Why an entry is not removed from the page, in a sentence without its end; undefined for one that is. */
 export function whyKept(kind, { metadata, spec }) {
+  // What sets a project up in the UI writes some of the same things, so a project is known by its starter.
+  if (kind === 'projects')
+    return spec?.starter
+      ? undefined
+      : 'It wasn’t made on this page. Whoever installed thopus removes it, or an upgrade may bring it back'
   if (
     metadata.annotations?.[RELEASE_SPEC] ||
     metadata.managedFields?.some((entry) => entry.manager === INSTALL_MANAGER) ||
@@ -114,4 +120,36 @@ export function whyKept(kind, { metadata, spec }) {
     return 'Whoever runs the cluster set its CI and packages, which this page can’t bring back, so they remove it'
   if (kind === 'environments' && spec.argoCD) return 'Whoever runs the cluster sets this environment, and removes it'
   return undefined
+}
+
+/** How long the operator tries to reach a Git host for something that is going (10 minutes), and to hand machines back. */
+const GIT_WAIT = 10 * 60_000
+const MACHINE_WAIT = 15 * 60_000
+const MAC_WAIT = 24 * 60 * 60_000
+
+/** What holds an object that is going until its part outside the cluster is done, by the finalizer's name. */
+const HOLDS = {
+  'factory.thopus.io/problem-bot': 'git',
+  'factory.thopus.io/unit-agents': 'git',
+  'factory.thopus.io/outside-access': 'git',
+  'factory.thopus.io/outside-account': 'git',
+  'factory.thopus.io/test-environment-leases': 'machines',
+}
+
+/**
+ * One thing that a removal still waits for: what it is, since when it goes, what it waits for outside (its
+ * Git host, or the provider of its machines) and until when at most. Without `since` it hasn't begun to go.
+ */
+export function leftOf(what, { metadata, spec }) {
+  const { name, uid = name, deletionTimestamp: since, finalizers = [] } = metadata
+  const waits = since && finalizers.map((f) => HOLDS[f]).find(Boolean)
+  const mac = spec?.aws?.instanceType?.startsWith('mac')
+  const most = waits === 'git' ? GIT_WAIT : MACHINE_WAIT + (mac ? MAC_WAIT : 0)
+  return {
+    what,
+    uid,
+    title: spec?.displayName || name,
+    ...(since ? { since } : {}),
+    ...(waits ? { waits, until: new Date(Date.parse(since) + most).toISOString() } : {}),
+  }
 }

@@ -133,3 +133,80 @@ func TestOutsidePlanLosses962(t *testing.T) {
 		t.Errorf("#962 the line is %q, want %q", got, want)
 	}
 }
+
+// taxedScores are files whose leftovers are a mark in each open question about
+// the world and the operator's own question for the country.
+func taxedScores() map[string]string {
+	files := modelledScores()
+	files["how-taxed"] = "---\nkind: Question\ncore: question\nname: how-taxed\nask: world\nfield: law\nwhere: the player's country\nabout: [score]\n" +
+		"assume: not at all\notherwise: we add it\nunits: [scores]\n---\nIs a prize taxed?\n"
+	return files
+}
+
+// #962: applying writes the operator's own files with the approved plan, the
+// same at each try, so that a restart knows the plan again on main and never
+// makes its changes twice.
+func TestOutsidePlanFiles962(t *testing.T) {
+	t.Parallel()
+	plan := map[string]string{PlanSummaryFile: "One service.\n", PlanChoicesFile: "- One service\n",
+		PlanModelFile: strings.TrimPrefix(unitDoc("scores", ""), "---\n")}
+	for name, text := range taxedScores() {
+		plan[choiceFile(name)] = text
+	}
+	parsed, err := ParsePlan(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := scoresCurrent(nil)
+	files, merged := OutsidePlanFiles(plan, map[string]string{PlanSummaryFile: "An older round.\n"}, parsed, current)
+	if merged {
+		t.Fatal("#962 main holds another plan, and it counts as merged")
+	}
+	country := choiceFile(countryQuestion)
+	if !strings.Contains(files[choiceFile("which-software")], notLookedUp) || !strings.Contains(files[choiceFile("how-taxed")], waitsLookedUp) ||
+		files[country] == "" {
+		t.Errorf("#962 the operator's files are missing from %v", files)
+	}
+	if files[PlanSummaryFile] != plan[PlanSummaryFile] || files[choiceFile("score")] != plan[choiceFile("score")] {
+		t.Error("#962 a file of the plan changed that the operator adds nothing to")
+	}
+
+	after := scoresCurrent(nil)
+	after.Context = nil
+	for p, text := range files {
+		if name, ok := strings.CutPrefix(p, PlanContextDir+"/"); ok {
+			after.Context = append(after.Context, ContextFile{Name: strings.TrimSuffix(name, ".md"), Path: ContextDir + "/" + name, Text: text})
+		}
+	}
+	again, merged := OutsidePlanFiles(plan, files, parsed, after)
+	if !merged || !maps.Equal(again, files) {
+		t.Errorf("#962 a restart doesn't know the plan it merged: merged %v, %v", merged, again)
+	}
+	for name, change := range map[string]func(map[string]string){
+		"another summary":        func(m map[string]string) { m[PlanSummaryFile] = "Two services.\n" },
+		"a file the plan hasn't": func(m map[string]string) { m[choiceFile("more")] = "More.\n" },
+		"a file it lacks":        func(m map[string]string) { delete(m, choiceFile("score")) },
+		"another question":       func(m map[string]string) { m[choiceFile("which-software")] += "Or none?\n" },
+	} {
+		main := maps.Clone(files)
+		change(main)
+		if _, merged := OutsidePlanFiles(plan, main, parsed, after); merged {
+			t.Errorf("#962 main with %s counts as this plan", name)
+		}
+	}
+}
+
+// #962: what the person reads while a plan waits says whose word it needs, on
+// what, and why.
+func TestPlanWaitMessage962(t *testing.T) {
+	t.Parallel()
+	got := PlanWaitMessage("shop", 2, "0123456789abcdef")
+	for _, want := range []string{"round 2", "Problem shop", "0123456", "outside the cluster", "approve"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("#962 %q doesn't say %q", got, want)
+		}
+	}
+	if strings.Contains(got, "pull request") {
+		t.Errorf("#962 %q names a pull request, and a plan has none", got)
+	}
+}

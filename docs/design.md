@@ -613,7 +613,7 @@ squash-merges on approval. Failed checks, requested changes or a failed run
 start the next round with that feedback, up to the Agent's `maxRounds`.
 Phases: `Pending`, `Implementing`, `Checking`, `Reviewing`, `Verifying` (a
 verifier runs the approved change), `Blocked` (waiting on a Standard change),
-`AwaitingApproval` (a spec, or a change its Crew's approval rules hold,
+`AwaitingApproval` (a spec, an outside agent's plan, or a change its Crew's approval rules hold,
 waiting for a person), then `Merged` or `Failed`. A
 Triage Task (`kind: Triage`) runs one triager on an issue instead and applies
 its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
@@ -1063,6 +1063,16 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   a call breaks off and is done again. The account's description says that the operator ended it, by which it tells
   its own lock from an administrator's, which it leaves. The account stays its holder's: given access again, it is
   opened with a new token, once nothing it had is left.
+- *The access ends with the Unit, on every host.* Before a Unit's agents get access the operator puts the
+  finalizer `factory.thopus.io/unit-agents` on the Unit, and gives none to a Unit that is being deleted or on its
+  way to another repository. A deleted Unit's agents lose their access before the Unit goes, and its repository
+  stays; a Unit that moves loses it in the repository it leaves, and gets it in the new one at its next run.
+  On Gitea the account ends, as above; on GitLab the project access tokens are revoked, and on GitHub the
+  installation token. An access that another holder has too stays theirs. When the host can't be asked, or
+  fails for ten minutes, or the namespace is terminating, the Unit goes all the same and an Event names the
+  account left there (`AgentAccessLeft`). All of a Unit's Agents work as its one account, so an Agent that is
+  deleted leaves the others theirs. The access of a release that put no finalizer on ends the same way: the operator
+  puts it on each Unit whose agents have a Secret ([plans/done/nothing-left-behind.md](plans/done/nothing-left-behind.md)).
 - *An agent makes no repository, fork or organization.* It works in the repository it is given, inside the cluster
   and outside, so its account may make none, one of an earlier release from its next run on. The chart's Gitea counts
   a fork as a repository (`ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT` is `false`). People's accounts have no limit, so they
@@ -1160,7 +1170,12 @@ job ends, and a dropped block takes the pool's Secret, ConfigMap and
 NetworkPolicy with it (#1700). A pod
 that failed on its own (its registration or its runner ended non-zero) is
 replaced only after a backoff, 10s doubling per failure in a row up to 5
-minutes, until a pod runs its job; a GitProvider whose host gives no
+minutes, until a pod runs its job. So is a pod that holds its place without a
+runner that takes jobs (#1023): one whose runner hasn't started within
+`--ci-runner-start-limit` (30 minutes, for a slow image pull), and one whose
+started runner the Git host hasn't listed for 5 minutes. A pod whose runner has
+a job is never replaced, and a list the host didn't give changes nothing;
+`CIRunners` says what a pool waits for. A GitProvider whose host gives no
 registration token keeps its pods, gets none added or replaced, and the
 Project's `CIRunners` condition says `ProviderUnavailable` until the host
 answers (#1699). The pods
@@ -3437,6 +3452,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
   Problem, a Unit and a Crew. Who writes the code, how much at once, budgets and pauses stay daily work, and so
   does making an app or starting a Task. No ServiceAccount is excepted; the operator has `use`, to copy a
   Problem's rules to its Crews and to make them and their Tasks.
+- **What a change must pass is a setting too** ([plans/done/checks-are-a-setting.md](plans/done/checks-are-a-setting.md)).
+  The same policy holds these, for the same people: of a Unit that exists `standardRef`, `checkContexts`,
+  `checkCommand`, `gitProviderRef`, `type`, `frameworkRef`, `computeRef`, `deploymentRef` and `place`, and `reshape` in a
+  new one too; `gitProviderRef` of a Problem that exists; what the operator records on a Plan Task, and a new Task of
+  `kind: Triage`; and of a Standard that exists everything but `template.ref`, its shared template's annotations and
+  ownerReferences included. Who may `create` Standards in the namespace may change one as well, as the catalog, the
+  seed and the starter do. A Unit's `checks` and `deploy` stay daily work: `checks` does something only where the
+  Standard's `checksBeforeRelease` allows it, and a release still waits for the full check; whether a version waits for
+  a person is on the DeployTarget.
 - **A credential is written and never read.** In a project's namespace the
   person may only create a Secret, never read or change one, and a policy refuses a new
   address for a stored credential unless the same write brings a new one. The Secret is
@@ -3475,6 +3499,20 @@ Advanced, with a sentence that says it is at the reader's own risk.
   - A chat that is connected next is a new Chat, so `thopus-chat` starts clean: it asks in the new rooms what still
     waits for a person, and tells no history. No resource is changed by a removal but the one that goes, and its token
     follows the rule for unused ones below.
+  - *An app* goes from its own page, with its name typed (#994). The request names its `uid` alone, as prompts and
+    rounds move the `generation`. It is a foreground delete of the Problem, so its page says what is left until the
+    parts are gone. Its repositories stay.
+- **Removing a project** (#994, `ui/settings-remove-project.mjs`) goes in an order, since the operator needs the
+  GitProvider and its Secret to clean up outside: Problems, Units, TestEnvironments and external Agents first, and the
+  namespace once a fresh list of each is empty. A list that can't be read counts as something left.
+  - *The page drives it*, one step a request, as the person. The server keeps nothing but the annotation
+    `factory.thopus.io/removing` on the Project, the time it began. So a removal that was cut short goes on when
+    somebody who may opens *Projects & budgets* again, and stands still until then.
+  - *Before anything goes*, a dry run of the namespace's delete says whether the person may and whether the namespace has
+    the label `made-in=ui`. It runs again before the real one, which names the `uid` and `resourceVersion` of its answer.
+  - *Only what the person said yes to goes.* The request has the typed name and the `uid`s of the apps the page showed.
+    What is made later stays and keeps the project, until the person removes that too or keeps the project.
+  - *Not offered* for a Project without `spec.starter`: it came with the install, or was made by hand.
 - **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.
   With one it asks nothing and uses it, whatever its name. With several it asks, and says which is chosen first: the
   one named `gitea`, the CRD's default, while it works, else the first that works. One that doesn't work can still be
@@ -3642,7 +3680,7 @@ carries a Secret's data, and an API message that echoes the patch is replaced.
 The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
-Out of reach of an action: deletes (an entry of *Settings* goes with the settings grant, #983, above), Secrets but the model keys above, the Git host and editing
+Out of reach of an action: deletes (an entry of *Settings*, an app and a project go with the settings grant, #983 and #994, above), Secrets but the model keys above, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
 either: they are changed with the settings grant (#942, above), as approval rules are, which replaces
 decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).
@@ -3788,6 +3826,16 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   policy sees, a Chat without a `homeserver` whose operator is given another
   `--chat-homeserver`. On another server it also starts over with the rooms,
   as for a new Chat: it runs nothing said there before and tells no history.
+  The operator keeps the same in `status.people` and invites nobody of another
+  server: the Chat stays Ready, and `Invited=False`, reason `AddedElsewhere`, names
+  them. A server is an address and, on Slack, the workspace of the bot's
+  token, `status.workspace`, since all workspaces are at the one address.
+- **A Chat's Secret can say which server its token is for,** by address under
+  `homeserver`. While that is another than the Chat is on, neither the operator nor
+  `thopus-chat` sends the token anywhere, and the Chat is not Ready,
+  `SecretForAnotherServer`. So the token and its address change together,
+  before or after the address of the Chat. A Secret without it is used as
+  it is, since nothing tells which server a token is of.
 - **`thopus-chat` waits until the operator has read a changed Chat.** It
   connects only while `Ready` is of the Chat's current generation, so the
   address in `status.homeserver` and the Secret that `spec` names belong
@@ -4225,10 +4273,15 @@ reads, and opening a merge request would take the scope of the whole API,
   inside plan. No pass follows: what one would look up stays an open
   question, and an outside plan can call no fact `checked` and have no
   template drafted. A plan that passes waits, `AwaitingApproval`, for **a
-  person's approval of that commit**, in every round and whatever the autopilot;
-  `Problem.status.proposal` says what it would make, and applying
-  demands the approval once more. Asked changes are the next offer's
-  feedback. A tending round is never offered outside.
+  person's approval of that commit**, in every round and whatever the autopilot.
+  This part is built, and the offer isn't yet: the Task's record of its runs holds
+  the plan, never what its Agent says now. The person answers with the same two
+  words as for a spec. `Problem.status.proposal` says what the plan would make, and applying
+  demands the approval once more, before anything is written; a branch that
+  moved on ends the round with nothing made. Asked changes are the next offer's
+  feedback, and the count of tries starts again. A plan that only asks
+  something builds nothing, so it needs no approval: its question is shown. A
+  tending round is never offered outside.
 - **Connected by its person (#962).** An Agent names a Secret with a code
   that works once, for an hour. On the chart's Gitea the operator makes a
   restricted account with it, deletes the Secret right after, and never touches an account it didn't make.

@@ -325,6 +325,10 @@ func (r *TaskReconciler) runInputs(ctx context.Context, task *factoryv1beta1.Tas
 		r.noAgentAccess(task, status, unit, refused.Reason, refused.Message)
 		return nil, ctrl.Result{RequeueAfter: tokenRenewRetry}, nil
 	}
+	if no, ok := errors.AsType[errNoAgentPlace](err); ok {
+		r.progress(task, status, metav1.ConditionTrue, "Waiting", no.why)
+		return nil, ctrl.Result{RequeueAfter: r.secretRecheck()}, nil
+	}
 	if err != nil {
 		return nil, ctrl.Result{}, err
 	}
@@ -461,11 +465,15 @@ func (r *TaskReconciler) agentCredentials(ctx context.Context, task *factoryv1be
 
 // ensureAgentGit returns the Secret with the Unit's agent Git credentials,
 // creating the bot user and the Secret the first time. The Secret is owned by the
-// Unit, so it goes when the Unit goes. A Secret from before doesn't make the
+// Unit, so it goes when the Unit goes; the access goes first, as the Unit is
+// held for it (holdForAgents). A Secret from before doesn't make the
 // account the Unit's, so the host is asked each time (claimAgentAccount).
 func (r *TaskReconciler) ensureAgentGit(ctx context.Context, unit *factoryv1beta1.Unit,
 	provider ports.AgentAccess, repo ports.Repository) (string, error) {
 	r.revokeOldAgentTokens(ctx, unit.Namespace, unit.Name, "")
+	if err := r.holdForAgents(ctx, unit, repo); err != nil {
+		return "", err
+	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	user, stale, err := claimAgentAccount(gitCtx, r.APIReader, provider, repo, unit.Namespace, unit.Name,
@@ -474,11 +482,21 @@ func (r *TaskReconciler) ensureAgentGit(ctx context.Context, unit *factoryv1beta
 		return "", err
 	}
 	// The scopes are kept with the token, so a token made with fewer is made again.
+	extra := map[string]string{"scopes": ports.AgentTokenScopes}
+	if _, ok := agentAccounts(provider); !ok {
+		// Such a host's token is for the one repository, and the host isn't asked
+		// whether it still works, so a Unit that moved gets another by this.
+		extra[agentTokenRepository] = repo.CloneURL
+	}
 	return ensureAgentSecret(ctx, r.Client, r.APIReader, unit, agentGitSecret(unit.Name),
 		map[string]string{factoryv1beta1.LabelProject: unit.Namespace, factoryv1beta1.LabelUnit: unit.Name},
-		map[string]string{"scopes": ports.AgentTokenScopes}, r.now(), stale,
-		func() (ports.Credentials, error) { return provider.EnsureAgentAccess(gitCtx, repo, user) })
+		extra, r.now(), stale,
+		func() (ports.Credentials, error) { return r.giveAgentAccess(gitCtx, unit, provider, repo, user) })
 }
+
+// agentTokenRepository is the key of an agent Git Secret that says which
+// repository its token is for, on a host whose agents have no account.
+const agentTokenRepository = "repository"
 
 // agentGitSecret is the name of the Secret with Unit's agent Git credentials.
 func agentGitSecret(unit string) string {

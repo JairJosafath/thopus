@@ -122,7 +122,7 @@ var _ = Describe("A Task's checks", func() {
 			task := getTask(g, ns, "add-crop")
 			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(condition(task.Status.Conditions, ConditionProgressing)).
-				To(HaveField("Message", HavePrefix("Waiting for checks: queued behind other jobs since ")))
+				To(HaveField("Message", HavePrefix("Waiting for checks: queued until a runner takes them, since ")))
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
 			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(factoryv1beta1.TaskChecking))

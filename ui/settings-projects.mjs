@@ -5,6 +5,7 @@
 //   POST  /ui/settings                  makes a project: its name, the name to show, its daily budget
 //   PATCH /ui/settings/<project>        its daily budget; null is no limit
 //   POST  /ui/settings/<project>/retry  sets it up again, after that failed
+//   POST  /ui/settings/<project>/remove, go-on, keep  settings-remove-project.mjs (#994): removes it, step by step
 //
 // A project is a namespace of its own and, once the operator let the person into it, a Project
 // with the starter. Cut short in between, the namespace is there and empty. The same
@@ -17,6 +18,7 @@
 //     as whoever runs the cluster, may make one anywhere, so there the label is looked at first;
 //   - neither: something else has the name.
 
+import { createProjectRemoval } from './settings-remove-project.mjs'
 import { invalid, isObject, matching, read, Refused, statusOf } from './settings-read.mjs'
 
 const API = '/apis/factory.thopus.io/v1beta1'
@@ -222,6 +224,8 @@ export function createProjectRoutes({ request, write, answer, fail, log, wait = 
     await patch(res, { namespace, as, what: 'set up again', body: { metadata: { annotations } } })
   }
 
+  const steps = { retry, ...createProjectRemoval({ request, write, answer, fail, log }) }
+
   return {
     mayMake,
     mayChange,
@@ -229,7 +233,7 @@ export function createProjectRoutes({ request, write, answer, fail, log, wait = 
     route(parts) {
       if (!parts.length) return { method: 'POST', run: make }
       if (parts.length === 1) return { method: 'PATCH', run: budget }
-      return parts.length === 2 && parts[1] === 'retry' ? { method: 'POST', run: retry } : undefined
+      return parts.length === 2 && Object.hasOwn(steps, parts[1]) ? { method: 'POST', run: steps[parts[1]] } : undefined
     },
   }
 }

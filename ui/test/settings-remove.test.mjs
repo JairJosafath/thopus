@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto'
 import { after, before, beforeEach, describe, it } from 'node:test'
 import { SECRET } from '../account.mjs'
 import { createServer, resolveUpstream } from '../server.mjs'
-import { usesOf, whyKept } from '../settings-uses.mjs'
+import { leftOf, usesOf, whyKept } from '../settings-uses.mjs'
 import { fakeApi, listen } from './fakeApi.mjs'
 
 const NS = 'webshop'
@@ -145,9 +145,42 @@ describe('what uses an entry of Settings (#983)', () => {
       ['git-hosts', object('gitea', { provider: 'gitea', url: 'https://git.example.com' }), undefined],
       ['git-hosts', object('hub', { provider: 'github', ci: {} }), /CI and packages/],
       ['environments', object('cluster', { argoCD: {} }), /runs the cluster/],
+      ['projects', object('webshop', { starter: 'Default' }), undefined],
+      ['projects', object('webshop'), /wasn’t made on this page/],
     ])
       if (kept) assert.match(whyKept(kind, entry), kept)
       else assert.equal(whyKept(kind, entry), undefined, `${kind} ${entry.metadata.name}`)
+  })
+
+  it('says what a thing that is going waits for, and until when at most (#994)', () => {
+    const since = '2026-07-01T10:00:00Z'
+    const going = (finalizers, spec) => ({
+      metadata: { name: 'api', uid: 'u', deletionTimestamp: since, finalizers },
+      spec,
+    })
+    const f = (name) => `factory.thopus.io/${name}`
+    for (const [what, entry, want] of [
+      ['app', going([f('problem-bot')]), ['git', '10:10']],
+      ['part', going(['foregroundDeletion', f('unit-agents')]), ['git', '10:10']],
+      ['part', going([f('outside-access')]), ['git', '10:10']],
+      ['agent', going([f('outside-account')]), ['git', '10:10']],
+      ['machines', going([f('test-environment-leases')]), ['machines', '10:15']],
+      [
+        'machines',
+        going([f('test-environment-leases')], { aws: { instanceType: 'mac2.metal' } }),
+        ['machines', '10:15'],
+      ],
+      ['app', going(['foregroundDeletion']), [undefined, undefined]],
+    ]) {
+      const left = leftOf(what, entry)
+      assert.deepEqual([left.waits, left.until?.slice(11, 16), left.since], [...want, since])
+      if (entry.spec) assert.equal(left.until.slice(0, 10), '2026-07-02')
+    }
+    const still = {
+      metadata: { name: 'api', uid: 'u', finalizers: [f('outside-access')] },
+      spec: { displayName: 'Orders' },
+    }
+    assert.deepEqual(leftOf('part', still), { what: 'part', uid: 'u', title: 'Orders' })
   })
 })
 
@@ -298,6 +331,40 @@ describe('removing an entry of Settings (#983)', () => {
     const { status, body } = await remove('chats', 'chat')
     assert.deepEqual([status, body.details.step], [403, 'remove'])
     assert.ok(api.get('chats', 'chat'))
+  })
+
+  it('removes an app with its parts, by the name typed, whatever a round changed meanwhile (#994)', async () => {
+    const path = `/apis/factory.thopus.io/v1beta1/namespaces/${NS}/problems/shop`
+    api.add('problems', object('shop', { prompts: ['Sell things'] }))
+    const part = object('api')
+    part.metadata.ownerReferences = [{ uid: 'uid-shop' }]
+    part.metadata.finalizers = ['factory.thopus.io/unit-agents']
+    api.add('units', part)
+    for (const [body, code, words] of [
+      [{ uid: 'uid-shop' }, 422, /name/],
+      [{ uid: 'uid-shop', name: 'Shop' }, 422, /Type shop to remove it/],
+      [{ uid: 'uid-shop', name: 'shop', generation: 1 }, 400, /nothing else/],
+      [{ uid: 'another', name: 'shop' }, 409, /changed while this was open/],
+    ])
+      await refused(remove('apps', 'shop', body), code, words)
+    assert.equal(api.writes.length, 0)
+
+    const typed = { uid: 'uid-shop', name: 'shop' }
+    api.changeBeforeNextWrite('problems', 'shop', (o) => {
+      o.metadata.generation = 2
+      return o
+    })
+    assert.equal((await remove('apps', 'shop', typed)).status, 200)
+    assert.deepEqual(
+      api.writes.map((w) => [w.method, w.path, w.as, w.body.propagationPolicy]),
+      [1, 2].map(() => ['DELETE', path, ME, 'Foreground']),
+    )
+    // Its part still has access to end on the Git host, so both are there, going.
+    assert.ok(api.get('problems', 'shop').metadata.deletionTimestamp)
+    await refused(remove('apps', 'shop', typed), 409, /being removed already/)
+    api.release('units', 'api')
+    assert.equal(api.get('units', 'api'), undefined)
+    assert.equal(api.get('problems', 'shop'), undefined)
   })
 
   // The last one: the fake API answers no list of units after it.

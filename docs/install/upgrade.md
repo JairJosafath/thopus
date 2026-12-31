@@ -92,9 +92,13 @@ Every Deployment is ready, and every GitProvider has a login and `ACCESS` `True`
 | A new Agent image or model | from each Task's next run. [`after v0.34.1`](../reference/status.md), an Agent without an image gets the new release's |
 | A lower `maxRounds` | running Tasks too |
 | The agents' accounts in Gitea | stay in use, with nothing to do. Where two parts had one between them, one of them gets its own. One that thopus didn't make [waits for you](../help/troubleshooting.md#an-agents-name-is-taken-in-gitea), [`after v0.34.1`](../reference/status.md) |
+| The agents' access of a part you delete or move | ends on the Git host, for parts from before too, [`after v0.34.1`](../reference/status.md). For a part you deleted earlier, [delete the account yourself](../help/troubleshooting.md#a-deleted-parts-agents-are-still-on-the-git-host) |
+| A project's chat | carries on, with nothing to do. Its people count for the homeserver or Slack workspace it is on at the upgrade, [`after v0.34.1`](../reference/status.md) |
 | The planners' repositories, `problem-<name>` | stay in use, with nothing to do. Where thopus didn't make that one for the Problem, the Problem plans in a new one of its own, named in its `status.repositoryURL`, [`after v0.34.1`](../reference/status.md) |
 | Approval rules | hold for tasks started by hand too, those under way included: one may now [wait for a person](../guides/approvals.md#answer-a-change-that-waits), or merge on green checks where a rule says so. A crew you wrote yourself without rules has its app's, [`after v0.34.1`](../reference/status.md) |
 | Making a crew, or naming who reviews, verifies or triages | takes the right to [change settings](../operate/access.md), [`after v0.34.1`](../reference/status.md) |
+| Changing by hand what a change must pass: a part's Standard, checks, Git host, type or templates, or an app's Git host | takes the right to [change settings](../operate/access.md), also for who may act, [`after v0.34.1`](../reference/status.md) |
+| Changing a Standard with `kubectl` | who may only act changes its `template.ref`. The rest takes the right to make Standards or to [change settings](../operate/access.md), [`after v0.34.1`](../reference/status.md) |
 | New Standard versions | a pull request per part, which thopus merges |
 | Your own objects | keep working |
 | The projects' organizations on the built-in Gitea | stay in use, with nothing to do. One that the install didn't make [waits for your word](../operate/gitea.md#an-organization-has-the-name-already), [`after v0.34.1`](../reference/status.md) |

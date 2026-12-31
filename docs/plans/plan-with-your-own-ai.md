@@ -343,6 +343,25 @@ at an `OutsideAccountRefused`. It gives and takes access with `GiveWriteAccess` 
 - **Files:** `internal/controller/{task_plan,task_approval,problem_round,problem_passes,problem_apply}.go`, new `problem_proposal.go`, `internal/engine/task.go`.
 - **Done when:** envtest, with the run's record written by the test, shows every row on approval above, and an inside round is as before.
 
+Built. What the step settled, for steps 6 and 9:
+
+| Question | Choice | Why |
+| --- | --- | --- |
+| What says that a plan is an outside one? | The Task's record alone: an outside run in `status.runs`, or `status.approval.require: Person`. Never the Agent | An edit of the Agent would free the plan. `runs` keeps the newest 64, so the approval, once needed, stays needed |
+| Where is the approval kept? | In `Task.status.approval`, made anew for each commit that waits | The operator writes the approver in the same write as the step it decides, so applying never finds an accepted plan with no record of it |
+| Where is a request for changes kept? | `Task.status.changesAsked`: the round, the commit, who | The count of tries starts again after that round. The same commit handed in again is refused, and costs a try: the person has said no to it |
+| How does a plan that only asks end? | The Problem marks its commit, annotation `factory.thopus.io/plan-asks`, and the Task ends with no approval. The Problem then shows the question and writes nothing: no part, no context, no file on `main` | There is nothing to approve. The mark frees no other plan, as applying reads the plan again and demands the approval of anything that builds |
+| What if the branch moves? | While the plan waits, `proposal.waits` says that it can't be made any more. An approval then ends the round as failed, with nothing made | The approval is of a commit. The operator takes nothing it can't read at that commit |
+| And while it is applied? | `Problem.status.proposal.mergedAs`: the commit of `main` that holds the plan. The round goes on from there | A round waits for its parts between two steps, and the agent could push meanwhile |
+| Which files get onto `main`? | The plan's at the approved commit, and over them the questions that nobody looked up, marked so | They are what the proposal showed |
+| When does `proposal` go? | With the wait: asked changes, the end of the round, a deleted Task. While the round is applied it stays | Its page shows what is being made |
+| What does `waits` say? | The first thing that keeps building from starting: an Agent that is missing, without its Secret, or whose Secret is empty | An empty Secret is what *Add a key later* leaves. It is read again while the plan waits |
+
+**For step 6.** Set `status.approval` with `require: Person` when the plan is offered, not when it comes back: a run that ends without
+a trace then still holds the plan of an inside planner that goes on from its branch. An Agent that is stopped or gone must not end a
+Task that waits for a person, as nothing of the Agent is needed any more. A deleted Plan Task takes its record with it while the
+branch stays, so the next Task's branch must not start from it unseen.
+
 ### 6. Offer
 
 - **What:** the round's issue and branch, the access, the work order, the end, a changed planner, tending rounds.
@@ -376,11 +395,31 @@ connection's token, and the port doesn't tell one token from another. After a re
 
 **A run that is under way** when its Agent is stopped loses its access and its token here; ending the run's record is step 6's for a plan.
 
-### 8. The client
+### 8. The client (done)
 
 - **What:** as in [6](#6-the-changes).
 - **Files:** `internal/outside/`, `cmd/thopus/`, `docs/reference/commands/thopus.md`.
 - **Done when:** its row of the tests passes, and what `thopus` does for an implementer is unchanged.
+- **Two ways to know where to look** (`outside.Source`). With `THOPUS_GIT_HOST`, `THOPUS_OPERATOR` or `-f` set, `thopus` reads the objects file as it always
+  did; else it uses what `thopus connect` stored. Nobody who has the old setup is moved, and neither way mixes with the other.
+- **The connection** is one file, `connections.json` in `thopus/` of the person's configuration folder, mode 0600 in a folder of 0700. A file that others can read is
+  refused. *The system's keychain* was weighed: three systems, three programs, and none on a server without a screen.
+- **What was typed is never repeated,** as it may be the code: an unknown flag, a word too many and a wrong address are refused without quoting them. An error of the
+  host that repeats the code or the token is not shown.
+- **Git gets the token by asking.** A clone that a claim makes names `thopus git-credential` as its only helper for that host. The token is in no
+  argument, no variable and no file of the clone, and a push from it works without a setting of the person's. As with any credential helper of git, a
+  program that runs as the person can ask it too. *A token in the clone's address* is what this avoids.
+- **`thopus disconnect`** takes the token off the machine, and says that *Stop* ends it on the host (on GitHub and GitLab, deleting it there).
+- **`thopus_context` and `thopus_check` read the claimed clone alone,** links included: `contextcli.CLI.Root`, an `os.Root`, replaces `Dir`. The Task's name is
+  checked before it names a folder. `thopus-agent` gives no root and reads as in a shell.
+- **`thopus check` is advice.** It runs `model.CheckPlanFiles` on the clone's files, and `done` doesn't wait for it: the operator checks again and knows more. `done` itself refuses a
+  branch that changes a file outside `plan/`, compared with main and with main's last commits, as main may have moved since the round began.
+- **`next` waits** with `-wait`, or `wait` in seconds, 50 at most. It looks every 10 seconds, and more seldom with many repositories. A repository or a
+  connection that can't be read is named in `unreached` and holds up no other.
+- **For step 6:** the client finds an offer only on an issue with the label `status/in-progress`, and in a repository that the account may write. The offer names the round's
+  branch (`model.OnBranch`).
+- **For step 10:** the page shows `thopus connect <address> <account> --operator <login>`, then `claude mcp add --scope user thopus -- thopus mcp`. On GitHub and GitLab the
+  same line asks for a token. A GitHub or GitLab of one's own needs `-provider github` or `-provider gitlab`.
 
 ### 9. The app's page
 

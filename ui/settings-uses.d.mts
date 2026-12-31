@@ -5,7 +5,9 @@ import type {
   Crew,
   DeployTarget,
   GitProvider,
+  K8sObject,
   Problem,
+  Project,
   Scorer,
   Task,
   Unit,
@@ -36,4 +38,22 @@ export interface Use {
 
 export const USED_BY: Record<RemovableKind, (keyof UseLists)[]>
 export function usesOf(kind: RemovableKind, namespace: string | undefined, name: string, lists: UseLists): Use[]
-export function whyKept(kind: RemovableKind, entry: Chat | DeployTarget | GitProvider | Agent): string | undefined
+export function whyKept(
+  kind: RemovableKind | 'projects',
+  entry: Chat | DeployTarget | GitProvider | Agent | Project,
+): string | undefined
+
+/** One thing that a removal under way still waits for. */
+export interface Left {
+  what: 'app' | 'part' | 'agent' | 'machines'
+  uid: string
+  title: string
+  /** Since when it goes; not yet, without one. */
+  since?: string
+  /** What it waits for outside the cluster, and until when at most. */
+  waits?: 'git' | 'machines'
+  until?: string
+  /** Made after the removal began, so nobody said yes to losing it. */
+  fresh?: boolean
+}
+export function leftOf(what: Left['what'], object: K8sObject & { spec?: object }): Left

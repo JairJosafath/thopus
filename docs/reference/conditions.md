@@ -401,12 +401,14 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `CredentialRefused` | DeployTarget, Chat `Ready` False, GitProvider `CredentialsValid` False. The other side refuses it. Make a new one. |
 | `Unreachable` | DeployTarget, Chat `Ready` False. No answer. Waits. |
 | `HomeserverUnset` | Chat `Ready` False. Set the address. |
+| `SecretForAnotherServer` | Chat `Ready` False. The Secret's `homeserver` is not the Chat's: [make them the same](../advanced/chat.md#move-to-another-homeserver). Its token goes nowhere until then. |
 | `ScopeMissing` | Chat `Ready` False. Give the bot the named scope. |
 | `AliasTaken` | Chat `Ready` False. Room name taken: change `aliasPrefix`. |
 | `Duplicate` | Chat `Ready` False. Already a Chat here. |
 | `HostNotSupported` | Chat `Ready` False. This version can't talk to that chat. |
 | `Invited` | Chat `Invited` True. All people are in the rooms. |
 | `InviteRefused` | Chat `Invited` False. The message names who isn't, and why. |
+| `AddedElsewhere` | Chat `Invited` False. The message names who was added on another server or Slack workspace. Take their entry out, and then they add themselves again. |
 | `NotChecked` | Chat `Invited` Unknown. Not Ready, so nobody invited. |
 
 ## An AI of your own
@@ -467,7 +469,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `StartFailed` | Project `Started` False. The message says why and what to do. |
 | `NotAvailable` | Project `Started` False: this install sets no projects up. Add it to `gitea.projects` or `catalog.projects`. |
 | `NotMadeForIt` | Project `Started` False: a starter is only for a namespace made for the project, with the label `factory.thopus.io/made-in=ui`. |
-| `PoolKept` | Project `CIRunners` True. The runners are there. |
+| `PoolKept` | Project `CIRunners` True. The runners are there, or the message says what one waits for, such as `ImagePullBackOff`. |
 | `ProviderUnavailable` | Project `CIRunners` False. No answer from the host. Waits. |
 | `UnsupportedCI` | Project `CIRunners` False: none for this host's CI. |
 | `ImagePoolRefused` | Project `CIRunners` False: a project gets no pool for the label `image`. Take it out of the `ci` block and [register a runner](../operate/gitea.md#build-container-images). |

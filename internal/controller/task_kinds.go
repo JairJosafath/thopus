@@ -75,6 +75,9 @@ func (r *TaskReconciler) tickKind(ctx context.Context, t *taskTurn) (ctrl.Result
 	t.keptInPlace(res.Step)
 	t.kindCarried(ctx, res.Step)
 	t.noteFence(res.Step)
+	if t.task.Spec.Kind == factoryv1beta1.TaskPlan {
+		syncNeedsYou(t.task, t.status)
+	}
 	r.setPaused(t.task, t.status, t.step, t.facts.Pause)
 	r.queueForSlot(t.status, t.step, &t.result)
 	if t.outside != nil {
@@ -274,8 +277,13 @@ func (r *TaskReconciler) draftCI(ctx context.Context, task *factoryv1beta1.Task,
 // status/proposed, counting the issue's failed Triage Tasks, this one with
 // them. None has a pull request to say anything on, and no issue goes back
 // to a person: a Crew triages its issue again, and a Problem or a Scorer reads
-// the failure from the Task.
+// the failure from the Task. A person's request for changes to a plan is kept too.
 func (t *taskTurn) kindEnding(ctx context.Context, step model.TaskStep) error {
+	if step.Action == model.ActionRetry && step.TriesAgain {
+		// A person's request for changes, of the round that still counts here.
+		t.status.ChangesAsked = &factoryv1beta1.TaskChangesAsked{Round: t.status.Round, Commit: t.status.Commit,
+			By: t.facts.WaitingPull.People.ChangesBy}
+	}
 	if step.Action != model.ActionFail {
 		return nil
 	}
@@ -332,7 +340,7 @@ func scoreCriteria(task *factoryv1beta1.Task) []string {
 
 // kindCarried says in the status and the log what a Plan, Triage or Score
 // Task's own step did (step is the tick's result): a pushed plan waits for
-// its Problem's check, an accepted plan, a decision applied and verdicts given
+// its Problem's check, a checked one of an outside agent for a person, an accepted plan, a decision applied and verdicts given
 // ended the Task, and a failure failed it, as their reconcilers always said.
 func (t *taskTurn) kindCarried(ctx context.Context, step model.TaskStep) {
 	log, task, status := logf.FromContext(ctx), t.task, t.status
@@ -340,6 +348,10 @@ func (t *taskTurn) kindCarried(ctx context.Context, step model.TaskStep) {
 	case step.Action == model.ActionAwaitPlanCheck:
 		t.r.progress(task, status, metav1.ConditionTrue, "WaitingForProblem", step.Message)
 		log.Info("Planner pushed a plan", "commit", status.Commit, "round", status.Round, "problemRound", t.problemRound)
+	case step.Action == model.ActionAwaitApproval:
+		t.r.progress(task, status, metav1.ConditionTrue, model.ReasonAwaitingApproval, planWaitMessage(task, status))
+		log.Info("Put the plan up for a person's approval", "commit", status.Commit, "round", status.Round,
+			"problemRound", t.problemRound)
 	case step.Action == model.ActionPlanAccepted:
 		log.Info("Problem accepted the plan of Task", "commit", status.Commit, "round", status.Round)
 	case step.Action == model.ActionScored:

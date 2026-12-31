@@ -51,15 +51,15 @@ numbers and the script are in [runner-memory-953.md](../screenshots/runner-memor
 
 ## What 2 GiB costs a small machine
 
-| | Now | With 2 GiB |
+| | With 1 GiB, before | With 2 GiB |
 | --- | --- | --- |
 | Memory requested, which decides if a pod fits | no change | no change |
 | Limits of all runners, one project | 28 GiB | 30 GiB |
 | Limits of each further project's runners | 13 GiB | 14 GiB |
 
 The quickstart (one project, 8 GiB) and the dedicated install set no limit of their own for this runner, so both get
-the new default. A limit reserves nothing: a job that stays under 1 GiB uses what it uses today, and one that needs
-more fails today. The price is that a heavy Python check can take up to 1 GiB more while it runs. The limits add up to
+the new default. A limit reserves nothing: a job that stays under 1 GiB uses what it did before, and one that needs
+more failed before. The price is that a heavy Python check can take up to 1 GiB more while it runs. The limits add up to
 far more than 8 GiB already, and one `go` job may take 6. On a full node, a pod far above its request is among the
 first that Kubernetes ends.
 
@@ -73,7 +73,8 @@ only 69 MiB to spare, so it goes with the higher limit and doesn't replace it.
 
 1. The message, the docs and the measurement: the pull request that adds this plan.
 2. **The owner:** `runners.base.resources.limits.memory: 2Gi` in `dist/chart/values.yaml`, and the same in
-   `config/runner/base.yaml`, which mirrors it.
+   `config/runner/base.yaml`, which mirrors it. Done; `TestBaseRunnerHasRoomForAPythonCheck953` in `test/chart` holds
+   both and the projects' pool to it.
 3. The next version of `python-standard`: `MYPY_CACHE_DIR=/dev/null` in its check workflow, for Gitea Actions and
    the other CI systems. Done in v1.19.0 ([#967](https://github.com/JairJosafath/thopus/issues/967)); the other
    Standards need no change ([mypy-cache-967.md](../screenshots/mypy-cache-967.md)).

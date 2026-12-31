@@ -47,6 +47,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/taskfacts"
 )
@@ -115,15 +116,23 @@ func (b *Bot) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, err
 	}
 	// Who was taken off is forgotten at once, before the operator has read
 	// the change too, so that somebody added again is new.
-	st.forget(people(&chat, system))
+	st.forget(modelfacts.ChatPeople(&chat, system))
 	if !chatReady(&chat) {
 		return ctrl.Result{RequeueAfter: b.interval()}, b.saveKept(ctx, &chat, st)
 	}
 	host, err := b.host(ctx, &chat, system, hosts)
+	workspace := ""
+	if err == nil {
+		workspace, err = b.workspace(ctx, &chat, host)
+	}
+	if errors.Is(err, errOperatorBehind) {
+		// The operator says in the Chat's status what it waits for.
+		return ctrl.Result{RequeueAfter: b.interval()}, b.saveKept(ctx, &chat, st)
+	}
 	if err != nil {
 		return ctrl.Result{}, errors.Join(err, b.saveKept(ctx, &chat, st))
 	}
-	st.at(chat.Status.Homeserver, people(&chat, system))
+	st.at(chat.Status.Homeserver, workspace, modelfacts.ChatPeople(&chat, system))
 	err = b.post(ctx, &chat, host, st)
 	// Commands are read even when a post failed: a missing room keeps the
 	// others going.
@@ -198,7 +207,12 @@ func (b *Bot) host(ctx context.Context, chat *factoryv1beta1.Chat, system model.
 		return chatHost{}, fmt.Errorf("reading Secret %s: %w", name, err)
 	}
 	// The operator wrote the address it reached into status.homeserver, for
-	// this very spec (chatReady), so the address and the Secret go together.
+	// this very spec (chatReady), so the address and the Secret go together,
+	// unless the Secret was changed since and says it is for another.
+	if model.ChatSecretElsewhere(string(secret.Data[model.ChatAddressKey]), chat.Status.Homeserver) {
+		b.release(client.ObjectKeyFromObject(chat))
+		return chatHost{}, errOperatorBehind
+	}
 	cfg := ports.ChatConfig{Address: chat.Status.Homeserver, Token: string(secret.Data[system.TokenKey])}
 	if cfg.Token == "" {
 		return chatHost{}, fmt.Errorf("secret %s has no %s", name, system.TokenKey)
@@ -232,6 +246,23 @@ func (b *Bot) host(ctx context.Context, chat *factoryv1beta1.Chat, system model.
 	}
 	b.uses[chatName] = key
 	return h, nil
+}
+
+// errOperatorBehind is a Chat whose Secret is for another server, or another
+// workspace, than its status says: thopus-chat waits for the operator.
+var errOperatorBehind = errors.New("the Chat's status is not of its Secret's server yet")
+
+// workspace is the workspace host's bot is in, "" on a host without them;
+// errOperatorBehind while the rooms in chat's status are another's.
+func (b *Bot) workspace(ctx context.Context, chat *factoryv1beta1.Chat, host chatHost) (string, error) {
+	workspace, err := ports.ChatWorkspace(ctx, host.ChatHost)
+	if err != nil {
+		return "", err
+	}
+	if made := chat.Status.Workspace; made != "" && made != workspace {
+		return "", errOperatorBehind
+	}
+	return workspace, nil
 }
 
 // release forgets the host the Chat name used, gone now, and closes it when

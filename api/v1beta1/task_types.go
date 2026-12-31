@@ -683,9 +683,9 @@ type TaskSpecResult struct {
 }
 
 // TaskApproval is what a Crew's approval rules (its spec.approval) ask of a
-// Task's change, and who met it. A Plan Task that ran outside the cluster needs
-// one whatever the rules say, planned (#962): require Person, commit the plan's
-// that waits, and approvedBy the person who approved exactly that commit.
+// Task's change, and who met it. A Plan Task with a run outside the cluster has
+// one whatever any rules say (#962): require Person, commit the plan's that
+// waits, and approvedBy the person who approved exactly that commit.
 type TaskApproval struct {
 	// require is what the change needs before it merges: Person, a person's
 	// approval of its pull request after the agents'; Reviewer, the agents'
@@ -735,6 +735,26 @@ type TaskApproval struct {
 	// what a change needs, never lower it.
 	// +optional
 	RaisedByReviewer bool `json:"raisedByReviewer,omitempty"`
+}
+
+// TaskChangesAsked is a person's last request for changes to a Plan Task's plan
+// (the annotation factory.thopus.io/spec-changes).
+type TaskChangesAsked struct {
+	// round is the Task's round whose plan it was. The count of tries starts
+	// again after it.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	Round int32 `json:"round"`
+
+	// commit is the plan's they read. The same commit handed in again is refused.
+	// +kubebuilder:validation:MaxLength=64
+	// +required
+	Commit string `json:"commit"`
+
+	// by is the Kubernetes user who asked.
+	// +kubebuilder:validation:MaxLength=256
+	// +optional
+	By string `json:"by,omitempty"`
 }
 
 // TaskStandardChange is the Standard change a Task proposed: the protected files
@@ -949,9 +969,15 @@ type TaskStatus struct {
 
 	// approval is what the Crew's approval rules ask of the Task's change,
 	// once its checks passed, and who approved it when they ask for a
-	// person. Unset for a Task whose Crew has no rules.
+	// person. Unset for a Task whose Crew has no rules. A Plan Task with a run
+	// outside the cluster has the person's approval of its plan here.
 	// +optional
 	Approval *TaskApproval `json:"approval,omitempty"`
+
+	// changesAsked is a person's last request for changes to a Plan Task's plan
+	// that waited for their approval; unset when nobody asked any.
+	// +optional
+	ChangesAsked *TaskChangesAsked `json:"changesAsked,omitempty"`
 
 	// standardChange is the Standard change the Task filed last: the one it
 	// waits for while Blocked. It stays after the Task resumes: it counts the
@@ -1044,8 +1070,8 @@ type TaskStatus struct {
 	// +optional
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
 
-	// conditions: Progressing and Succeeded, and NeedsYou while a Spec Task's
-	// spec waits for a person's approval.
+	// conditions: Progressing and Succeeded, and NeedsYou while a spec, a change
+	// or an outside agent's plan waits for a person's approval.
 	// +listType=map
 	// +listMapKey=type
 	// +optional

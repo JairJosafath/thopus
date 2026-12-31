@@ -50,10 +50,10 @@ func TestTheProgramIsNamed(t *testing.T) {
 	}
 }
 
-// TestPathsStartFromDir asks about a folder the process doesn't run in, as
-// thopus will for a clone (#962). Its name holds what a pattern would read.
-func TestPathsStartFromDir(t *testing.T) {
-	t.Parallel()
+// round writes a clone of a planning repository, in a folder whose name holds
+// what a pattern would read, and returns it.
+func round(t *testing.T) string {
+	t.Helper()
 	dir := filepath.Join(t.TempDir(), "plan [webshop]")
 	for name, text := range map[string]string{
 		"context/sell-loaf.md": bakery["sell-loaf.md"],
@@ -74,18 +74,104 @@ func TestPathsStartFromDir(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	return dir
+}
+
+// confined asks args of thopus in dir, which holds it.
+func confined(t *testing.T, dir, args string) (int, string) {
+	t.Helper()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	var out strings.Builder
+	code := CLI{Program: "thopus", Root: root}.Main(strings.Fields(args), &out, &out)
+	return code, out.String()
+}
+
+// TestPathsStartFromRoot asks about a folder the process doesn't run in, as
+// thopus does for a clone (#962).
+func TestPathsStartFromRoot(t *testing.T) {
+	t.Parallel()
+	dir := round(t)
 	for args, want := range map[string]string{
-		"about":         "scopes: shop",
-		"seen":          "worked in ci/till",
-		"compare older": "added box loaf loaf",
-		"plan":          "trigger: a customer asks",
-		"tasks":         "No issue in plan/issues is about: sell-loaf",
-		"-in " + writeContext(t, map[string]string{"sold.md": bakery["sold.md"]}) + " find sold": "sold [goal",
+		"about":                     "scopes: shop",
+		"-in plan/../context about": "scopes: shop",
+		"seen":                      "worked in ci/till",
+		"seen -from nowhere":        "never seen working",
+		"compare older":             "added box loaf loaf",
+		"plan":                      "trigger: a customer asks",
+		"tasks":                     "No issue in plan/issues is about: sell-loaf",
+		"-in older find sold":       "sold [goal",
 	} {
-		var out, errOut strings.Builder
-		if code := (CLI{Program: "thopus", Dir: dir}).Main(strings.Fields(args), &out, &errOut); code != 0 ||
-			!strings.Contains(out.String(), want) {
-			t.Errorf("%s exits %d without %q:\n%s%s", args, code, want, &out, &errOut)
+		if code, out := confined(t, dir, args); code != 0 || !strings.Contains(out, want) {
+			t.Errorf("%s exits %d without %q:\n%s", args, code, want, out)
+		}
+	}
+}
+
+// TestNothingOutsideRootIsRead962 names files outside the clone, as text that
+// others wrote can make an AI do: by their whole path, by .. and by a link in
+// the clone, to a folder and to a file. Each is refused and nothing of it shown.
+func TestNothingOutsideRootIsRead962(t *testing.T) {
+	t.Parallel()
+	const hidden = "hidden-word"
+	outside := t.TempDir()
+	for name, text := range map[string]string{
+		"box.md":        "---\n{kind: Thing, core: thing, name: " + hidden + "}\n---\n",
+		"till.yaml":     "- {about: " + hidden + "}\n",
+		"changes.yaml":  "- {set: " + hidden + "}\n",
+		"Arch_X_64.svg": "<svg>" + hidden + "</svg>",
+	} {
+		if err := os.WriteFile(filepath.Join(outside, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := round(t)
+	link := func(to, name string) {
+		if err := os.Symlink(to, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link(outside, "out")
+	link(filepath.Join("..", "..", filepath.Base(filepath.Dir(outside))), "up")
+	link(filepath.Join(outside, "changes.yaml"), "changes.yaml")
+	if err := os.Mkdir(filepath.Join(dir, "mixed"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link(filepath.Join(outside, "box.md"), "mixed/box.md")
+	link(filepath.Join(outside, "till.yaml"), "mixed/till.yaml")
+	link(filepath.Join(outside, "Arch_X_64.svg"), "mixed/Arch_X_64.svg")
+	relative, err := filepath.Rel(dir, outside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, folder := range []string{outside, relative, "context/../" + relative, "out", "mixed", "up"} {
+		for _, args := range []string{
+			"-in " + folder + " list", "-in " + folder + " check", "-in " + folder + " plan",
+			"-in " + folder + " tasks", "seen -from " + folder, "compare " + folder, "plan -files " + folder,
+			"draw -aws-icons " + folder,
+		} {
+			if code, out := confined(t, dir, args); code == 0 || strings.Contains(out, hidden) {
+				t.Errorf("%s exits %d:\n%s", args, code, out)
+			}
+		}
+	}
+	for _, file := range []string{filepath.Join(outside, "changes.yaml"), relative + "/changes.yaml",
+		"changes.yaml", "out/changes.yaml"} {
+		if code, out := confined(t, dir, "plan -changes "+file); code != 2 || strings.Contains(out, hidden) {
+			t.Errorf("plan -changes %s exits %d:\n%s", file, code, out)
+		}
+	}
+	// The files of the plan itself, which no argument names.
+	for _, name := range []string{"plan/issues/02-out.md", "plan/context/out.md", "context/out.md"} {
+		link(filepath.Join(outside, "box.md"), name)
+		if code, out := confined(t, dir, "tasks"); code == 0 || strings.Contains(out, hidden) {
+			t.Errorf("tasks with a link %s exits %d:\n%s", name, code, out)
+		}
+		if err := os.Remove(filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
 		}
 	}
 }

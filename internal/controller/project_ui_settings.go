@@ -104,7 +104,7 @@ func settingsProbes(namespace string) []settingsProbe {
 		{"projects-in-their-own-namespaces", "probe of projects-in-their-own-namespaces 2",
 			&factoryv1beta1.Project{ObjectMeta: metav1.ObjectMeta{Name: namespace, Namespace: namespace,
 				Labels: at.Labels}}},
-		{"approval-rules-by-settings", "probe of approval-rules-by-settings 2",
+		{"approval-rules-by-settings", "probe of approval-rules-by-settings 3",
 			&factoryv1beta1.Crew{ObjectMeta: at, Spec: factoryv1beta1.CrewSpec{
 				UnitRef: ref, Implementer: ref, Reviewer: ref}}},
 	}
@@ -217,7 +217,12 @@ func (r *ProjectReconciler) emptyUISettings(ctx context.Context, namespace, keep
 			continue
 		}
 		b.Subjects = nil
-		if err := r.Update(ctx, b); err != nil {
+		if err := r.Update(ctx, b); apierrors.IsNotFound(err) {
+			// The binding went, or its ClusterRole did, as when the install stops giving
+			// the grant: the API server then takes no change to the binding from who
+			// may not bind that role. It gives nothing meanwhile (#1022).
+			continue
+		} else if err != nil {
 			return err
 		}
 		logf.FromContext(ctx).Info("Took the settings grant back", "roleBinding", b.Name)

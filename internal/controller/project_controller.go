@@ -120,6 +120,9 @@ type ProjectReconciler struct {
 	// RunnerBackoff is how long a CI runner pool waits after a pod failed on
 	// its own, doubled per failure in a row; DefaultRunnerBackoff when zero.
 	RunnerBackoff time.Duration
+	// RunnerStartLimit is how long a CI runner pool's pod may take to start its
+	// runner before it is replaced; model.DefaultRunnerStartLimit when zero.
+	RunnerStartLimit time.Duration
 	// Now tells the time of the project's daily budget; nil means time.Now.
 	Now func() time.Time
 	// packagesApplied is, per namespace/GitProvider, the packagesActions last

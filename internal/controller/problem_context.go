@@ -46,18 +46,24 @@ import (
 // that are wrong too, and whether main holds the plan already.
 func (r *ProblemReconciler) mainContext(ctx context.Context, problem *factoryv1beta1.Problem, plan scaffold.Tree) (
 	files []model.ContextFile, merged bool, err error) {
-	provider, err := r.problemGit(ctx, problem)
+	tree, err := r.mainTree(ctx, problem)
 	if err != nil {
 		return nil, false, err
+	}
+	return model.ReadContextDir(planFiles(tree), model.ContextDir), planMerged(plan, tree), nil
+}
+
+// mainTree reads context/ and plan/ on the Problem repository's main.
+func (r *ProblemReconciler) mainTree(ctx context.Context, problem *factoryv1beta1.Problem) (scaffold.Tree, error) {
+	provider, err := r.problemGit(ctx, problem)
+	if err != nil {
+		return nil, err
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	tree, _, err := provider.ReadFiles(gitCtx, provider.Repository(problemRepository(problem)),
 		ports.DefaultBranch, []string{model.ContextDir + "/", model.PlanDir + "/"})
-	if err != nil {
-		return nil, false, err
-	}
-	return model.ReadContextDir(planFiles(tree), model.ContextDir), planMerged(plan, tree), nil
+	return tree, err
 }
 
 // planMerged reports whether main holds the plan already: an earlier

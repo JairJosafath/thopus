@@ -181,7 +181,7 @@ func TestChatInvitedMessage(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			if got := ChatInvitedReason(tt.c.Refused); got != tt.reason {
+			if got := ChatInvitedReason(tt.c); got != tt.reason {
 				t.Errorf("ChatInvitedReason = %s, want %s", got, tt.reason)
 			}
 			if got := ChatInvitedMessage(tt.c); got != tt.want {

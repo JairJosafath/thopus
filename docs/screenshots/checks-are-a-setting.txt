@@ -1,0 +1,40 @@
+What a change must pass is a setting: docs/plans/done/checks-are-a-setting.md
+
+$ go test ./internal/controller -run TestControllers -ginkgo.focus "What a change must pass, by who"   # the state and name of each spec, from its JSON report
+passed What a change must pass, by who may change settings: a Standard's checksBeforeRelease is refused to who only acts
+passed What a change must pass, by who may change settings: a Standard's description is refused to who only acts
+passed What a change must pass, by who may change settings: a Standard's displayName is refused to who only acts
+passed What a change must pass, by who may change settings: a Standard's protectedPaths is refused to who only acts
+passed What a change must pass, by who may change settings: a Standard's schedules is refused to who only acts
+passed What a change must pass, by who may change settings: a Standard's supportedFrameworks is refused to who only acts
+passed What a change must pass, by who may change settings: a Standard's supportedTypes is refused to who only acts
+passed What a change must pass, by who may change settings: a Standard's template.path is refused to who only acts
+passed What a change must pass, by who may change settings: a Standard's template.url is refused to who only acts
+passed What a change must pass, by who may change settings: a Standard's testEnvironments is refused to who only acts
+passed What a change must pass, by who may change settings: every field of a Standard but its template's ref is among them
+passed What a change must pass, by who may change settings what a Standard is of and whose are refused to who only acts: the shared template
+passed What a change must pass, by who may change settings what a Standard is of and whose are refused to who only acts: its list
+passed What a change must pass, by who may change settings what a Standard is of and whose are refused to who only acts: the agent guides a person said yes to
+passed What a change must pass, by who may change settings what a Standard is of and whose are refused to who only acts: the round it was drafted in
+passed What a change must pass, by who may change settings what a Standard is of and whose are refused to who only acts: an owner that isn't there, which deletes it
+passed What a change must pass, by who may change settings: a Standard is written by what installs it, and its version is raised by who acts
+passed What a change must pass, by who may change settings a part's are refused to who only acts: another Standard
+passed What a change must pass, by who may change settings a part's are refused to who only acts: no Standard
+passed What a change must pass, by who may change settings a part's are refused to who only acts: another Git host
+passed What a change must pass, by who may change settings a part's are refused to who only acts: another type
+passed What a change must pass, by who may change settings a part's are refused to who only acts: another Framework
+passed What a change must pass, by who may change settings a part's are refused to who only acts: no Compute
+passed What a change must pass, by who may change settings a part's are refused to who only acts: another Deployment
+passed What a change must pass, by who may change settings a part's are refused to who only acts: fewer checks of an adopted repository
+passed What a change must pass, by who may change settings a part's are refused to who only acts: no checks of an adopted repository
+passed What a change must pass, by who may change settings a part's are refused to who only acts: another check command of an adopted repository
+passed What a change must pass, by who may change settings a part's are refused to who only acts: a reshape
+passed What a change must pass, by who may change settings a part's are refused to who only acts: another place
+passed What a change must pass, by who may change settings: a new part with a reshape is refused to who only acts
+passed What a change must pass, by who may change settings: another Git host for an app's later parts is refused to who only acts
+passed What a change must pass, by who may change settings: the record of a plan is refused to who only acts, on a Task and in a new one
+passed What a change must pass, by who may change settings: a triage is refused to who only acts
+passed What a change must pass, by who may change settings: leave who acts what the UI writes on a part, an app and a task
+
+$ go test ./test/chart   # the chart's copy equals config/policy
+ok  	github.com/JairJosafath/thopus/test/chart	64.422s

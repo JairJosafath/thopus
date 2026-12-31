@@ -41,7 +41,9 @@
 #   rollback      helm rollback within a minor, and a change merges after it
 #
 # Each prints "ok", "FAIL" and "skip" lines. Exit 1 when one failed; a check
-# the release has nothing for says skip and exits 0.
+# the release has nothing for says skip and exits 0. One that fails saves what
+# the cluster was doing at that moment (state_saved), before the next check
+# changes it and uninstall removes it.
 #
 #   VERSION   the release checked, without v
 #   REGISTRY  where its chart is (default ghcr.io/jairjosafath/thopus)
@@ -50,7 +52,8 @@
 #   KUBECTL, HELM  the command lines (default kubectl, helm)
 #   THOPUS    the release's thopus client (outside, outside-claude)
 #   CLAUDE    Claude Code (outside-claude; default claude)
-#   EVIDENCE  a folder for the pictures (requests; default $WORK)
+#   EVIDENCE  a folder for the pictures (requests) and for the state of a
+#             failed check, CHECK-failed (default $WORK)
 #   FROM      the release before, without v (upgrade, rollback, across-break)
 #   SHARED    the folder of the machine the three nodes share
 set -euo pipefail
@@ -101,6 +104,67 @@ remembered() {
   done
 }
 
+# --- what a failed check leaves ------------------------------------------------
+
+# secret_values: a line for each line of each Secret's value, but Helm's own
+# records, plain addresses and what is too short to be a credential.
+secret_values() {
+  k get secrets -A -o json --request-timeout=30s | jq -r '.items[] | select(.type != "helm.sh/release.v1") | .data // {} | .[]
+    | (try @base64d catch empty) | split("\n")[] | select(length >= 12 and (test("^https?://[^@]*$") | not))' | sort -u
+}
+# masked: stdin without the lines' parts in $hidden, which awk reads from a
+# pipe: no value is an argument or in a file.
+masked() {
+  awk 'FNR == NR { hide[++n] = $0; next }
+    { for (i = 1; i <= n; i++) while (at = index($0, hide[i])) $0 = substr($0, 1, at - 1) "<hidden>" substr($0, at + length(hide[i])); print }' \
+    <(printf '%s\n' "$hidden") -
+}
+# state_saved CHECK: into $EVIDENCE/CHECK-failed, what says why nothing moved:
+# the operator's log and each CI runner's, each pod with how its containers
+# ended, the events, the project's objects, and Gitea's queue and runners. No
+# Secret is asked for but to take its values out of all of it; when they can't
+# be read, nothing is saved. A runner's init container holds the registration
+# token: its log is left out, its exit code is with the pods.
+state_saved() {
+  local dir=${EVIDENCE:-$WORK}/$1-failed hidden pod status
+  hidden=$(secret_values 2>/dev/null) || hidden=
+  [ -n "$hidden" ] || { echo "the Secrets can't be read, to leave them out: no state is saved"; return 0; }
+  mkdir -p "$dir"
+  k -n thopus-system logs deployment/thopus-controller-manager --timestamps --tail=5000 --request-timeout=30s 2>&1 | masked >"$dir/operator.log"
+  for pod in $(kp get pods -l "$G/ci-runner" -o name --request-timeout=30s 2>/dev/null); do
+    kp logs "$pod" -c runner --timestamps --tail=1000 --request-timeout=30s 2>&1 | masked >"$dir/runner-${pod#pod/}.log"
+  done
+  k get pods -A -o json --request-timeout=30s 2>&1 | jq '[.items[] | {namespace: .metadata.namespace, name: .metadata.name,
+    created: .metadata.creationTimestamp, deleted: .metadata.deletionTimestamp, node: .spec.nodeName, phase: .status.phase,
+    reason: .status.reason, message: .status.message,
+    runner: ((.metadata.annotations // {}) | with_entries(select(.key | contains("/runner-")))),
+    conditions: [.status.conditions[]? | {type, status, reason, message, lastTransitionTime}],
+    containers: [(.status.initContainerStatuses, .status.containerStatuses)[]? | {name, ready, restartCount, state, lastState}]}]' 2>&1 |
+    masked >"$dir/pods.json"
+  k get events -A --sort-by=.lastTimestamp --request-timeout=30s 2>&1 | masked >"$dir/events.txt"
+  kp get "projects.$G,gitproviders.$G,problems.$G,units.$G,crews.$G,tasks.$G" -o yaml --request-timeout=30s 2>&1 | masked >"$dir/objects.yaml"
+  if [ -n "${GIT_PASSWORD:-}" ] && gitea GET /version >/dev/null 2>&1 || git_forward; then
+    for status in queued waiting in_progress; do
+      echo "--- jobs $status"
+      gitea GET "/orgs/$PROJECT/actions/jobs?status=$status&limit=50" |
+        jq -c '.jobs[]? | {id, run_id, name, status, labels, runner_id, runner_name, created_at, started_at, html_url}'
+    done 2>&1 | masked >"$dir/queue.txt"
+    { echo "--- runners"; gitea GET "/orgs/$PROJECT/actions/runners?limit=50" |
+      jq -c '.runners[]? | {id, name, status, busy, ephemeral, labels: [.labels[]?.name]}'; } 2>&1 | masked >>"$dir/queue.txt"
+  else
+    echo "Gitea does not answer" >"$dir/queue.txt"
+  fi
+  echo "what the cluster was doing is in $1-failed"
+}
+# finish: the last thing of each check.
+finish() {
+  local code=$?
+  trap - EXIT
+  [ "$code" = 0 ] || state_saved "$check" || true
+  unforward
+  exit "$code"
+}
+
 # --- one node ----------------------------------------------------------------
 
 requests() {
@@ -119,7 +183,7 @@ requests() {
   key=$(fake key)
   jq -n --arg k "$(printf '%s' "$key" | base64 | tr -d '\n')" \
     '{apiVersion: "v1", kind: "Secret", metadata: {name: "linear-check"}, data: {token: $k}}' | kp apply -f -
-  set_values --set "requests.linear.apiURL=http://$gateway:$port/graphql" --set ui.actions.enabled=true
+  set_values --set "requests.linear.apiURL=http://$gateway:$port/graphql" --set ui.actions.enabled=true --set ui.auth.account.enabled=false
   kp patch "problem.$G/stand-in-demo" --type merge -p '{"spec":{"requestSources":[
     {"name":"product","linear":{"team":"ENG","label":"R&D"},"credentialsSecretRef":{"name":"linear-check"},"mode":"Ask"}]}}'
   # shellcheck disable=SC2317,SC2329
@@ -630,6 +694,6 @@ if [ "$check" = kind-config ]; then kind_config; exit 0; fi
 [ -n "$WORK" ] || { echo "WORK names no folder" >&2; exit 2; }
 [ -n "${VERSION:-}" ] || { echo "VERSION names no release" >&2; exit 2; }
 mkdir -p "$WORK"
-trap unforward EXIT
+trap finish EXIT
 "${check//-/_}" "$@"
 [ "$failed" = 0 ]
