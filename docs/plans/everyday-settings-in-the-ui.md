@@ -284,7 +284,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 6 | Remove an app, a project (**done**) | 4, 5 | – |
 | 7 | A crew's own rules, who helps, who takes which label, cost (**done**) | 4 | – |
 | 8 | Release schedule and schedules | 7 | – |
-| 9 | The project's house rules, and a yes after a no | 6 | – |
+| 9 | The project's house rules, and a yes after a no (**done**) | 6 | – |
 | 10 | Linear and Jira | 8, 9 | – |
 | 11 | Alerts | 9 | – |
 | 12 | The operator adopts a repository for an app | 3 | `dist/chart/` |
@@ -479,10 +479,25 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 9. House rules
 
+**Done.**
+
 - **What:** [the section above](#the-projects-house-rules).
-- **Files:** `ui/settings-projects.mjs`, `ui/src/components/settings/Projects.tsx`, `problems/AnswerTemplate.tsx`,
-  `objects/AppPage.tsx`, `ui/test/`. [better-results, shared-templates]
+- **Files:** `ui/settings-projects.mjs`, `ui/src/model/houseRules.ts`,
+  `ui/src/components/settings/{Projects,HouseRules,SettingForm}.tsx`, `problems/{AnswerTemplate,HowWritten}.tsx`,
+  `objects/{AppPage,ProblemPage,ObjectPage}.tsx`, `ui/test/`, `internal/controller/problem_draft.go`,
+  `docs/design.md`. [better-results, shared-templates]
 - **Done when:** the server takes these four fields and no other, and a declined template gets a yes in the e2e test.
+- **Chosen while building:**
+  - Everybody sees a project's rules in a card of their own; the button is for who may change its settings.
+  - Only a rule that was changed is sent, with what it was when the form opened. Two people who change different rules
+    both keep theirs; the second to change the same one hears that somebody was first, and nothing is written.
+  - A sentence written by hand over several lines doesn't fit a field with a sentence a line. It is shown above the
+    field, and stays where it was in the list.
+  - The app's settings show the list that holds for it, and say whose it is. An app's own list is only shown there.
+  - The template somebody said no to is a panel of the app's *Story*. After the yes it says so until the
+    template is installed. The question that a round asks after a no named a field; it now names the page.
+- **Left:** an app's own list and layout are still written and taken away by hand: this step is the project's. The
+  words of the guides are step 17's.
 
 ### 10. Linear and Jira
 

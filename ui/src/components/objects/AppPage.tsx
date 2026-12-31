@@ -31,7 +31,7 @@ import { ContextTab } from '../problems/ContextTab'
 import { ProblemSettings } from '../problems/ProblemSettings'
 import { ProblemUnits } from '../problems/ProblemUnits'
 import { FormError, PromptForm } from '../problems/PromptForm'
-import { TemplateWay } from '../problems/AnswerTemplate'
+import { DeclinedTemplate, TemplateWay } from '../problems/AnswerTemplate'
 import { RequestButtons } from '../problems/RequestButtons'
 import { writeError, type WriteError } from '../problems/errors'
 import { ExternalLinkIcon, PauseIcon, PlayIcon } from '../icons'
@@ -64,6 +64,7 @@ export function AppPage({
   goes,
   waits,
   crews,
+  written,
   remove,
 }: {
   problem: Problem
@@ -85,6 +86,8 @@ export function AppPage({
   waits?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
+  /** How its code is written (#994, HowWritten), after them. */
+  written?: ReactNode
   /** Its removal (#994, RemoveApp), the last of its settings, and the only thing once it is going. */
   remove?: ReactNode
 }) {
@@ -183,6 +186,7 @@ export function AppPage({
                       <p className="panel-text">It is written by hand, so it has no planner to set.</p>
                     </section>
                   )}
+                  {written}
                   {remove}
                 </div>
               ),
@@ -307,6 +311,8 @@ function StoryTab({
           {prompt}
         </section>
       ) : null}
+
+      {story.removing ? null : <DeclinedTemplate problem={problem} writer={writer} />}
 
       {/* What is live (#573): Shipped's LiveNow, sentences only. */}
       {shipped}

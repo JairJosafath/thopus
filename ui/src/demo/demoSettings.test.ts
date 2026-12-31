@@ -72,6 +72,18 @@ describe('Settings in the demo (#940)', () => {
     }
   })
 
+  it('changes the house rules that were changed, and takes one away (#994)', async () => {
+    const factory = new DemoFactorySource()
+    const settings = new DemoSettings(factory)
+    const project = () => factory.getSnapshot().data.projects[0]
+    const was = project().spec!
+    await settings.setHouseRules(project(), {
+      seen: { license: was.license ?? null, layout: was.layout ?? null },
+      next: { license: null, layout: 'multirepo' },
+    })
+    expect(project().spec).toEqual({ ...was, license: undefined, layout: 'multirepo' })
+  })
+
   it('removes an app from its page and the list, and a project in steps (#994)', async () => {
     const factory = new DemoFactorySource()
     const story = new DemoStorySource()

@@ -91,6 +91,8 @@ export interface Project extends K8sObject {
     layout?: Layout
     /** How the person likes solutions built, in plain sentences; a Problem's planner follows them unless it states its own. */
     preferences?: string[]
+    /** Whether an agent drafts a template when nothing installed fits (#814); On when unset. */
+    templateDrafts?: 'On' | 'Off'
     /** The most all its apps' agent runs may cost in a UTC day, in whole US dollars; no limit when unset (#943). */
     dailyBudgetUSD?: number
     /** Set for a project made in the UI: the operator sets it up, and the condition Started says how far it is. */

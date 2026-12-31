@@ -3022,7 +3022,8 @@ yes is for the digest of all the files, so whatever changes asks again.
   they write as themselves. A person signed in to the UI answers there, on the app's page or under
   *Decisions*, beside a link to what its branch adds.
 - **After a no** nothing is installed, and the same Framework isn't drafted again while that answer
-  stands. A later yes to the same digest still counts.
+  stands. A later yes to the same digest still counts: the app's page keeps the template a person said no to, with
+  its files and *Say yes after all*, for as long as that is so, and its question says that too (#994).
 - **A listed template is a stranger's.** It is proven again here, since the list proved it on
   another machine. The question and the review say which entry of which list it is, and
   that nobody of the project wrote it. After the yes its entries are at the commit the list
@@ -3497,6 +3498,13 @@ Advanced, with a sentence that says it is at the reader's own risk.
   was made for one. A name is refused in a sentence when it is the cluster's own, a project's of
   the person or of somebody else, or anything else's on the cluster. The wait for the setup is `Started` in words, so a reload
   shows the same; *Try again* is there after a failure, and not for a name that the Git host refuses.
+- **A project's house rules** (#994, `ui/settings-projects.mjs`) are four fields of its Project: `preferences`,
+  `license`, `layout` and `templateDrafts`. The page sends the ones that were changed, each as the person saw it and
+  as it is to be, and the server passes those four and no other. It reads the Project first and refuses as a `409`
+  one that is another by now or is being removed, and a rule that somebody else changed since; the merge patch
+  carries the `resourceVersion` it read. A sentence of several lines, which only a person at the YAML writes, is
+  shown apart and kept. A licence and a layout count for repositories made from then on. An app that has a list of its own
+  is named beside the project's, as its own replaces it.
 - ***Set a daily budget*** is a row of *Set up*: done with a budget on the Project, or *No limit*, which only the
   browser remembers. Once an app is under way without one, the row no longer counts as missing.
 - **A project made in the UI** is a namespace and a Project with
