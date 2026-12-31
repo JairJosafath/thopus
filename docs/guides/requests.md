@@ -29,7 +29,7 @@ decline it, and the item is closed with your no. The app's page has the same but
 ## From GitHub issues
 
 An app that [publishes its releases to GitHub](deploys.md#publish-to-github-or-gitlab) can take requests from the same
-repository. Its token then also needs *Issues: read and write*. [`after v0.35.0`](../reference/status.md) On the app's
+repository. Its token then also needs *Issues: read and write*. [`after v0.34.1`](../reference/status.md) On the app's
 page, tab *Settings*, press *Change its requests* under the part:
 
 | Set | To |
