@@ -52,9 +52,20 @@ name: Release
 # tag (#1105): it installs the release on Kind and upgrades to it from the
 # previous one, and a failure files "Release vX.Y.Z fails its check". A patch
 # isn't checked: it ships a fix within the hour on the path its minor checked.
+# The tag is pushed by hand, or made by Cut a release (cut-release.yml), the
+# owner's button, which then starts this workflow on it: a tag made with
+# GITHUB_TOKEN starts nothing. The ref is refs/tags/vX.Y.Z either way, and so
+# are the version, what is checked out and the identity cosign signs with.
+# Started any other way, on a branch or on a tag that is released, it
+# publishes nothing (hack/cut-release.sh started).
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+# One run at a time for a tag, now that a tag can be started more than once.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
 
 permissions: {}
 
@@ -82,6 +93,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # A pushed tag is new, and whoever pushed it could. Started, this may be
+      # a branch, a tag that is released, or someone else's press.
+      - name: Started on a tag to release, by Cut a release or the owner
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: hack/cut-release.sh started
 
       # A tag the chart and the guide don't name is refused before the hour of
       # checks, as Build and publish refuses it before it builds (#370).
@@ -303,7 +322,7 @@ jobs:
       # chart (charts/thopus): what the Provenance job attests.
       pushed: ${{ steps.push.outputs.pushed }}
     env:
-      PUBLISH: ${{ github.event_name == 'push' }}
+      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') }}
     steps:
       - name: Clone the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -592,3 +611,20 @@ jobs:
       - name: Log out of GHCR
         if: always()
         run: docker logout ghcr.io
+
+  # Docs publishes the site after a Release that a pushed tag started. After
+  # one that Cut a release started, it is asked here. A job of its own, so that
+  # it runs again without the release.
+  docs:
+    needs: [release, provenance]
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      actions: write
+    name: Start Docs
+    runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - name: Dispatch Docs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs.yml --repo "$GITHUB_REPOSITORY" --ref main

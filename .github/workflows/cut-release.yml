@@ -1,0 +1,105 @@
+name: Cut a release
+
+# The owner's button for a release (docs/dev/releases.md, "Cut a release"):
+# Actions, Cut a release, Run workflow, from a phone too. It takes the version
+# that main names, typed, so that a press by mistake does nothing; makes the tag
+# vX.Y.Z on the commit it runs on; and starts Release on that tag.
+# hack/cut-release.sh holds each rule, and pressing again goes on with a press
+# that stopped halfway. Agents never start it.
+#
+# Only the repository's owner may run it, on main. Check says so in words, and
+# each job that can write asks again: Re-run failed jobs runs a job without the
+# ones before it, for whoever pressed that. A token of the owner's is the
+# owner here.
+#
+# A tag made with GITHUB_TOKEN starts no workflow, but a workflow_dispatch with
+# it does. So Release is started on the tag, with no token but the run's own.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version main names, X.Y.Z. Any other does nothing
+        type: string
+        required: true
+
+# One press at a time: a second one finds what the first one did.
+concurrency:
+  group: ${{ github.workflow }}
+
+permissions: {}
+
+jobs:
+  check:
+    permissions:
+      contents: read
+      # The runs of main's checks, and of Release.
+      actions: read
+    name: Check
+    runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      sha: ${{ steps.check.outputs.sha }}
+      make: ${{ steps.check.outputs.make }}
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Which run of a check is of a commit before this one.
+          fetch-depth: 0
+
+      - name: The owner pressed it, on main
+        run: hack/cut-release.sh pressed
+
+      - name: Main names the version, it is new, and main is green
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          found=$(hack/cut-release.sh check "$VERSION")
+          echo "$found" | tee -a "$GITHUB_OUTPUT"
+
+  tag:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    permissions:
+      contents: write
+    name: Tag
+    runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Make the tag
+        if: needs.check.outputs.make == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          SHA: ${{ needs.check.outputs.sha }}
+        run: hack/cut-release.sh tag "$TAG" "$SHA"
+
+  start:
+    needs: [check, tag]
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    permissions:
+      contents: read
+      actions: write
+    name: Start Release
+    runs-on: ${{ vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start Release on the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: hack/cut-release.sh start "$TAG"
