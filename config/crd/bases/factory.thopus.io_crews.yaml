@@ -160,19 +160,20 @@ spec:
               inheritedApproval:
                 description: |-
                   inheritedApproval are the approval rules that hold for the Crew's Unit
-                  beside approval, or its Problem's, since the Unit was split from
-                  another: the ones the other Unit's Crew had of its own then. Each list
-                  is asked of a change, and the strictest answer counts, so an entry never
-                  lets a change through that approval holds. The operator writes it once,
-                  as it makes the Crew; taking an entry away ends it.
+                  beside approval, or its Problem's, since the Unit got code of another,
+                  split from it or merged into this one: the ones the other Unit's Crew
+                  had then, of its own or, where this Crew has its own, its app's. Each list is asked of a change, and the strictest
+                  answer counts, so an entry never lets a change through that approval
+                  holds. The operator writes them at the split or the merge; taking an
+                  entry away ends it.
                 items:
                   description: |-
-                    InheritedApproval are the approval rules a Crew had when a Unit was split from
-                    its Unit.
+                    InheritedApproval are the approval rules a Crew had when code of its Unit went
+                    to another, in a split or a merge.
                   properties:
                     approval:
                       description: approval are its rules, in order, as they were
-                        at the split.
+                        then.
                       items:
                         description: |-
                           ApprovalRule is one rule of a Crew's approval: the changes it is for, the

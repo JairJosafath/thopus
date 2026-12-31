@@ -29,7 +29,7 @@ import (
 func TestExternalRun(t *testing.T) {
 	t.Parallel()
 	every := ExternalAgent{Name: "laptop", External: true,
-		Roles: []Spot{SpotImplementer, SpotSpecWriter, SpotTriager}}
+		Roles: []Spot{SpotImplementer, SpotSpecWriter, SpotTriager, SpotPlanner}}
 	implementerOnly := ExternalAgent{Name: "laptop", External: true, Roles: []Spot{SpotImplementer}}
 	inCluster := ExternalAgent{Name: "claude"}
 	tests := []struct {
@@ -45,7 +45,8 @@ func TestExternalRun(t *testing.T) {
 		{"a triager it lists", SpotTriager, every, true, true, ""},
 		{"a reviewer", SpotReviewer, every, true, false, "a reviewer always runs in the cluster"},
 		{"a verifier", SpotVerifier, every, true, false, "a verifier always runs in the cluster"},
-		{"a planner", SpotPlanner, every, true, false, "a planner always runs in the cluster"},
+		{"a planner", SpotPlanner, every, true, true, ""},
+		{"a planner of a Task without an issue", SpotPlanner, every, false, false, "needs a Task with an issue"},
 		{"a Scorer's judge", SpotJudge, every, true, false, "a Scorer's judge always runs in the cluster"},
 		{"a Benchmark's Agent", SpotBenchmark, every, false, false, "a Benchmark's Agent always runs in the cluster"},
 		{"a spec writer it does not list", SpotSpecWriter, implementerOnly, true, false, "do not list specWriter"},
@@ -106,9 +107,8 @@ func TestTaskSpots(t *testing.T) {
 	}
 }
 
-// #962: who may run outside once planners may, a row a role: a planner on a
-// Plan Task with an issue may, what judges others' work never does. Until the
-// switch is turned, a planner is refused as ever.
+// #962: who may run outside, a row a role: a planner on a
+// Plan Task with an issue may, what judges others' work never does.
 func TestExternalRunPlanner962(t *testing.T) {
 	t.Parallel()
 	every := ExternalAgent{Name: "laptop", External: true, Roles: []Spot{SpotImplementer, SpotSpecWriter, SpotTriager, SpotPlanner}}
@@ -128,19 +128,16 @@ func TestExternalRunPlanner962(t *testing.T) {
 		{SpotJudge, true, false, "a Scorer's judge always runs in the cluster"},
 		{SpotBenchmark, true, false, "a Benchmark's Agent always runs in the cluster"},
 	} {
-		outside, refused := externalRun(tt.spot, every, tt.hasIssue, true)
+		outside, refused := ExternalRun(tt.spot, every, tt.hasIssue)
 		if outside != tt.outside || !strings.Contains(refused, tt.refused) || (refused == "") != (tt.refused == "") {
 			t.Errorf("#962 %s, issue %v: outside %v, refused %q; want %v, %q", tt.spot, tt.hasIssue, outside, refused, tt.outside, tt.refused)
 		}
 	}
 	unlisted := ExternalAgent{Name: "laptop", External: true, Roles: []Spot{SpotImplementer}}
-	if outside, refused := externalRun(SpotPlanner, unlisted, true, true); outside || !strings.Contains(refused, "do not list planner") {
+	if outside, refused := ExternalRun(SpotPlanner, unlisted, true); outside || !strings.Contains(refused, "do not list planner") {
 		t.Errorf("#962 a planner not listed: outside %v, refused %q", outside, refused)
 	}
-	if outside, refused := externalRun(SpotPlanner, ExternalAgent{Name: "claude"}, true, true); outside || refused != "" {
+	if outside, refused := ExternalRun(SpotPlanner, ExternalAgent{Name: "claude"}, true); outside || refused != "" {
 		t.Errorf("#962 a planner of the cluster: outside %v, refused %q", outside, refused)
-	}
-	if outside, refused := ExternalRun(SpotPlanner, every, true); outside || !strings.Contains(refused, "a planner always runs in the cluster") {
-		t.Errorf("#962 the switch is on: outside %v, refused %q", outside, refused)
 	}
 }

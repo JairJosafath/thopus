@@ -121,6 +121,18 @@ export function demoFactory(now: number): FactoryData {
     chats: [demoChat(at(240)), demoSlackChat(at(180))],
     deployTargets: story.deployTargets,
     gitProviders: story.gitProviders,
+    // config/samples/webshop/scorer.yaml, whose Scores the story has.
+    scorers: [
+      {
+        metadata: {
+          name: 'tests-and-why',
+          namespace: 'webshop',
+          uid: 'demo-tests-and-why',
+          creationTimestamp: at(9000),
+        },
+        spec: { criteria: ['The change has a test that fails without it.'], judgeRef: { name: 'reviewer' } },
+      },
+    ],
   }
 }
 

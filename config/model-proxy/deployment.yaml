@@ -37,6 +37,7 @@ spec:
         - --named-upstream=openai=https://api.openai.com/v1,auth=bearer,key=OPENAI_API_KEY
         - --named-upstream=gemini=https://generativelanguage.googleapis.com,auth=header:x-goog-api-key,key=GEMINI_API_KEY
         - --credentials-dir=/etc/model-proxy/credentials
+        - --servers-dir=/etc/model-proxy/servers
         # A stop fails /readyz and keeps serving this long before the listener
         # closes, so the Service's endpoints drop the pod first.
         - --drain=5s
@@ -74,10 +75,18 @@ spec:
         - name: credentials
           mountPath: /etc/model-proxy/credentials
           readOnly: true
+        # The list of model servers, refreshed the same way.
+        - name: servers
+          mountPath: /etc/model-proxy/servers
+          readOnly: true
       volumes:
       - name: credentials
         secret:
           secretName: claude-credentials
           # The Secret may come after the deploy; the kubelet fills the
           # directory when it appears (#1627).
+          optional: true
+      - name: servers
+        configMap:
+          name: thopus-models
           optional: true

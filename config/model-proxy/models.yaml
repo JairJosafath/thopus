@@ -1,0 +1,11 @@
+# The list of model servers a person adds to (docs/design.md, "Model servers"):
+# a key per server, whose value is JSON. It has no data here, so a deploy leaves
+# the entries alone.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: models
+  namespace: system
+  labels:
+    app.kubernetes.io/name: c4-model-proxy
+    app.kubernetes.io/managed-by: kustomize

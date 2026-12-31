@@ -11,6 +11,7 @@
 import { signedFetch } from './account'
 import { cadencePatch, pausedPatch, pauseRunsPatch } from './problems'
 import {
+  type InheritedApproval,
   RESOURCES,
   findCondition,
   resourcePath,
@@ -320,6 +321,8 @@ export interface CrewWriter {
   setChoices(namespace: string, name: string, ops: Op[], dryRun?: boolean): Promise<void>
   /** Sets the Crew's own approval rules, from those the page read (`was`), by the same right; none takes them away. */
   setApproval(namespace: string, name: string, was: ApprovalRule[], rules: ApprovalRule[]): Promise<void>
+  /** Leaves `keep` of the rules that came with other parts' code, from those the page read (`was`), by the same right. */
+  setInherited(namespace: string, name: string, was: InheritedApproval[], keep: InheritedApproval[]): Promise<void>
   /** Sets what one attempt at an issue may cost, sent as given; null takes the Crew's own limit away. */
   setTaskBudget(namespace: string, name: string, usd: number | string | null): Promise<void>
 }
@@ -390,6 +393,13 @@ export class LiveCrewWriter implements CrewWriter {
     return this.patch(namespace, name, 'application/json-patch+json', [
       { op: 'test', path: '/spec/approval', value: was },
       { op: 'add', path: '/spec/approval', value: rules },
+    ])
+  }
+
+  setInherited(namespace: string, name: string, was: InheritedApproval[], keep: InheritedApproval[]): Promise<void> {
+    return this.patch(namespace, name, 'application/json-patch+json', [
+      { op: 'test', path: '/spec/inheritedApproval', value: was },
+      { op: 'add', path: '/spec/inheritedApproval', value: keep },
     ])
   }
 

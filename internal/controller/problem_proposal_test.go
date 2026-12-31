@@ -36,7 +36,7 @@ import (
 const outsideAgent = "my-ai"
 
 // ranOutside records an outside run on a Plan Task whose planner runs, as the
-// operator will once it offers a plan (step 6).
+// operator does for one it offered (problem_outside_test.go).
 func ranOutside(ns, name string) {
 	GinkgoHelper()
 	Eventually(func(g Gomega) {
@@ -52,8 +52,8 @@ func ranOutside(ns, name string) {
 }
 
 // A round whose plan an agent outside the cluster wrote (#962;
-// docs/plans/plan-with-your-own-ai.md, step 5). Nothing is offered outside yet:
-// the specs write the run's record themselves, beside the inside run of an Agent
+// docs/plans/plan-with-your-own-ai.md, step 5). problem_outside_test.go has the
+// offer; here the specs write the run's record themselves, beside the inside run of an Agent
 // that is no external one, so what holds a plan is the record and never the Agent.
 var _ = Describe("An outside plan (#962)", func() {
 	const first = "cel-lens-plan-1"

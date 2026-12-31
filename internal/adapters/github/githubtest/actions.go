@@ -17,6 +17,7 @@ limitations under the License.
 package githubtest
 
 import (
+	"encoding/json"
 	"net/http"
 	"regexp"
 	"slices"
@@ -32,6 +33,7 @@ import (
 //	GET  /repos/{o}/{r}/actions/runs/{id}/jobs?filter=latest    the jobs of a run's newest attempt
 //	POST /repos/{o}/{r}/actions/runs/{id}/rerun-failed-jobs     queue its failed jobs again, as a new attempt; 403
 //	                                                            while the run is not completed
+//	GET, PUT /repos/{o}/{r}/actions/permissions                 whether the repository runs Actions (#962)
 //	GET  /repos/{o}/{r}/actions/jobs/{id}/logs                  a redirect to the job's log; 404 for a job with none
 //
 // https://docs.github.com/en/rest/actions/workflow-runs and
@@ -148,7 +150,19 @@ var (
 	logPath     = regexp.MustCompile(`^/_logs/(\d+)$`)
 )
 
-const runsRest = "/actions/runs"
+const (
+	runsRest        = "/actions/runs"
+	permissionsRest = "/actions/permissions"
+)
+
+// RunsActions reports whether owner/name runs Actions, as every repository does
+// until they are turned off.
+func (s *Server) RunsActions(owner, name string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kept := s.repos[owner+"/"+name]
+	return kept != nil && !kept.actionsOff
+}
 
 // actionsAPI serves the calls of this file, and says whether rest was one.
 func (s *Server) actionsAPI(w http.ResponseWriter, r *http.Request, kept *repo, rest string) bool {
@@ -162,6 +176,18 @@ func (s *Server) actionsAPI(w http.ResponseWriter, r *http.Request, kept *repo, 
 		return nil
 	}
 	switch {
+	case get && rest == permissionsRest:
+		reply(w, http.StatusOK, map[string]any{"enabled": !kept.actionsOff})
+	case r.Method == http.MethodPut && rest == permissionsRest:
+		var body struct {
+			Enabled *bool `json:"enabled"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Enabled == nil {
+			reply(w, http.StatusUnprocessableEntity, message("enabled is missing"))
+			return true
+		}
+		kept.actionsOff = !*body.Enabled
+		w.WriteHeader(http.StatusNoContent)
 	case get && rest == runsRest:
 		s.listRuns(w, r, kept)
 	case get && runJobsPath.MatchString(rest):

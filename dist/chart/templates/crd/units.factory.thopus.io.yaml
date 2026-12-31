@@ -1160,8 +1160,8 @@ spec:
                     reason:
                       description: |-
                         reason is why it was refused, or waits: AccountIsOperators,
-                        AccountInUse, AccountAlreadyWrites, AccountAdministers or
-                        AccountNotInvited.
+                        AccountInUse, AccountAlreadyWrites, AccountAdministers,
+                        AccountNotInvited, or CINotOff on a Problem, whose repository runs no CI.
                       maxLength: 64
                       type: string
                     state:

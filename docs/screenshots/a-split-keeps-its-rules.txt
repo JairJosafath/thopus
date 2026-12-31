@@ -49,3 +49,42 @@ passed Approval rules, by the Unit a change is for: holds a Task made by hand th
 passed Approval rules, by the Unit a change is for: holds a change of a split's new part to what the old part's Crew had, until that is taken away
 passed Approval rules, by the Unit a change is for: leaves the Crew's cost cap and pause to the Crew's own Tasks
 passed Problem reshape: splits a one-unit webshop into two units through issues, the operator writing no code (#503)
+
+A merge, and the button on the crew's page:
+
+$ go test ./internal/model -run 'TestInherit|TestRulesFor' -v   # the result lines
+--- PASS: TestInheritedChecks (0.00s)
+--- PASS: TestInherit (0.00s)
+--- PASS: TestInheritInto (0.00s)
+--- PASS: TestInheritedRules (0.00s)
+--- PASS: TestRulesFor (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/model	0.016s
+
+$ go test ./internal/controller -run TestControllers -ginkgo.focus "Problem reshape|holds a change of a split"   # as above
+passed Approval rules, by the Unit a change is for: holds a change of a split's new part to what the old part's Crew had, until that is taken away
+passed Problem reshape: splits a one-unit webshop into two units through issues, the operator writing no code (#503)
+passed Problem reshape: merges a Unit into another under autopilot On, and deletes it once its issues are closed (#503)
+passed Problem reshape: keeps the app's rules for the code of a merged Unit whose Crew followed them
+passed Problem reshape: refuses a Unit's place changed without a move
+passed Problem reshape: scaffolds a Unit moved to another folder of its shared repository by a pull request
+passed Problem reshape: scaffolds a moved Unit's new place before its issues are filed there
+
+$ node --test test/crew-choices.e2e.mjs   # in ui/, after npm run build; the result lines
+ok 1 - gives one crew rules of its own, and the app’s again, after saying what that lets go
+ok 2 - takes away the rules that came with another part’s code, after saying what that lets go
+ok 3 - writes “the reviewer is enough” when a crew’s own list is empty under an app with rules
+ok 4 - sets, changes and takes away who helps one crew
+ok 5 - says which work started by hand merges once nobody tries the result
+ok 6 - sets, orders and takes away the labels of one crew, and never over what somebody else chose
+ok 7 - sets what an attempt may cost for the app, for one crew, and the app’s again
+ok 8 - chooses for all crews of the app at once, and leaves alone what wasn’t chosen
+ok 9 - changes none of the crews when one would be refused, and names the one that failed after that
+ok 10 - gives the crews that lack one an agent that sorts new issues, from what is called risky
+ok 11 - shows them read only to who may only act, with who may, and takes only what an attempt costs
+ok 12 - says who changes them where nobody signs in, with actions service-account
+ok 13 - says who changes them where nobody signs in, with actions off
+ok 14 - fits and passes axe at 1440 px, light
+ok 15 - fits and passes axe at 390 px, light
+ok 16 - fits and passes axe at 1440 px, dark
+ok 17 - fits and passes axe at 390 px, dark
+ok 1 - What a person chooses for the crews (\#994)

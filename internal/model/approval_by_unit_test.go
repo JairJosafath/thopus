@@ -144,7 +144,7 @@ func TestInheritedRules(t *testing.T) {
 	person, reviewer, none := ApprovalRule{Require: ApprovalPerson}, ApprovalRule{Require: ApprovalReviewer},
 		ApprovalRule{Require: ApprovalNone}
 	pay := ApprovalRule{Paths: []string{"pay/"}, Require: ApprovalPerson}
-	const of = ", by the rules of Crew shop, which this part was split from"
+	const of = ", by the rules of Crew shop, which came here with its code"
 	for name, c := range map[string]struct {
 		rules  []ApprovalRule
 		shop   []ApprovalRule
@@ -195,6 +195,11 @@ func TestInheritedRules(t *testing.T) {
 	if got := PersonLabels(r.All()); !reflect.DeepEqual(got, []string{"risk/high"}) {
 		t.Errorf("the labels that ask for a person = %v, want the old Crew's too", got)
 	}
+	// The UI works the same name out (ui/src/model/changeRules.test.ts).
+	if got := (ChangeRules{Rules: list(reviewer), Inherited: []InheritedRules{{Crew: "shop", Rules: list(pay)}}}).Key(); got !=
+		"c2d5f4134b2726a3" {
+		t.Errorf("Key() = %q, and the UI would no longer know the answer", got)
+	}
 	keys := map[string]bool{}
 	for _, r := range []ChangeRules{{Rules: list(none)}, r, {Rules: r.All()}, {Rules: list(none), Person: "x"},
 		{Rules: list(none), Person: "x", Inherited: r.Inherited}} {
@@ -235,5 +240,60 @@ func TestInherit(t *testing.T) {
 				t.Errorf("Inherit()\n got %+v\nwant %+v", got, c.want)
 			}
 		})
+	}
+}
+
+// TestInheritInto: the Crew that is kept when two parts become one has what the Crew of
+// the part that goes away had, beside what it inherited before and never twice.
+func TestInheritInto(t *testing.T) {
+	t.Parallel()
+	person, docs := []ApprovalRule{{Require: ApprovalPerson}}, []ApprovalRule{{Paths: []string{"docs/"}, Require: ApprovalNone}}
+	app, nobody := []ApprovalRule{{Paths: []string{"db/"}, Require: ApprovalPerson}}, []ApprovalRule{{Require: ApprovalNone}}
+	mall := InheritedRules{Crew: "mall", Rules: docs}
+	pay := InheritedRules{Crew: "pay", Rules: person}
+	from := []UnitCrew{{Name: "pay", Rules: person, Inherited: []InheritedRules{mall}}}
+	for name, c := range map[string]struct {
+		kept UnitCrew
+		from []UnitCrew
+		app  []ApprovalRule
+		want []InheritedRules
+	}{
+		"nothing to take over":       {kept: UnitCrew{Inherited: []InheritedRules{mall}}, want: []InheritedRules{mall}},
+		"after what it has":          {kept: UnitCrew{Inherited: []InheritedRules{mall}}, from: from, want: []InheritedRules{mall, pay}},
+		"both, where it has none":    {from: from, want: []InheritedRules{pay, mall}},
+		"a second time":              {kept: UnitCrew{Inherited: []InheritedRules{pay, mall}}, from: from, want: []InheritedRules{pay, mall}},
+		"the list it has as its own": {kept: UnitCrew{Rules: person}, from: from, want: []InheritedRules{mall}},
+		"a Crew that follows its app, as the kept one does": {kept: UnitCrew{Rules: person, FollowsApp: true},
+			from: []UnitCrew{{Name: "pay", Rules: person, FollowsApp: true, Inherited: []InheritedRules{mall}}}, app: person,
+			want: []InheritedRules{mall}},
+		"a Crew that follows its app, where the kept one has its own": {kept: UnitCrew{Rules: docs},
+			from: []UnitCrew{{Name: "pay", Rules: app, FollowsApp: true}}, app: app, want: []InheritedRules{{Crew: "pay", Rules: app}}},
+		"a Crew without rules, where the kept one has its own": {kept: UnitCrew{Rules: docs},
+			from: []UnitCrew{{Name: "pay"}}, app: app, want: []InheritedRules{{Crew: "pay", Rules: app}}},
+		"the app's rules, which the kept one has as its own": {kept: UnitCrew{Rules: app},
+			from: []UnitCrew{{Name: "pay", Rules: app, FollowsApp: true}}, app: app},
+		"a reviewer, where no rule held and the kept one lets some merge without": {kept: UnitCrew{Rules: nobody},
+			from: []UnitCrew{{Name: "pay"}}, want: []InheritedRules{{Crew: "pay", Rules: []ApprovalRule{{Require: ApprovalReviewer}}}}},
+		"nothing, where no rule held and the kept one asks as much": {kept: UnitCrew{Rules: person}, from: []UnitCrew{{Name: "pay"}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got, err := InheritInto(c.kept, c.from, c.app)
+			if err != nil || !reflect.DeepEqual(got, c.want) {
+				t.Errorf("InheritInto()\n got %+v, %v\nwant %+v", got, err, c.want)
+			}
+		})
+	}
+
+	full := UnitCrew{}
+	for i := range MaxInherited {
+		full.Inherited = append(full.Inherited, InheritedRules{Crew: "old",
+			Rules: []ApprovalRule{{ChangedLinesOver: i + 1, Require: ApprovalPerson}}})
+	}
+	if got, err := InheritInto(full, []UnitCrew{full}, nil); err != nil || len(got) != MaxInherited {
+		t.Errorf("a full Crew that gets nothing new: %d lists, %v", len(got), err)
+	}
+	if _, err := InheritInto(full, from, nil); err == nil {
+		t.Error("a list too many was left out without a word")
 	}
 }

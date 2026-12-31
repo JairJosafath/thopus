@@ -166,6 +166,11 @@ type TaskReconciler struct {
 	// reported tokens, on a model with a price, gets a cost worked out from
 	// them, in place of one it reported. Nil prices nothing.
 	Prices model.Prices
+	// ModelServers is the install's list of model servers: the price of the
+	// one a run called counts when its model has none in Prices, and a run
+	// that a budget limits waits for the price of a server without one. Nil is
+	// no list.
+	ModelServers ModelServers
 	// Recorder posts the Task's Events; nil posts none.
 	Recorder events.EventRecorder
 	// TestEnvironments are the test environments' providers by member, as

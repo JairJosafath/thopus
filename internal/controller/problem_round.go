@@ -122,11 +122,12 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 			// the resume, the first round's included.
 			return ctrl.Result{}, nil
 		}
-		return ctrl.Result{}, r.ensureRoundTask(ctx, problem)
+		return ctrl.Result{}, r.ensureRoundTask(ctx, problem, orig)
 	}
-	// A Plan Task that hasn't started waits for its Agent: say so on the Problem,
-	// such as the token Secret made after the round began.
-	if task.Status.Phase == "" || task.Status.Phase == factoryv1beta1.TaskPending {
+	if replaced, err := r.replacePlanner(ctx, problem, orig, task); err != nil || replaced {
+		return ctrl.Result{}, err
+	}
+	if waitsForPlanner(task) {
 		if err := r.needAgents(ctx, problem, "planner"); err != nil {
 			return ctrl.Result{}, err
 		}
@@ -179,6 +180,20 @@ func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *f
 		return ctrl.Result{}, r.startPlanning(ctx, problem, orig)
 	}
 	return result, nil
+}
+
+// waitsForPlanner reports whether the Plan Task can need its Agent, so the Problem
+// says what is missing of it: one that hasn't started, such as the token Secret
+// made after the round began, and one whose planner outside the cluster may be
+// stopped or deleted while it works (#962).
+func waitsForPlanner(task *factoryv1beta1.Task) bool {
+	switch task.Status.Phase {
+	case "", factoryv1beta1.TaskPending:
+		return true
+	case factoryv1beta1.TaskImplementing:
+		return task.Spec.Issue != 0
+	}
+	return false
 }
 
 // roundTask returns the Plan Task of the Problem's round, that of the pass which
@@ -234,6 +249,12 @@ func (r *ProblemReconciler) needAgents(ctx context.Context, problem *factoryv1be
 		}
 		if err != nil {
 			return err
+		}
+		if role == "planner" {
+			if why := plannerRefused(&agent); why != "" {
+				return errNeedsInput{why + ": connect it again, or name another Agent in spec.agents.planner, so the " +
+					"Problem has its planner"}
+			}
 		}
 		if agent.Spec.CredentialsSecretRef == nil {
 			continue
@@ -344,13 +365,13 @@ func (r *ProblemReconciler) startRound(ctx context.Context, problem, orig *facto
 			return err
 		}
 	}
-	return r.ensureRoundTask(ctx, problem)
+	return r.ensureRoundTask(ctx, problem, orig)
 }
 
 // ensureRoundTask makes the Plan Task of the Problem's round, or of the pass over
 // its plan that runs, owned by the Problem
 // so it goes with it.
-func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factoryv1beta1.Problem) error {
+func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem, orig *factoryv1beta1.Problem) error {
 	round := problem.Status.Round
 	task := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: problem.Namespace, Name: planTaskName(problem.Name, round),
@@ -383,6 +404,9 @@ func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factor
 		task.Annotations = map[string]string{factoryv1beta1.AnnotationPlanFrom: draft.Branch}
 		task.Spec.Goal = draftFeedback(draft)
 	}
+	if there, err := r.readyRoundTask(ctx, problem, orig, task); there || err != nil {
+		return err
+	}
 	if err := controllerutil.SetControllerReference(problem, task, r.Scheme); err != nil {
 		return err
 	}
@@ -400,7 +424,8 @@ func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factor
 	if err != nil {
 		return err
 	}
-	logf.FromContext(ctx).Info("Created Plan Task", "task", task.Name, "round", round)
+	logf.FromContext(ctx).Info("Created Plan Task", "task", task.Name, "round", round, "agent", task.Spec.AgentRef.Name,
+		"issue", task.Spec.Issue)
 	return nil
 }
 

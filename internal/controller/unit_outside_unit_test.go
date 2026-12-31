@@ -58,7 +58,7 @@ func TestAnOutsideAccountIsNotRecordedFromAStaleUnit(t *testing.T) {
 		t.Fatal(err)
 	}
 	status := stale.Status.DeepCopy()
-	setOutsideAccount(status, factoryv1beta1.UnitOutsideAccount{Agent: "laptop", Account: "outside-dev",
+	setOutsideAccount(&status.OutsideAccounts, factoryv1beta1.UnitOutsideAccount{Agent: "laptop", Account: "outside-dev",
 		State: factoryv1beta1.OutsideAccessNotInvited, Message: "Giving the account write access"})
 	err := r.recordOutside(ctx, stale, status)
 	if !apierrors.IsConflict(err) {

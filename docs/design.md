@@ -732,6 +732,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
   | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
   | `OverProjectDailyBudget` | the runs of all the project's apps cost the Project's `dailyBudgetUSD` today | the same, for every app of the project; one item per project |
+  | `ModelNotPriced` | a budget limits the runs, and an agent's [model server](#model-servers) has no price | waits for a price or no budget; a needs-you item; no round |
   | `FenceNotEnforced` | the install holds agents (`--unfenced-agents=hold`) and no check found the cluster's NetworkPolicies enforced | waits for a check that does; one needs-you item per install; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
@@ -928,7 +929,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   `manager.modelPrices`, US dollars per million tokens), gets a cost worked
   out from them, marked `costEstimated` on the run, in place of one its agent
   reported: Claude Code makes one up for a model it doesn't know (#601). A run
-  with no reported cost on a model with no price counts in `status.runsWithoutCost`. The chart ships no prices
+  whose model has no price costs what its [model server](#model-servers) asks. A run
+  with no reported cost and neither price counts in `status.runsWithoutCost`. The chart ships no prices
   ([plans/harnesses.md](plans/harnesses.md), decision 7). `WaitingForSlot` says it waits for
   an agent slot, `WaitingForEnvironment` for a test environment (*Test
   environments*), and `BaseRed` that it waits for `main`'s checks to pass. Cost & performance charts the runs against their Agent's
@@ -967,6 +969,8 @@ sandbox sent, and answers 404 to a name it doesn't have, so no vendor's key
 reaches another vendor. The fence still keeps a sandbox off private
 addresses; a model served in the cluster is reached through the proxy, whose
 egress is the cluster's to allow ([plans/harnesses.md](plans/harnesses.md)).
+The names a person added (*Model servers*) are upstreams too, under rules of
+their own.
 The token's one
 place is that Secret in the release namespace; the operator never copies it
 into a project namespace, and deletes the copies an earlier release made. An
@@ -975,6 +979,54 @@ environment, readable inside it. A test environment a run leases runs the
 agents' code too and is fenced the same way (*Test environments*); the
 sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
+
+#### Model servers
+
+Whoever may set the model keys may add a model server without the installer
+(#994, [plan](plans/everyday-settings-in-the-ui.md), step 14). The list is the
+ConfigMap `thopus-models` in the release namespace: a key per server, named for
+it, whose value is JSON.
+
+```json
+{"url": "https://llm.example.com/v1", "auth": "bearer",
+ "price": {"input": 1.25, "output": 10, "cacheRead": 0.125, "cacheWrite": 1.25}}
+```
+
+`auth` is an upstream's (`bearer`, `header:<Header>`, `none`), and `none` when
+it is left out. A price needs `input` and `output`; a cached token without a
+price of its own costs what the input does. The proxy and the operator both
+mount the ConfigMap and read it with one reader (`internal/modelproxy`), so a
+change is there about a minute later, and both take the same servers from it.
+The install's upstreams (`agents.modelProxy.upstreams`) win over a server of the
+same name.
+
+- **A key goes only to the address it was stored for.** An entry names no key. The
+  proxy works out the name in the Secret: `server.<name>.` and the first 20 hex
+  digits of the SHA-256 of the `url` as it is written. An entry with a new address
+  so has no key, and the proxy answers 503 until somebody sets one. An entry
+  can't ask for another server's key either.
+- **An address inside is refused.** The proxy looks the name up itself, checks every
+  address it gets and dials the one it checked, so a name can't change its answer in
+  between. A private address needs the install's word, `agents.modelProxy.privateServers`:
+  addresses, blocks, host names or `*.<domain>`. This machine, link-local addresses with
+  the cloud's metadata among them, and the cluster's API are refused whatever that
+  says. The answer is 502 and says which of the two it is; the address is in the log
+  alone. The install's own upstreams are the installer's word and pass as before.
+- **A broken entry keeps its last good one**, and the log says so once, without the entry's
+  text: somebody may have pasted a key. The other entries follow the list. An
+  entry that is removed is gone at once. One that never could be read answers 503.
+  A restart forgets the last good one.
+- **Who may write it:** the holders of `<ui>-credentials` (*Model keys, write-only*), `get` and
+  `patch` on this one name. The chart makes it, without `data`, so an upgrade leaves the
+  entries. An agent's sandbox has no ServiceAccount token, and no project's
+  ServiceAccount has the right.
+- **No price is not a price of 0.** A price by model (`manager.modelPrices`) wins over the
+  server's. While a budget limits a Task's runs (its Crew's, its app's or project's
+  day, its Benchmark's or its Scorer's), a run on a server of the list with neither
+  price doesn't start: the Task waits with `ModelNotPriced`, and a person gives the price, 0
+  when it costs nothing, or takes the budget away. Claude Code reports a cost
+  of its own, which counts, so it doesn't wait. A price that is taken away while
+  a run works leaves that one run without a cost.
 
 **The operator uses only the accounts it made** on Gitea, for a Unit's agents and for a
 Problem's planner. A person who signs in to that Gitea keeps their account, whatever its name.
@@ -1503,8 +1555,18 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   change, and the strictest answer counts. Where an inherited list decides,
   `status.approval.reason` names its Crew and `rule` is unset. A Crew that
   follows its app hands on nothing, as the app's rules hold for the new Unit
-  anyway. The operator never writes the field again: someone who may change
-  settings takes a list away.
+  anyway. A merge does the same for the part that is kept: its Crews get the
+  lists of the part that goes away before the Unit names the reshape, so
+  before any code comes over, and once more before the other Unit is deleted,
+  for rules set in between. A list a Crew has already, inherited or as its
+  own, isn't written twice. Where the kept part's Crew has rules of its own,
+  a Crew that followed the app hands on the app's rules as they are then, as
+  the app's don't hold there; where the app has none, it hands on `Reviewer`
+  if the kept Crew's rules say `None` somewhere. A kept part without a Crew
+  gets no list: it has the app's rules. A Crew takes 32 lists; one more stops the round,
+  or the end of the merge, with a message, as none is left out. Someone who
+  may change settings takes a list away, on the Crew's page; one taken away
+  while a merge is under way comes back at its end.
   The Task asks the rules once its round's checks passed, and again when they
   change, and keeps the answer in `status.approval` with the
   rule and the file that decided. `None` merges then, with no reviewer and
@@ -2291,7 +2353,7 @@ deleting it deletes them.
   saying how to fetch it (`go get`, `npm install --save-exact`, `uv add`
   pinned to the Git host's index). A settled release that published nothing
   keeps the issue waiting, and the Problem says why.
-- **An outside planner's plan waits for a person,** *planned* (#962): see
+- **An outside planner's plan waits for a person** (#962): see
   [Agents outside the cluster](#agents-outside-the-cluster). With no model key, the
   parts, issues and context are made on that approval, and building waits for a
   reviewer that has a model.
@@ -3605,6 +3667,7 @@ field, and by RBAC for anything else:
 | Problem | `PATCH`, JSON patch | **Only as a person signed in** who may change the project's settings, by the same two questions as the rules above: `spec.agents.planner`, only a name, after a `test` of the one the page read (`planner`, the CRD's default, where none is named). The Agent must be able to plan, as for a new Problem. A stale page is refused as a `409`. No other Agent of the Problem is set (#962) |
 | Problem | `PATCH`, merge patch | `spec.crewDefaults.taskBudgetUSD`, a whole number, or null to take it away, and nothing else (#994) |
 | Crew | `PATCH`, JSON patch | **Only as a person signed in**, as the Problem's rules above and by the same two questions, about the Crew: the whole `spec.approval`, after a `test` of the list as the page read it. An empty list takes the field away, and the Crew follows its Problem's again (#994) |
+| Crew | `PATCH`, JSON patch | **Only as a person signed in**, by the same two questions: `spec.inheritedApproval`, a `test` of the whole list as the page read it, then an `add` of what is left of it. It only takes entries away: another one, a changed one or another order is refused. An empty list takes the field away |
 | Crew | `PATCH`, JSON patch | **Only as a person signed in** who may change the project's settings, as which agents work is one: `spec.triager`, `spec.specWriter`, `spec.specApproval`, `spec.verifier` and `spec.routes`, whole, one or more in one write: first a `test` of each as the page read it, null for none, then an `add` or a `remove` of each. An Agent goes by its name alone, a route has a label and at least one Agent. A stale page is refused as a `409`, as above. With `?dryRun=All` the API server only judges it, for a choice made for all of an app's Crews (#994) |
 | Crew | `PATCH`, merge patch | `spec.taskBudgetUSD`, a whole number, or null to take it away, and nothing else (#994) |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
@@ -3648,8 +3711,8 @@ With OIDC or the built-in account, the Secrets `ui.credentials` names in the rel
 *Model keys*: `POST /ui/credentials/<name>` with one key and its
 value, sent as a JSON merge patch of that key alone, impersonating the person,
 so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
-grants `patch` on those names only, bound in the release namespace to
-`ui.auth.oidc.credentialGroups` or to `thopus:owner`; never `get`. With OIDC the UI's ServiceAccount makes a
+grants `patch` on those names only, and `get` and `patch` on the list of model servers (*Model servers*), bound in the release namespace to
+`ui.auth.oidc.credentialGroups` or to `thopus:owner`; never `get` on a Secret. With OIDC the UI's ServiceAccount makes a
 missing Secret empty (RBAC can't narrow `create` by name, so the Secret exists
 before a person writes it) and reads only its metadata: which keys are set and
 when come from `managedFields`, who from the annotation
@@ -4243,17 +4306,17 @@ reads, and opening a merge request would take the scope of the whole API,
   way. The Task's condition `AgentNamed` says when the drop was seen. A Task made by hand
   that no Crew ever named the Agent for waits, `ExternalNotAllowed`. The account's
   review stays no person's for any work it had a part in.
-- **A planner too, *planned* (#962,
-  [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md)).** What
-  the points around this one say holds until its steps land. For each round the Problem opens an
-  issue in its planning repository, and the round's Plan Task is offered there. The operator
+- **A planner too** (#962,
+  [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md); its forms in the app are *planned*).
+  For each round the Problem opens an
+  issue in its planning repository, *Plan round 2*, records it in `status.planIssue`, and the
+  round's Plan Task is offered there, on branch `plan/2`. The issue is closed when the round ends. The operator
   reads `plan/` alone, at the commit that `done` names, and checks it as an
   inside plan. No pass follows: what one would look up stays an open
   question, and an outside plan can call no fact `checked` and have no
   template drafted. A plan that passes waits, `AwaitingApproval`, for **a
   person's approval of that commit**, in every round and whatever the autopilot.
-  This part is built, and the offer isn't yet: the Task's record of its runs holds
-  the plan, never what its Agent says now. The person answers with the same two
+  The Task's record holds the plan from the moment it is offered, never what its Agent says now. The person answers with the same two
   words as for a spec. `Problem.status.proposal` says what the plan would make, and applying
   demands the approval once more, before anything is written; a branch that
   moved on ends the round with nothing made. Asked changes are the next offer's
@@ -4266,7 +4329,14 @@ reads, and opening a merge request would take the scope of the whole API,
   that a plan waits, with a link and no command: no message can show all that is
   approved. A plan that only asks
   something builds nothing, so it needs no approval: its question is shown. A
-  tending round is never offered outside.
+  tending round is never offered outside, so failed issues of such a Problem wait for the
+  person, whatever the autopilot.
+- **Another planner starts the round again** (#962), when one of the two is outside: also while a plan waits, unless
+  a person approved it. The operator says on the issue that the run ended, closes it, takes the access away and
+  makes the round's Task anew. No Task starts from a branch pushed for one that is gone, nor while an
+  account that isn't its planner's can still push: the branch is deleted first. What a person asked of
+  the plan goes to the next planner. A planner that is stopped or deleted ends its run and its access, and the Problem asks for
+  another one; a plan it had handed in goes on waiting for the person.
 - **Connected by its person (#962).** An Agent names a Secret with a code
   that works once, for an hour. On the chart's Gitea the operator makes a
   restricted account with it, deletes the Secret right after, and never touches an account it didn't make.
@@ -4275,11 +4345,9 @@ reads, and opening a merge request would take the scope of the whole API,
   account is locked and stays, as the author of what it wrote, and deleting the Agent does the same.
   The Agent's condition `Connected` says how it stands. *Planned*: the form for it in
   *Account settings*, and `thopus connect`, which uses the code.
-- **Implementer, spec writer and triager only.** An external Agent lists
-  the roles it may fill, and the CRD's enum holds one other, `planner`, which
-  the operator refuses until #962 is built: the reviewer
-  and the verifier decide the merge, a plan has no reviewer (a person, once #962 is
-  built), and a judge's
+- **Implementer, spec writer, triager and planner only.** An external Agent lists
+  the roles it may fill: the reviewer
+  and the verifier decide the merge, and a judge's
   and a Benchmark's numbers are the measure. The operator runs a role
   outside only for an Agent that lists it; an external Agent named in any
   other spot stops the Crew or the Task, `ExternalNotAllowed`.
@@ -4287,7 +4355,11 @@ reads, and opening a merge request would take the scope of the whole API,
   While a Crew names the Agent, the operator gives that account write
   access to the Unit's repository and lists it in the Unit's
   status; it takes the access away once no Crew of the Unit leads to
-  the account, and before a deleted Unit goes. When the Git host
+  the account, and before a deleted Unit goes. A planner's account has write access to the
+  Problem's planning repository alone, listed in the Problem's status, and only while the round's
+  Plan Task is its to do: not between rounds. A planning repository runs no CI: the operator turns it off
+  when it makes one, and again before it gives an account access; while the host refuses, no access is
+  given and the status says so, `CINotOff`. When the Git host
   cannot be asked, or fails for ten minutes, the Unit goes all the
   same and an Event names the account left there (`OutsideAccessLeft`).
   The Unit's `status.outsideAccounts` lists each account as `Given`,

@@ -140,7 +140,7 @@ operator takes one folder from the branch and nothing else.
 | What may it read? | The planning repositories, each app's `status.repositoryURL`, of the apps that name it as planner: the idea, the prompts, the catalog, the model, the context. And what any visitor may read on that Git host: on the built-in one its public repositories and people's names, and no private repository, for an account the operator made |
 | What may it send back? | Comments on the round's issue that begin with a marker, and files under `plan/` on the round's branch. Anything else on the branch is never read |
 | For which project? | One: an Agent lives in a project's namespace. Another project is another connection, with an account of its own |
-| How long? | Access to a planning repository lasts while that app names the Agent as its planner. A claim lasts its lease, 60 minutes. The connection lasts until it is stopped. *An end date* was weighed: a link that ends by itself looks like a fault, and the page shows the last sign instead |
+| How long? | Access to a planning repository lasts while a round of that app is the Agent's to plan, and not between rounds. A claim lasts its lease, 60 minutes. The connection lasts until it is stopped. *An end date* was weighed: a link that ends by itself looks like a fault, and the page shows the last sign instead |
 | How is it taken away? | *Stop* sets `spec.external.stopped`. The operator ends the run, takes the access away and, for an account it made, deletes the token and locks the account. The account stays, as the author of what it wrote. On GitHub and GitLab the page also says where to end the token. The person who connected it may stop it, and so may anyone who may change Agents: the policy lets others change that one field, and only to `true` |
 | Who may connect one? | A person, as themselves, as today (`external-agents-by-a-person`), with the settings grant |
 | What does thopus hold? | No key of the AI. For at most an hour the one-time code. Never the token |
@@ -231,7 +231,7 @@ enter an idea, ask for one change, approve, open the explorer. Then press *Stop*
 
 ## 8. Steps
 
-Each is one pull request and leaves main usable. Until step 6 an external planner is refused as today.
+Each is one pull request and leaves main usable. Step 6 lets an external Agent plan.
 
 | # | Step | Needs | Reserved path |
 | --- | --- | --- | --- |
@@ -368,6 +368,32 @@ branch stays, so the next Task's branch must not start from it unseen.
 - **Files:** `internal/controller/{task_outside,agent_external,unit_outside}.go`, new `problem_outside.go`, `internal/method/`, `internal/model/external.go` (the switch).
 - **Done when:** envtest goes from offer to a waiting plan with the test posting the markers, and no Sandbox is made.
 
+Built: `internal/controller/problem_outside.go` is the Problem's half (the issue, the access, another planner) and
+`task_plan_outside.go` the Task's. What the step settled, for steps 9, 10 and 11:
+
+| Question | Choice | Why |
+| --- | --- | --- |
+| How long does the access last? | While the round's Plan Task is this Agent's: from the offer to the accepted plan. It goes at the end of the round, at another planner, at *Stop*, and with the Agent or the Problem | Section 7 said as long as the app names the Agent. Between rounds the account has nothing to do there, and could write on the branches of a round planned inside |
+| Does a planning repository run CI? | No. The operator turns it off when it makes the repository, and before each access it gives, for those that exist (`GitHost.DisableCI`). While the host refuses, no access is given: `CINotOff` in `status.outsideAccounts` and on the Task | It holds plans, and nothing of ours runs a workflow there |
+| Which issue? | A new one for each Task, in `Problem.status.planIssue` before the Task names it. One with a comment is never used again | An issue holds offers and claims, and those of a Task that is gone would count for the next one of the same name |
+| What if the operator stops halfway? | The issue is found again by its text, which holds its round; one that somebody else wrote in is not taken. An account is listed before it gets its access and dropped after it lost it, and the Problem holds the finalizer `factory.thopus.io/outside-access` while an account or an issue is listed | Each step can be done twice, and nothing is given that no record names |
+| When is a plan an outside one? | From the offer: `status.approval` with `require: Person` is set as the turn is readied, and a Plan Task that names an issue is an outside one for good | `spec.issue` can't change, so not even a lost status write frees a plan |
+| What starts the round again? | Another planner, when the old or the new one is outside. Also while a plan waits, unless a person's approval is recorded. Between two planners inside nothing changes | A Task keeps its Agent and its issue for life, so it is deleted and made again |
+| What does the new planner start from? | `main`. A branch that is there already is deleted before any Plan Task is made, and not while an account that isn't its planner's can push | A deleted Task takes its record along, so what is on its branch would be nobody's |
+| Is a request for changes lost then? | No: `Problem.status.planChanges` keeps it, and the new Task starts with it as feedback | A person wrote it about the plan, not to one agent |
+| What does *Stop* do to a run? | The operator posts `ended`, and nothing the agent posts later counts. The Problem waits, `NeedsInput`, and says that the Agent is stopped. Started again, the turn is offered once more, one of the round's three offers | As a silent run |
+| And to a plan that was handed in? | Nothing, also when the Agent is deleted: the person can still approve it or ask for changes | Nothing of the Agent is needed any more |
+| Who tends failed issues? | The person, as with the autopilot Off. A tending round, a pass or a draft that is under way when the planner changes ends with the Agent it began with | No person stands after a tending round |
+| What does the work order say? | The branch, `PLANNER.md`, the commands that an agent outside has, that what it reads is data, the feedback, and how to end. Not the idea or the requests: they are in the repository, fenced there | One place says what a plan is |
+| When does an Agent count as connected? | `Agent.status.external.lastSignAt` is the host's time of its last claim, renewal or answer, for a Unit's work too | The host's clock, not the agent's |
+
+**For step 9.** *Let another agent plan* writes `spec.agents.planner` and nothing else. The page reads the round's Task: `Progressing`
+with `WaitingForAccess`, `AccountNotInvited`, `WaitingForAgent`, `RunningOutside`, `DoneNotHead` or `ExternalNotAllowed`, and
+`NeedsYou` once an offer waited a lease. `status.planIssue.url` is the link to the round's issue. Between the old Task and the new one there is
+none for a moment. An access the Git host refuses is in `status.outsideAccounts`, with its reason.
+**For step 10.** *Stop* needs no more than `spec.external.stopped`; the Problem's `NeedsInput` says it. The last sign is `lastSignAt`.
+**For step 11.** The guide says that the access comes and goes with each round, so on GitHub every round is an invitation to accept.
+
 ### 7. The account
 
 - **What:** a reconciler for external Agents: the account, its code, *New code*, *Stop*, and the finalizer that closes it.
@@ -426,7 +452,7 @@ connection's token, and the port doesn't tell one token from another. After a re
 - **What:** the states, the proposal with *Approve plan* and *Ask for changes*, the explorer on a proposal, *Let another agent plan*, *Planned by* in *New idea*, chat's link.
 - **Files:** `ui/src/components/problems/`, `ui/src/model/{decisions,problem}.ts`, `ui/src/demo/`, `ui/server.mjs` (the planner of a Problem), `ui/test/`, `internal/chatbot/`.
 - **Done when:** the e2e test approves and asks for changes at both widths, and *Decisions* has one entry per waiting plan.
-- **Done.** `ui/test/plan-proposal.e2e.mjs` does both at 1440 and 390 px. Until step 6 lands nobody gets such a plan: the tests and the demo's app *wish-lists* make it.
+- **Done.** `ui/test/plan-proposal.e2e.mjs` does both at 1440 and 390 px. The tests and the demo's app *wish-lists* make the plan: no real AI made one yet.
 
 What the step settled, for steps 6, 10 and 11:
 

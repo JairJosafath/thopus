@@ -229,8 +229,9 @@ million tokens. An agent chooses it by name, which its form has now.
 - **Where:** a ConfigMap `thopus-models` in the release's namespace, which the chart renders without `data`, so an
   upgrade leaves the entries. The proxy and the operator read it as it changes. Entries from the chart stay, and win
   over one of the same name.
-- **A key never goes to a new address.** It is stored under a name with its address in it, and the proxy itself refuses
-  to send it to another. It refuses the cluster's own API and link-local addresses, after it has looked the name up.
+- **A key never goes to a new address.** It is stored under a name with its address in it, and the proxy works that name
+  out itself. It refuses the cluster's own API, link-local addresses and itself, after it has looked the name up, and
+  any other private address that the install doesn't allow (`agents.modelProxy.privateServers`).
   Written and never read, as model keys are.
 - **A project's own key** is an entry with the vendor's address and that key, which the project's agents choose. The key
   stays in the proxy, out of the sandbox. It separates the bill, not the permission: an agent of another project could
@@ -252,7 +253,7 @@ back, who is told. It is `Unit.spec.operations`, and the operator's pull request
 | T5 | the grant is there and the policy isn't | the probe: no policy, no binding |
 | T6 | a stale page overwrites or deletes what is newer | `resourceVersion` in each write, `uid` too in each delete |
 | T7 | a stored key is sent to an address of somebody's own | Linear and Jira: fixed addresses. Model servers: the key's name and the proxy's check |
-| T8 | an address in *Model servers* points into the cluster | only who may set the model keys can; the proxy refuses the API and link-local. The rest is the cluster's network policy |
+| T8 | an address in *Model servers* points into the cluster | only who may set the model keys can; the proxy refuses the API and link-local always, and every other private address unless the install allows it |
 | T9 | someone goes back to a version with a known hole | the page shows the pin on the app, until new versions are followed again |
 
 ## Tests without a cluster
@@ -289,7 +290,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 11 | Alerts | 9 | – |
 | 12 | The operator adopts a repository for an app | 3 | `dist/chart/` |
 | 13 | *I have a repository* | 10, 12 | – |
-| 14 | The proxy and the operator read a list of model servers | 12 | `internal/modelproxy/`, `dist/chart/` |
+| 14 | The proxy and the operator read a list of model servers (**done**) | 12 | `internal/modelproxy/`, `dist/chart/` |
 | 15 | *Model servers* | 11, 14 | – |
 | 16 | What a part promises | 8 | – |
 | 17 | No guide says "no form" | all, #993 | – |
@@ -401,7 +402,7 @@ and its step 1 the CRDs: each goes in where the chain is free.
   - An outside agent goes in *Account settings*, by the person it acts for alone, as its other forms.
   - A comparison counts until it is done, out of budget or without its part; a task until it is merged, approved or
     failed.
-- **Left:** a Scorer's judge isn't named, as the UI may not read Scorers. An agent that an app or a crew names is freed
+- **Left:** a Scorer's judge is named since step 14. An agent that an app or a crew names is freed
   in step 7. The outside agent of somebody who left is removed by whoever runs the cluster.
 
 ### 6. Remove an app or a project
@@ -467,8 +468,7 @@ and its step 1 the CRDs: each goes in where the chain is free.
     written. One table of labels takes the place of all; the form names the crews that lose lines by it.
   - The page of a crew shows the agent that tries the result for a label, which it left out.
   - The button that gives a triager, step 4's rest, stands under *What is called risky*, for the crews without one.
-- **Left:** a Scorer's judge isn't named among an agent's uses, as the UI may not read Scorers: that right is in
-  `dist/chart/`, and goes with step 14. The words of the guides are step 17's.
+- **Left:** a Scorer's judge is named among an agent's uses since step 14. The words of the guides are step 17's.
 
 ### 8. Schedules
 
@@ -567,6 +567,31 @@ and its step 1 the CRDs: each goes in where the chain is free.
 - **Files:** `internal/modelproxy/`, `cmd/model-proxy/`, `cmd/main.go`, `internal/model/prices.go`,
   `dist/chart/templates/{model-proxy,manager,ui}/`, `config/ui/`, `test/chart/`.
 - **Done when:** the proxy's row of the tests passes, and an install that has no entries behaves as before.
+- **Status: done.** The rules are in [the design](../design.md#model-servers).
+- **Chosen while building:**
+  - *One key of the ConfigMap per server, in JSON.* Adding, changing and removing one is a merge patch of that key, so two
+    people who change two servers don't undo each other, and a broken entry breaks itself alone.
+  - *An entry names no key.* Its place in the Secret follows from its name and address. With a field for it, an entry
+    could ask for the Claude token and send it anywhere.
+  - *Private addresses are refused unless the install allows them.* First the rest was left to the cluster's network
+    policy, but most clusters have none for this namespace, and an agent could have reached any service through the
+    proxy. This makes the fence no weaker than it is. The installer's own upstreams need no permission.
+  - *The proxy dials the address it checked,* and ignores a proxy from its environment: else a name could answer
+    twice, first with a public address.
+  - *The operator mounts the list as the proxy does,* with the proxy's reader. It needs no right for it, and the two can't
+    disagree about an entry.
+  - *A price per server, not per model of a server.* The model's own (`manager.modelPrices`) wins over it.
+  - *A budget waits for a price,* `ModelNotPriced`, rather than count the run as free or guess. Only for servers of the
+    list: an install without entries goes on as it did.
+  - *An agent that is a Scorer's judge* is named when a person removes it, and the page says that whoever runs the cluster
+    names another judge, as no page changes a Scorer.
+- **For step 15:**
+  - The key's name in the Secret: `server.<name>.<first 20 hex digits of the SHA-256 of the url as written>`. A changed
+    address needs the key again, and the old one stays in the Secret until the page removes it.
+  - A price: *It costs nothing* (0) and *I don't know* (no price) are two choices.
+  - The page can't see the install's upstreams, which win over a server of the same name, nor which private
+    addresses it allows. A server that is refused shows it when an agent calls it.
+  - A change takes about a minute to arrive. A key to an `http` address travels in the clear, which the page can say.
 
 ### 15. *Model servers*
 

@@ -276,6 +276,10 @@ type RunConfig struct {
 	// Approach is the Agent's approach (Approaches); empty for a run
 	// recorded before approaches, or one the factory didn't run.
 	Approach string
+	// Upstream is the model proxy's upstream the run called, whose price
+	// counts when the model has none (Priced); empty for a run on a key of its
+	// own, or on Anthropic's own service.
+	Upstream string
 }
 
 // Cost is what a run adds to its Task's cost: what its agent reported, or one
@@ -493,6 +497,10 @@ type TaskFacts struct {
 	// to miss.
 	FenceHold string
 	Outside   bool
+	// NoPrice names the model server without a price that one of the Task's
+	// agents calls while a budget limits its runs, which holds them (#994);
+	// empty when each has one, or no budget does.
+	NoPrice string
 	// Pause is why the factory pauses the Task's runs (its Crew's or, for a
 	// Plan Task, its Problem's spec.pauseRuns); empty while it doesn't.
 	Pause string
@@ -1335,7 +1343,8 @@ type TaskStep struct {
 	// Reason is a failed Task's reason, when not ReasonFailed, or a waiting
 	// one's when it is not a plain wait (ReasonOverBudget,
 	// ReasonOverDailyBudget, ReasonOverProjectDailyBudget,
-	// ReasonFenceNotEnforced, ReasonBaseRed, ReasonPaused).
+	// ReasonFenceNotEnforced, ReasonModelNotPriced, ReasonBaseRed,
+	// ReasonPaused).
 	Reason string
 	// Pause is where the Task is in a pause of its runs; PauseNone when the
 	// factory doesn't pause them.
@@ -1410,6 +1419,12 @@ func NextTaskStep(f TaskFacts) TaskStep {
 		(!f.Outside || step.Action != ActionStartImplement) {
 		// Before what a budget says: raising one starts nothing here (#778).
 		return TaskStep{Action: ActionWait, Reason: ReasonFenceNotEnforced, Pause: step.Pause, Message: f.FenceHold}
+	}
+	if f.NoPrice != "" && (starts || step.Action == ActionResumeRun) {
+		// Before what a budget says too: it can't count these runs (#994). The
+		// list of model servers sends no event, so the Task looks again.
+		return TaskStep{Action: ActionWait, Reason: ReasonModelNotPriced, Pause: step.Pause, Recheck: true,
+			Message: notPricedMessage(f.NoPrice)}
 	}
 	// A resumed run spends like a new one: what the run cost so far counts.
 	if (starts || step.Action == ActionResumeRun) && f.BudgetMilliUSD > 0 && f.CostMilliUSD >= f.BudgetMilliUSD {
@@ -1772,6 +1787,10 @@ func triagedStep(f TaskFacts) TaskStep {
 // neither an error nor an outage.
 func planPushedStep(f TaskFacts) TaskStep {
 	if f.Run.Result.Commit == "" {
+		if why := f.Run.Result.Blocked; why != "" {
+			// An outside planner's blocked or nothing (#962): its words say why.
+			return roundFailed(f, "The planner stopped without a plan: "+why)
+		}
 		return roundFailed(f, "The planner's run pushed no plan")
 	}
 	return TaskStep{Action: ActionAwaitPlanCheck, Message: "The planner pushed " + short(f.Run.Result.Commit) +

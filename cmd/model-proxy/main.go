@@ -19,10 +19,12 @@ limitations under the License.
 // default, with the client's credential swapped for the one in a mounted
 // Secret directory, and answers /healthz and /readyz itself. A path under
 // /upstreams/<name>/ goes to the --named-upstream of that name, with that
-// upstream's key.
+// upstream's key, or to the server of that name in --servers-dir, the list
+// that people keep in the UI.
 //
 //	model-proxy [--listen :8080] [--upstream https://api.anthropic.com] [--credentials-dir DIR] [--drain 5s]
 //	    [--named-upstream openai=https://api.openai.com/v1,key=OPENAI_API_KEY]...
+//	    [--servers-dir DIR] [--allow-private 192.168.1.0/24|ollama.models.svc]...
 package main
 
 import (
@@ -67,6 +69,16 @@ func (n *namedUpstreams) Set(spec string) error {
 	return nil
 }
 
+// allowPrivate collects the --allow-private flags.
+type allowPrivate []string
+
+func (a *allowPrivate) String() string { return strings.Join(*a, ",") }
+
+func (a *allowPrivate) Set(value string) error {
+	*a = append(*a, value)
+	return nil
+}
+
 func main() {
 	listen := flag.String("listen", ":8080", "Address to serve on")
 	upstream := flag.String("upstream", "https://api.anthropic.com",
@@ -77,6 +89,13 @@ func main() {
 		"auth is a bearer key, neither is an upstream that takes none. Repeatable.")
 	dir := flag.String("credentials-dir", "/etc/model-proxy/credentials",
 		"The mounted Secret directory holding "+modelproxy.OAuthTokenKey+" or "+modelproxy.APIKeyKey)
+	serversDir := flag.String("servers-dir", "",
+		"The mounted ConfigMap directory with the list of model servers, a file of JSON each: "+
+			"{\"url\": ..., \"auth\": ..., \"price\": ...}. None: no list")
+	var private allowPrivate
+	flag.Var(&private, "allow-private", "Private addresses a server of the list may have: an address, a range such as "+
+		"192.168.1.0/24, a host's name such as ollama.models.svc, or *. and the end of one. Repeatable. None: "+
+		"servers on the internet alone. This machine, the cloud's metadata and the cluster's API stay refused.")
 	drain := flag.Duration("drain", 5*time.Second,
 		"How long a stop keeps serving with /readyz failing before the listener closes, "+
 			"so the Service's endpoints drop the pod first")
@@ -97,6 +116,20 @@ func main() {
 	if err != nil {
 		log.Error("Invalid --named-upstream", "error", err)
 		os.Exit(2)
+	}
+	if *serversDir != "" {
+		// Kubernetes sets the variable in every pod.
+		reach, err := modelproxy.NewReach(private, os.Getenv("KUBERNETES_SERVICE_HOST"))
+		if err != nil {
+			log.Error("Invalid --allow-private", "error", err)
+			os.Exit(2)
+		}
+		taken := make([]string, 0, len(named))
+		for _, up := range named {
+			taken = append(taken, up.Name)
+		}
+		log.Info("Reading the list of model servers", "dir", *serversDir, "allowPrivate", private.String())
+		proxy.WithServers(modelproxy.NewServerList(*serversDir, taken, log), reach)
 	}
 	server := &http.Server{
 		Addr:    *listen,

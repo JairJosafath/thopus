@@ -14,15 +14,18 @@ import {
   strangers,
   type PlanStage,
 } from './planOutside'
+import { plannerLost } from './problem'
 import { appStory, planStory } from './story'
 
 const NOW = Date.parse('2026-06-01T12:00:00Z')
 const plan = (stage?: DemoPlanStage) => demoPlan(NOW, 'webshop', 'https://git.example.com', stage)
-const SOURCES = import.meta.glob<string>('../../../internal/controller/problem_{proposal,round}.go', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-})
+const SOURCES = import.meta.glob<string>(
+  [
+    '../../../internal/controller/{problem_proposal,problem_round,problem_outside,agent_external}.go',
+    '../../../internal/model/{external,outside_run}.go',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+)
 const go = (file: string) => SOURCES[`../../../internal/controller/${file}`]
 
 describe('how far a plan outside is (#962)', () => {
@@ -275,6 +278,36 @@ describe('a planner that is lost (#962)', () => {
     expect(app.setupFault).toBe(false)
     expect(app).toMatchObject({ now: 'Nobody can plan round 1.', next: 'Let another agent plan.', yours: true })
     expect(own.map((d) => [d.kind, d.title])).toEqual([['planReview', 'Nobody can plan wish-lists']])
+  })
+
+  // The operator's own sentences and reasons, so that one that changes is changed here too.
+  it('knows every sentence by which the operator refuses a planner outside', () => {
+    const model = SOURCES['../../../internal/model/external.go']
+    const refusals = (text: string) => [...text.matchAll(/"(Agent %s (?:is|has|plans)[^"]*)"/g)].map((m) => m[1])
+    const connectable = /func notConnectable[\s\S]*?\n}\n/.exec(go('agent_external.go'))![0]
+    const run = /func ExternalRun[\s\S]*?\n}\n/.exec(model)![0]
+    const all = [connectable, run, go('problem_outside.go')].map(refusals)
+    expect(all.map((l) => l.length)).toEqual([2, 3, 1])
+    for (const sentence of all.flat()) {
+      const message = sentence.replaceAll('%s', 'my-ai')
+      expect([message, plannerLost([{ type: 'NeedsInput', status: 'True', reason: 'NeedsInput', message }])]).toEqual([
+        message,
+        'my-ai',
+      ])
+    }
+  })
+
+  it('knows every reason by which the operator refuses an account', () => {
+    const reasons = [
+      ...SOURCES['../../../internal/model/outside_run.go'].matchAll(/Reason(?:Account|CINot)\w+\s*= "(\w+)"/g),
+    ].map((m) => m[1])
+    expect(reasons.length).toBeGreaterThan(6)
+    for (const reason of reasons) {
+      const { agent, problem, task } = plan('offered')
+      task.status!.conditions![0].reason = reason
+      const stage = outsidePlan(problem, [task], [agent])?.stage
+      expect([reason, stage]).toEqual([reason, reason === 'AccountNotInvited' ? 'invited' : 'refused'])
+    }
   })
 
   it('leaves what whoever runs thopus must mend a setup fault', () => {

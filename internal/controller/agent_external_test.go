@@ -291,7 +291,7 @@ var _ = Describe("Where an external Agent may stand", func() {
 			}, model.ReasonExternalNotAllowed, "no Crew of Unit orders-api names it as its implementer"),
 	)
 
-	It("stops a Plan Task whose external planner lists the role, until one is built (#962)", func() {
+	It("stops a Plan Task whose external planner the Problem does not name (#962)", func() {
 		ns := newProjectNamespace()
 		mustCreate(externalAgentNamed(ns, "your-ai", factoryv1beta1.ExternalPlanner))
 		mustCreate(newProblem(ns, "shop"))
@@ -305,7 +305,7 @@ var _ = Describe("Where an external Agent may stand", func() {
 			cond := condition(getTask(g, ns, task.Name).Status.Conditions, ConditionProgressing)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Reason).To(Equal(model.ReasonExternalNotAllowed))
-			g.Expect(cond.Message).To(ContainSubstring("a planner always runs in the cluster"))
+			g.Expect(cond.Message).To(ContainSubstring("has another planner now"))
 		}).Should(Succeed())
 	})
 

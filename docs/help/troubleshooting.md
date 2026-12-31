@@ -86,6 +86,7 @@ The page of the work has its reason. You find it under *Work in progress*.
 | `OverBudget` | The limit for one attempt is reached. [Raise it](../advanced/crew.md#limits), or split the issue |
 | `OverDailyBudget` | Wait until 00:00 UTC, or raise the budget in the app's *Settings* |
 | `OverProjectDailyBudget` | The same, for [the project's budget](../operate/cost.md#limit-the-day-of-a-whole-project) |
+| `ModelNotPriced` | Give the model server [a price](../advanced/agents.md#give-a-model-a-price), 0 when it costs nothing |
 | `FenceNotEnforced` | You hold agents until the cluster [enforces the fence](../concepts/fence.md#how-thopus-checks-it). Repair the network plugin |
 | `AgentUnavailable` | A usage limit, an overload or a refused credential: see [Agents and models](#agents-and-models) |
 | `WaitingForEnvironment` | A taken one frees itself. Missing: add it or drop the `env/` label. Spent: wait until tomorrow. Refused: [repair its key](../advanced/test-environments.md#when-it-doesnt-work) |

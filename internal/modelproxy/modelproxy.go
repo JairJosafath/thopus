@@ -18,7 +18,9 @@ limitations under the License.
 // keys out of agent sandboxes. It forwards a request to its upstream, drops
 // every credential the client sent and adds the factory's, which it reads
 // from a mounted Secret directory. A path under /upstreams/<name>/ goes to
-// the upstream of that name, with that upstream's key; every other path
+// the upstream of that name, with that upstream's key: one of the install's,
+// or a server of the list that people keep in the UI (ServerList), which it
+// reaches only where the install lets it (Reach). Every other path
 // goes to the default one, Claude's. It reads a key file again whenever the
 // file changes, so a rotated Secret reaches the next request without a
 // restart. It never logs a header.
@@ -81,6 +83,9 @@ type Upstream struct {
 	Auth string
 	// Key is the key's file in the credentials directory; empty with AuthNone.
 	Key string
+	// listed means it is a server of the list (ServerList), which goes only
+	// where Reach lets it.
+	listed bool
 }
 
 var (
@@ -124,9 +129,9 @@ func ParseUpstream(spec string) (Upstream, error) {
 	}
 	header, named := strings.CutPrefix(up.Auth, AuthHeaderPrefix)
 	switch {
-	case named && !httpguts.ValidHeaderFieldName(header):
+	case named && !knownAuth(up.Auth):
 		return Upstream{}, fmt.Errorf("upstream %s: %q is not a header's name", name, header)
-	case !named && up.Auth != AuthBearer && up.Auth != AuthNone:
+	case !knownAuth(up.Auth):
 		return Upstream{}, fmt.Errorf("upstream %s: auth=%s: want %s, %s<Header> or %s", name, up.Auth,
 			AuthBearer, AuthHeaderPrefix, AuthNone)
 	case up.Auth == AuthNone && up.Key != "":
@@ -136,6 +141,12 @@ func ParseUpstream(spec string) (Upstream, error) {
 			name, up.Auth)
 	}
 	return up, nil
+}
+
+// knownAuth reports whether auth is a way an upstream takes its key.
+func knownAuth(auth string) bool {
+	header, named := strings.CutPrefix(auth, AuthHeaderPrefix)
+	return auth == AuthBearer || auth == AuthNone || named && httpguts.ValidHeaderFieldName(header)
 }
 
 // credentialHeaders are the headers a client's key can come in, whatever
@@ -154,6 +165,7 @@ var credentialHeaders = []string{"Authorization", "X-Api-Key", "X-Goog-Api-Key",
 type Proxy struct {
 	upstream *url.URL
 	named    map[string]Upstream
+	servers  *ServerList // nil without a list
 	dir      string
 	log      *slog.Logger
 	proxy    *httputil.ReverseProxy
@@ -215,6 +227,35 @@ func NewWithUpstreams(upstream *url.URL, named []Upstream, credentialsDir string
 	return p, nil
 }
 
+// WithServers adds the servers of list under NamedPrefix, where reach lets
+// them be. An upstream of NewWithUpstreams wins over one of the same name.
+func (p *Proxy) WithServers(list *ServerList, reach *Reach) *Proxy {
+	p.servers = list
+	p.proxy.Transport = byUpstream{own: http.DefaultTransport, listed: reach.transport()}
+	return p
+}
+
+// lookup returns the upstream called name; when there is none it answers the
+// request.
+func (p *Proxy) lookup(w http.ResponseWriter, name string) (Upstream, bool) {
+	if up, ok := p.named[name]; ok {
+		return up, true
+	}
+	server, listed := p.servers.Get(name)
+	switch {
+	case !listed:
+		// Nothing is forwarded: not to the default upstream either, which
+		// would get another vendor's request.
+		http.Error(w, fmt.Sprintf("The model proxy has no upstream named %q.", name), http.StatusNotFound)
+	case server == nil:
+		http.Error(w, fmt.Sprintf("The model proxy can't read the entry of model server %s.", name),
+			http.StatusServiceUnavailable)
+	default:
+		return server.upstream(), true
+	}
+	return Upstream{}, false
+}
+
 // ServeHTTP answers the probes and forwards the rest with the credential.
 func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/healthz" {
@@ -230,17 +271,15 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// says within a probe period that the token arrived, not only on the
 		// first request a sandbox sends (#1627).
 		p.credential()
+		p.servers.Refresh()
 		_, _ = io.WriteString(w, "ok\n")
 		return
 	}
 	var credential keyValue
 	if rest, named := strings.CutPrefix(r.URL.Path, NamedPrefix); named {
 		name, _, _ := strings.Cut(rest, "/")
-		up, ok := p.named[name]
+		up, ok := p.lookup(w, name)
 		if !ok {
-			// Nothing is forwarded: not to the default upstream either, which
-			// would get another vendor's request.
-			http.Error(w, fmt.Sprintf("The model proxy has no upstream named %q.", name), http.StatusNotFound)
 			return
 		}
 		credential = keyValue{named: &up}
@@ -321,6 +360,10 @@ func (p *Proxy) upstreamFailed(w http.ResponseWriter, r *http.Request, err error
 		return
 	}
 	p.log.Error("Upstream request failed", "method", r.Method, "path", r.URL.Path, "error", err)
+	if refused, ok := errors.AsType[errRefused](err); ok {
+		http.Error(w, "The model proxy doesn't go to this model server. "+refused.says(), http.StatusBadGateway)
+		return
+	}
 	w.WriteHeader(http.StatusBadGateway)
 }
 
@@ -383,8 +426,7 @@ func (p *Proxy) read(name string) string {
 		return ""
 	}
 	f, ok := p.files[name]
-	unchanged := ok && os.SameFile(f.info, info) &&
-		f.info.ModTime().Equal(info.ModTime()) && f.info.Size() == info.Size()
+	unchanged := ok && sameFile(f.info, info)
 	if unchanged && !f.failed {
 		return f.value
 	}

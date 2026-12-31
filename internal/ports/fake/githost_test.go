@@ -62,6 +62,7 @@ func TestGitHostContract(t *testing.T) {
 			g.SetRelease(repo.Owner, repo.Name, tag, body, fake.ReleaseFile{Name: asset, Data: []byte(content)})
 		},
 		Accounts: fakeAccounts(g),
+		RunsCI:   func(_ *testing.T, repo ports.Repository) bool { return g.RunsCI(repo.Owner, repo.Name) },
 	})
 }
 
