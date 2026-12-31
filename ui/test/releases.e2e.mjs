@@ -232,6 +232,8 @@ describe('An app’s releases on GitHub (#1046)', () => {
     app.spec.releases[0].github.repository = 'acme/other'
     app.metadata.generation = 2
     api.modify('problems', app)
+    // Its page has read the change (#1052): the form still holds to what it was opened with.
+    await entry(one, 'web, to acme/other').waitFor()
     const token = made()
     const before = api.secrets.size
     await field(one, 'Token').fill(token)

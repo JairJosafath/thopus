@@ -280,6 +280,29 @@ describe('removing an app and a project (#994)', () => {
     assert.ok(api.get('problems', 'late', 'shop') && api.spaces.has('shop'))
   })
 
+  it('removes no project with an app that came while the form was open (#1052)', async () => {
+    const page = await open(SECTION)
+    await button(page, 'Remove The shop').click()
+    await text(page, /Its app, with all parts: Tool library\./)
+    add('problems', 'shop', 'late', { displayName: 'Late idea' })
+    // The page has read it, and the form still says what the person read.
+    await row(page, /^late/).waitFor()
+    await text(page, /Its app, with all parts: Tool library\./)
+    await page.getByLabel('Type shop to remove it').fill('shop')
+    await send(page)
+    await page.getByRole('alert').filter({ hasText: 'Somebody made the app Late idea here meanwhile' }).waitFor()
+    assert.equal(api.get('projects', 'shop', 'shop').metadata.annotations, undefined)
+    assert.deepEqual(deleted(), [])
+
+    // Opened again it names both, and a yes to that takes both.
+    await button(page, 'Cancel').click()
+    await button(page, 'Remove The shop').click()
+    await text(page, /Its 2 apps, with all parts: .*Late idea/)
+    await page.getByLabel('Type shop to remove it').fill('shop')
+    await send(page)
+    await until(() => deleted().length === 2)
+  })
+
   it('says after a refusal what is there, and tries again', async () => {
     const page = await open(SECTION)
     await button(page, 'Remove The shop').click()

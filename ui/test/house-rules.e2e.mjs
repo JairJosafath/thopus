@@ -229,6 +229,8 @@ describe('the house rules of a project (#994)', () => {
     await field.licence(one).selectOption({ label: 'ISC' })
     await button(one, 'Save').click()
     await saved(one)
+    // Its page has read the change (#1052): the form still holds to what it was opened with.
+    await rules(two).getByText('ISC').waitFor()
     await field.licence(two).selectOption({ label: 'MIT' })
     await button(two, 'Save').click()
     await two.getByRole('alert').filter({ hasText: 'Somebody changed the licence while this was open' }).waitFor()

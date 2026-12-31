@@ -33,7 +33,8 @@ import { useOpenForm } from './useOpenForm'
 import type { SettingsAccess } from './useSettings'
 
 type Budget = { act: 'project'; project: Project } | { act: 'app'; app: Problem }
-type Open = Budget | { act: 'remove'; project: Project }
+/** A removal holds the apps that were there when it opened: a yes counts for what the person read, not for one that came since. */
+type Open = Budget | { act: 'remove'; project: Project; apps: Problem[] }
 
 /** Whole dollars, or null for an empty field; anything else is refused here, so that it can't read as no limit. */
 function dollarsOf({ budget }: Values): number | null {
@@ -128,7 +129,11 @@ export function ProjectsSection({
                           <span className="visually-hidden"> of {r.title}</span>
                         </Button>
                         {kept ? null : (
-                          <Button variant="ghost" size="s" onClick={() => openForm({ act: 'remove', project: p })}>
+                          <Button
+                            variant="ghost"
+                            size="s"
+                            onClick={() => openForm({ act: 'remove', project: p, apps: appsOf(p) })}
+                          >
                             Remove<span className="visually-hidden"> {r.title}</span>
                           </Button>
                         )}
@@ -207,7 +212,7 @@ export function ProjectsSection({
           apps={appsOf(p)}
           units={data.units}
           access={access}
-          onAgain={() => openForm({ act: 'remove', project: p })}
+          onAgain={() => openForm({ act: 'remove', project: p, apps: appsOf(p) })}
           onKept={close}
         />
       ))}
@@ -226,10 +231,10 @@ export function ProjectsSection({
       ) : open?.act === 'remove' ? (
         <RemoveFacts
           key={`remove/${open.project.metadata.uid}`}
-          facts={removeProject(open.project, appsOf(open.project), data.units, data.tasks)}
+          facts={removeProject(open.project, open.apps, data.units, data.tasks)}
           name={open.project.metadata.name}
           send={async (typed) => {
-            await access.writer.removeProject(open.project, typed, appsOf(open.project))
+            await access.writer.removeProject(open.project, typed, open.apps)
           }}
           onClose={close}
         />

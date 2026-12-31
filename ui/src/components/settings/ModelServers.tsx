@@ -3,9 +3,9 @@
 // only ever sent to the address it was typed for, so a new address asks for it again.
 
 import { useContext, useRef, type ReactNode } from 'react'
-import type { KeyTrouble, ModelServer } from '../../k8s/modelServers'
+import type { KeyTrouble, ModelServer, ModelServerStore } from '../../k8s/modelServers'
 import { canSetKeys } from '../../k8s/session'
-import type { FactoryData } from '../../k8s/sources'
+import type { Agent } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { absoluteTime } from '../../model/format'
 import {
@@ -34,7 +34,12 @@ import { SettingForm, type SettingField, type Values } from './SettingForm'
 import type { ModelServersState } from './useModelServers'
 import { useOpenForm } from './useOpenForm'
 
-type Open = { act: 'add' } | { act: 'change' | 'remove'; server: ModelServer } | { act: 'forget'; name: string }
+type Open =
+  | { act: 'add' }
+  | { act: 'change'; server: ModelServer }
+  /** `users` are the agents that used it when the form opened: a yes counts for those, not for one that chose it since. */
+  | { act: 'remove'; server: ModelServer; users: Agent[] }
+  | { act: 'forget'; name: string }
 
 const TROUBLE: Record<KeyTrouble, string> = {
   key: 'The key was not stored, so agents get no answer from this server yet: press Change and type it again.',
@@ -116,7 +121,7 @@ export function ModelServersSection({
                       <Button variant="secondary" size="s" onClick={() => show({ act: 'change', server: s })}>
                         Change<span className="visually-hidden"> {s.name}</span>
                       </Button>
-                      <Button variant="ghost" size="s" onClick={() => show({ act: 'remove', server: s })}>
+                      <Button variant="ghost" size="s" onClick={() => show({ act: 'remove', server: s, users })}>
                         Remove<span className="visually-hidden"> {s.name}</span>
                       </Button>
                     </span>
@@ -201,8 +206,8 @@ export function ModelServersSection({
         <RemoveServer
           key={`remove/${open.server.name}`}
           server={open.server}
-          data={data}
-          state={servers}
+          users={open.users}
+          store={store}
           onDone={saved}
           onCancel={() => close()}
         />
@@ -243,19 +248,18 @@ function KeyState({ server, takesKeys, me }: { server: ModelServer; takesKeys: b
 
 function RemoveServer({
   server,
-  data,
-  state,
+  users,
+  store,
   onDone,
   onCancel,
 }: {
   server: ModelServer
-  data: FactoryData
-  state: ModelServersState
+  /** The agents that used it when the form opened. */
+  users: Agent[]
+  store: ModelServerStore
   onDone: (said: string) => void
   onCancel: () => void
 }) {
-  const { store, list } = state
-  const users = list && isTaken(server.name, list) ? [] : usersOf(server.name, data.agents)
   const { title, facts, sendLabel, sendingLabel, done } = removeServer(
     server,
     users.map((a) => a.spec.displayName || a.metadata.name),
