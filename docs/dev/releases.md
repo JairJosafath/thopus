@@ -1,13 +1,14 @@
 # Releases
 
-When thopus is released, which number a release gets and what may not go out. An owner's session cuts
-each one ([Governance](../../GOVERNANCE.md#what-agents-decide)).
+When thopus is released, which number a release gets and what may not go out. The owner cuts each one with
+a button, or an owner's session with one command ([Governance](../../GOVERNANCE.md#what-agents-decide)).
 
 | To | Go to |
 | --- | --- |
 | decide whether to release | [When](#when), [Which number](#which-number), [What waits](#what-waits) |
 | publish the factory's numbers | [The numbers](#the-numbers) |
 | release | [Cut a release](#cut-a-release) |
+| go on after a release that stopped halfway | [When it stops halfway](#when-it-stops-halfway) |
 | see why *Release* failed | [What the tag starts](#what-the-tag-starts), [The GHCR packages](#the-ghcr-packages) |
 | see whether a release installs | [Check a release](#check-a-release) |
 
@@ -79,7 +80,61 @@ page from `docs/results/<tag>.json`, and the checks fail when they differ.
 
 ## Cut a release
 
-An owner's session cuts a release with one command
+There are two ways. Both end in a tag `vX.Y.Z` on a commit of main that names the version, and *Release* on
+that tag.
+
+| | Who | From |
+| --- | --- | --- |
+| [The button](#the-button) | the owner alone | GitHub's page, a phone's too |
+| [A tag pushed by hand](#a-tag-pushed-by-hand) | the owner, or a session of theirs | a computer |
+
+### The button
+
+1. **Main names the version.** Merge a pull request with what `hack/release.sh --bump X.Y.Z` changes. An
+   agent may make it.
+2. **Press.** On GitHub: *Actions*, *Cut a release*, *Run workflow*. Leave the branch on `main`, type the
+   version that main names, such as `0.35.0`, and press *Run workflow*.
+
+The workflow (`.github/workflows/cut-release.yml`, `hack/cut-release.sh`) tags the commit that was main's
+newest at the press, and starts *Release* on the tag. It does nothing when:
+
+- someone other than the repository's owner pressed it, or re-ran it, or it runs on another branch;
+- the typed version isn't the one main names (`hack/release.sh --check`), so a press by mistake is harmless;
+- the version is released, or its tag is there and *Release* ran for it;
+- main isn't green: for each workflow that runs on a push to main, its newest run up to that commit must
+  have succeeded. *On GitHub* doesn't count, as after a bump it waits for this very release.
+
+**Agents never start it**, nor *Release*, whatever token they hold. **What the check of who pressed can't
+tell:** GitHub names the account, not the person. A token of the owner's counts as the owner, so an agent
+that holds one would pass. The check also doesn't hold back someone who may write to the repository: they
+could push the tag itself. It guards against a mistake.
+
+It needs no secret: the run's own token makes the tag. Such a tag starts no workflow, so the button starts
+*Release* on it, as *Run workflow* with the tag would. The version, the checks, the signatures' identity
+(`release.yml@refs/tags/vX.Y.Z`) and what is published are the same as for a pushed tag. *Docs* waits for a
+pushed tag's *Release*, so a started one starts *Docs* itself, last. In a fork that an organization owns nobody
+is the owner, so the button does nothing there; push the tag by hand.
+
+### When it stops halfway
+
+A tag never moves, and nothing here deletes one.
+
+| What you see | What to do |
+| --- | --- |
+| *Cut a release* failed, and there is no tag | Read its message, and press again once that is solved |
+| The tag is there, and *Release* never ran for it | Press again with the same version. It starts *Release* on the tag where it is, also when main has moved on |
+| *Release* failed by chance: the network, a full disk, a denied push | Open that run, *Re-run failed jobs* |
+| *Release* failed because of the code | Fix main, name the next patch there, and press for that one. The next notes carry what the failed tag did |
+| *Release* published, and *Start Docs* failed | Open that run, *Re-run failed jobs*, or run *Docs* on main |
+
+If main names a later version by the time you press again, the version of the halfway tag no longer passes.
+Release the later one, or start *Release* yourself: *Actions*, *Release*, *Run workflow*, with the tag in
+place of the branch. *Release* refuses a start on a branch, on a tag that is released, and by anyone but the
+owner and the button.
+
+### A tag pushed by hand
+
+An owner's session can cut a release with one command
 ([GOVERNANCE.md](../../GOVERNANCE.md), "What agents decide"):
 `hack/release.sh minor`, `patch` or `X.Y.Z`. From origin/main, in a worktree
 of its own, it names the version in `dist/chart/Chart.yaml` and in
@@ -103,12 +158,13 @@ ask for (#896):
 | Where | They ask for |
 | --- | --- |
 | The bump's pull request | The newest published release. A warning on the run says that the new one was **not** tested |
-| Main, at the bump's merge | The new release. *On GitHub* waits for *Release* to publish it, up to two hours, and fails if it doesn't |
+| Main, at the bump's merge | The new release. *On GitHub* waits for *Release* to publish it, up to two hours, and fails if it doesn't. The button doesn't wait for it |
 | Any other pull request or push, the schedule, a run by hand | The release the commit names, published or not |
 
 - **What is a bump?** A pull request whose chart version is above its base's and has neither a published release
   nor a tag. A tag without a release is one whose *Release* failed, so the checks fail on it.
-- **Release took longer than two hours?** Main's *On GitHub* is red. Once the release is out, re-run it.
+- **Release took longer than two hours, or the button was pressed later?** Main's *On GitHub* is red. Once the
+  release is out, re-run it.
 - **Another pull request in that hour?** It asks for the new release, so it can fail until that is published.
   Re-run it then.
 
@@ -122,7 +178,8 @@ first release (#1963).
 
 ## What the tag starts
 
-A pushed `vX.Y.Z` tag runs the *Release* workflow. Its first job, *Full
+A pushed `vX.Y.Z` tag runs the *Release* workflow, and [the button](#the-button) starts it on the tag it
+made. Its first job, *Full
 check*, runs `make check FORCE=1` (every step, on every package, past every
 cache), `make check-generated` and `make test-gitea`, whatever the weekly full
 check of main said (#127, #886): a tag whose full check fails is not a

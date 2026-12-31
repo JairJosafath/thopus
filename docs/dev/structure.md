@@ -91,6 +91,7 @@ hack/parts/                        Says for each part of a plan what is installe
 hack/baseline/                     Runs the planner on the same eleven ideas and scores the plans, to compare one step with the next (#820); its README.md, ideas and saved results
 hack/reader/                       Has the planning round's fresh reader read examples with known mistakes and counts what it finds (#809); its README.md, examples and saved results
 hack/on-github.sh                  What the jobs of the On GitHub workflow do between a rendered workflow's own steps (docs/dev/testenv.md)
+hack/cut-release.sh                What the workflow Cut a release checks and does: the owner's button that tags main and starts Release (docs/dev/releases.md)
 hack/release-to-test.sh            Which published release On GitHub and Quickstart ask for, on a release's bump too (docs/dev/releases.md)
 hack/job-action/                   Makes a job of a rendered GitHub workflow an action, so GitHub's runner runs the file's own steps
 hack/github-standin/               The fake GitHub of the adapter's tests as an Enterprise Server for one job, so a release run makes no release
