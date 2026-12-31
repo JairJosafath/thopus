@@ -19,6 +19,7 @@ import {
   type GitProvider,
   type K8sObject,
   type Project,
+  type AlertSource,
   type Scorer,
   type Session,
   type Standard,
@@ -422,6 +423,8 @@ export interface FactoryData {
   gitProviders: GitProvider[]
   /** Whose judge an agent is, for its removal in Settings. Optional: may stay empty. */
   scorers: Scorer[]
+  /** The tools whose alerts each project takes, for Settings. Optional: may stay empty. */
+  alertSources: AlertSource[]
 }
 
 export function emptyFactory(): FactoryData {
@@ -437,6 +440,7 @@ export function emptyFactory(): FactoryData {
     deployTargets: [],
     gitProviders: [],
     scorers: [],
+    alertSources: [],
   }
 }
 
@@ -471,6 +475,13 @@ export class LiveFactorySource extends WatchingSource<FactoryData> {
         },
         // Optional: without them the server still refuses to remove a Scorer's judge (settings-remove.mjs).
         { what: 'Scorers', watcher: watcher(api, RESOURCES.scorers), optional: true, resource: RESOURCES.scorers },
+        // Optional, so a cluster without the kind, or a UI not let read it, shows the rest.
+        {
+          what: 'alerts',
+          watcher: watcher(api, RESOURCES.alertSources),
+          optional: true,
+          resource: RESOURCES.alertSources,
+        },
       ],
       emptyFactory(),
     )
@@ -489,6 +500,7 @@ export class LiveFactorySource extends WatchingSource<FactoryData> {
       deployTargets: this.items<DeployTarget>(8),
       gitProviders: this.items<GitProvider>(9),
       scorers: this.items<Scorer>(10),
+      alertSources: this.items<AlertSource>(11),
     }
   }
 }

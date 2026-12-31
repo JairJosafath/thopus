@@ -456,6 +456,48 @@
 }
 
 /* What stops, is lost and stays, before an entry is removed, and what still uses it (#983). */
+.settings-received {
+  margin: var(--space-4) 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.settings-needs ul {
+  margin: 0;
+  padding-left: var(--space-16);
+}
+
+.settings-set-up {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+}
+
+/* A wide line or block scrolls in its own box, and widens no card. */
+.settings-set-up > *,
+.settings-needs > *,
+.settings-copied {
+  min-width: 0;
+}
+
+.settings-set-up .field-hint,
+.settings-set-up .settings-commands,
+.settings-set-up .panel-text {
+  margin: 0;
+}
+
+.settings-copied {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* Whole on a phone too: what is copied by hand is seen to its end. */
+.settings-copied .command-line code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .settings-removal {
   display: grid;
   gap: var(--space-12);

@@ -27,6 +27,7 @@ const JOBS = {
 /** What each kind of entry can be used by: the lists usesOf() reads. */
 export const USED_BY = {
   chats: [],
+  alerts: [],
   environments: ['units'],
   'git-hosts': ['problems', 'units'],
   agents: ['problems', 'crews', 'benchmarks', 'scorers', 'tasks'],

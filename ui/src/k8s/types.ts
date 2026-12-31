@@ -690,6 +690,35 @@ export interface Chat extends K8sObject {
   }
 }
 
+/** The tools an AlertSource listens to; generic is anything that posts JSON. */
+export type AlertTool = 'alertmanager' | 'sentry' | 'generic'
+
+/** A tool whose alerts a project takes: each new alert files one issue in the repository of its part (docs/design.md, Alerts). */
+export interface AlertSource extends K8sObject {
+  spec: {
+    type: AlertTool
+    secretRef: LocalRef
+    /** What a person writes by hand: Settings has no form for the rest and leaves it as it is. */
+    unitLabel?: string
+    namespaceLabel?: string
+    routes?: { unit: string; namespace?: string; project?: string }[]
+    commentInterval?: string
+    dailyLimit?: number
+  }
+  status?: {
+    /** Ready, as Receiving, SecretMissing or ReceiverOff. */
+    conditions?: Condition[]
+    /** Where the tool sends inside the cluster; the address outside is the UI's to know (UI_ALERTS_URL). */
+    url?: string
+    deliveries?: number
+    lastDeliveryTime?: string
+    /** Alerts that named no known part, and deliveries that could not be read. */
+    unmatched?: { count?: number; lastTime?: string; message?: string }
+    unread?: { count?: number; lastTime?: string }
+    alerts?: { key: string; unit?: string; name?: string; issue?: number; resolved?: boolean; filedAt?: string }[]
+  }
+}
+
 /** Plural resource names, as used in API paths. */
 export const RESOURCES = {
   projects: 'projects',
@@ -712,6 +741,7 @@ export const RESOURCES = {
   benchmarks: 'benchmarks',
   scorers: 'scorers',
   testEnvironments: 'testenvironments',
+  alertSources: 'alertsources',
 } as const
 
 /** API path of a factory.thopus.io resource, in one namespace or across all of them. */

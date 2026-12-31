@@ -296,6 +296,7 @@ describe('Kubernetes only in Advanced mode (#572)', () => {
       ['git', ['Connect a Git host']],
       ['environments', ['Add an environment', 'Change prod', 'Replace the token of prod', 'Change the place of prod']],
       ['chat', ['Change my entry', 'How often news comes', 'Replace the token of']],
+      ['alerts', ['Connect a tool', 'How to set it up', 'Make a new word', 'Disconnect']],
       ['agents', ['Add an agent', 'Change claude-reviewer']],
     ])
       for (const form of forms) {

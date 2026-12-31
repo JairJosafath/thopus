@@ -18,7 +18,6 @@
 
 import { isDeepStrictEqual } from 'node:util'
 import { invalid, isObject, matching, oneOf, read, Refused, statusOf } from './settings-read.mjs'
-import { REMOVING } from './settings-remove-project.mjs'
 import { text } from './settings-remove.mjs'
 
 const API = '/apis/factory.thopus.io/v1beta1'
@@ -142,9 +141,9 @@ const TARGET = { uid: text, name: text, seen: anything }
 
 /**
  * The routes. `request` reads as the UI and `write` writes as the person; `store` stores a key and has the entry
- * written, as settings.mjs does for every token; `mayChange` and `mayAct` ask for the two rights.
+ * written, as settings.mjs does for every token; `staying` refuses in a project that is being removed; `mayChange` and `mayAct` ask for the two rights.
  */
-export function createRequestRoutes({ request, write, answer, fail, log, store, mayChange, mayAct }) {
+export function createRequestRoutes({ request, write, answer, fail, log, store, staying, mayChange, mayAct }) {
   async function bothRights(as, namespace) {
     const [settings, apps] = await Promise.all([mayChange(as, namespace), mayAct(as, namespace)])
     if (settings && apps) return
@@ -172,19 +171,6 @@ export function createRequestRoutes({ request, write, answer, fail, log, store, 
     if (metadata.deletionTimestamp) throw new Refused(409, `${name} is being removed, so nothing was saved`)
     if (!spec.idea) throw new Refused(409, 'Nobody plans this app, so it takes no requests')
     return got.body
-  }
-
-  /** Refuses in a project that is being removed: the removal takes all of it, and a new key would only stay behind. */
-  async function staying(res, namespace) {
-    const got = await request(`${API}/namespaces/${namespace}/projects/${namespace}`)
-    if (got.status !== 200) {
-      fail(res, 'read', statusOf(got))
-      return false
-    }
-    const { deletionTimestamp, annotations } = got.body?.metadata ?? {}
-    if (deletionTimestamp || annotations?.[REMOVING])
-      throw new Refused(409, `${namespace} is being removed, so nothing was saved`)
-    return true
   }
 
   /**

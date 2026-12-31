@@ -21,6 +21,7 @@ export const SECTION_GUIDES: Record<Exclude<SettingsSection, 'setup'>, string> =
   git: guide('guides/git-hosts.md'),
   environments: guide('guides/deploys.md'),
   chat: guide('guides/matrix.md'),
+  alerts: guide('guides/alerts.md'),
   access: guide('operate/access.md'),
 }
 export const OUTSIDE_AGENTS_GUIDE = guide('guides/external-agents.md')

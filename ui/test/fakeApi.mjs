@@ -65,6 +65,10 @@ const REFUSE = {
       ? undefined
       : `Problem.factory.thopus.io "${obj.metadata.name}" is invalid: spec.releases[${i}].requests: Invalid value: "object": requests need authors or teams unless mode is Off`
   },
+  alertsources: (obj) =>
+    !['alertmanager', 'sentry', 'generic'].includes(obj.spec?.type) || !obj.spec.secretRef?.name
+      ? `AlertSource.factory.thopus.io "${obj.metadata.name}" is invalid: spec needs a type and a secretRef`
+      : undefined,
   agents: (obj) => {
     const { harness, external, model, approach } = obj.spec ?? {}
     if ((harness === 'external') !== Boolean(external)) return 'external is set exactly when harness is external'
@@ -162,6 +166,9 @@ function managed(obj, old, manager) {
 /** What the settings' policies refuse of a person's write, who `may` change settings there or not, as their message, or undefined. */
 function settingsPolicy(plural, obj, old, as, may) {
   if (plural === 'agents') return agentPolicy(obj, old, as)
+  // RBAC, as the operator's RoleBinding gives it, and the CRD's rule that a type stays.
+  if (plural === 'alertsources' && !may) return `User "${as}" cannot write resource "alertsources"`
+  if (plural === 'alertsources' && old && old.spec.type !== obj.spec.type) return 'type is immutable'
   if (plural === 'problems') {
     // config/policy/settings_approval_policy.yaml
     const approval = (problem) => goJson(problem?.spec.crewDefaults?.approval ?? [])
@@ -465,7 +472,7 @@ export function fakeApi(namespace) {
     const space = plural === 'namespaces'
     const may = [
       ...['agents', 'chats', 'deploytargets', 'gitproviders', 'namespaces'],
-      ...['problems', 'units', 'testenvironments'],
+      ...['problems', 'units', 'testenvironments', 'alertsources'],
     ]
     if (!as || !mayIn(as, ns) || !may.includes(plural))
       return status(res, 403, 'Forbidden', `User "${as}" cannot delete resource "${plural}"`)
@@ -559,6 +566,7 @@ export function fakeApi(namespace) {
     const created = req.method === 'POST'
     if (created && store.get(plural).has(`${ns}/${obj.metadata.name}`))
       return status(res, 409, 'AlreadyExists', `${plural} "${obj.metadata.name}" already exists`)
+    if (created) obj.metadata.uid ??= randomUUID()
     if (!dryRun) send(plural, created ? 'ADDED' : 'MODIFIED', put(plural, obj))
     res.writeHead(created ? 201 : 200, { 'content-type': 'application/json' })
     res.end(JSON.stringify(obj))

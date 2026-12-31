@@ -3,7 +3,7 @@
 // there is no button: the list names it, and goes as the page sees it go. The server looks again.
 
 import { usesOf, type UseLists } from '../../../settings-uses.mjs'
-import type { Agent, Chat, DeployTarget, GitProvider } from '../../k8s/types'
+import type { Agent, AlertSource, Chat, DeployTarget, GitProvider } from '../../k8s/types'
 import { usedAs, type Removal } from '../../model/removal'
 import { pageHref } from '../objects/links'
 import { FactsList } from './FactsList'
@@ -19,7 +19,7 @@ export function RemoveForm({
 }: {
   removal: Removal
   /** The one the person pressed at: its settings as they were go along. */
-  entry: Chat | DeployTarget | GitProvider | Agent
+  entry: Chat | AlertSource | DeployTarget | GitProvider | Agent
   data: UseLists
   access: SettingsAccess
   onClose: (said?: string) => void
