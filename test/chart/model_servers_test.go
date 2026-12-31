@@ -191,6 +191,7 @@ func TestModelServersAllowPrivate994(t *testing.T) {
 // that ui/test/model-servers.test.mjs holds the UI server's to, so the two
 // can't take an entry, or the name of its key, for something else (#994).
 func TestTheUIReadsAnEntryAsTheProxyDoes(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile("testdata/model-servers.json")
 	if err != nil {
 		t.Fatal(err)
@@ -209,6 +210,7 @@ func TestTheUIReadsAnEntryAsTheProxyDoes(t *testing.T) {
 	}
 	for _, c := range table {
 		t.Run(c.Why, func(t *testing.T) {
+			t.Parallel()
 			s, err := modelproxy.ParseServer(c.Name, []byte(c.Entry))
 			if (err != nil) != (c.Want == nil) {
 				t.Fatalf("got error %v, want an entry: %t", err, c.Want != nil)
