@@ -17,17 +17,14 @@
 // write changes one field of one source and leaves the rest as it is stored. The CRD judges the whole.
 
 import { isDeepStrictEqual } from 'node:util'
+import { createAppWrites } from './settings-app.mjs'
 import { invalid, isObject, matching, oneOf, read, Refused, statusOf } from './settings-read.mjs'
 import { text } from './settings-remove.mjs'
 
-const API = '/apis/factory.thopus.io/v1beta1'
 const SOURCES = '/spec/requestSources'
-const GENERATION = '/metadata/generation'
 
 /** The most sources an app has: the CRD's cap. */
 const MOST = 10
-/** How often a write of somebody else's in between is tried past. */
-const TRIES = 5
 
 const label = (pattern, message) => matching(pattern, 100, message)
 
@@ -140,64 +137,15 @@ const anything = (value) => value
 const TARGET = { uid: text, name: text, seen: anything }
 
 /**
- * The routes. `request` reads as the UI and `write` writes as the person; `store` stores a key and has the entry
- * written, as settings.mjs does for every token; `staying` refuses in a project that is being removed; `mayChange` and `mayAct` ask for the two rights.
+ * The routes. `store` stores a key and has the entry written, as settings.mjs does for every token; `staying` refuses
+ * in a project that is being removed; the rest is what the writes on an app take (settings-app.mjs).
  */
-export function createRequestRoutes({ request, write, answer, fail, log, store, staying, mayChange, mayAct }) {
-  async function bothRights(as, namespace) {
-    const [settings, apps] = await Promise.all([mayChange(as, namespace), mayAct(as, namespace)])
-    if (settings && apps) return
-    const why = settings
-      ? 'You may change the settings of this project, but not act on its apps'
-      : apps
-        ? 'You may act on the apps of this project, but not change its settings'
-        : 'You may neither change the settings of this project nor act on its apps'
-    throw new Refused(
-      403,
-      `${why}. Where requests come from takes both, so nothing was saved. Whoever installed thopus gives that right`,
-    )
-  }
-
-  /** The app as it is now, the one the page showed; undefined once the refusal is sent. */
-  async function current(res, { namespace, name, uid }) {
-    const got = await request(`${API}/namespaces/${namespace}/problems/${name}`)
-    if (got.status === 404) throw new Refused(404, `There is no app ${name} here any more`)
-    if (got.status !== 200 || !isObject(got.body?.spec) || !Number.isInteger(got.body.metadata?.generation)) {
-      fail(res, 'read', statusOf(got))
-      return undefined
-    }
-    const { metadata, spec } = got.body
-    if (metadata.uid !== uid) throw new Refused(409, `${name} is another app by now, so nothing was saved`)
-    if (metadata.deletionTimestamp) throw new Refused(409, `${name} is being removed, so nothing was saved`)
-    if (!spec.idea) throw new Refused(409, 'Nobody plans this app, so it takes no requests')
-    return got.body
-  }
-
-  /**
-   * Writes what `change` makes of the app's sources: the operations of a JSON patch, or a refusal thrown. Tests of
-   * the app's uid and generation go with it, so nothing lands in between unseen; when something did, `change`
-   * looks again. No test of a source itself is sent: the cluster never finds a text with & in it equal.
-   */
-  async function patch(app, change, as, { dryRun } = {}) {
-    const path = `${API}/namespaces/${app.metadata.namespace}/problems/${app.metadata.name}`
-    for (let [now, left] = [app, TRIES]; ; left--) {
-      const { uid, generation } = now.metadata
-      const body = [
-        { op: 'test', path: '/metadata/uid', value: uid },
-        { op: 'test', path: GENERATION, value: generation },
-        ...change(now.spec.requestSources ?? []),
-      ]
-      const got = await write('PATCH', path, body, as, { dryRun })
-      if (got.status !== 422 || left <= 1) return got
-      // A failed test and values the cluster refuses have the same answer: the generation tells them apart.
-      const again = await request(path)
-      if (again.status === 404) throw new Refused(404, `There is no app ${app.metadata.name} here any more`)
-      if (again.status !== 200 || !isObject(again.body?.spec)) return again
-      if (again.body.metadata.uid !== uid) throw new Refused(409, `${app.metadata.name} is another app by now`)
-      if (again.body.metadata.generation === generation) return got
-      now = again.body
-    }
-  }
+export function createRequestRoutes({ store, staying, ...api }) {
+  const { answer, fail, log } = api
+  const { bothRights, current, patchApp } = createAppWrites(api)
+  const UNPLANNED = 'it takes no requests'
+  /** `change` over the app's sources. */
+  const onSources = (change) => (spec) => change(spec.requestSources ?? [])
 
   /** The operations that add a source: a second one for the same team or project is refused in words. */
   const adds = (source) => (sources) => {
@@ -240,7 +188,7 @@ export function createRequestRoutes({ request, write, answer, fail, log, store, 
     const kinds = Object.fromEntries(Object.keys(TRACKERS).map((kind) => [kind, anything]))
     const given = read(body, 'a source of requests', { uid: text, credential: anything, ...kinds }, ['uid'])
     const { kind, at } = readPlace(given)
-    const app = await current(res, { namespace, name, uid: given.uid })
+    const app = await current(res, { namespace, name, uid: given.uid }, UNPLANNED)
     if (!app || !(await staying(res, namespace))) return
     const source = { name: nameFor(kind, at, app.spec.requestSources ?? []), [kind]: at, mode: 'Ask' }
     await store(res, {
@@ -252,13 +200,14 @@ export function createRequestRoutes({ request, write, answer, fail, log, store, 
       plan: keyOf(kind, token),
       given: given.credential,
       made: true,
-      entry: (credentialsSecretRef, options) => patch(app, adds({ ...source, credentialsSecretRef }), as, options),
+      entry: (credentialsSecretRef, options) =>
+        patchApp(app, onSources(adds({ ...source, credentialsSecretRef })), as, options),
     })
   }
 
   async function replaceKey(res, { namespace, name, as, body }, token) {
     const given = read(body, 'the new key', { ...TARGET, credential: anything }, ['uid', 'name', 'seen'])
-    const app = await current(res, { namespace, name, uid: given.uid })
+    const app = await current(res, { namespace, name, uid: given.uid }, UNPLANNED)
     if (!app || !(await staying(res, namespace))) return
     const sets = (credentialsSecretRef) =>
       onSource(given.name, given.seen, (_, path) => [
@@ -275,15 +224,15 @@ export function createRequestRoutes({ request, write, answer, fail, log, store, 
       what: `replace the ${kind} key of`,
       plan: keyOf(kind, token),
       given: given.credential,
-      entry: (credentialsSecretRef, options) => patch(app, sets(credentialsSecretRef), as, options),
+      entry: (credentialsSecretRef, options) => patchApp(app, onSources(sets(credentialsSecretRef)), as, options),
     })
   }
 
   /** A change that needs no key. */
   async function change(res, { namespace, name, as, uid }, what, ops) {
-    const app = await current(res, { namespace, name, uid })
+    const app = await current(res, { namespace, name, uid }, UNPLANNED)
     if (!app) return
-    const got = await patch(app, ops, as)
+    const got = await patchApp(app, onSources(ops), as)
     const said = `${what} Problem ${namespace}/${name} as ${as.user}`
     if (got.status !== 200) {
       const status = statusOf(got)
@@ -336,7 +285,7 @@ export function createRequestRoutes({ request, write, answer, fail, log, store, 
       return {
         method: 'POST',
         async run(res, at) {
-          await bothRights(at.as, at.namespace)
+          await bothRights(at.as, at.namespace, 'Where requests come from')
           return verbs[verb](res, at, token)
         },
       }

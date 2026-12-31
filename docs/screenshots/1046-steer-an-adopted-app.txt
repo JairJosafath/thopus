@@ -1,0 +1,70 @@
+Steer an app from a repository, and paste a release's token (#1046),
+docs/plans/done/steer-an-adopted-app.md
+
+What holds for the crew of an app from a repository, on envtest and the suite's Git host. The Problem's settings are
+changed after its Crew was made and works. Each spec runs under the generated RBAC role:
+
+  internal/controller/problem_adopt_test.go
+    holds its pause, budgets and parallel work for a Crew that works already (#1046)
+      paused: no Task of the next issue. Resumed: the Task comes
+      the day's budget is spent: the next issue's Task waits, OverDailyBudget, and no agent starts. A higher budget: it starts
+      the limit per attempt and the parallel work of the Problem are the Crew's
+
+Where a pasted token goes:
+
+  internal/controller/crew_publish_test.go
+    publishes with a token pasted for GitHub, and never sends one pasted for another address (#1046)
+  internal/controller/problem_requests_test.go
+    sends a token that was pasted for another address nowhere (#1046)
+  internal/model/stored_token_test.go
+
+What the UI's server writes, and that it never says the token, against an API that imitates the cluster:
+
+  $ cd ui && node --test test/settings-releases.test.mjs
+      ok 1 - publishes with a pasted token: a dry run, the note, the token, then the entry, each as the person
+      ok 2 - adds beside what is there by hand, and refuses the same part or requests twice
+      ok 3 - takes the fields it knows, each checked, and nothing else
+      ok 4 - replaces the token of one somebody set by hand, and nothing else of it
+      ok 5 - sends a token typed for one repository to no other
+      ok 6 - stops: the crew publishes no more, then the entry goes, and the last one takes the list with it
+      ok 7 - stops a crew that thopus gave the target meanwhile
+      ok 8 - leaves a crew that somebody else made, or sent elsewhere
+      ok 9 - says what is left when a stop is cut short, and a second try finishes it
+      ok 10 - needs both rights, and says which is missing
+      ok 11 - writes nothing to an app or a project that goes, or that nobody plans
+      ok 12 - says where it stopped at check, without the token, even where the cluster repeats it
+      ok 13 - says where it stopped at note, without the token, even where the cluster repeats it
+      ok 14 - says where it stopped at token, without the token, even where the cluster repeats it
+      ok 15 - says where it stopped at entry, without the token, even where the cluster repeats it
+  ok 1 - An app’s releases on GitHub (#1046)
+  # pass 15
+  # fail 0
+
+The pages, in a browser at 1440 and 390 px, light and dark:
+
+  $ cd ui && npm run build && node --test test/releases.e2e.mjs test/i-have-a-repository.e2e.mjs
+      ok 1 - publishes a part’s releases with a pasted token, replaces it, and stops
+      ok 2 - shows what somebody set by hand, and takes its token here
+      ok 3 - stores a token typed for one repository for no other, and keeps what isn’t secret
+      ok 4 - says which right is missing and who has it, or to sign in
+      ok 5 - is on no app without a plan
+      ok 6 - has no WCAG 2.1 AA violation, wide and on a phone, light and dark
+  ok 1 - An app’s releases on GitHub (#1046)
+  # pass 6
+  # fail 0
+      ok 1 - goes from the form through the file to a working crew
+      ok 2 - asks for it once in Decisions, which leads to its page
+      ok 3 - takes fewer checks, but never none
+      ok 4 - doesn’t undo what somebody else chose at the same moment
+      ok 5 - takes no check that came or went since the page showed them
+      ok 6 - has Pause, a budget per day, a limit per attempt and parallel work once it has a part (#1046)
+      ok 7 - takes no change of an app that is being removed
+      ok 8 - says who chooses to a person who may not, and lets who isn’t signed in sign in
+      ok 9 - says why an app isn’t made, and keeps what was typed
+      ok 10 - fits and passes axe in every state at 1440 px, light
+      ok 11 - fits and passes axe in every state at 390 px, light
+      ok 12 - fits and passes axe in every state at 1440 px, dark
+      ok 13 - fits and passes axe in every state at 390 px, dark
+  ok 1 - I have a repository (#994)
+  # pass 13
+  # fail 0

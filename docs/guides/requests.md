@@ -29,13 +29,13 @@ decline it, and the item is closed with your no. The app's page has the same but
 ## From GitHub issues
 
 An app that [publishes its releases to GitHub](deploys.md#publish-to-github-or-gitlab) can take requests from the same
-repository. Its token then also needs *Issues: read and write*. On the app's page, tab *Settings*, open *Requests of* the
-part:
+repository. Its token then also needs *Issues: read and write*. [`after v0.35.0`](../reference/status.md) On the app's
+page, tab *Settings*, press *Change its requests* under the part:
 
 | Set | To |
 | --- | --- |
-| The mode | `Ask`: each request waits for you |
-| Who may ask | The logins of people, or teams (the token then needs *Members: read*). One of the two must name someone |
+| *Each request* | *Ask me first*: it waits for you |
+| *People who may ask*, *Teams that may ask* | Names on GitHub. One of the two must name someone. For teams the token also needs *Members: read* |
 
 Only those people reach the planner. Everybody else's issues stay what they are.
 
@@ -66,7 +66,7 @@ You need the right to [change the project's settings](../operate/access.md#who-c
 
 ## Turn it off
 
-For GitHub, set the mode to `Off` on the app's page. For Linear or Jira, press *Disconnect* there.
+For GitHub, choose *Read none* on the app's page. For Linear or Jira, press *Disconnect* there.
 What a round already took goes on, but its item isn't answered. Then revoke the key.
 
 thopus ends each comment with a line `<!-- … -->`. Leave it: it finds its comments by it.

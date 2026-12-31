@@ -517,7 +517,11 @@ creation or never, and immutable). From it the operator makes what
 Problem's implementer and reviewer, both named after the repository. So whoever
 may create a Problem needs no right to create Units and Crews. The Crew holds
 every change for a person whatever `spec.crewDefaults` say; the Problem's
-`parallel`, release cadence and pause reach it as they do a planned app's.
+`parallel`, `dailyBudgetUSD`, `crewDefaults.taskBudgetUSD`, release cadence and
+pause reach it as they do a planned app's, also when they are set after it was
+made (#1046). The app's page sets them, and shows neither an autopilot nor
+releases on GitHub, which need a planner. While the Problem has no Unit
+(`NameTaken`, `UnitDeleted`) there is nothing to set.
 The Unit's type is `service`, since nothing may be read that would tell.
 
 That person may have no right on the repository, so its `.thopus.yaml` is what
@@ -3619,6 +3623,21 @@ Advanced, with a sentence that says it is at the reader's own risk.
   write names the Problem's UID, the entry and the team or project it reads, as the page showed them, and one that is
   another by now is a `409`. The JSON patch carries a `test` of the UID and the `generation` it read, and
   the server reads again when another field moved that. It never writes `accepted`, `declined` or `close`.
+- **Releases on GitHub** (#1046, `ui/settings-releases.mjs`) are entries of a planned app's `spec.releases`. A person
+  publishes a part's, replaces its token or stops it, with the two rights and the tests of Linear and Jira above. The
+  token is a Secret made as above, for `https.443.github.com`; the page and the server know its repository, and a token
+  typed for another one by now is a `409`. An entry somebody wrote by hand is shown as it is and keeps its Secret, a
+  GitHub App's too, until a person replaces the token.
+  - *To stop is two writes.* The operator leaves a Crew's `publishReleases` when the Problem's entry goes, so the server
+    first removes it from the Crew, if the Problem made that Crew and it goes to the same repository or names the same
+    Secret. In between, the Crew differs from its Problem and publishes nothing. Then the entry goes, and the server looks
+    at the Crew once more. A Crew that a person made or sent elsewhere is left as it is.
+  - *Whose issues are requests* is no token: the page changes it with the `PATCH` of `spec.releases` below, for who may
+    act on the apps.
+- **A stored token goes to the address in its name** (#1046). The operator checks it too, where a policy doesn't: a
+  Secret named `ui-<random>` is sent to GitHub, Linear or Jira, for releases and for requests, only when its name has
+  that one's address. Else nothing is sent, and the condition (`Published`, `Requests`) is `False`, `SecretUnreadable`.
+  A Secret with any other name is a person's own, and is used as before.
 - ***Alerts*** (#994, `ui/settings-alerts.mjs`) are AlertSources of a project. A person connects Alertmanager, Sentry or
   anything that posts JSON, gives one a new word, or disconnects it.
   - *Only with an address.* The chart gives the server `UI_ALERTS_URL`, the address that senders use. Without it the

@@ -269,7 +269,7 @@ A release's image has the condition `ImagePublished`:
 | --- | --- |
 | `Published` | The release is there. |
 | `Publishing`, `Waiting` | Under way, or waiting for the tag's CI. |
-| `SecretMissing`, `SecretUnreadable` | Make the named Secret. |
+| `SecretMissing`, `SecretUnreadable` | Make the named Secret, or press *Replace the token* on the app's page. A token pasted for another address is sent nowhere. |
 | `Unauthorized` | The token may not write releases there. Check the repository and the token. |
 | `RepositoryNotFound` | Missing, or unseen by the token. |
 | `RepositoryRenamed`, `RepositoryReplaced` | Not the last release's place. Correct the name or accept it as the message says. |

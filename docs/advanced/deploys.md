@@ -117,9 +117,9 @@ kubectl -n webshop-apps create secret generic orders-api-postgres \
 
 ## Publish releases on GitHub
 
-The app's form [*Releases published to GitHub*](../guides/deploys.md#publish-to-github-or-gitlab) asks for the name of a
-Secret with a token. Make it: a fine-grained token with *Contents: read and write* on that one repository, which needs a
-first commit.
+The app's page [takes the token itself](../guides/deploys.md#publish-to-github-or-gitlab). By hand, or for a GitHub App,
+make the Secret first. A fine-grained token needs *Contents: read and write* on that one repository, which needs a first
+commit:
 
 ```sh
 printf 'GitHub token: '; read -rs GH_TOKEN; echo
@@ -128,7 +128,7 @@ printf 'GitHub token: '; read -rs GH_TOKEN; echo
 unset GH_TOKEN
 ```
 
-Then fill in the form, or write the entry yourself:
+Then write the entry:
 
 ```yaml {filename="releases.yaml"}
 spec:
@@ -143,8 +143,9 @@ spec:
 kubectl patch problem webshop -n webshop --type merge --patch-file releases.yaml
 ```
 
-**The patch replaces the whole list.** If the Crew names another target, thopus publishes
-nothing until the two agree.
+**The patch replaces the whole list.** If the Crew names another target, thopus publishes nothing until the two agree. An
+entry that you take out stays in the Crew's `publishReleases`, and is published on: remove that too. *Stop publishing* on
+the app's page does both.
 
 ### Publish a service on GitHub
 

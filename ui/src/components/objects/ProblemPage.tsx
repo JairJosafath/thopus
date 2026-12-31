@@ -71,6 +71,7 @@ export function ProblemPage({
   adoption,
   remove,
   crews,
+  releases,
   requests,
   written,
   writer,
@@ -95,6 +96,8 @@ export function ProblemPage({
   remove?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
+  /** Its releases on GitHub (#1046, ReleasesToGitHub), after its settings. */
+  releases?: ReactNode
   /** Linear and Jira as a source of requests (#994, RequestSources), after its settings. */
   requests?: ReactNode
   /** How its code is written (#994, HowWritten), after its settings. */
@@ -265,6 +268,7 @@ export function ProblemPage({
                 {planned?.setting}
                 {crews}
                 <ProblemSettings problem={problem} writer={writer} />
+                {releases}
                 {requests}
                 {written}
                 {remove}

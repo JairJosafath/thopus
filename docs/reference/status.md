@@ -83,7 +83,7 @@ No factory with real models has been watched from an idea to a release with thes
 
 ## Settings in the UI
 
-All of it is [`after v0.34.1`](status.md). Each form is Tested against fakes: its rules on a test API server, and the form itself in Chromium, against
+All of it is [`after v0.34.1`](status.md), or later where it says so. Each form is Tested against fakes: its rules on a test API server, and the form itself in Chromium, against
 an API that imitates the cluster. Nobody has set up a real project with them yet.
 
 | What you set | Where |
@@ -96,6 +96,7 @@ an API that imitates the cluster. Nobody has set up a real project with them yet
 | [House rules](../guides/better-results.md#set-the-house-rules) and [model servers](../guides/models.md#a-model-you-host) | **Settings** |
 | [Linear and Jira](../guides/requests.md#from-linear-or-jira), and [alerts](../guides/alerts.md#connect-a-tool) | The app's *Settings*, **Settings** |
 | [A repository you have](../guides/adopt.md) | *New idea* |
+| Its pause and budgets, and [releases on GitHub with a pasted token](../guides/deploys.md#publish-to-github-or-gitlab), [`after v0.35.0`](status.md) | The app's page |
 | Removing [an app](../guides/steer.md#remove-an-app) or [a project](../getting-started/operations.md#add-or-remove-a-project) | The app's *Settings*, **Settings** |
 
 ## Requests, chat and alerts

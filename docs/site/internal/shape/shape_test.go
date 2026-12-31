@@ -69,7 +69,7 @@ func TestCheck(t *testing.T) {
 		},
 		"a badge of its own words": {
 			[]*content.Page{body("reference", "\n\n[`experimental`](reference/status.md) [`nearly done`](reference/status.md#x)\n[`x`](b.md) [status](reference/status.md)\n")},
-			[]string{"docs/a.md:3: no badge says \"nearly done\": make it one of `experimental`, `tested against a stand-in`, `after v0.33.2`, `after v0.34.1`"},
+			[]string{"docs/a.md:3: no badge says \"nearly done\": make it one of `experimental`, `tested against a stand-in`, `after v0.33.2`, `after v0.34.1`, `after v0.35.0`"},
 		},
 		"a page of the project's own": {
 			[]*content.Page{guide(func(p *content.Page) { p.Section, p.Body = "contribute", "\n\n[a](plans/x.md)\n" })}, nil,

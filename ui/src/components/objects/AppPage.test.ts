@@ -171,6 +171,36 @@ describe('the app page (#570)', () => {
     expect(text(html)).toContain('Written by hand.')
   })
 
+  it('has Pause, the budgets and parallel work for an app from a repository, while it has a part (#1046)', () => {
+    const adopts = (reason: string) => (d: StoryData) => {
+      const problem = d.problems.find((p) => p.metadata.name === 'stock')!
+      problem.spec.adopt = { repository: 'stock' } as typeof problem.spec.adopt
+      problem.status = {
+        ...problem.status,
+        conditions: [
+          {
+            type: 'Adopted',
+            status: reason ? 'False' : 'True',
+            reason: reason || 'Adopted',
+            message: '',
+            lastTransitionTime: '',
+          },
+        ],
+      }
+    }
+    const html = page('stock', ACTING, adopts(''))
+    expect(html).toContain('aria-label="Pause Stock keeping"')
+    for (const words of ['Set parallel', 'Budget per day', 'Cost per attempt', 'unless its crew has one of its own'])
+      expect(html).toContain(words)
+    // No planner works there: nothing to ask it, and nothing to set of it.
+    expect(html).not.toMatch(/<textarea|aria-label="Autopilot"/)
+    for (const reason of ['NameTaken', 'UnitDeleted']) {
+      const none = page('stock', ACTING, adopts(reason))
+      expect(none).toContain('It has no part, so there is nothing to set.')
+      expect(none).not.toMatch(/aria-label="Pause|Budget per day/)
+    }
+  })
+
   it('leaves a place for Shipped (#573) between what waits and the story so far', () => {
     const data = demoStory(NOW)
     const problem = data.problems.find((p) => p.metadata.name === 'webshop')!

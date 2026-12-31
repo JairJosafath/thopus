@@ -20,6 +20,7 @@ or "Put the two APIs together", or write it in [your coding rules](../guides/bet
 | Add a place to ship to | **Settings**, *Environments* | [Release and deploy](../guides/deploys.md#add-an-environment) |
 | Choose where an app goes | The app's *Settings*, *Where it goes* | [Release and deploy](../guides/deploys.md#choose-where-an-app-goes) |
 | Choose what waits for you | The app's *Settings*, *What waits for you* | [Approvals](../guides/approvals.md#choose-what-waits-for-you) |
+| Publish releases on GitHub | The app's *Settings*, *Releases on GitHub* | [Release and deploy](../guides/deploys.md#publish-to-github-or-gitlab) |
 | Choose when releases go out | The app's *Settings*, *When releases go out* | [Schedules](../guides/schedules.md#choose-when-releases-go-out) |
 | Name more agents for a crew | The crew's page, *Who helps* | [Change a crew](crews.md#change-a-crew) |
 | Take requests from Linear or Jira | The app's *Settings* | [Requests](../guides/requests.md#from-linear-or-jira) |
@@ -58,7 +59,7 @@ Each file takes the first rule that matches it. The strictest answer then holds 
 | Setting | What wins |
 | --- | --- |
 | Daily budget of an app and of its project | The lower one, as each stops runs |
-| Issues at once, and the release schedule | The app, on crews that it planned |
+| Issues at once, and the release schedule | The app, on crews that it planned or made for a repository you have |
 | Approval rules, and the limit for one attempt | The crew, over the app |
 | Preferences | The app's list replaces the project's |
 | An agent's model | What you chose in the UI, over the release's |

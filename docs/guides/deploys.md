@@ -23,8 +23,8 @@ a [milestone](../concepts/releases.md#a-release-is-a-milestone) with a due date 
 
 ### Turn releases off
 
-On the app's page, tab *Settings*, press *Stop publishing* beside the part, if it is there. A few seconds later, turn off
-*Tag releases*, *Prepare releases* and *Publish releases to GitHub* on the crew's page.
+On the app's page, tab *Settings*, press *Stop publishing* under the part, if it is there. Then turn off *Tag releases* and
+*Prepare releases* on the crew's page.
 
 ## Add an environment
 
@@ -111,18 +111,21 @@ What goes public, and what stays yours:
 
 ![What a release puts on GitHub. The notes and files go there with either entry. The code goes only with source on a target, and without the agents' files. The image goes to GitHub's registry only from a DeployTarget whose Secret has a packagesToken. Issues, pull requests and the agents' files stay in your repository.](../drawings/goes-public.svg)
 
-The way for something new is an environment, as above. An app can also publish from its own page, tab *Settings*, *Releases
-published to GitHub*. That form asks for a *Token secret*, which whoever runs the cluster [makes
-first](../advanced/deploys.md#publish-releases-on-github). Use one of the two, never both for the same part and
-repository.
+Use an environment, as above, or the app's page, never both for the same part and repository.
 
-| On the app's form | What it does |
+[`after v0.35.0`](../reference/status.md) Open the app, tab *Settings*, *Releases on GitHub*, and press *Publish releases on
+GitHub*:
+
+| Field | What to give |
 | --- | --- |
-| *Tag prefix* | Names the tags apart when two parts publish to one repository, such as `cli-v0.2.0` |
-| *Latest on GitHub* | Turn it off for all but the part that people install |
-| *Source folder* | Puts the part's source there too, without the agents' files |
+| *Show its newest release as Latest* | Off for all but the part that people install |
+| *Put a word before each version* | When several parts share a repository: `cli-v0.2.0` |
+| *Put its source there too* | A folder, without the agents' files. Needs a licence, a README and no secrets |
+| *Take requests from the issues there* | [Whose issues are requests](requests.md#from-github-issues) |
+| *Token* | The form links to where you make it |
 
-A public source needs a licence, a README and no secrets: thopus looks before it publishes.
+The token goes to GitHub and nowhere else, and no page shows it again. *Stop publishing* leaves what is on GitHub. Both need
+the right to [change the project's settings](../operate/access.md#who-can-do-what).
 
 ## When it doesn't work
 
@@ -130,7 +133,7 @@ A public source needs a licence, a README and no secrets: thopus looks before it
 
 | Reason | What to do |
 | --- | --- |
-| `SecretMissing`, `SecretIncomplete`, `CredentialRefused` | **Settings**, **Environments**, *Replace the token*. For the app's own form: the Secret that the message names |
+| `SecretMissing`, `SecretIncomplete`, `CredentialRefused` | **Settings**, **Environments**, *Replace the token*. For the app's own releases: the same button on the app's page |
 | `Unreachable` | Nothing: thopus tries again |
 | `Incompatible` | This part can't ship to that kind of place |
 | `EmptyRepository` | Push a first commit |

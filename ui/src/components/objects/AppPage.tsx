@@ -8,7 +8,7 @@
 // prompt field that answers the planner and asks for a change alike, then the
 // story so far: its rounds in words. Parts of your app (the Units tab), What
 // thopus knows (the Context tab) and Settings (where it goes, autopilot,
-// parallel and publishing) are tabs of their own, so the first holds six controls at most.
+// parallel, budgets and publishing) are tabs of their own, so the first holds six controls at most.
 //
 // With Advanced mode on, the Problem's full page shows instead (ProblemPage).
 
@@ -21,6 +21,7 @@ import { canWrite } from '../../k8s/session'
 import { CantAct, SetUpLink } from '../WhoActs'
 import { decisions as decisionsOf, type Decision } from '../../model/decisions'
 import { describeNeedsYou, describeProblem, pauseAction, type ProblemView } from '../../model/problem'
+import { adoptedPart, adoptionStage } from '../../model/adoption'
 import { appStory, asksAdoption, type AppStory } from '../../model/story'
 import { repositoryGroups, unitsOf } from '../../model/units'
 import { capitalized, KIND_WORDS, WORDS } from '../../model/words'
@@ -67,6 +68,7 @@ export function AppPage({
   planned,
   adoption,
   crews,
+  releases,
   requests,
   written,
   remove,
@@ -94,6 +96,8 @@ export function AppPage({
   adoption?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
+  /** Its releases on GitHub (#1046, ReleasesToGitHub), after its settings. */
+  releases?: ReactNode
   /** Linear and Jira as a source of requests (#994, RequestSources), after its settings. */
   requests?: ReactNode
   /** How its code is written (#994, HowWritten), after them. */
@@ -111,6 +115,9 @@ export function AppPage({
     [problem, data.units, data.sessions],
   )
   const parts = useMemo(() => unitsOf(problem, data.units), [problem, data.units])
+  // One from a repository has a crew to steer, though no planner (#1046), unless its part was never made or is gone.
+  const stage = adoptionStage(problem, adoptedPart(problem, data.units))
+  const steers = story.steerable || (stage !== undefined && stage !== 'taken' && stage !== 'removed')
   const known = Math.max(problem.status?.contextFiles ?? 0, problem.status?.context?.length ?? 0)
   const [error, setError] = useState<WriteError>()
   // The graph's selected node is the address's node=, so a part's page can link to it.
@@ -123,7 +130,7 @@ export function AppPage({
         <div className="app-head">
           <div className="app-head-row">
             <h1 className="object-heading">{story.title}</h1>
-            {story.steerable && !story.removing ? (
+            {steers && !story.removing ? (
               <PauseToggle namespace={ns} view={view} title={story.title} writer={writer} onError={setError} />
             ) : null}
           </div>
@@ -191,17 +198,18 @@ export function AppPage({
                   {waits}
                   {planned?.setting}
                   {crews}
-                  {story.steerable ? (
+                  {steers ? (
                     <ProblemSettings problem={problem} writer={writer} app={story.title} />
                   ) : (
                     <section className="panel" aria-label={`Settings of ${story.title}`}>
                       <p className="panel-text">
                         {story.adopts
-                          ? 'It works in a repository you had already, so it has no planner to set.'
+                          ? 'It has no part, so there is nothing to set.'
                           : 'It is written by hand, so it has no planner to set.'}
                       </p>
                     </section>
                   )}
+                  {releases}
                   {requests}
                   {written}
                   {remove}

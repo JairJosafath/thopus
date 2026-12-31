@@ -14,6 +14,7 @@
 //   POST  /ui/settings/<project>/chats/<name>/me        the person's own entry among a chat's people
 //   ...   /ui/settings/<project>/agents, outside-agents   settings-agents.mjs (#942); neither takes a token
 //   POST  /ui/settings/<project>/apps/<name>/requests, requests-key, -mode, -stop  settings-requests.mjs (#994): Linear and Jira
+//   POST  /ui/settings/<project>/apps/<name>/releases, releases-token, -stop  settings-releases.mjs (#1046): its releases on GitHub
 //   POST  /ui/settings/<project>/alerts, .../alerts/<name>/word  settings-alerts.mjs (#994): the tools whose alerts it takes
 //   POST  /ui/settings/<project>/<kind>/<name>/remove   settings-remove.mjs (#983): removes one that nothing uses; with apps, an app (#994)
 //
@@ -38,6 +39,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { createAgentRoutes } from './settings-agents.mjs'
 import { createAlertRoutes } from './settings-alerts.mjs'
 import { createProjectRoutes } from './settings-projects.mjs'
+import { createReleaseRoutes } from './settings-releases.mjs'
 import { createStaying } from './settings-remove-project.mjs'
 import { createRemoval } from './settings-remove.mjs'
 import { createRequestRoutes } from './settings-requests.mjs'
@@ -436,7 +438,9 @@ export function createSettings({
   const removal = createRemoval({ request, answer, fail, log })
   const { mayChange, mayAct } = newProjects
   const staying = createStaying({ request, fail })
-  const requests = createRequestRoutes({ request, write, answer, fail, log, store, staying, mayChange, mayAct })
+  const onApp = { request, write, answer, fail, log, store, staying, mayChange, mayAct }
+  const requests = createRequestRoutes(onApp)
+  const releases = createReleaseRoutes(onApp)
   const alerts = createAlertRoutes({ request, write, fail, store, staying, url: alertsURL })
 
   /**
@@ -638,6 +642,7 @@ export function createSettings({
     const other =
       agents.route(plural, name, verb) ??
       requests.route(plural, name, verb, token) ??
+      releases.route(plural, name, verb, token) ??
       alerts.route(plural, name, verb, token) ??
       newProjects.route(parts)
     const run =

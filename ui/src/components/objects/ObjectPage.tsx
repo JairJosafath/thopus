@@ -25,6 +25,7 @@ import { Adoption } from '../problems/Adoption'
 import { AppCrews } from '../problems/AppCrews'
 import { HowWritten } from '../problems/HowWritten'
 import { RemoveApp } from '../problems/RemoveApp'
+import { ReleasesToGitHub } from '../problems/ReleasesToGitHub'
 import { RequestSources } from '../problems/RequestSources'
 import { WhatWaits } from '../problems/WhatWaits'
 import { PlannerSetting } from '../problems/ChangePlanner'
@@ -240,6 +241,15 @@ function pageFor(
   const appRequests = (problem: Problem) => (
     <RequestSources problem={problem} project={data.project} settings={settingsWriter} />
   )
+  const appReleases = (problem: Problem) => (
+    <ReleasesToGitHub
+      problem={problem}
+      project={data.project}
+      crews={data.crews}
+      settings={settingsWriter}
+      writer={writer}
+    />
+  )
   const appRemove = (problem: Problem) => (
     <RemoveApp
       problem={problem}
@@ -265,6 +275,7 @@ function pageFor(
             planned={appPlan(problem)}
             adoption={appAdoption(problem)}
             crews={appCrews(problem)}
+            releases={appReleases(problem)}
             requests={appRequests(problem)}
             written={<HowWritten problem={problem} project={data.project} />}
             remove={appRemove(problem)}
@@ -292,6 +303,7 @@ function pageFor(
             planned={appPlan(problem)}
             adoption={appAdoption(problem)}
             crews={appCrews(problem)}
+            releases={appReleases(problem)}
             requests={appRequests(problem)}
             written={<HowWritten problem={problem} project={data.project} />}
             remove={appRemove(problem)}

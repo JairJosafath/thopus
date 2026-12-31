@@ -17,6 +17,7 @@ package controller
 
 import (
 	"crypto/rand"
+	"fmt"
 	"strings"
 	"time"
 
@@ -27,6 +28,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -250,6 +252,69 @@ var _ = Describe("Problem that adopts a repository", func() {
 		Expect(k8sClient.Get(ctx, key(ns, "shop"), problem)).To(Succeed())
 		Expect(patch(problem, func() { problem.Spec.Paused = false })).To(Succeed())
 		paused(false)
+	})
+
+	// #1046: its page has Pause, a budget per day, a cost per attempt and parallel work, so each must hold for the
+	// one Crew the operator made, also when it is set long after.
+	It("holds its pause, budgets and parallel work for a Crew that works already (#1046)", func() {
+		problemAgents(ns, 3)
+		gitFake.SeedRepoFiles(ns, repo, "Import\n", code("project: "+ns+
+			"\nproblem: shop\nunit: orders-api\ntype: service\nscaffoldedFrom: []\n"))
+		gitFake.SetCheckContexts(ns, repo, ports.DefaultBranch, "success", map[string]string{"ci / test (push)": "success"})
+		mustCreate(adopting("shop", func(b *factoryv1beta1.Problem) {
+			b.Spec.Adopt.CheckContexts = []string{"ci / test*"}
+		}))
+		// Its main is guarded, so nothing but what is set below keeps its agents from starting.
+		says("shop", factoryv1beta1.ConditionChecksProposed, metav1.ConditionFalse, factoryv1beta1.ReasonChecksFound)
+		set := func(mutate func(*factoryv1beta1.ProblemSpec)) {
+			GinkgoHelper()
+			var problem factoryv1beta1.Problem
+			Expect(k8sClient.Get(ctx, key(ns, "shop"), &problem)).To(Succeed())
+			Expect(patch(&problem, func() { mutate(&problem.Spec) })).To(Succeed())
+		}
+		ready := func(title string) string {
+			return fmt.Sprintf("%s-%d", repo, gitFake.AddIssue(ns, repo, title, clearIssue, []string{model.LabelReady}))
+		}
+		none := func(name string, obj client.Object) {
+			GinkgoHelper()
+			Consistently(func() bool { return apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, name), obj)) }).
+				WithTimeout(3 * time.Second).Should(BeTrue())
+		}
+
+		By("pausing it: a ready issue starts no Task")
+		set(func(s *factoryv1beta1.ProblemSpec) { s.Paused = true })
+		Eventually(func(g Gomega) { g.Expect(getCrew(g, ns).Spec.Paused).To(BeTrue()) }).Should(Succeed())
+		first := ready("Validate orders")
+		none(first, &factoryv1beta1.Task{})
+
+		By("setting parallel work and a cost per attempt, which reach the Crew")
+		set(func(s *factoryv1beta1.ProblemSpec) { s.Parallel, s.CrewDefaults.TaskBudgetUSD = 4, 5 })
+		Eventually(func(g Gomega) {
+			crew := getCrew(g, ns)
+			g.Expect(crew.Spec.Parallel).To(Equal(int32(4)))
+			g.Expect(crew.Spec.TaskBudgetUSD).To(Equal(int32(5)))
+			g.Expect(crew.Spec.Approval).To(Equal([]factoryv1beta1.ApprovalRule{{Require: factoryv1beta1.ApprovalPerson}}),
+				"every change still waits for a person")
+		}).Should(Succeed())
+
+		// The Crew files its onboarding issue once it may work, which takes one of the four places.
+		By("resuming it: the issue starts, and its run costs a dollar")
+		set(func(s *factoryv1beta1.ProblemSpec) { s.Paused = false })
+		finishSandboxPushing(ns, first, 1000)
+
+		By("a budget of one dollar a day: the next issue starts no run")
+		set(func(s *factoryv1beta1.ProblemSpec) { s.DailyBudgetUSD = 1 })
+		says("shop", factoryv1beta1.ConditionWithinDailyBudget, metav1.ConditionFalse, model.ReasonOverDailyBudget)
+		second := ready("Report invalid orders")
+		Eventually(func(g Gomega) {
+			g.Expect(condition(getTask(g, ns, second).Status.Conditions, ConditionProgressing)).To(And(Not(BeNil()),
+				HaveField("Reason", model.ReasonOverDailyBudget)))
+		}).Should(Succeed())
+		none(second+"-r1-implement", newSandbox())
+
+		By("raising it: the run starts")
+		set(func(s *factoryv1beta1.ProblemSpec) { s.DailyBudgetUSD = 2 })
+		Eventually(func(g Gomega) { sandboxExists(g, ns, second+"-r1-implement") }).Should(Succeed())
 	})
 
 	It("takes adopt at creation or never, without an idea, and only a repository of the GitProvider's owner", func() {
