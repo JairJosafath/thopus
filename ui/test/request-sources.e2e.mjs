@@ -281,12 +281,15 @@ describe('Linear and Jira on an app’s page (#994)', () => {
     await field(one, 'Each request').selectOption('Off')
     await button(one, 'Save').click()
     await one.getByRole('status').filter({ hasText: 'Saved.' }).waitFor()
+    // Its page has read the change (#1052): the form still holds to what it was opened with.
+    const theirs = panel(two, 'Club site').getByRole('group', { name: 'Linear, team OPS' }).getByText('Off')
+    await theirs.waitFor()
     await field(two, 'Each request').selectOption('On')
     await button(two, 'Save').click()
     await alert(two, 'Somebody changed what happens with its requests while this was open')
     assert.deepEqual(sources('club'), [{ ...PRODUCT, mode: 'Off' }, SUPPORT])
     await button(two, 'Cancel').click()
-    await panel(two, 'Club site').getByRole('group', { name: 'Linear, team OPS' }).getByText('Off').waitFor()
+    await theirs.waitFor()
   })
 
   it('says which right is missing and who has it, or to sign in', async () => {

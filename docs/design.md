@@ -3569,7 +3569,8 @@ Advanced, with a sentence that says it is at the reader's own risk.
     somebody who may opens *Projects & budgets* again, and stands still until then.
   - *Before anything goes*, a dry run of the namespace's delete says whether the person may and whether the namespace has
     the label `made-in=ui`. It runs again before the real one, which names the `uid` and `resourceVersion` of its answer.
-  - *Only what the person said yes to goes.* The request has the typed name and the `uid`s of the apps the page showed.
+  - *Only what the person said yes to goes.* The request has the typed name and the `uid`s of the apps the page showed
+    when the form opened: one that comes while it is open is refused, and stands in the form opened again (#1052).
     What is made later stays and keeps the project, until the person removes that too or keeps the project.
   - *Not offered* for a Project without `spec.starter`: it came with the install, or was made by hand.
 - **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.

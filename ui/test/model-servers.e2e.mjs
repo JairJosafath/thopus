@@ -107,7 +107,7 @@ describe('Model servers in Settings (#994)', () => {
     await page.goto(`${base}/?area=settings&tab=${tab}`)
     return page
   }
-  const button = (page, name) => page.getByRole('button', { name })
+  const button = (page, name, options) => page.getByRole('button', { name, ...options })
   const label = (page, name) => page.getByLabel(name, { exact: true })
   const row = (page, name) => page.getByRole('row', { name })
   const said = (page, hasText) => page.getByRole('status').filter({ hasText }).waitFor()
@@ -266,6 +266,31 @@ describe('Model servers in Settings (#994)', () => {
     assert.deepEqual(held(), [])
     // The page reads the list again after it says so.
     await button(page, /old key of/).waitFor({ state: 'detached' })
+  })
+
+  it('removes no server that an agent chose while the form was open (#1052)', async () => {
+    put('llm')
+    const page = await open('servers')
+    await button(page, 'Remove llm').click()
+    await page.getByText('Nothing: no agent uses it.').waitFor()
+    const agent = api.get('agents', 'claude-implementer')
+    api.modify('agents', { ...agent, spec: { ...agent.spec, upstream: 'llm' } })
+    // The page has read it, and the form still says what the person read.
+    await row(page, /^llm.*implementer/i).waitFor()
+    await page.getByText('Nothing: no agent uses it.').waitFor()
+    await button(page, 'Remove', { exact: true }).last().click()
+    await page
+      .getByRole('alert')
+      .filter({ hasText: 'claude-implementer uses this server by now, so nothing was removed' })
+      .waitFor()
+    assert.ok(entry('llm'))
+
+    // Opened again it names the agent.
+    await button(page, 'Cancel').click()
+    await button(page, 'Remove llm').click()
+    await button(page, 'Remove it, though 1 agent uses it').click()
+    await said(page, 'llm is removed.')
+    assert.equal(entry('llm'), null)
   })
 
   it('says when the key was not stored, and asks for the key again after a refusal', async () => {

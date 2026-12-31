@@ -311,6 +311,8 @@ describe('Alerts in Settings (#994)', () => {
     for (const page of [one, two]) await button(page, 'Make a new word of pager in The shop').click()
     await button(one, /^Make a new word$/).click()
     const word = await line(one, 'The word').innerText()
+    // Its page has read the change, which moves the button (#1052): the form still holds to what it was opened with.
+    await two.getByText('Being checked').waitFor()
     await button(two, /^Make a new word$/).click()
     await alert(two, 'Somebody changed it while this was open')
     assert.equal(await line(two, 'The word').count(), 0)
