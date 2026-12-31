@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"five-steps","source":"ac6072ef80f5b81f549cbf573bdc3d0b3dcabf3dbb2f7a8b02bc34dee16b50be","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"fa667f3632e7afc98744c9461c4ed2312635384231bb1e8cad518bafefb09b00","self":"d2be0db9e5205bd015d0adb9c84513a15ad43026a96257511b8d13499a7381f2","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/bot.svg","icons/coins.svg","icons/folder-git-2.svg","icons/key.svg","icons/lightbulb.svg","icons/user.svg"]},
+{"thopus": {"drawing":"five-steps","source":"adab85c8aca57e0375fcaa9348978922cfd15e539b8c23ad4eab85b5bcaa76be","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"e1030713ee3c8527d41dd22f35799bbe3e89d0546ff6d760bb7c0964996822f9","self":"acd12eeeb9cbfd0533fd9439e186611002b745b52800907709bc04686471bad5","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/bot.svg","icons/coins.svg","icons/folder-git-2.svg","icons/lightbulb.svg","icons/user.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -635,7 +635,7 @@
    "width": 24,
    "height": 24,
    "status": "saved",
-   "fileId": "icon-key-1b66b3",
+   "fileId": "icon-bot-1b66b3",
    "scale": [
     1,
     1
@@ -669,10 +669,10 @@
    "type": "text",
    "x": 590.67,
    "y": 16,
-   "width": 91.91,
+   "width": 48.02,
    "height": 24.98,
-   "text": "Model key",
-   "originalText": "Model key",
+   "text": "An AI",
+   "originalText": "An AI",
    "fontSize": 18.5,
    "fontFamily": 6,
    "textAlign": "left",
@@ -711,10 +711,10 @@
    "type": "text",
    "x": 526.67,
    "y": 44.98,
-   "width": 135.26,
+   "width": 150.36,
    "height": 40.5,
-   "text": "Nobody can read it\nback.",
-   "originalText": "Nobody can read it\nback.",
+   "text": "Your own, or a model\nkey.",
+   "originalText": "Your own, or a model\nkey.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -1622,10 +1622,10 @@
    "created": 1,
    "lastRetrieved": 1
   },
-  "icon-key-1b66b3": {
-   "id": "icon-key-1b66b3",
+  "icon-bot-1b66b3": {
+   "id": "icon-bot-1b66b3",
    "mimeType": "image/svg+xml",
-   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1rZXkiCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzFiNjZiMyIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJtMiAyMSA5LjYtOS42IiAvPgogIDxwYXRoIGQ9Im03LjUgMTUuNSAyLjMgMi4zYTEgMSAwIDAgMSAwIDEuNGwtMi4xIDIuMWExIDEgMCAwIDEtMS40IDBMNCAxOSIgLz4KICA8Y2lyY2xlIGN4PSIxNS41IiBjeT0iNy41IiByPSI1LjUiIC8+Cjwvc3ZnPgo=",
+   "dataURL": "data:image/svg+xml;base64,PCEtLSBAbGljZW5zZSBsdWNpZGUtc3RhdGljIHYxLjk2LjAgLSBJU0MgLS0+CjxzdmcKICBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1ib3QiCiAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzFiNjZiMyIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8cGF0aCBkPSJNMTIgOFY0SDgiIC8+CiAgPHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjEyIiB4PSI0IiB5PSI4IiByeD0iMiIgLz4KICA8cGF0aCBkPSJNMiAxNGgyIiAvPgogIDxwYXRoIGQ9Ik0yMCAxNGgyIiAvPgogIDxwYXRoIGQ9Ik0xNSAxM3YyIiAvPgogIDxwYXRoIGQ9Ik05IDEzdjIiIC8+Cjwvc3ZnPgo=",
    "created": 1,
    "lastRetrieved": 1
   },

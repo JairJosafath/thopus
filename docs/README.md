@@ -7,11 +7,11 @@ release, with search and with a page for every custom resource and chart value.
 
 ## Get started
 
-New here? Run the [quickstart](getting-started/quickstart.md) to watch one change go from a plan to a merge on your own machine. Then [set up](getting-started/set-up.md) a project and a model key in the browser, and [build an app of your own](getting-started/problems.md).
+New here? Run the [quickstart](getting-started/quickstart.md) to watch one change go from a plan to a merge on your own machine. Then [set up](getting-started/set-up.md) a project and an AI in the browser, and [build an app of your own](getting-started/problems.md).
 
 - [What is thopus](concepts/what-is-thopus.md): All of thopus on one page, one true change, what it can build, and whether it's for you.
 - [Quickstart](getting-started/quickstart.md): Run the whole loop on your own machine with one command, or paste a prompt and let your coding agent do it. No account or model key.
-- [Set up](getting-started/set-up.md): Five steps in the browser: sign in, a project, a model key, a daily budget and your first idea.
+- [Set up](getting-started/set-up.md): Five steps in the browser: sign in, a project, an AI, a daily budget and your first idea.
 - [Build your first app](getting-started/problems.md): Describe an app in a few sentences, let agents build it, run it, and ask for a change.
 - [Tour of the UI](guides/ui.md): What each screen of the web UI is for, and where you approve, ask and pause.
 
@@ -52,7 +52,8 @@ Begin with [the ontology](concepts/how-thopus-understands.md), what thopus knows
 - [Schedules](guides/schedules.md): File an issue on a timer, and choose when releases go out.
 - [Test environments](guides/test-environments.md): Lend agents a browser, a database or a machine for their tests.
 - [Measure your crew](guides/benchmarks.md): Compare two agents on the same work, and judge merged work by your criteria.
-- [Your own Claude Code](guides/external-agents.md): Let the Claude Code on your laptop take an issue, and thopus review it.
+- [Your own AI](guides/external-agents.md): Let the AI you already use, such as Claude Code on your subscription, plan your apps. No model key.
+- [Your own AI in a crew](guides/your-ai-in-a-crew.md): Let the Claude Code on your laptop take an issue, and thopus review it.
 - [Write a template](guides/template-authoring.md): Start new repositories from your own stack and rules.
 - [Shared templates](guides/shared-templates.md): What happens when no installed template fits, and the public list of templates.
 

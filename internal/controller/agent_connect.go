@@ -44,7 +44,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// The account of a person's own AI (#962; docs/plans/plan-with-your-own-ai.md,
+// The account of a person's own AI (#962; docs/plans/done/plan-with-your-own-ai.md,
 // step 7). A person makes a Secret with a one-time code and names it in
 // spec.external.codeSecretRef. On a Git host whose accounts the operator
 // administers (ports.OutsideAccounts), the operator makes the account with that

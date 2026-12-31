@@ -28,7 +28,7 @@ type Spot string
 // Spots. Implementer, SpecWriter, Triager and
 // Planner are the ones an external Agent may fill: each is judged after it, by
 // CI and the reviewer, by TriageProblem, or by a person who approves the plan
-// (docs/plans/plan-with-your-own-ai.md). The others decide a merge or are the
+// (docs/plans/done/plan-with-your-own-ai.md). The others decide a merge or are the
 // measure, and always run in the cluster.
 const (
 	SpotImplementer Spot = "implementer"

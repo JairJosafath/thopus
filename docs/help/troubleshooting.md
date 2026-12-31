@@ -24,7 +24,7 @@ The app waits, and its page says what for:
 
 | You see | Why, and what to do |
 | --- | --- |
-| Secret `claude-credentials` is missing | [Add a model key](../getting-started/set-up.md#3-add-a-model-key) |
+| Secret `claude-credentials` is missing | [Add a model key](../getting-started/set-up.md#add-a-model-key) |
 | The namespace needs a label | [Label it](../advanced/troubleshooting.md#an-app-that-waits): it is a project made by hand |
 | A question | [Answer it](../guides/steer.md#answer-a-question) in a prompt |
 | Phase `Failed` | Planning ended without a plan: condition `Planned` says why. Repair, then add a prompt |
@@ -97,7 +97,7 @@ The page of the work has its reason. You find it under *Work in progress*.
 
 | You see | Why, and what to do |
 | --- | --- |
-| 503 `The model proxy has no credential yet.` | [Add a model key](../getting-started/set-up.md#3-add-a-model-key) |
+| 503 `The model proxy has no credential yet.` | [Add a model key](../getting-started/set-up.md#add-a-model-key) |
 | Not logged in, or token expired | **Settings**, **Model keys**, *Replace* |
 | Waiting for a usage limit | It resumes at the reset. Build [fewer issues at once](../operate/cost.md#change-how-much-runs-at-once) to make the limit last |
 

@@ -55,7 +55,7 @@ You can push to a crew's pull request while its checks run or while it waits for
 thopus then checks and reviews your commit as well. Don't push while the implementer works:
 its own push is then refused, and the round and its cost are lost.
 
-[Your own Claude Code](../guides/external-agents.md) can take an issue too. It can write, but not
+[Your own AI](../guides/your-ai-in-a-crew.md) can take an issue too. It can write, but not
 review or merge.
 
 ## Next steps

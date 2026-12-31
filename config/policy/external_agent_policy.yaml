@@ -12,7 +12,7 @@
 #   says whose delegate it is;
 # - one change is open to every person: spec.external.stopped to true, with
 #   every other field of the block as it was (#962,
-#   docs/plans/plan-with-your-own-ai.md, "Trust"). It only takes access away.
+#   docs/plans/done/plan-with-your-own-ai.md, "Trust"). It only takes access away.
 #   Starting it again is its delegate's. The fields are compared by whatever
 #   names the block has, so a field added later is held without a change here.
 # A write that leaves spec.external as it was is anyone's whom RBAC lets:

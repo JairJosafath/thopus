@@ -2,7 +2,7 @@
 title: Get started
 description: >-
   New here? Run the [quickstart](docs/getting-started/quickstart.md) to watch one change go from a plan to a merge on
-  your own machine. Then [set up](docs/getting-started/set-up.md) a project and a model key in the browser, and
+  your own machine. Then [set up](docs/getting-started/set-up.md) a project and an AI in the browser, and
   [build an app of your own](docs/getting-started/problems.md).
 pages:
   - source: docs/concepts/what-is-thopus.md
@@ -28,7 +28,7 @@ pages:
   - source: docs/getting-started/set-up.md
     limit: 650
     menu: Set up
-    description: "Five steps in the browser: sign in, a project, a model key, a daily budget and your first idea."
+    description: "Five steps in the browser: sign in, a project, an AI, a daily budget and your first idea."
     type: how-to
     search: [first steps, onboarding, password, model key, api key, token, key]
   - source: docs/getting-started/problems.md

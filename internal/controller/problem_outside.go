@@ -38,7 +38,7 @@ import (
 )
 
 // The Problem's half of a round planned outside the cluster (#962;
-// docs/plans/plan-with-your-own-ai.md, step 6): the round's issue, the account's
+// docs/plans/done/plan-with-your-own-ai.md, step 6): the round's issue, the account's
 // write access to the planning repository, and starting the round again with
 // another planner. The Task's half is task_plan_outside.go.
 //

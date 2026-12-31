@@ -21,7 +21,7 @@ import "context"
 // OutsideAccounts is an optional capability of a Git host's provider, of a host
 // where the operator administers the accounts: it makes the account of a
 // person's own AI for a one-time code, and ends it
-// (docs/plans/plan-with-your-own-ai.md, "The code"). Find it with a type
+// (docs/plans/done/plan-with-your-own-ai.md, "The code"). Find it with a type
 // assertion.
 //
 // The account is known by a mark, which holds the uid of the Agent it was made

@@ -297,7 +297,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 
 **At once:** 1 and 3. **Chains:** the app's, part's and crew's pages with `ui/server.mjs`: 1, 2, 4, 7, 8, 10, 13, and 16
 after 8; *Settings* with `ui/settings*.mjs`: 5, 6, 9, 11, 15; the operator and chart: 3, 12, 14. 6 and 10 touch both UI
-chains. Steps 9 and 10 of [plan-with-your-own-ai.md](plan-with-your-own-ai.md) share `ui/server.mjs` and `problems/`,
+chains. Steps 9 and 10 of [plan-with-your-own-ai.md](done/plan-with-your-own-ai.md) share `ui/server.mjs` and `problems/`,
 and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 1. Where an app goes

@@ -30,7 +30,7 @@ import (
 )
 
 // The form of a plan that waits for a person (#962,
-// docs/plans/plan-with-your-own-ai.md, step 1).
+// docs/plans/done/plan-with-your-own-ai.md, step 1).
 var _ = Describe("A Problem's proposal", func() {
 	// report writes the proposal and an account to a Problem written by hand, which
 	// no reconciler plans, as the operator.

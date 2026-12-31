@@ -68,7 +68,8 @@ No factory with real models has been watched from an idea to a release with thes
 | [Codex, OpenCode, Gemini CLI](../guides/models.md#codex-opencode-or-the-gemini-cli) | Tested against fakes | The real CLIs, recorded in CI on a small free model. None has called its vendor's own service or done a Task |
 | [A model you host](../guides/models.md#a-model-you-host) | Tested against fakes | A fake server. The agent's own program also ran on a small model on Ollama, in CI: no Task on a cluster yet |
 | [An Agent without an image](../guides/models.md#send-some-issues-to-another-agent), and [choices in the UI that an upgrade keeps](../install/upgrade.md#what-happens-to-work-that-is-going-on), [`after v0.34.1`](status.md) | Tested against fakes | A test API server, and the forms in a browser |
-| [Agents outside the cluster](../guides/external-agents.md) | Tested against fakes | No real agent has done a Task this way |
+| [Your own AI plans an app](../guides/external-agents.md), [`after v0.34.1`](status.md) | Tested against fakes | From the connection to the parts and the context, with a recorded plan. No real AI has planned one this way. [Its states](conditions.md#a-plan-by-your-own-ai) |
+| [Your own AI in a crew](../guides/your-ai-in-a-crew.md) | Tested against fakes | No real agent has done a Task this way |
 
 ## Git hosts
 

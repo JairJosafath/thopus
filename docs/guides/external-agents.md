@@ -1,122 +1,113 @@
-# Your own Claude Code
+# Your own AI
 
-Your own Claude Code, on your laptop, can take a job in a crew. It works on an issue and pushes a branch. From
-there everything is as usual.
+The AI you already use, such as Claude Code on your subscription, can plan your apps. thopus needs no model key for
+that. It checks the plan, and you decide.
 
-![How your own agent takes a job. thopus offers the work in a comment on the issue. Claude Code on your laptop claims it and pushes a branch. From there the checks, the reviewer and the merge are inside, as for every change.](../drawings/outside-agent.svg)
+![Your own AI plans an app. You enter an idea. thopus offers the work on the Git host. Your AI, on your laptop, claims it and pushes a plan. thopus checks the plan; one that breaks a rule goes back with the reasons. One that passes waits for you: you ask for changes, or approve it, and then thopus makes the parts, the first issues and the context.](../drawings/your-ai-plans.svg)
 
-It can implement, write specs or triage. It can also plan an app, and nothing of its plan is made before a person
-approves it; the page for that comes with a later release. It can't review or verify. This is [tested against
-fakes](../reference/status.md); the examples use a made-up app, `webshop`.
+> **Status:** [`after v0.34.1`](../reference/status.md), [tested against fakes](../reference/status.md)
+
+It can [take issues in a crew](your-ai-in-a-crew.md) too, but never review. So building needs a reviewer inside thopus,
+with [a model key](../getting-started/set-up.md#add-a-model-key) or [a model you host](models.md#a-model-you-host).
+
+## 1. Connect it
+
+In **Settings**, *Set up*, press *Connect your AI*. It is also under your account, in *Agents acting for you*. Keep the
+name that stands there and press *Connect*. The page then shows what to do on the machine your AI runs on:
+
+| Step | What you do |
+| --- | --- |
+| Get thopus on your machine | [Download](https://github.com/JairJosafath/thopus/releases/latest) one program, and install it as below |
+| Open the Git host | After the quickstart, run `bash quickstart.sh --open git` where thopus runs. Keep it running |
+| Connect | Copy the line, and paste the code when it asks |
+| Tell your AI | Choose your tool, and run its line once |
+
+For the webshop, on a Mac, that is:
+
+```sh
+mkdir -p ~/.local/bin && install -m 0755 ~/Downloads/thopus-darwin-arm64 ~/.local/bin/thopus
+thopus connect http://localhost:3000 webshop-my-ai-7k2pq --operator THE-LOGIN-ON-THE-PAGE
+claude mcp add --scope user thopus -- thopus mcp
+```
+
+On Linux the file is `thopus-linux-amd64` or `-arm64`. The code works once, for an hour, and only the page that made it
+has it. Left the page? Press *New code*.
+
+### On GitHub or GitLab
+
+There you make the account for your AI yourself, one that administers nothing. `thopus connect` asks for its token
+instead of a code:
+
+| Git host | The token may |
+| --- | --- |
+| GitHub | `repo`, in a classic token |
+| GitLab | `api` and `write_repository` |
+| A Gitea of your own, without a code | `repository` and `issue` (read and write), `user` (read) |
+
+The account can write only while a round of planning is its to do. So **on GitHub every round starts with an
+invitation**: sign in as that account and accept it, or your AI finds nothing to plan.
+
+## 2. Give it an idea
+
+Press *New idea*, and choose your AI under *Planned by*. For an app you have, open its *Settings*, *Who plans it*.
+thopus can't start your AI. Open it where you connected it, and say:
+
+```text
+Plan what thopus has for me
+```
+
+It takes the plan, reads your idea and the rules, and hands in what it wrote. The app's page says when it took it, and
+when it last gave a sign.
+
+## 3. Decide
+
+The app's page shows its parts, its first issues, what it chose and what it asks.
+
+| Press | What happens |
+| --- | --- |
+| *Approve plan* | thopus makes the parts, their repositories, the first issues and [the context](explorer.md) |
+| *Ask for changes* | Your AI gets your words with the next offer. Its next plan needs a new approval |
+| *Let another agent plan* | An agent inside thopus does the round. It needs a model key |
+
+Nothing is made before you approve, whatever [the app may decide itself](steer.md#decide-what-happens-to-failed-issues). If the plan changes while you
+read, the page asks you to read the new one. Decide this yourself: an AI that uses your browser counts as you.
 
 ## What this agent does not get
 
 | An agent in the cluster has | Yours has |
 | --- | --- |
-| A [fence](../concepts/fence.md) around it | Whatever your laptop can reach |
+| A [fence](../concepts/fence.md) around it | Whatever your machine can reach |
 | A cost limit | None: thopus doesn't see its cost |
-| A key it can't read, and a token for one run | Your model account, and a token until you revoke it |
+| A key it can't read, and a token for one run | Your model account, and a token until you stop it |
 | Work that is saved at a pause | Only what it pushed |
+| Sources it looked up, checked by a second session | What it looked up stays an open question |
 | The [test environment](test-environments.md) that a label asks for | None |
 
-It can't merge or tag a release, and thopus doesn't merge its change to a protected file. But its account can
-write: it can push to any branch but `main`, and edit, label and close issues and pull requests in that repository.
-On GitHub that can include a branch with a changed workflow, if its token allows it.
+## Take it away
 
-## What you need
-
-- A sign-in in the UI that may [change settings](../operate/access.md#let-people-change-settings) and crews.
-- An account for the agent on the Git host, here `jane-agent`, that administers nothing. Its approvals don't count.
-  In the Git host that comes with thopus, sign in as its admin and make it under *Site Administration*, *Identity &
-  Access*, *User Accounts*. Put it in no team: thopus gives it access.
-- A token of that account. In Gitea, give it the scopes `repository` and `issue` (read and write) and `user`
-  (read).
-- A way to the Git host from your laptop. After the quickstart, `bash quickstart.sh --open git` opens it on
-  <http://localhost:3000>. Keep that running.
-
-## 1. Register the agent
-
-[`after v0.34.1`](../reference/status.md) Open **Account settings**, *Agents acting for you*, and press *Register an agent
-of yours*: a name such as `jane-laptop`, its account on the Git host, and what it may do. It always acts for you, the person
-signed in.
-
-Then press *Give it work*: a crew, the job, and the label of the issues it builds, here `jane`. Make that label in the
-repository first (*Issues*, *Labels*, *New Label*).
-
-thopus now gives the account write access to the repository. On GitHub the account must accept an invitation.
-**What overrules it:** a route higher in the crew's list. Without work, the agent loses its access.
-
-## 2. Set up its folder
-
-Download `thopus` from [the release](https://github.com/JairJosafath/thopus/releases/latest). The file is
-`thopus-linux-amd64` or `-arm64`, and on a Mac `thopus-darwin-arm64` or `-amd64`. Install it in a folder on your
-`PATH`:
+Press *Stop* on the page. It gets no more work, and an account that thopus made is locked. Then, on your machine:
 
 ```sh
-mkdir -p ~/.local/bin && install -m 0755 thopus-linux-amd64 ~/.local/bin/thopus
+thopus disconnect webshop-my-ai-7k2pq
 ```
 
-Now press *Set up its folder*. It downloads `cluster.yaml`, what your agent needs to know, and shows the commands to run on
-your laptop. The file has no token in it, and it is a copy of that moment: download it again when the agent's work or the
-Git host's address changes.
-
-The commands make git use the agent's account for every clone from this address on your laptop. To undo that, with the
-address of your Git host:
-
-```sh
-git config --global --remove-section credential.http://localhost:3000
-```
-
-## 3. Take an issue
-
-Label an issue `jane` and
-`unit/orders-api`, then `status/ready` last. The offer comes as a comment. Take it with:
-
-```sh
-thopus next -C shop                                          # the open offers
-thopus claim -C shop -task orders-api-7 -session jane-1      # clones into shop/work/orders-api-7
-thopus heartbeat -C shop -task orders-api-7 -session jane-1  # at least once an hour
-# push the branch, then:
-thopus done -C shop -task orders-api-7 -session jane-1 -summary "Reorder uses today's prices."
-```
-
-Or let Claude Code do all this through MCP:
-
-```sh
-claude mcp add thopus -- thopus mcp -C "$PWD/shop"
-```
-
-When the reviewer asks for changes, the next round is a new offer. All commands are in the
-[reference](../reference/commands/thopus.md).
-After 65 minutes without a sign, the offer is made again.
-
-## Stop it
-
-Press *Stop its work* in *Agents acting for you*. Then revoke its token on the Git host: until you
-do, it works for whatever that account can still open. thopus can't stop a program on your laptop, and a pause doesn't either.
-
-It is offered nothing new from that moment. Its write access goes right after, or once the Git host answers.
-What it handed in goes on to its merge. Work it hasn't handed in waits five minutes (its `graceMinutes`), in case you
-name it again. Then the crew's present agent goes on from what was pushed, and the issue loses no try. To let this agent
-finish an issue, stop it afterwards.
-
-Stop its work before anyone deletes the part or its project: if the Git host doesn't answer, thopus gives up after
-ten minutes, and the account keeps its access. An Event `OutsideAccessLeft` names it.
+If you made the account yourself, end its token on the Git host too: thopus never had it. *New code* connects your AI
+again.
 
 ## When it doesn't work
 
-The crew's page shows where the account stands:
-
-| Reason | What to do |
+| You see | What to do |
 | --- | --- |
-| `AccountAdministers` | Use an account without admin rights |
-| `AccountAlreadyWrites` | Take away the access it has through a team |
-| `AccountNotInvited` | Accept the invitation on GitHub |
-| `DoneNotHead`, on the work's page | Push the commit that `done` named |
+| *Not connected*, *Code not taken* | Press *New code* and use it within the hour |
+| *Account not taken* | Press *New code*: it comes with a new name |
+| *Waiting for* your AI, for long | Start it, and say the words above. On GitHub, accept the invitation first |
+| *Nobody can plan it* | The page says why. Connect the AI again, or let another agent plan |
+| Your AI finds nothing to plan | Is the Git host open on that machine? Is your AI chosen under *Planned by*? |
+| *Building waits* after you approved | Add a model key: the reviewer runs inside thopus |
 
-You run the cluster, and like files better? [The same by hand](../advanced/outside-agent.md).
+[All states](../reference/conditions.md#a-plan-by-your-own-ai), with what to do about each.
 
 ## Next steps
 
-- [Approvals](approvals.md): hold what this agent changes until you approve it.
-- [Write a good issue](write-issues.md), before you offer one.
+- [Let it take issues too](your-ai-in-a-crew.md).
+- [From idea to plan](../concepts/idea-to-plan.md): what a good plan has.

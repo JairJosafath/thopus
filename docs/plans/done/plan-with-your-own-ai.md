@@ -1,8 +1,8 @@
 # Plan an app with the AI you already have
 
-Issue [#962](https://github.com/JairJosafath/thopus/issues/962). It extends [external-agents.md](done/external-agents.md),
-whose decision 4 kept the planner inside, and stands beside [settings-in-the-ui.md](settings-in-the-ui.md),
-[harnesses.md](harnesses.md) and [existing-software.md](existing-software.md).
+Issue [#962](https://github.com/JairJosafath/thopus/issues/962). It extends [external-agents.md](external-agents.md),
+whose decision 4 kept the planner inside, and stands beside [settings-in-the-ui.md](../settings-in-the-ui.md),
+[harnesses.md](../harnesses.md) and [existing-software.md](../existing-software.md).
 
 ## Goal
 
@@ -12,7 +12,7 @@ the first issues and the context appear, in the explorer too. No Kubernetes, no 
 
 This is one more way to add an agent. The agents that thopus runs itself, on a key or a model server, stay as they are.
 
-![Your own AI plans an app. You enter an idea. thopus offers the work on the Git host. Your AI, on your laptop, claims it and pushes a plan. thopus checks the plan; one that breaks a rule goes back with the reasons. One that passes waits for you: you ask for changes, or approve it, and then thopus makes the parts, the first issues and the context.](../drawings/your-ai-plans.svg)
+![Your own AI plans an app. You enter an idea. thopus offers the work on the Git host. Your AI, on your laptop, claims it and pushes a plan. thopus checks the plan; one that breaks a rule goes back with the reasons. One that passes waits for you: you ask for changes, or approve it, and then thopus makes the parts, the first issues and the context.](../../drawings/your-ai-plans.svg)
 
 ## Where we stand
 
@@ -27,7 +27,7 @@ This is one more way to add an agent. The agents that thopus runs itself, on a k
 - A spec already waits for a person at one commit: phase `AwaitingApproval`, two annotations, a policy that takes them
   from people alone, buttons in the UI.
 - To set up an outside agent takes `kubectl` four times, a hand-made account and token, and a copy of the model that knows
-  only the Crews that existed when it was made ([the guide](../guides/external-agents.md)).
+  only the Crews that existed when it was made ([the guide](../../guides/external-agents.md)).
 
 ## 1. The person's way
 
@@ -175,7 +175,7 @@ planning outside is used.
 
 **So setup says it plainly.** With an AI connected and no key, *Set up* is done for a first plan. Below it stands: *Build and
 review what is planned. A reviewer decides what is merged, so it runs inside thopus. It needs a model key, or a model server of
-yours.* A server without a key is a named upstream ([harnesses.md](harnesses.md)). The implementer may be outside, as today, which
+yours.* A server without a key is a named upstream ([harnesses.md](../harnesses.md)). The implementer may be outside, as today, which
 leaves one inside agent to pay for.
 
 **After an approval without a key** the parts, repositories, crews and issues are made. The agents that build find no model,
@@ -496,18 +496,28 @@ What the step settled, for step 11:
 | *Set up* | One step, *Give thopus an AI*, is done with a key, or with a connected AI that may plan. *Build and review what is planned* is a row under *When you need it*, done with a key only: an app can be planned without it |
 | *Register an agent of yours* | Stays for agents that build, write specs or triage. *Change* now has *Plan apps* too, so saving doesn't take it away unseen, and no field for an account that a code made |
 
-### 11. The loop and the docs
+### 11. The loop and the docs (done)
 
 - **What:** the whole-loop test; `docs/guides/external-agents.md` starts from the page; `docs/reference/status.md`; the design's *planned* marks go; the line in #361.
 - **Files:** `internal/controller/` (a test), `docs/`.
 - **Done when:** the test passes, and the evidence is in `docs/screenshots/962-your-ai-plans.txt`.
+- **Done.** `internal/controller/problem_outside_loop_test.go` goes from the connection to the context with the client's own
+  code, on envtest. The Git host, `git` and the AI are played: no real AI planned an app yet. That is O3, in
+  [#361](https://github.com/JairJosafath/thopus/issues/361).
+
+What the step settled:
+
+| What | Choice, and why |
+| --- | --- |
+| Two guides | [One to plan](../../guides/external-agents.md), which starts from the page, and [one for a crew](../../guides/your-ai-in-a-crew.md). They have other accounts, other set-ups and other readers, and one page would be twice as long as a guide may be |
+| Where the states are | In [Conditions and reasons](../../reference/conditions.md#a-plan-by-your-own-ai), which has every other reason. [Feature status](../../reference/status.md) says how far it was tested, and links there |
 
 ## Needs the owner
 
 | # | What | My choice, and why |
 | --- | --- | --- |
 | O1 | **`dist/chart/`, in step 1**: `dist/chart/templates/crd/`, `dist/chart/templates/rbac/manager-role.yaml` and `dist/chart/templates/extras/external-agents-by-a-person.yaml` | **Yes.** They are generated or copied from `config/`, and `make check` fails when they differ. It is one step, so it is asked once |
-| O2 | **Access** (reserved by [GOVERNANCE.md](../../GOVERNANCE.md)): on the built-in Git host the operator makes a restricted account for a person's AI, and that account may write planning repositories | **Yes**, decided: by the orchestrating session, on the owner's delegation of 2026-12-30, for an account made only on that person's own request. The operator makes such accounts for its own agents today, a person must ask for each, and nothing it writes applies without a person |
+| O2 | **Access** (reserved by [GOVERNANCE.md](../../../GOVERNANCE.md)): on the built-in Git host the operator makes a restricted account for a person's AI, and that account may write planning repositories | **Yes**, decided: by the orchestrating session, on the owner's delegation of 2026-12-30, for an account made only on that person's own request. The operator makes such accounts for its own agents today, a person must ask for each, and nothing it writes applies without a person |
 | O3 | **One real try**, a line in #361: about 45 minutes and the use of a subscription | **Yes, once step 11 is in.** Nothing waits for it |
 
 No step needs `hack/`, `Makefile`, `.github/`, `.claude/`, `internal/agentrunner/`, `internal/modelproxy/` or the fence. A yes to settings-in-the-ui.md's own requests is counted there.

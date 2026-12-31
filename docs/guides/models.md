@@ -5,7 +5,7 @@ agents of your own, and use a model that you host.
 
 ![How an agent reaches a model. The agent in its sandbox has no key. It calls the model proxy, which adds the key from a Secret and sends the call on to Claude, to OpenAI, or to Ollama in your own cluster.](../drawings/model-road.svg)
 
-The forms are there [`after v0.34.1`](../reference/status.md). First [add the key](../getting-started/set-up.md#3-add-a-model-key)
+The forms are there [`after v0.34.1`](../reference/status.md). First [add the key](../getting-started/set-up.md#add-a-model-key)
 of the provider you choose.
 
 ## Change an agent's model

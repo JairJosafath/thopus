@@ -15,7 +15,7 @@ no reconciler of their own; create them with `--controller=false`. Agent has
 two: one only says in `status.image` which image its next run gets, and decides
 nothing; `agent-connect` makes, renews and closes the account of an external Agent's
 one-time code and reports `Connected`
-([plans/plan-with-your-own-ai.md](../plans/plan-with-your-own-ai.md), step 7). GitProvider's
+([plans/done/plan-with-your-own-ai.md](../plans/done/plan-with-your-own-ai.md), step 7). GitProvider's
 reconciler registers the operator's event hook and reports `Events`,
 `AgentAccess`, `Capabilities`, `CredentialsValid` and the operator's login
 ([plans/done/git-events.md](../plans/done/git-events.md)).
