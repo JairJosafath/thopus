@@ -49,12 +49,31 @@ const (
 	refusedPaths  = "such a change merges on its reviewer alone, whatever the approval rules say"
 )
 
-// actIn lets each user act in ns, and make a Crew too.
+// actIn lets each user act in ns, and make a Crew and a Unit too.
 func actIn(ns string, users ...string) {
 	GinkgoHelper()
 	for _, user := range users {
 		bindIn(ns, user, rbacv1.PolicyRule{APIGroups: []string{factoryv1beta1.GroupVersion.Group},
-			Resources: []string{"crews", "problems", "tasks", "units"}, Verbs: []string{"patch", "create"}})
+			Resources: []string{"crews", "problems", "tasks", "units"}, Verbs: []string{"patch", "create"}},
+			rbacv1.PolicyRule{APIGroups: []string{factoryv1beta1.GroupVersion.Group},
+				Resources: []string{"standards"}, Verbs: []string{"patch"}})
+	}
+}
+
+// refusedBoth: the change of obj is refused to a person and to a ServiceAccount,
+// and taken from who holds the grant and from who can read Secrets.
+func refusedBoth(ns string, obj client.Object, words string, change func(client.Object)) {
+	GinkgoHelper()
+	actIn(ns, rulesActor, rulesBot, rulesReader, testOwner)
+	bindIn(ns, rulesReader, rbacv1.PolicyRule{APIGroups: []string{""}, Resources: []string{"secrets"},
+		Verbs: []string{"get"}})
+	for _, user := range []string{rulesActor, rulesBot} {
+		o := obj.DeepCopyObject().(client.Object)
+		refused(patchAs(asUser(user), o, func() { change(o) }), words)
+	}
+	for _, user := range []string{rulesReader, testOwner} {
+		o := obj.DeepCopyObject().(client.Object)
+		Expect(patchAs(asUser(user), o, func() { change(o) }, client.DryRunAll)).To(Succeed(), user)
 	}
 }
 
@@ -91,23 +110,6 @@ var _ = Describe("Approval rules, by who may change settings (#994)", func() {
 		}
 		return c
 	}
-	// refusedBoth: the change of obj is refused to a person and to a ServiceAccount,
-	// and taken from who holds the grant and from who can read Secrets.
-	refusedBoth := func(ns string, obj client.Object, words string, change func(client.Object)) {
-		GinkgoHelper()
-		actIn(ns, rulesActor, rulesBot, rulesReader, testOwner)
-		bindIn(ns, rulesReader, rbacv1.PolicyRule{APIGroups: []string{""}, Resources: []string{"secrets"},
-			Verbs: []string{"get"}})
-		for _, user := range []string{rulesActor, rulesBot} {
-			o := obj.DeepCopyObject().(client.Object)
-			refused(patchAs(asUser(user), o, func() { change(o) }), words)
-		}
-		for _, user := range []string{rulesReader, testOwner} {
-			o := obj.DeepCopyObject().(client.Object)
-			Expect(patchAs(asUser(user), o, func() { change(o) }, client.DryRunAll)).To(Succeed(), user)
-		}
-	}
-
 	DescribeTable("an app's are refused to who only acts", func(change func(*factoryv1beta1.Problem)) {
 		ns := settingsNamespace()
 		problem := ruledProblem(ns)

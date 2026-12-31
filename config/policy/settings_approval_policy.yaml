@@ -17,11 +17,28 @@
 # - a Task's allowedProtectedPaths, as the approval rules are not for such a change;
 # - the ownerReferences of a Problem, a Unit and a Crew: with an owner that isn't there
 #   the cluster deletes the Crew, and its rules with it.
-# Everything else stays free, approving a change and starting a Task from a goal included.
+# So is what a change must pass at all (docs/plans/done/checks-are-a-setting.md):
+# - a Standard that exists, all but spec.template.ref: its template, protectedPaths and
+#   the rest of its spec, its ownerReferences, and the annotations that say which shared
+#   template and agent guides it has. Who may create Standards in the namespace may
+#   change one too, as the catalog, the seed and the starter do. A new field of its spec
+#   needs a line here;
+# - on a Unit that exists, what picks and renders its checks: standardRef, checkContexts,
+#   checkCommand, gitProviderRef, type, frameworkRef, computeRef and deploymentRef; and
+#   which code its agents may change: reshape, in a new Unit too, and place;
+# - an existing Problem's gitProviderRef, which its later Units get;
+# - what the operator records on a Plan Task: its labels of the Problem and the round,
+#   its annotations plan-*, and its ownerReferences, in a new Task too; and a new Task of
+#   kind Triage, whose agent sets the labels a rule may ask for.
+# Everything else stays free, approving a change and starting a Task from a goal included,
+# and a Unit's checks and deploy: checks does something only where its Standard allows
+# it, and a release still waits for the full check; whether a version waits for a person
+# is on its DeployTarget, and letting one in is what acting is for.
 #
 # The operator has use, for copying an app's rules to its Crews, and makes the Crews and
 # their Tasks. Nobody is let through for being a ServiceAccount, unlike in the settings'
-# other policies: nothing thopus installs writes rules.
+# other policies: nothing thopus installs writes rules, and what installs Standards may
+# create them.
 #
 # The label policy-probe, and the chart's copy, dist/chart/templates/extras/
 # approval-rules-by-settings.yaml: see settings_secret_policy.yaml.
@@ -36,7 +53,7 @@ spec:
       - apiGroups: ["factory.thopus.io"]
         apiVersions: ["*"]
         operations: ["CREATE", "UPDATE"]
-        resources: ["crews", "problems", "tasks", "units"]
+        resources: ["crews", "problems", "standards", "tasks", "units"]
   variables:
     - name: crew
       expression: "request.resource.resource == 'crews'"
@@ -78,9 +95,33 @@ spec:
         !variables.crew || oldObject == null || !has(oldObject.spec.routes) ? [] :
         oldObject.spec.routes.filter(r, has(r.reviewer) || has(r.verifier)).map(r, [r.label,
         has(r.reviewer) ? r.reviewer.name : '', has(r.verifier) ? r.verifier.name : ''])
+    # The annotations that say which shared template a Standard is of and which of its
+    # agent guides a person said yes to, and the Problem's verdict on a Task's plan.
+    - name: noted
+      expression: >-
+        request.resource.resource == 'standards' ? ['factory.thopus.io/shared-template', 'factory.thopus.io/shared-list',
+        'factory.thopus.io/guides-accepted', 'factory.thopus.io/drafted-for'] :
+        request.resource.resource == 'tasks' ? ['factory.thopus.io/plan-checked', 'factory.thopus.io/plan-refusals',
+        'factory.thopus.io/plan-tries', 'factory.thopus.io/plan-from'] : []
+    - name: notes
+      expression: >-
+        variables.noted.map(k, has(object.metadata.annotations) && k in object.metadata.annotations ?
+        object.metadata.annotations[k] : '')
+    - name: oldNotes
+      expression: >-
+        variables.noted.map(k, oldObject != null && has(oldObject.metadata.annotations) &&
+        k in oldObject.metadata.annotations ? oldObject.metadata.annotations[k] : '')
+    - name: planLabels
+      expression: >-
+        ['factory.thopus.io/problem', 'factory.thopus.io/problem-round', 'factory.thopus.io/problem-round-kind',
+        'factory.thopus.io/problem-step']
+    - name: owners
+      expression: "has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []"
+    - name: oldOwners
+      expression: "oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []"
   validations:
     - expression: "!('factory.thopus.io/policy-probe' in variables.labels)"
-      message: "probe of approval-rules-by-settings 2"
+      message: "probe of approval-rules-by-settings 3"
       reason: Forbidden
     - expression: >-
         request.resource.resource != 'problems' ||
@@ -133,14 +174,85 @@ spec:
       message: "spec.allowedProtectedPaths of a Task is set only by someone who may change settings here, or can read the namespace's Secrets: such a change merges on its reviewer alone, whatever the approval rules say"
       reason: Forbidden
     - expression: >-
-        request.resource.resource == 'tasks' ||
-        (has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
-        (oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []) ||
+        request.resource.resource in ['standards', 'tasks'] || variables.owners == variables.oldOwners ||
         variables.may
       message: "metadata.ownerReferences are set and changed only by someone who may change settings here, or can read the namespace's Secrets: they decide when it is deleted, and its approval rules with it"
       reason: Forbidden
     - expression: "!variables.crew || oldObject != null || variables.may"
       message: "a Crew is made only by someone who may change settings here, or can read the namespace's Secrets: it names who judges the changes of its Unit"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'standards' || oldObject == null ||
+        (object.spec.template.url == oldObject.spec.template.url &&
+        (has(object.spec.template.path) ? object.spec.template.path : '') ==
+        (has(oldObject.spec.template.path) ? oldObject.spec.template.path : '') &&
+        object.spec.supportedTypes == oldObject.spec.supportedTypes &&
+        object.spec.supportedFrameworks == oldObject.spec.supportedFrameworks &&
+        (has(object.spec.displayName) ? object.spec.displayName : '') ==
+        (has(oldObject.spec.displayName) ? oldObject.spec.displayName : '') &&
+        (has(object.spec.description) ? object.spec.description : '') ==
+        (has(oldObject.spec.description) ? oldObject.spec.description : '') &&
+        (has(object.spec.protectedPaths) ? object.spec.protectedPaths : []) ==
+        (has(oldObject.spec.protectedPaths) ? oldObject.spec.protectedPaths : []) &&
+        (has(object.spec.checksBeforeRelease) ? object.spec.checksBeforeRelease : false) ==
+        (has(oldObject.spec.checksBeforeRelease) ? oldObject.spec.checksBeforeRelease : false) &&
+        (has(object.spec.testEnvironments) ? object.spec.testEnvironments : []) ==
+        (has(oldObject.spec.testEnvironments) ? oldObject.spec.testEnvironments : []) &&
+        (has(object.spec.schedules) ? object.spec.schedules : []) ==
+        (has(oldObject.spec.schedules) ? oldObject.spec.schedules : []) &&
+        variables.notes == variables.oldNotes &&
+        variables.owners == variables.oldOwners) ||
+        authorizer.group('factory.thopus.io').resource('standards').namespace(request.namespace).check('create').allowed() ||
+        variables.may
+      message: "of a Standard only spec.template.ref is changed by someone who may only act; the rest, with its owners and what shared template it is of, by someone who may make Standards or change settings here, or can read the namespace's Secrets: it says what a change must pass"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'units' || oldObject == null ||
+        (object.spec.gitProviderRef.name == oldObject.spec.gitProviderRef.name &&
+        object.spec.type == oldObject.spec.type &&
+        (has(object.spec.standardRef) ? object.spec.standardRef.name : '') ==
+        (has(oldObject.spec.standardRef) ? oldObject.spec.standardRef.name : '') &&
+        (has(object.spec.frameworkRef) ? object.spec.frameworkRef.name : '') ==
+        (has(oldObject.spec.frameworkRef) ? oldObject.spec.frameworkRef.name : '') &&
+        (has(object.spec.computeRef) ? object.spec.computeRef.name : '') ==
+        (has(oldObject.spec.computeRef) ? oldObject.spec.computeRef.name : '') &&
+        (has(object.spec.deploymentRef) ? object.spec.deploymentRef.name : '') ==
+        (has(oldObject.spec.deploymentRef) ? oldObject.spec.deploymentRef.name : '') &&
+        (has(object.spec.checkCommand) ? object.spec.checkCommand : '') ==
+        (has(oldObject.spec.checkCommand) ? oldObject.spec.checkCommand : '') &&
+        (has(object.spec.checkContexts) ? object.spec.checkContexts : []) ==
+        (has(oldObject.spec.checkContexts) ? oldObject.spec.checkContexts : [])) ||
+        variables.may
+      message: "spec.standardRef, checkContexts, checkCommand, gitProviderRef, type, frameworkRef, computeRef and deploymentRef of a Unit are changed only by someone who may change settings here, or can read the namespace's Secrets: they say what a change must pass"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'units' ||
+        ((has(object.spec.reshape) ? [object.spec.reshape] : []) ==
+        (oldObject != null && has(oldObject.spec.reshape) ? [oldObject.spec.reshape] : []) &&
+        (oldObject == null || (has(object.spec.place) ? [object.spec.place] : []) ==
+        (has(oldObject.spec.place) ? [oldObject.spec.place] : []))) ||
+        variables.may
+      message: "spec.reshape of a Unit is set and changed, and its spec.place changed, only by someone who may change settings here, or can read the namespace's Secrets: they say which code its agents may change"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'problems' || oldObject == null ||
+        (has(object.spec.gitProviderRef) ? object.spec.gitProviderRef.name : '') ==
+        (has(oldObject.spec.gitProviderRef) ? oldObject.spec.gitProviderRef.name : '') ||
+        variables.may
+      message: "spec.gitProviderRef of a Problem is changed only by someone who may change settings here, or can read the namespace's Secrets: it says where the parts to come are checked"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'tasks' ||
+        (variables.notes == variables.oldNotes && variables.owners == variables.oldOwners &&
+        variables.planLabels.all(k, (k in variables.labels ? variables.labels[k] : '') ==
+        (k in variables.oldLabels ? variables.oldLabels[k] : ''))) ||
+        variables.may
+      message: "the labels problem, problem-round, problem-round-kind and problem-step, the annotations plan-checked, plan-refusals, plan-tries and plan-from, and the ownerReferences of a Task are set and changed only by someone who may change settings here, or can read the namespace's Secrets: they say which plan was checked, and for whom"
+      reason: Forbidden
+    - expression: >-
+        request.resource.resource != 'tasks' || oldObject != null || !has(object.spec.kind) || object.spec.kind != 'Triage' ||
+        variables.may
+      message: "a Task of kind Triage is made only by someone who may change settings here, or can read the namespace's Secrets: its agent sets the labels that a rule may ask for"
       reason: Forbidden
 ---
 apiVersion: admissionregistration.k8s.io/v1

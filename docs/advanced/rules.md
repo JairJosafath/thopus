@@ -49,7 +49,8 @@ when it names another reviewer than the part's crew has, or leaves out the crew'
 ([`after v0.34.1`](../reference/status.md)).
 
 Setting rules, naming who reviews, verifies or triages, and making a crew take the right to
-[change settings](../operate/access.md).
+[change settings](../operate/access.md). So does changing what a change must pass: a part's Standard, checks and Git host
+([`after v0.34.1`](../reference/status.md)).
 
 ## Require approval for risky changes
 

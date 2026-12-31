@@ -138,6 +138,7 @@ ui:
 | change an agent's tool, model and limits, or add one | set its image, its environment variables, or a key of its own |
 | say [what waits for a person](../guides/approvals.md) before it merges, and who reviews, verifies and triages | – |
 | make a crew from a file | – |
+| say from a file what a change must pass: a part's Standard, its checks and its Git host, and a Standard itself | – |
 | remove what they or others made in a project, and a project's namespace that was made in the UI | remove any other namespace |
 | register [an agent of their own](../guides/external-agents.md) in **Account settings** | register or change one that acts for someone else |
 
@@ -148,7 +149,7 @@ rights in a project only while it sees all five enforced, and takes them back wi
 minutes when one is gone.
 
 > [!IMPORTANT]
-> Four of the policies hold for **everyone** who can't read a namespace's Secrets, however they write: for a Git host, an environment, a chat, an agent, a project, or an approval rule and who judges a change. If someone edits these with a role of their own, let them read Secrets there, or leave such changes to someone who can.
+> Four of the policies hold for **everyone** who can't read a namespace's Secrets, however they write: for a Git host, an environment, a chat, an agent, a project, or an approval rule, who judges a change and what it must pass. Who may create Standards in the namespace may change one too. If someone edits these with a role of their own, let them read Secrets there, or leave such changes to someone who can.
 
 Each form lists the rights its token needs, with a link to where you make it. Good to know:
 

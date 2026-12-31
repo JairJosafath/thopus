@@ -83,7 +83,9 @@ kubectl apply -f our-standard.yaml
 ```
 
 A new part follows it when its `standardRef` or its Bundle names it. Change `ref` to a new tag, and each repository on it
-[gets a pull request](../concepts/scaffolding.md#standards-keep-following). Push the tag first.
+[gets a pull request](../concepts/scaffolding.md#standards-keep-following). Push the tag first. Whoever may act can change
+`ref`; the rest of a Standard takes the right to make one, or to [change settings](../operate/access.md)
+([`after v0.34.1`](../reference/status.md)).
 
 ## A Domain
 

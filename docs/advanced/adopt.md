@@ -44,7 +44,8 @@ a clone's origin on github.com. When it can't tell, it says so under `# Look at 
 with both forms: run it again with `--host`. It leaves out `checkCommand` when your
 `Makefile` has `check`.
 **What overrules it:** `checkCommand` and `checkContexts` are only for a part
-without a Standard, which brings its own check.
+without a Standard, which brings its own check. Changing them later takes the right to
+[change settings](../operate/access.md) ([`after v0.34.1`](../reference/status.md)).
 
 ## 2. Say that thopus may work here
 
@@ -187,4 +188,5 @@ Set `spec.standardRef` and `frameworkRef`, and remove `checkCommand` and
 `checkContexts`: the API refuses them beside a Standard. thopus opens a pull
 request that replaces files, such as a `Makefile`. **No agent works until you
 merge it.** Or close it, then take the Standard off the Unit and put your checks
-back.
+back. It takes the right to [change settings](../operate/access.md)
+([`after v0.34.1`](../reference/status.md)).
