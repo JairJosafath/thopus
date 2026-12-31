@@ -19,7 +19,10 @@ import type { Place } from './needs'
 import { DECISION_WORDS, KIND_WORDS } from './words'
 
 /** The primary action's and the secondary's names, by kind of decision. */
-const ACTIONS: Record<Exclude<DecisionKind, 'deploy' | 'trouble'>, { primary: string; secondary?: string }> = {
+const ACTIONS: Record<
+  Exclude<DecisionKind, 'deploy' | 'trouble' | 'planReview'>,
+  { primary: string; secondary?: string }
+> = {
   question: { primary: 'Answer' },
   specReview: { primary: 'Approve spec', secondary: 'Ask for changes' },
   heldChange: { primary: 'Approve change', secondary: 'Ask for changes' },
@@ -51,7 +54,7 @@ export function actionsOf(d: Decision): DecisionActions {
   const names =
     d.kind === 'deploy'
       ? { primary: d.risk === 'production' ? 'Release to production' : 'Approve deploy', secondary: 'Not yet' }
-      : d.kind === 'trouble' || ofProject(d)
+      : d.kind === 'trouble' || d.kind === 'planReview' || ofProject(d)
         ? { primary: d.verb }
         : d.kind === 'problemItem' && d.done.inUI
           ? { primary: d.done.inUI.label }

@@ -22,6 +22,7 @@ import { LIVE_KEYS, useModelKeys } from './components/settings/useModelKeys'
 import { Shell } from './components/Shell'
 import { KubernetesArea } from './components/Kubernetes'
 import { pageHref } from './components/objects/links'
+import { plannersOf } from './model/planners'
 import { ObjectPage } from './components/objects/ObjectPage'
 import { NewProblem } from './components/problems/NewProblem'
 import { Modal } from './components/ui/Modal'
@@ -600,6 +601,7 @@ export default function App() {
             crewWriter={CREW_WRITER}
             standardWriter={STANDARD_WRITER}
             settingsWriter={settingsWriter}
+            taskWriter={TASK_WRITER}
             appPage={ownerViews}
             decisions={factoryDecisions}
           />
@@ -628,6 +630,11 @@ export default function App() {
                 writer={writer}
                 hosts={hostsUnread ? undefined : data.gitProviders}
                 hostsLoading={!readOf(story.connection, RESOURCES.gitProviders)}
+                planners={
+                  readOf(story.connection, RESOURCES.agents) && !troublesOf(story.connection, RESOURCES.agents).length
+                    ? plannersOf(data.agents, namespace, session?.user?.name)
+                    : undefined
+                }
                 bare
               />
             </Modal>

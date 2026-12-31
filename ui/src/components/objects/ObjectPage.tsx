@@ -7,20 +7,27 @@ import type { UnitWriter } from '../../k8s/units'
 import type { CrewWriter } from '../../k8s/crews'
 import type { StandardWriter } from '../../k8s/standards'
 import type { SettingsWriter } from '../../k8s/settings'
+import type { TaskWriter } from '../../k8s/tasks'
 import { RESOURCES, type K8sObject, type Problem } from '../../k8s/types'
 import { readOf, troublesOf, type Connection, type StoryData } from '../../k8s/sources'
 import type { LifecycleKind } from '../../model/lifecycle'
 import type { Decision } from '../../model/decisions'
+import { outsideOf } from '../../model/outside'
+import { outsidePlan, plansOutside } from '../../model/planOutside'
 import { unitsOf } from '../../model/units'
+import type { AppPlan } from './appPlan'
 import { ProblemPage } from './ProblemPage'
 import { AppPage } from './AppPage'
 import { LiveNow } from '../Shipped'
+import { AppReleases } from '../crews/WhenReleases'
 import { PartGoes, WhereItGoes } from '../problems/WhereItGoes'
 import { AppCrews } from '../problems/AppCrews'
 import { HowWritten } from '../problems/HowWritten'
 import { RemoveApp } from '../problems/RemoveApp'
 import { RequestSources } from '../problems/RequestSources'
 import { WhatWaits } from '../problems/WhatWaits'
+import { PlannerSetting } from '../problems/ChangePlanner'
+import { PlannedBy, PlanOutside } from '../problems/PlanOutside'
 import { AgentPage } from './AgentPage'
 import { BundlePage, CatalogPage, DomainPage, GitProviderPage } from './CatalogPages'
 import { UnitPage } from './UnitPage'
@@ -67,6 +74,7 @@ export function ObjectPage({
   crewWriter,
   standardWriter,
   settingsWriter,
+  taskWriter,
   appPage = false,
   decisions,
 }: {
@@ -76,6 +84,8 @@ export function ObjectPage({
   connection: Connection
   writer: ProblemWriter
   unitWriter: UnitWriter
+  /** Says a person's word on a plan that waits (#962). */
+  taskWriter: TaskWriter
   crewWriter: CrewWriter
   standardWriter: StandardWriter
   settingsWriter: SettingsWriter
@@ -95,6 +105,7 @@ export function ObjectPage({
     crewWriter,
     standardWriter,
     settingsWriter,
+    taskWriter,
     appPage,
     decisions,
   )
@@ -160,15 +171,19 @@ function pageFor(
   crewWriter: CrewWriter,
   standardWriter: StandardWriter,
   settingsWriter: SettingsWriter,
+  taskWriter: TaskWriter,
   appPage: boolean,
   decisions: Decision[] | undefined,
 ) {
   const named = <T extends K8sObject>(list: T[]) => list.find((o) => o.metadata.name === name)
-  // Where an app and a part go (#994).
+  // Where an app and a part go, and when (#994).
   const places = { targets: data.deployTargets, frameworks: data.frameworks }
   const goesBy = { places, placesRead: readOf(connection, RESOURCES.deployTargets), writer: unitWriter, crewWriter }
   const appGoes = (problem: Problem) => (
-    <WhereItGoes problem={problem} units={unitsOf(problem, data.units)} crews={data.crews} {...goesBy} />
+    <>
+      <WhereItGoes problem={problem} units={unitsOf(problem, data.units)} crews={data.crews} {...goesBy} />
+      <AppReleases problem={problem} units={unitsOf(problem, data.units)} crews={data.crews} writer={writer} />
+    </>
   )
   const changesRead =
     readOf(connection, RESOURCES.tasks, RESOURCES.crews) &&
@@ -186,6 +201,18 @@ function pageFor(
       settings={settingsWriter}
     />
   )
+  // A round that a person's own AI plans (#962): what waits, who plans, and the form that names another.
+  const appPlan = (problem: Problem): AppPlan => {
+    const plan = outsidePlan(problem, data.tasks, data.agents)
+    const by = { problem, agents: data.agents, project: data.project, writer, settings: settingsWriter }
+    const planner = data.agents.find((a) => a.metadata.name === plan?.agent) ?? plansOutside(problem, data.agents)
+    return {
+      plan,
+      waits: plan && <PlanOutside {...by} plan={plan} units={unitsOf(problem, data.units)} taskWriter={taskWriter} />,
+      by: planner && outsideOf(planner) ? <PlannedBy agent={planner} /> : undefined,
+      setting: problem.spec.idea ? <PlannerSetting {...by} /> : undefined,
+    }
+  }
   const appCrews = (problem: Problem) => (
     <AppCrews
       problem={problem}
@@ -223,6 +250,7 @@ function pageFor(
             sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
             goes={appGoes(problem)}
             waits={appWaits(problem)}
+            planned={appPlan(problem)}
             crews={appCrews(problem)}
             requests={appRequests(problem)}
             written={<HowWritten problem={problem} project={data.project} />}
@@ -248,6 +276,7 @@ function pageFor(
             sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
             goes={appGoes(problem)}
             waits={appWaits(problem)}
+            planned={appPlan(problem)}
             crews={appCrews(problem)}
             requests={appRequests(problem)}
             written={<HowWritten problem={problem} project={data.project} />}

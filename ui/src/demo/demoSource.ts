@@ -41,6 +41,7 @@ import type {
   ProblemRequestsMode,
   Project,
   Unit,
+  ReleaseCadence,
 } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
@@ -200,6 +201,18 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
+  /** Names the planner; the demo has no operator to start the round again with it. */
+  async setPlanner(_namespace: string, name: string, _was: string, planner: string): Promise<void> {
+    const data = this.snapshot.data
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const changed = {
+      ...problem,
+      spec: { ...problem.spec, agents: { ...problem.spec.agents, planner: { name: planner } } },
+    }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
+  }
+
   /** Sets the limit, or takes it off; the demo has no operator to give it to its crews. */
   async setTaskBudget(_namespace: string, name: string, usd: number | string | null): Promise<void> {
     const data = this.snapshot.data
@@ -207,6 +220,20 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
     const crewDefaults = { ...problem.spec.crewDefaults, taskBudgetUSD: usd === null ? undefined : Number(usd) }
     const changed = { ...problem, spec: { ...problem.spec, crewDefaults } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
+  }
+
+  /** Sets when releases go out; the demo has no operator to give it to its crews. */
+  async setCadence(
+    _namespace: string,
+    name: string,
+    _was: ReleaseCadence | undefined,
+    releaseCadence: ReleaseCadence,
+  ): Promise<void> {
+    const data = this.snapshot.data
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const changed = { ...problem, spec: { ...problem.spec, releaseCadence } }
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 

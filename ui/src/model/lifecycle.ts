@@ -17,12 +17,13 @@ import type {
 } from '../k8s/types'
 import { problemTarget } from '../k8s/crews'
 import { findCondition, LABEL_CREW } from '../k8s/types'
-import { describeProblemPhase, SETUP_FIX, setupFaultOf, waitOf } from './problem'
+import { describeProblemPhase, plannerLost, SETUP_FIX, setupFaultOf, waitOf } from './problem'
 import { httpUrl } from './requests'
 import type { Area } from './areas'
 import { choicesOf } from './choices'
 import { isFinal } from './factory'
 import { agentLeft, outsideTurn } from './outside'
+import { lateOffer } from './planOutside'
 import { unitsOf } from './units'
 import { docs } from './versions'
 import { describeUnitPhase, describeCrewPhase, describeSessionPhase, describeTaskPhase, type Tone } from './describe'
@@ -131,7 +132,9 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
         ? 'Nothing: it waits for something to be removed, and goes on by itself.'
         : phase === 'NeedsInput' && setupFaultOf(conditions)
           ? `Read what its setup lacks. ${SETUP_FIX}`
-          : undefined,
+          : phase === 'NeedsInput' && plannerLost(conditions)
+            ? 'Let another agent plan it.'
+            : undefined,
   },
   Unit: {
     path: [
@@ -901,6 +904,17 @@ export function taskNextStep(task: Task): NextStep | undefined {
       text: `It waits for the Standard change it filed, #${change.issue}, for ${change.paths.join(', ')}. Review and merge it; the Task goes on when it merges.`,
       link: change.issueURL ? { href: change.issueURL, label: `Open the Standard change #${change.issue}` } : undefined,
       page: change.issueURL ? undefined : part,
+    }
+  }
+  if (task.spec.kind === 'Plan' && task.spec.problemRef && (status?.phase === 'AwaitingApproval' || lateOffer(task))) {
+    // A plan that a person's own AI writes (#962): its app's page shows it, and what to do.
+    const app = task.spec.problemRef.name
+    return {
+      text:
+        status?.phase === 'AwaitingApproval'
+          ? 'Its plan waits for you: read it on the app’s page, then approve it or ask for changes. Nothing is made until then.'
+          : 'Nobody has taken the plan it offers: start the AI that plans it, or let another agent plan. The app’s page says how.',
+      page: { kind: 'Problem', name: app, label: `Open Problem ${app}` },
     }
   }
   if (status?.phase === 'AwaitingApproval' && task.spec.kind !== 'Spec') {

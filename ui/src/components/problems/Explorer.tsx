@@ -40,7 +40,8 @@ import './explorer.css'
 export interface ExplorerProps {
   problem: Problem
   units: Unit[]
-  writer: ProblemWriter
+  /** Unset where nothing can be changed. */
+  writer?: ProblemWriter
   selected?: string
   onSelect: (id: string | undefined) => void
   unitHref: (name: string) => string | undefined
@@ -433,9 +434,11 @@ export default function Explorer({
         <Button variant="secondary" size="s" aria-pressed={side === 'gaps'} onClick={() => toggle('gaps')}>
           Missing {gaps.length}
         </Button>
-        <Button variant="secondary" size="s" aria-pressed={side === 'changes'} onClick={() => toggle('changes')}>
-          Changes{changes.length ? ` ${changes.length}` : ''}
-        </Button>
+        {writer ? (
+          <Button variant="secondary" size="s" aria-pressed={side === 'changes'} onClick={() => toggle('changes')}>
+            Changes{changes.length ? ` ${changes.length}` : ''}
+          </Button>
+        ) : null}
         <Button variant="secondary" size="s" onClick={() => setFlat(!flat)}>
           {flat ? 'Stack' : 'Flat'}
         </Button>

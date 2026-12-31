@@ -208,6 +208,8 @@ describe('agentTokens', () => {
     expect(charts.map((c) => [c.name, c.points.length, c.limit])).toEqual([
       ['claude-implementer', 7, 130_000],
       ['claude-reviewer', 5, 130_000],
+      // It runs outside, so nothing says how large its run got.
+      ['my-ai', 0, undefined],
     ])
     expect(charts[0].byOutcome.map((r) => [r.outcome, r.tasks, r.runs, r.pastLimit, r.handedOff])).toEqual([
       ['merged', 2, 3, 0, 0],

@@ -35,8 +35,22 @@ export const SETUP_FIX = 'Whoever runs thopus fixes it; then the app goes on by 
  */
 export function setupFaultOf(conditions: Condition[] | undefined): string | undefined {
   const needs = findCondition(conditions, 'NeedsInput')
-  if (needs?.status !== 'True' || needs.reason === PLANNER_ASKS) return undefined
+  if (needs?.status !== 'True' || needs.reason === PLANNER_ASKS || plannerLost(conditions)) return undefined
   return needs.message?.trim() || 'Something it needs is missing.'
+}
+
+/** What the operator says of a planner outside the cluster that can't plan (#962; plannerRefused, problem_outside.go). */
+const PLANNER_LOST =
+  /^Agent (\S+) (?:is stopped|is external|has no account \S+ that the operator made|plans outside the cluster)\b/
+
+/**
+ * The AI outside thopus that can't plan the app's round (#962), when the operator waits for another planner. It is no
+ * setup fault: the app's page lets another agent plan.
+ */
+export function plannerLost(conditions: Condition[] | undefined): string | undefined {
+  const needs = findCondition(conditions, 'NeedsInput')
+  if (needs?.status !== 'True' || needs.reason === PLANNER_ASKS) return undefined
+  return PLANNER_LOST.exec(needs.message?.trim() ?? '')?.[1]
 }
 
 /** The reason of NeedsInput, False, while an object that is being removed has a name the Problem needs. */
@@ -84,6 +98,12 @@ export function describeProblemPhase(phase: ProblemPhase | undefined, conditions
           label: 'Needs a setup fix',
           tone: 'waiting',
           explanation: 'Its setup stops it; the note says what to fix.',
+        }
+      if (plannerLost(conditions))
+        return {
+          label: 'Nobody can plan it',
+          tone: 'waiting',
+          explanation: 'Its AI can’t plan it: choose another agent.',
         }
       return { label: 'Needs your input', tone: 'waiting', explanation: 'It waits for you; the note says what for.' }
     case 'Failed':
@@ -225,7 +245,10 @@ export function describeProblem(problem: Problem, plannerLimit?: number): Proble
   const failedWaiting = status.failedWaiting ?? failed.length
   const setupFault = setupFaultOf(conditions)
   const needs = findCondition(conditions, 'NeedsInput')
-  const needsInput = needs?.status === 'True' && !setupFault ? needs.message?.trim() || 'It waits for you.' : undefined
+  const needsInput =
+    needs?.status === 'True' && !setupFault && !plannerLost(conditions)
+      ? needs.message?.trim() || 'It waits for you.'
+      : undefined
   const needsYou: ProblemNeedsYouView[] = needsInput
     ? [{ kind: 'Input', label: 'The Problem', question: needsInput }, ...listed]
     : setupFault

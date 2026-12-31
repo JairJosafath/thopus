@@ -970,6 +970,8 @@ export interface Task extends K8sObject {
       criteria?: string[]
       applied?: string
     }
+    /** The last time a person asked for changes to a plan: its round, the commit it was about and who asked. */
+    changesAsked?: { round: number; commit: string; by?: string }
     /** What the Crew's approval rules ask of the change, which rule and why, and who approved it. */
     approval?: {
       require: ApprovalRequirement
@@ -1050,12 +1052,15 @@ export type ExternalRole = 'implementer' | 'specWriter' | 'triager'
  */
 export interface AgentExternal {
   account: string
-  roles: ExternalRole[]
+  /** The spots of a Crew it may fill, and whether it may plan apps (#962). */
+  roles: (ExternalRole | 'planner')[]
   delegateOf: string
   /** How long a claim or a renewal holds its run; the API server defaults it to 60. */
   leaseMinutes?: number
   /** How long past its lease a silent run is given; the API server defaults it to 5. */
   graceMinutes?: number
+  /** A person stopped it: it gets no work and no access. */
+  stopped?: boolean
 }
 
 /** How an Agent's harness is run for its role (docs/plans/done/harness-choice.md). */
@@ -1090,6 +1095,9 @@ export interface Agent extends K8sObject {
   status?: {
     /** The image its next run is made with: spec.image, or without one the release's (#941). */
     image?: string
+    /** What is known of an external Agent's account: when it was connected, and its last sign on the Git host. */
+    external?: { account?: string; connectedAt?: string; lastSignAt?: string }
+    conditions?: Condition[]
   }
 }
 
@@ -1136,6 +1144,8 @@ export interface Crew extends K8sObject {
     verifier?: LocalRef
     /** Recurring goals: when one comes due, the Crew files an issue with its goal and works it. */
     schedules?: CrewSchedule[]
+    /** How often its releases go out; an app writes its own on the crews it made. Unset: each once it is done. */
+    releaseCadence?: ReleaseCadence
     /**
      * Which changes wait for a person and which merge on CI alone: each changed
      * file takes the first rule that matches it, and the change needs the
@@ -1167,6 +1177,10 @@ export interface Crew extends K8sObject {
     conditions?: Condition[]
     /** Where each of spec.schedules stands. */
     schedules?: CrewScheduleStatus[]
+    /** With a cadence of Day or Week: when a release went out by it last, or when it began; the next comes after that. */
+    lastCut?: string
+    /** When the next one goes out, and which release that is; no release while none holds work. */
+    nextCut?: { time: string; release?: string; merged?: number }
     /** The issue the Crew filed, once, on a repository it adopted: write AGENTS.md and say what it found. */
     onboarding?: { issue: number; filed: string }
   }
@@ -1191,6 +1205,14 @@ export interface ApprovalRule {
   labels?: string[]
   changedLinesOver?: number
   require: ApprovalRequirement
+}
+
+/** How often releases go out: each once it is done, or daily or weekly at a time (18:00 and Friday unset) in timeZone (UTC unset). */
+export interface ReleaseCadence {
+  every: 'Release' | 'Day' | 'Week'
+  at?: string
+  timeZone?: string
+  weekday?: string
 }
 
 /** One recurring goal of a Crew: a five-field cron expression in timeZone (UTC unset), and what its issue asks for. */
@@ -1496,6 +1518,46 @@ export interface ProblemNeedsYou {
   since?: string
 }
 
+/**
+ * What the plan of a planner outside the cluster would do, as the operator worked it out from the checked plan
+ * (#962). Every word in it but `waits` and the facts is that planner's: a stranger's.
+ */
+export interface ProblemProposal {
+  round: number
+  /** The Plan Task that waits, which takes the person's word. */
+  task: string
+  /** The commit that was checked: an approval counts for it alone. */
+  commit: string
+  /** The plan's whole text on the Git host, at commit. */
+  url?: string
+  agent: string
+  account?: string
+  since?: string
+  summary?: string
+  /** The parts it takes away; never left out. */
+  removes?: { unit: string; into: string; why?: string }[]
+  parts?: {
+    name: string
+    change: 'New' | 'Changed'
+    type: string
+    builtOn?: string
+    description?: string
+    differs?: string[]
+  }[]
+  issues?: { n: number; unit: string; title: string; criteria?: string[] }[]
+  /** What else applying it does; never left out. */
+  effects?: string[]
+  choices?: string[]
+  questions?: ProblemNeedsYou[]
+  context?: ProblemContextItem[]
+  /** Why building won't start after the approval, or why nothing of it can be made. */
+  waits?: string
+  /** How many entries didn't fit, per list. */
+  leftOut?: { parts?: number; issues?: number; choices?: number; questions?: number; context?: number }
+  /** Set while an approved plan is being applied. */
+  mergedAs?: string
+}
+
 /** A failed issue a round answered, as the Problem remembers it. */
 export interface ProblemTendedIssue {
   unit: string
@@ -1541,6 +1603,8 @@ export interface Problem extends K8sObject {
     parallel?: number
     /** The Units whose releases are published to GitHub; each entry turns releases on for its Unit's Crew. */
     releases?: ProblemRelease[]
+    /** How often its parts' releases go out, for each crew it made; unset: every day at 18:00 UTC. */
+    releaseCadence?: ReleaseCadence
     /** Trackers the Problem takes requests from, besides the GitHub issues of a releases repository: a Linear team or a Jira project each. */
     requestSources?: ProblemRequestSource[]
     /** What a Crew it made has where the Crew says nothing itself: the approval rules, and what one Task may cost. */
@@ -1584,6 +1648,8 @@ export interface Problem extends K8sObject {
     needsYou?: ProblemNeedsYou[]
     /** The last template agents drafted because nothing installed fit (#814). */
     draft?: ProblemDraft
+    /** What the plan that waits for a person would do; unset when none waits. */
+    proposal?: ProblemProposal
     /** How many items need the person in all; can exceed the listed ones. */
     needsYouWaiting?: number
     /** What its agent runs cost today, while spec.dailyBudgetUSD is set. */

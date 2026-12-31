@@ -66,6 +66,7 @@ const writer = {
   setChecks: async () => undefined,
   approveDeploy: async () => undefined,
   setDeploy: async () => undefined,
+  setPromises: async () => undefined,
   setVersion: async () => undefined,
   startTask: async () => 'api-x7k2p',
   startBenchmark: async () => 'api-b4n7q',
@@ -158,6 +159,8 @@ const KUBERNETES =
 describe('Decisions: every kind opens with its evidence and one primary action (#569)', () => {
   const want: Record<DecisionKind, { primary: string; secondary?: string; target: 'git' | 'ui' }> = {
     question: { primary: 'Answer', target: 'ui' },
+    // Only its app's page shows all of a plan (#962).
+    planReview: { primary: 'Read the plan', target: 'ui' },
     specReview: { primary: 'Approve spec', secondary: 'Ask for changes', target: 'git' },
     heldChange: { primary: 'Approve change', secondary: 'Ask for changes', target: 'git' },
     deploy: { primary: 'Release to production', secondary: 'Not yet', target: 'ui' },
@@ -260,6 +263,7 @@ describe('Decisions: the queue (#569)', () => {
     expect(chips).toEqual([
       'All',
       'Questions',
+      'Plans',
       'Specs',
       'Held changes',
       'Deploys',

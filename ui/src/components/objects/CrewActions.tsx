@@ -1,7 +1,7 @@
 // What a person does to a Crew from its page (design.md, UI actions): pause or
 // resume it or its running Tasks, set how many issues it works on at once, its release settings,
-// re-run its last release's failed runs, run one of its schedules now, and
-// take a schedule its Unit's Standard proposes. Shown only when the UI server
+// re-run its last release's failed runs, and take a schedule its Unit's
+// Standard proposes. Shown only when the UI server
 // takes actions; with OIDC and nobody signed in, a "Sign in" link instead. The
 // API server decides each write; a refusal shows its message. Where a Crew
 // publishes is its Problem's when the Problem sets it: the form changes the
@@ -498,47 +498,6 @@ export function RerunButton({ crew, writer }: { crew: Crew; writer: CrewWriter }
   )
 }
 
-/**
- * Runs one of the Crew's schedules now: sets factory.thopus.io/run-schedule to
- * its name, which the operator takes off once the schedule's issue is filed.
- * `asked` is true while the Crew carries the request for this schedule: an
- * open issue of the schedule, or a paused Crew, holds it, and the Scheduled
- * condition says why.
- */
-export function RunScheduleButton({
-  crew,
-  schedule,
-  asked,
-  writer,
-}: {
-  crew: Crew
-  schedule: string
-  asked: boolean
-  writer: CrewWriter
-}) {
-  const { sending, error, done, run } = useWrite()
-  return (
-    <div className="crew-rerun">
-      <div className="form-row">
-        <Button
-          variant="secondary"
-          disabled={sending || asked || Boolean(done)}
-          onClick={() =>
-            run(
-              () => writer.runSchedule(crew.metadata.namespace ?? '', crew.metadata.name, schedule),
-              'Asked the operator to run it now',
-            )
-          }
-        >
-          {sending ? 'Asking…' : asked ? 'Asked to run now' : 'Run now'}
-        </Button>
-        <Done text={done} />
-      </div>
-      {error ? <FormError error={error} /> : null}
-    </div>
-  )
-}
-
 /** The IANA time zones this browser knows, UTC first; none where it can't list them. */
 function knownTimeZones(): string[] {
   try {
@@ -614,7 +573,7 @@ export function TakeProposalForm({
       <label className="field" htmlFor={`${id}-zone`}>
         <span className="field-label">Time zone for {proposal.name}</span>
         <span className="field-hint">
-          The zone its cron is read in, such as Europe/Amsterdam, or UTC.{here ? ` This browser is in ${here}.` : ''}
+          The zone its times are in, such as Europe/Amsterdam, or UTC.{here ? ` This browser is in ${here}.` : ''}
         </span>
       </label>
       <div className="form-row">

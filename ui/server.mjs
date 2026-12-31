@@ -33,7 +33,7 @@
 // or adds a boolean at /spec/paused, /spec/pauseRuns or both. With UI_ACTIONS=service-account (over port-forward) the table
 // also takes design.md's UI actions: a Problem's and a Crew's settings, a
 // change to a Problem's open context, a release re-run, a Unit's scaffold retry, its answer to the Standard's
-// files left out (take or keep), where a Unit ships, a Task from a goal, a Benchmark and a
+// files left out (take or keep), where a Unit ships, what it promises, a Task from a goal, a Benchmark and a
 // Standard's ref.
 // With UI_ACTIONS=oidc every write needs a person signed in, and is made as them: Impersonate-User and Impersonate-Group, names the
 // server takes from their ID token. Reads stay the UI's own. With
@@ -65,6 +65,8 @@ import { createCredentials, credentialsFromEnv } from './credentials.mjs'
 import { createExplorer } from './explorer.mjs'
 import { componentsFromEnv, createHealthHandler } from './health.mjs'
 import { createOIDC, oidcFromEnv } from './oidc.mjs'
+import { PLANNER_PATH, plannerOps, setsPlanner, whyNotPlanner } from './planner.mjs'
+import { SCHEDULE_FIELDS, scheduleActions } from './schedules.mjs'
 import { createSettings } from './settings.mjs'
 
 const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount'
@@ -686,15 +688,14 @@ const PROBLEM_SETTINGS = {
 const RELEASES_PATH = '/spec/releases'
 const DAILY_BUDGET_PATH = '/spec/dailyBudgetUSD'
 const SCHEDULE_PATH = '/spec/schedules/-'
-const SCHEDULE_FIELDS = ['name', 'cron', 'timeZone', 'goal']
 const PUBLISH_PATH = '/spec/publishReleases'
 const RV_PATH = '/metadata/resourceVersion'
 
 /**
  * A JSON patch of one operation, the `add` of one schedule at the end of
  * /spec/schedules: an object of name, cron, timeZone and goal, each a string
- * where given. Returns that operation, or undefined. No patch of a schedule
- * the Crew has passes: the UI adds one, and changes and removes none.
+ * where given. Returns that operation, or undefined. One that is there is
+ * changed or removed by a write of schedules.mjs.
  */
 function addsSchedule(body) {
   if (!Array.isArray(body) || body.length !== 1 || !addsFields({ [SCHEDULE_PATH]: 'object' })(body)) return undefined
@@ -1021,22 +1022,33 @@ const CREW_CHOICES = {
   '/spec/routes': isRoutes,
 }
 
+const isWord = (v) => typeof v === 'string' && v !== ''
+
+/** What a page chooses of what a Unit promises (#994): every field the CRD has in spec.operations, and no other. */
+const PROMISES = {
+  '/spec/operations/backups/retentionDays': Number.isInteger,
+  '/spec/operations/backups/copyToRegion': isWord,
+  '/spec/operations/recovery/rpo': isWord,
+  '/spec/operations/recovery/rto': isWord,
+  '/spec/operations/alerts/email': isWord,
+}
+
 /**
- * A JSON patch of who helps a Crew and who takes which label (#994): for each
- * path of CREW_CHOICES it changes a `test` of the value the page read, null for
- * none, and then an `add` of another value or a `remove`. All the tests come
- * first, then the changes, in the same order; no path twice, and no other path.
- * Returns the patch, or undefined.
+ * A JSON patch of some of `choices`, a table of paths and what each may be,
+ * such as who helps a Crew (#994): for each path it changes a `test` of the
+ * value the page read, null for none, and then an `add` of another value or a
+ * `remove`. All the tests come first, then the changes, in the same order; no
+ * path twice, and no other path. Returns the patch, or undefined.
  */
-function setsHelpers(body) {
+const setsChoices = (choices) => (body) => {
   if (!Array.isArray(body) || !body.length || body.length % 2) return undefined
   const half = body.length / 2
   const paths = body.slice(0, half).map((op) => (isObject(op) ? op.path : undefined))
-  if (new Set(paths).size !== half || !paths.every((p) => typeof p === 'string' && Object.hasOwn(CREW_CHOICES, p)))
+  if (new Set(paths).size !== half || !paths.every((p) => typeof p === 'string' && Object.hasOwn(choices, p)))
     return undefined
   const pair = (path, i) => {
     const [test, set] = [body[i], body[half + i]]
-    const is = CREW_CHOICES[path]
+    const is = choices[path]
     if (test.op !== 'test' || Object.keys(test).sort().join() !== 'op,path,value') return false
     if (test.value !== null && !is(test.value)) return false
     if (!isObject(set) || set.path !== path) return false
@@ -1135,6 +1147,33 @@ async function writeApproval(args) {
 }
 
 /**
+ * Why no app of the namespace can be planned by the agent named so, as a status and a body, or undefined when one can.
+ */
+async function refusePlanner(upstream, namespace, name, nothing) {
+  const agents = await requestJson(upstream, `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/agents`)
+  if (agents.status !== 200) return agents
+  const why = whyNotPlanner(agents.body?.items ?? [], name, namespace)
+  if (!why) return undefined
+  const message = `${why}, so nothing was ${nothing}: choose an agent that can plan`
+  return {
+    status: 422,
+    body: { kind: 'Status', apiVersion: 'v1', status: 'Failure', reason: 'Invalid', code: 422, message },
+  }
+}
+
+/** Names another planner for an app, as the person signed in: the agents an app works with are its settings. */
+async function writePlanner(args) {
+  const { res, upstream, namespace, name, body } = args
+  const [{ value: seen }, { value: wanted }] = body
+  const refused =
+    (await refuseGuard(args, 'problems', 'which agent plans')) ??
+    (await refusePlanner(upstream, namespace, wanted.name, 'saved'))
+  if (refused) return sendAnswer(res, refused)
+  const doing = `Setting the planner of Problem ${namespace}/${name} to ${wanted.name}`
+  return writeAsRead(args, ({ spec }) => plannerOps(spec, seen, wanted), doing, `Who plans ${name}`)
+}
+
+/**
  * Writes one Crew's own approval rules, as the person signed in. An empty list
  * takes them away: a Crew that an app made then follows the app's again.
  */
@@ -1187,6 +1226,38 @@ async function writeHelpers(args) {
       ? body.slice(half)
       : undefined
   return writeAsRead(args, change, `Setting who helps Crew ${namespace}/${name}`, `Who helps in ${name}`)
+}
+
+/**
+ * Writes what a Unit promises. The page sends the fields it changed, each with
+ * what it read, so two people who change different ones both keep theirs. The
+ * whole block goes upstream, as a JSON patch can't add a field to an object
+ * that isn't there; what the page didn't change stays as it is stored. A Unit
+ * that is being removed takes no change.
+ */
+async function writePromises(args) {
+  const { res, upstream, apiPath, namespace, name, body } = args
+  const current = await requestJson(upstream, apiPath)
+  if (current.status === 200 && current.body?.metadata?.deletionTimestamp)
+    return sendStatus(res, 409, 'Conflict', `${name} is being removed, so nothing was saved`)
+  const half = body.length / 2
+  const at = (path) => path.split('/').slice(3)
+  const change = ({ spec }) => {
+    const block = structuredClone(spec?.operations ?? {})
+    // An empty text written by hand says the same as none.
+    const stored = ([group, field]) => (block[group]?.[field] === '' ? null : (block[group]?.[field] ?? null))
+    if (!body.slice(0, half).every(({ path, value }) => stored(at(path)) === value)) return undefined
+    for (const { op, path, value } of body.slice(half)) {
+      const [group, field] = at(path)
+      block[group] ??= {}
+      if (op === 'add') block[group][field] = value
+      else delete block[group][field]
+      if (!Object.keys(block[group]).length) delete block[group]
+    }
+    const path = '/spec/operations'
+    return [Object.keys(block).length ? { op: 'add', path, value: block } : { op: 'remove', path }]
+  }
+  return writeAsRead(args, change, `Setting what Unit ${namespace}/${name} promises`, `What ${name} promises`)
 }
 
 /**
@@ -1282,6 +1353,17 @@ const ACTIONS = [
     write: writeApproval,
   },
   {
+    what:
+      `name another agent that plans a Problem (a test of ${PLANNER_PATH} as it was read, then an add of another ` +
+      'one, each exactly a name), only as a person signed in who may change the project’s settings',
+    personOnly: true,
+    method: 'PATCH',
+    path: resourcePath('problems', true),
+    type: JSON_PATCH,
+    check: setsPlanner,
+    write: writePlanner,
+  },
+  {
     what: 'set what one attempt at an issue may cost in all of a Problem’s Crews (a merge patch of spec.crewDefaults.taskBudgetUSD, a whole number, or null for no limit)',
     method: 'PATCH',
     path: resourcePath('problems', true),
@@ -1320,7 +1402,7 @@ const ACTIONS = [
     method: 'PATCH',
     path: resourcePath('crews', true),
     type: JSON_PATCH,
-    check: setsHelpers,
+    check: setsChoices(CREW_CHOICES),
     write: writeHelpers,
     dryRun: true,
   },
@@ -1374,6 +1456,7 @@ const ACTIONS = [
     check: addsSchedule,
     write: addSchedule,
   },
+  ...scheduleActions({ resourcePath, writeAsRead }),
   {
     what: 'set annotation factory.thopus.io/retry on a Unit',
     method: 'PATCH',
@@ -1431,6 +1514,16 @@ const ACTIONS = [
     dryRun: true,
   },
   {
+    what:
+      `set what a Unit promises (${Object.keys(PROMISES).join(', ')}: a test of each as it was read, null for none, ` +
+      'then an add or a remove of each)',
+    method: 'PATCH',
+    path: resourcePath('units', true),
+    type: JSON_PATCH,
+    check: setsChoices(PROMISES),
+    write: writePromises,
+  },
+  {
     what: 'create a Task of kind Implement with unitRef, agentRef, reviewerRef and goal',
     method: 'POST',
     path: resourcePath('tasks'),
@@ -1439,7 +1532,7 @@ const ACTIONS = [
   },
   {
     what:
-      `approve a spec or a held change on a Task that waits for a person, or ask for changes (annotation ` +
+      `approve a spec, a held change or a plan on a Task that waits for a person, or ask for changes (annotation ` +
       `${APPROVE_SPEC}: the commit the Task waits at, or ${SPEC_CHANGES}: that commit, a space and the changes; ` +
       'the server adds its -by, the person signed in), only as a person signed in',
     personOnly: true,
@@ -1540,8 +1633,8 @@ async function actionWrite(req, res, apiPath, search, upstream, log, table, mode
 
 /**
  * Creates a Problem, once the namespace is known to hold a Project and, when it
- * names a Git host, that host (#982): the CRD takes any name, and the operator
- * would only find it missing later.
+ * names a Git host or a planner, that host (#982) and an agent that can plan
+ * (#962): the CRD takes any name, and the operator would only find it missing later.
  */
 async function createProblem({ res, upstream, log, apiPath, namespace, body, as }) {
   const projects = await requestJson(upstream, `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/projects`)
@@ -1567,6 +1660,11 @@ async function createProblem({ res, upstream, log, apiPath, namespace, body, as 
         `Project ${namespace} has no Git host${named}, so nothing was made: choose one of its Git hosts`,
       )
     }
+  }
+  const planner = body.spec?.agents?.planner
+  if (planner !== undefined) {
+    const refused = await refusePlanner(upstream, namespace, isRef(planner) ? planner.name : '', 'made')
+    if (refused) return sendAnswer(res, refused)
   }
   log(`Creating a Problem in ${namespace}${by(as)}`)
   return forwardWrite(res, upstream, 'POST', apiPath, JSON_MEDIA, body, as)

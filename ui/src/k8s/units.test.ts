@@ -250,6 +250,16 @@ describe('where several Units ship (#994)', () => {
     expect(urls[1]).toMatch(/\/units\/orders-api$/)
   })
 
+  it('sends what the part promises as it is given, as a JSON patch', async () => {
+    const fetchImpl = vi.fn(async () => respond(200, {}))
+    const patch = [{ op: 'remove' as const, path: '/spec/operations/alerts/email' }]
+    await new LiveUnitWriter('/k8s', fetchImpl as unknown as typeof fetch).setPromises('webshop', 'orders-api', patch)
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toMatch(/\/namespaces\/webshop\/units\/orders-api$/)
+    expect(init.headers).toMatchObject({ 'Content-Type': 'application/json-patch+json' })
+    expect(JSON.parse(init.body as string)).toEqual(patch)
+  })
+
   it('tries every one before it writes any', async () => {
     const { writer, got } = fake(() => undefined)
     expect(await setDeploys(writer, 'webshop', changes)).toEqual({ failed: [], tried: false })

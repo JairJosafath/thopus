@@ -305,7 +305,8 @@ function Unlink({ onAdd }: { onAdd: (why: string) => void }) {
 export interface ExplorerPanelProps {
   view: PanelView
   problem: Problem
-  writer: ProblemWriter
+  /** Unset where nothing can be changed. */
+  writer?: ProblemWriter
   answer: ExplorerAnswer
   pick?: string
   trace: Trace
@@ -342,16 +343,24 @@ export function ExplorerPanel(props: ExplorerPanelProps) {
           <CrossIcon size={16} />
         </button>
       </div>
-      {view === 'gaps' ? <Gaps {...props} /> : view === 'changes' ? <Changes {...props} /> : <Picked {...props} />}
+      {view === 'gaps' ? (
+        <Gaps {...props} />
+      ) : view === 'changes' && props.writer ? (
+        <Changes {...props} writer={props.writer} />
+      ) : (
+        <Picked {...props} />
+      )}
     </>
   )
 }
 
-function Gaps({ gaps, onPick }: ExplorerPanelProps) {
+function Gaps({ gaps, onPick, writer }: ExplorerPanelProps) {
   if (!gaps.length) return <p className="muted">Nothing: everything has been said.</p>
   return (
     <>
-      <p className="muted small">Nothing waits for these. Pick one to fill it in.</p>
+      <p className="muted small">
+        Nothing waits for these. {writer ? 'Pick one to fill it in.' : 'Pick one to see where it is.'}
+      </p>
       <Rows
         most={12}
         rows={gaps.map((g, i) => ({
@@ -384,6 +393,7 @@ function Picked({
   unitHref,
   brief,
   onMore,
+  writer,
 }: ExplorerPanelProps) {
   const box = answer.boxes.find((b) => b.id === pick)
   const link = answer.links.find((l) => l.id === pick)
@@ -481,7 +491,7 @@ function Picked({
           }))}
         />
       ) : null}
-      {isFile && !it.how ? (
+      {!writer ? null : isFile && !it.how ? (
         <details className="exp-more">
           <summary>Propose a change</summary>
           <ProposeForm answer={answer} on={(box ?? pin)!} layer={box?.layer} onAdd={add} />
@@ -576,7 +586,14 @@ function Picked({
 
 const STATE = { Applied: 'made', Refused: 'refused' } as const
 
-function Changes({ problem, writer, answer, changes, onChanges, onPick }: ExplorerPanelProps) {
+function Changes({
+  problem,
+  writer,
+  answer,
+  changes,
+  onChanges,
+  onPick,
+}: ExplorerPanelProps & { writer: ProblemWriter }) {
   const acts = useActs()
   const session = useContext(SessionContext)
   const [sending, setSending] = useState(false)

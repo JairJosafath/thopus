@@ -14,6 +14,7 @@
 
 import { useState, type ReactNode } from 'react'
 import type { Condition } from '../k8s/types'
+import type { PhaseInfo } from '../model/describe'
 import { hasPhases, lifecycleOf, type LifecycleKind, type NextStep, type StepView } from '../model/lifecycle'
 import { ConditionList, When } from './bits'
 import { CheckIcon, ExternalLinkIcon } from './icons'
@@ -107,6 +108,8 @@ export interface ObjectHeaderProps {
   banner?: ReactNode
   /** A kind's own name for a tab, such as a Problem's Rounds for Activity; otab= keeps the id. */
   tabLabels?: Partial<Record<ObjectTab, string>>
+  /** What it is doing, where the page knows more than its phase says (#962). */
+  now?: PhaseInfo
 }
 
 /**
@@ -142,6 +145,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     headActions,
     banner,
     tabLabels = {},
+    now,
   } = props
   // Outside Advanced (#572, D1) the head is a name, a status sentence and what
   // to do, in words: no kind name, namespace, stepper, condition or command.
@@ -149,6 +153,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
   const say = advanced ? (t: string) => t : plain
   const word = advanced ? kind : capitalized(plainKind(kind))
   const life = lifecycleOf(kind, phase, conditions)
+  const state = now ?? life.current
   const stepper = hasPhases(kind)
   const childKind = (k: string) => (advanced ? k : capitalized(plainKind(k)))
   // A child of a kind only Advanced shows a page of is named, not linked.
@@ -271,9 +276,9 @@ export function ObjectHeader(props: ObjectHeaderProps) {
           <div className="eyebrow object-kind">{advanced ? `${kind} · ${namespace}` : word}</div>
           <div className="object-name-row">
             <h1 className="object-heading">{name}</h1>
-            {stepper && life.current ? (
-              <Badge tone={life.current.tone} title={life.current.explanation}>
-                {life.current.label}
+            {stepper && state ? (
+              <Badge tone={state.tone} title={state.explanation || undefined}>
+                {state.label}
               </Badge>
             ) : null}
           </div>
@@ -288,8 +293,8 @@ export function ObjectHeader(props: ObjectHeaderProps) {
             {stepper ? <Stepper path={life.path} exits={life.exits} /> : null}
             <p className="object-moves">{life.moves}</p>
           </>
-        ) : life.current?.explanation ? (
-          <p className="object-moves">{plain(life.current.explanation)}</p>
+        ) : state?.explanation ? (
+          <p className="object-moves">{plain(state.explanation)}</p>
         ) : null}
 
         <div className={`object-next object-next-${next && !next.rest ? 'person' : 'none'}`}>

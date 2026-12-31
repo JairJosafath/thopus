@@ -26,7 +26,8 @@ export function ContextTab({
   problem: Problem
   /** The Problem's own Units. */
   units: Unit[]
-  writer: ProblemWriter
+  /** Unset where nothing of it can be changed: a plan that waits for a person (#962). */
+  writer?: ProblemWriter
   /** The picked node, kept in the address by the page: unit:<name>, file:<name> or link:<id>. */
   selected?: string
   onSelect: (id: string | undefined) => void

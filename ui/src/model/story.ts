@@ -6,10 +6,12 @@
 // line; and its rounds in words. My apps' cards and the app page both say it,
 // so they agree.
 
-import type { Problem, Task, Unit } from '../k8s/types'
+import type { Agent, Problem, Task, Unit } from '../k8s/types'
 import { todaySpend, waitsForProjectBudget } from './dailyBudget'
 import { appDecisions, DECISION_KINDS, type Decision } from './decisions'
 import { plural, titleOf, type Tone } from './describe'
+import { HARNESS_EXTERNAL } from './outside'
+import { outsidePlan, type OutsidePlan } from './planOutside'
 import { describeProblem, formatCost, SETUP_FIX, type ProblemRoundView } from './problem'
 import { appLeft, leftLines } from './removing'
 import { unitsOf } from './units'
@@ -65,6 +67,8 @@ export interface StoryInput {
   units: Unit[]
   /** The project's work: what the app's runs cost is added to what its planning cost. */
   tasks: Task[]
+  /** The project's agents, for what is known of one that plans outside. */
+  agents?: Agent[]
 }
 
 /** The story of one app. */
@@ -105,12 +109,15 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
       tone: 'progress',
     }
   const asks = view.needsInput || view.setupFault || problem.status?.phase === 'Failed'
-  const day = asks ? undefined : projectDay(problem, input)
+  const plan = asks ? undefined : outsidePlan(problem, input.tasks, input.agents)
+  const day = asks || plan ? undefined : projectDay(problem, input)
   const said = view.wait
     ? waitStory()
-    : day
-      ? projectDayStory(day)
-      : phaseStory(problem, view.round, view.needsInput, parts.length, ready, view.waitingPrompts, view.setupFault)
+    : plan
+      ? planStory(plan)
+      : day
+        ? projectDayStory(day)
+        : phaseStory(problem, view.round, view.needsInput, parts.length, ready, view.waitingPrompts, view.setupFault)
   // What waits on the owner comes next, whatever the phase; a paused app waits for them to resume it.
   if (view.paused) {
     return {
@@ -124,7 +131,8 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
       tone: 'waiting',
     }
   }
-  if (pinned && pinned.kind !== 'question' && !pinned.setup) {
+  // What to do about a plan is said by its story: the other decisions are counted beside it.
+  if (pinned && pinned.kind !== 'question' && pinned.kind !== 'planReview' && !pinned.setup) {
     return {
       ...base,
       ...said,
@@ -134,6 +142,95 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
     }
   }
   return { ...base, ...said, yours: said.yours || Boolean(pinned) }
+}
+
+/**
+ * A round that a person's own AI plans (#962). It says what thopus saw last, never that the AI is at work: who starts
+ * it is a person.
+ */
+export function planStory({
+  stage,
+  round,
+  stopped,
+  refused,
+}: OutsidePlan): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'> {
+  const NOTHING_YET = 'Nothing is made until you approve the plan.'
+  const waits = { yours: false, tone: 'progress' as const, next: 'Nothing to do now: the plan comes to this page.' }
+  const yours = { yours: true, tone: 'waiting' as const }
+  switch (stage) {
+    case 'review':
+      return {
+        now: `Round ${round} is planned, and waits for your approval.`,
+        means: NOTHING_YET,
+        next: 'Read the plan, then approve it or ask for changes.',
+        ...yours,
+      }
+    case 'moved':
+      return {
+        now: `The plan of round ${round} can’t be made any more.`,
+        means: 'Its AI changed it after thopus had checked it.',
+        next: 'Ask for changes: the next plan is checked and shown anew.',
+        ...yours,
+      }
+    case 'approved':
+      return {
+        now: `The plan of round ${round} is approved.`,
+        means: `thopus makes its ${PART.many}, their repositories and the first issues.`,
+        next: 'Nothing to do now: this page says when it needs you.',
+        yours: false,
+        tone: 'progress',
+      }
+    case 'offered':
+    case 'silent':
+      return {
+        now:
+          stage === 'offered'
+            ? `Round ${round} is offered to an AI outside thopus. Nobody has taken it.`
+            : `The AI that plans round ${round} went silent. The plan is offered again.`,
+        means: 'thopus can’t start that AI.',
+        next: 'Start the AI, or let another agent plan.',
+        ...yours,
+      }
+    case 'nobody':
+      return {
+        now: `Nobody can plan round ${round || 1}.`,
+        means: stopped ? 'The AI that plans it was stopped.' : 'The AI that plans it may not, as it is set up now.',
+        next: 'Let another agent plan.',
+        ...yours,
+      }
+    case 'invited':
+      return {
+        now: `Round ${round} waits for its AI’s account.`,
+        means: 'The account was invited on the Git host, and hasn’t accepted yet.',
+        next: 'Accept the invitation as that account, or let another agent plan.',
+        ...yours,
+      }
+    case 'refused':
+      return {
+        now: `The AI of round ${round || 1} gets no access to it.`,
+        ...(refused === 'CINotOff'
+          ? {
+              means: 'The Git host may still run workflows where the plans are kept.',
+              next: 'Turn them off there, or let another agent plan.',
+            }
+          : {
+              means: 'thopus refuses the account it has on the Git host.',
+              next: 'Give it another account, or let another agent plan.',
+            }),
+        ...yours,
+      }
+    case 'claimed':
+      return { now: `An AI outside thopus took round ${round}.`, means: NOTHING_YET, ...waits }
+    case 'checking':
+      return { now: `thopus checks the plan of round ${round}.`, means: NOTHING_YET, ...waits }
+    case 'preparing':
+      return {
+        now: `thopus gets round ${round || 1} ready for an AI outside.`,
+        means: 'It writes down what is asked, and gives the AI access to it.',
+        ...waits,
+        next: 'Nothing to do now: this page says when it needs you.',
+      }
+  }
 }
 
 /** A title inside a sentence: its first letter small. */
@@ -296,7 +393,11 @@ function storyRound(r: ProblemRoundView): StoryRound {
  */
 export function costLine(problem: Problem, units: Unit[], tasks: Task[]): string {
   const milli = appCostMilliUSD(problem, units, tasks)
-  const total = milli ? `${formatCost(milli)} so far` : 'Nothing spent yet'
+  // An AI outside reports no cost: that is not nothing (#962).
+  const untold =
+    Boolean(problem.status?.runsWithoutCost) ||
+    workOf(problem, units, tasks).some((t) => t.status?.runs?.some((r) => r.harness === HARNESS_EXTERNAL))
+  const total = milli ? `${formatCost(milli)} so far` : untold ? 'Cost not reported' : 'Nothing spent yet'
   const today = todaySpend(problem)
   return today ? `${total} · ${today.line}` : total
 }

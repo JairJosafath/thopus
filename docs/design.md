@@ -1727,6 +1727,14 @@ A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
   `Scheduled` condition's message says which. A name that is none of the
   Crew's schedules leaves `Scheduled` False, reason `UnknownSchedule`,
   naming the ones it has.
+  A person asks for one on the Crew's page without a cron line (#994): every
+  day, weekday, week or month at a time, on their own clock. The page stores
+  it in the browser's IANA zone, so it stays at that time when the clocks
+  change, and shows one stored in another zone at the reader's time, with
+  what it is set to. A cron the choices can't say is shown as written by
+  hand, as is under Advanced, and a save of its goal leaves its cron and zone
+  as they are. As a changed time counts from `since`, one that has passed
+  since then is due at once: the page says so before the save.
   A Standard proposes schedules (`Standard.spec.schedules`, #72): up to
   eight, each in the shape of a Crew's schedule and held by the CRD to the
   same patterns, such as its language's weekly dependency update. A proposal
@@ -3659,12 +3667,13 @@ field, and by RBAC for anything else:
 
 | Kind | Request | Fields |
 | --- | --- | --- |
-| Problem | `POST` | a new Problem |
+| Problem | `POST` | a new Problem. A `spec.agents.planner` that it names must be an Agent of the project that can plan: one inside, or an outside one with the role `planner` that isn't stopped or refused; else `422`, and nothing is made (#962) |
 | Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
 | Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved: those are the forms of [Settings](#settings-and-account-settings) (#994) |
 | Problem | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account: `spec.templateAnswer`, whole, its `digest` and its `answer`, Yes or No, and nothing else. The server reads the Problem first and refuses as a `409` a digest that isn't `status.draft`'s, or a draft that takes no answer now (it takes one while `Waiting` or `Declined`). It needs the `patch` on `problems` that the actions already have (#935) |
 | Problem | `PATCH`, JSON patch | **Only as a person signed in**, with OIDC or the built-in account: the whole `spec.crewDefaults.approval`, after a `test` of the list as the page read it. The server asks the API server as that person whether they may `use` `settings` of `ui.thopus.io` and `patch` the Problem, and refuses who may not in words; the policy `approval-rules-by-settings` decides again. It refuses a list that isn't the stored one any more as a `409`, writes after a `test` of the `generation` it just read, and looks again when another field moved that. An empty list takes the field away (#994) |
+| Problem | `PATCH`, JSON patch | **Only as a person signed in** who may change the project's settings, by the same two questions as the rules above: `spec.agents.planner`, only a name, after a `test` of the one the page read (`planner`, the CRD's default, where none is named). The Agent must be able to plan, as for a new Problem. A stale page is refused as a `409`. No other Agent of the Problem is set (#962) |
 | Problem | `PATCH`, merge patch | `spec.crewDefaults.taskBudgetUSD`, a whole number, or null to take it away, and nothing else (#994) |
 | Crew | `PATCH`, JSON patch | **Only as a person signed in**, as the Problem's rules above and by the same two questions, about the Crew: the whole `spec.approval`, after a `test` of the list as the page read it. An empty list takes the field away, and the Crew follows its Problem's again (#994) |
 | Crew | `PATCH`, JSON patch | **Only as a person signed in**, by the same two questions: `spec.inheritedApproval`, a `test` of the whole list as the page read it, then an `add` of what is left of it. It only takes entries away: another one, a changed one or another order is refused. An empty list takes the field away |
@@ -3673,13 +3682,16 @@ field, and by RBAC for anything else:
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/run-schedule` |
-| Crew | `PATCH`, JSON patch | one schedule appended to `spec.schedules`, a Standard's proposal taken; none set, changed or removed |
+| Crew | `PATCH`, JSON patch | one schedule appended to `spec.schedules`: a person's own, or a Standard's proposal taken |
+| Crew | `PATCH`, JSON patch | one entry of `spec.schedules` changed or removed: a `test` of the whole entry at `N` as the page read it, then a `replace` of it, only `name`, `cron`, `timeZone` and `goal` and by the same `name`, or its `remove`. Another entry at `N` is refused as a `409`, as is a list that moves between the server's read and its write (`ui/schedules.mjs`, #994) |
+| Problem, Crew | `PATCH`, JSON patch | the whole `spec.releaseCadence`, after a `test` of it as the page read it, null for none; a stale page is refused as a `409`. On a Crew that a Problem made, the Problem writes its own back, so the page only shows it there (#994) |
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Unit | `PATCH`, JSON patch | the whole `spec.deploy`, after a `test` of `metadata.generation` as the page read it: at most five entries, each only a `target` and an `after`. The server reads the Unit, refuses a generation that moved as a `409`, and puts back each entry's stored `version` and `approved`, so this write approves and pins nothing; one that carries either is refused. With `?dryRun=All` the API server only judges it; so it does who helps a Crew, and every other write refuses a dry run (#994) |
 | Unit | `PATCH`, JSON patch | going back to a version at one `spec.deploy` entry, and following new versions again: after a `test` of the whole entry as the page read it, its `version` and its `approved`, both the same version, or the `remove` of its `version`. An approval of another version is refused, and the `remove` approves nothing, so the newest waits for a yes again where one is needed (#994) |
+| Unit | `PATCH`, JSON patch | what it promises, one or more of the five fields of `spec.operations` (`backups.retentionDays`, `backups.copyToRegion`, `recovery.rpo`, `recovery.rto`, `alerts.email`) in one write: first a `test` of each as the page read it, null for none, then an `add` or a `remove` of each. The server reads the Unit, refuses a stale page, and a Unit that is being removed, as a `409`, and leaves the other fields as they are. What a value may be is the CRD's to say (#994) |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
-| Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
+| Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane, or for a plan from its app's page (#962): annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and links to *Settings*, *Agents*, which makes and changes them |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
@@ -4318,7 +4330,14 @@ reads, and opening a merge request would take the scope of the whole API,
   words as for a spec. `Problem.status.proposal` says what the plan would make, and applying
   demands the approval once more, before anything is written; a branch that
   moved on ends the round with nothing made. Asked changes are the next offer's
-  feedback, and the count of tries starts again. A plan that only asks
+  feedback, and the count of tries starts again. The app's page shows all of the
+  proposal and takes both words, for the commit it shows alone: a plan that
+  changes while the page is open is shown anew, and has to be read again before it can be
+  approved. The proposal's words are a stranger's, so the page draws them as text,
+  with a mark for each character that would hide or turn them around. *Decisions*
+  has one entry per waiting plan, which opens that page, and chat says once
+  that a plan waits, with a link and no command: no message can show all that is
+  approved. A plan that only asks
   something builds nothing, so it needs no approval: its question is shown. A
   tending round is never offered outside, so failed issues of such a Problem wait for the
   person, whatever the autopilot.

@@ -261,3 +261,26 @@ func TestPostsLinkToTheUI(t *testing.T) {
 		}
 	}
 }
+
+// A plan that waits is told once in specs, also on a Chat's first pass, with a
+// link to its app's page (#962).
+func TestAPlanThatWaitsLinksToItsApp(t *testing.T) {
+	t.Parallel()
+	plan := &factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "wishes-plan-1"},
+		Spec: factoryv1beta1.TaskSpec{Kind: factoryv1beta1.TaskPlan, Issue: 1,
+			ProblemRef: &factoryv1beta1.LocalRef{Name: "wishes"}},
+		Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskAwaitingApproval,
+			Commit: strings.Repeat("a", 40)}}
+	w := newWorld(t, plan)
+	bot := w.thopusChat()
+	bot.UIURL = "https://thopus.example.com"
+	for range 2 {
+		if err := w.pass(bot); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := w.posts(model.ChatSpecs)
+	if len(got) != 1 || !strings.HasSuffix(got[0], "https://thopus.example.com/?kind=Problem&name=wishes&ns="+ns) {
+		t.Fatalf("specs = %q, want one post that links to the app's page", got)
+	}
+}
