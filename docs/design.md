@@ -3433,6 +3433,20 @@ Advanced, with a sentence that says it is at the reader's own risk.
   - A chat that is connected next is a new Chat, so `thopus-chat` starts clean: it asks in the new rooms what still
     waits for a person, and tells no history. No resource is changed by a removal but the one that goes, and its token
     follows the rule for unused ones below.
+  - *An app* goes from its own page, with its name typed (#994). The request names its `uid` alone, as prompts and
+    rounds move the `generation`. It is a foreground delete of the Problem, so its page says what is left until the
+    parts are gone. Its repositories stay.
+- **Removing a project** (#994, `ui/settings-remove-project.mjs`) goes in an order, since the operator needs the
+  GitProvider and its Secret to clean up outside: Problems, Units, TestEnvironments and external Agents first, and the
+  namespace once a fresh list of each is empty. A list that can't be read counts as something left.
+  - *The page drives it*, one step a request, as the person. The server keeps nothing but the annotation
+    `factory.thopus.io/removing` on the Project, the time it began. So a removal that was cut short goes on when
+    somebody who may opens *Projects & budgets* again, and stands still until then.
+  - *Before anything goes*, a dry run of the namespace's delete says whether the person may and whether the namespace has
+    the label `made-in=ui`. It runs again before the real one, which names the `uid` and `resourceVersion` of its answer.
+  - *Only what the person said yes to goes.* The request has the typed name and the `uid`s of the apps the page showed.
+    What is made later stays and keeps the project, until the person removes that too or keeps the project.
+  - *Not offered* for a Project without `spec.starter`: it came with the install, or was made by hand.
 - **A new app's Git host** (#982). *New idea* sends `gitProviderRef` whenever the page can read the project's hosts.
   With one it asks nothing and uses it, whatever its name. With several it asks, and says which is chosen first: the
   one named `gitea`, the CRD's default, while it works, else the first that works. One that doesn't work can still be
@@ -3600,7 +3614,7 @@ carries a Secret's data, and an API message that echoes the patch is replaced.
 The model proxy answers 503 while the Secret holds no key, and reads the key
 on its next request once the kubelet updates its volume.
 
-Out of reach of an action: deletes (an entry of *Settings* goes with the settings grant, #983, above), Secrets but the model keys above, the Git host and editing
+Out of reach of an action: deletes (an entry of *Settings*, an app and a project go with the settings grant, #983 and #994, above), Secrets but the model keys above, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)). Agents are no action
 either: they are changed with the settings grant (#942, above), as approval rules are, which replaces
 decision 10 of [plans/done/harness-choice.md](plans/done/harness-choice.md).

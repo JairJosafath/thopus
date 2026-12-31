@@ -17,13 +17,15 @@ import {
   SettingsError,
   type EntryKind,
   type NewProject,
+  type Removing,
   type SettingsRights,
   type SettingsKind,
   type SettingsWriter,
   type Work,
 } from '../k8s/settings'
-import { usesOf } from '../../settings-uses.mjs'
+import { leftOf, usesOf } from '../../settings-uses.mjs'
 import { releaseOf } from '../model/agentSettings'
+import { REMOVING } from '../model/removing'
 import type {
   ApprovalRule,
   Chat,
@@ -31,8 +33,10 @@ import type {
   Crew,
   ExternalRole,
   K8sObject,
+  Problem,
   ProblemContextChange,
   Project,
+  Unit,
 } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
@@ -227,6 +231,16 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
+  /** Takes an app away with its parts; the demo has no Git host to end any access on. */
+  removeApp(name: string): void {
+    const { data } = this.snapshot
+    this.update({
+      ...data,
+      problems: data.problems.filter((b) => b.metadata.name !== name),
+      units: data.units.filter((u) => u.spec.problemRef?.name !== name),
+    })
+  }
+
   private update(data: StoryData): void {
     this.snapshot = { ...this.snapshot, data }
     for (const listener of this.listeners) listener()
@@ -323,7 +337,10 @@ const DEMO_LISTS = {
  * operator has looked at it. A token is dropped where it arrives.
  */
 export class DemoSettings implements SettingsWriter {
-  constructor(private readonly factory: DemoFactorySource) {}
+  constructor(
+    private readonly factory: DemoFactorySource,
+    private readonly story?: DemoStorySource,
+  ) {}
 
   async rights(): Promise<SettingsRights> {
     const projects = this.factory.getSnapshot().data.projects.map((p) => p.metadata.namespace ?? p.metadata.name)
@@ -406,6 +423,57 @@ export class DemoSettings implements SettingsWriter {
     const list = DEMO_LISTS[kind]
     const stays = (o: K8sObject) => o.metadata.namespace !== namespace || o.metadata.name !== name
     this.factory.change((d) => ({ ...d, [list]: (d[list] as K8sObject[]).filter(stays) }))
+  }
+
+  async removeApp({ metadata: { namespace, name } }: Problem): Promise<void> {
+    this.story?.removeApp(name)
+    this.dropApps((app) => app.metadata.namespace === namespace && app.metadata.name === name)
+  }
+
+  private dropApps(goes: (app: Problem) => boolean): void {
+    this.factory.change((d) => {
+      const apps = d.problems.filter(goes)
+      const its = (u: Unit) =>
+        apps.some((a) => a.metadata.namespace === u.metadata.namespace && a.metadata.name === u.spec.problemRef?.name)
+      return {
+        ...d,
+        problems: d.problems.filter((app) => !goes(app)),
+        units: d.units.filter((u) => !its(u)),
+      }
+    })
+  }
+
+  async removeProject(project: Project): Promise<Removing> {
+    this.mark(project, new Date().toISOString())
+    return this.goOnRemoving(project)
+  }
+
+  /** One step a call, as on a cluster: the apps, then the project with all the rest. */
+  async goOnRemoving({ metadata: { namespace } }: Project): Promise<Removing> {
+    const here = (o: K8sObject) => o.metadata.namespace === namespace
+    const left = this.factory.getSnapshot().data.problems.filter(here)
+    if (left.length) {
+      this.dropApps(here)
+      return { state: 'waiting', left: left.map((app) => leftOf('app', app)) }
+    }
+    this.factory.change((d) => {
+      const lists = Object.entries(d).map(([key, list]) => [key, (list as K8sObject[]).filter((o) => !here(o))])
+      return Object.fromEntries(lists) as FactoryData
+    })
+    return { state: 'gone', left: [] }
+  }
+
+  async keepProject(project: Project): Promise<void> {
+    this.mark(project, undefined)
+  }
+
+  private mark({ metadata: { namespace = '' } }: Project, since: string | undefined): void {
+    this.project(namespace, (p) => {
+      const annotations = { ...p.metadata.annotations }
+      if (since) annotations[REMOVING] = since
+      else delete annotations[REMOVING]
+      return { ...p, metadata: { ...p.metadata, annotations } }
+    })
   }
 
   async replaceToken(project: string, kind: SettingsKind, name: string): Promise<void> {
