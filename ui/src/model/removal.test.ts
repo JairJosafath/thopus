@@ -66,5 +66,11 @@ describe('what a person reads before they remove an entry (#983)', () => {
     expect(use()).toEqual({ before: 'The crew ', after: '' })
     expect(use('builds').after).toBe(': it builds there')
     expect(use('plans', 'builds', 'reviews').after).toBe(': it plans, builds and reviews there')
+    // The Scorer whose judge it is, which no page changes.
+    const as = ['judges finished work']
+    expect(usedAs({ kind: 'Scorer', what: 'Scorer', name: 'tests', title: 'tests', as })).toEqual({
+      before: 'The Scorer ',
+      after: ': it judges finished work. Whoever runs the cluster names another judge',
+    })
   })
 })

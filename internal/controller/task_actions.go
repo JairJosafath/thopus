@@ -809,10 +809,10 @@ func (r *TaskReconciler) recordRun(ctx context.Context, task *factoryv1beta1.Tas
 }
 
 // countRun adds what the current sandbox's run cost to the Task's, worked
-// out from its tokens when its agent reported none and its model has a
+// out from its tokens when its model, or the model server it called, has a
 // price (model.RunState.Priced), and records the run.
 func (r *TaskReconciler) countRun(status *factoryv1beta1.TaskStatus, run model.RunState) {
-	run = run.Priced(r.Prices)
+	run = run.Priced(r.Prices, r.ModelServers.price(run.Config.Upstream))
 	milliUSD, withoutCost := run.Cost()
 	status.CostMilliUSD += milliUSD
 	status.RunsWithoutCost += withoutCost

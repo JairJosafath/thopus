@@ -22,6 +22,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"log/slog"
 	"os"
 	"slices"
 	"strings"
@@ -35,6 +36,7 @@ import (
 	// to ensure that exec-entrypoint and run can make use of them.
 	_ "k8s.io/client-go/plugin/pkg/client/auth"
 
+	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -71,6 +73,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/controller"
 	"github.com/JairJosafath/thopus/internal/fenceprobe"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/modelproxy"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 	// +kubebuilder:scaffold:imports
@@ -128,6 +131,8 @@ func main() {
 	var starterCronJob, starterRole string
 	var modelProxyURL string
 	modelPrices := modelPriceFlags{}
+	var modelServersDir string
+	var modelUpstreams stringList
 	var chatHomeserver, chatSlackAPIURL string
 	var linearAPIURL, jiraAPIURL string
 	var gitEventsURL string
@@ -262,6 +267,13 @@ func main() {
 		"A model's price, <model>=<input>,<output>[,<cache read>,<cache write>] in US dollars per million tokens: "+
 			"a run whose agent reports tokens, on that model, gets a cost worked out from them, marked estimated, in "+
 			"place of one the agent reports. Repeatable. None: a run that reports no cost counts as one without.")
+	flag.StringVar(&modelServersDir, "model-servers-dir", "",
+		"The directory with the list of model servers, a file per server: ConfigMap thopus-models, which the model "+
+			"proxy reads too. A run on a server of the list costs what the list says when its model has no "+
+			"--model-price, and waits when the list has no price for it and a budget limits it. None: no list.")
+	flag.Var(&modelUpstreams, "model-upstream",
+		"The name of an upstream the model proxy was given by the install, which wins over a server of the list with "+
+			"the same name. Repeatable.")
 	flag.StringVar(&uiServiceAccount, "ui-service-account", "",
 		"The UI's ServiceAccount, as namespace/name, let read the pods and their metrics in every project "+
 			"namespace for the Factory view's health. None: the UI sees no agent sandboxes.")
@@ -719,6 +731,7 @@ func main() {
 		SourceNamespace:   podNamespace,
 		ModelProxyURL:     modelProxyURL,
 		Prices:            model.Prices(modelPrices),
+		ModelServers:      modelServers(modelServersDir, modelUpstreams),
 		Recorder:          mgr.GetEventRecorder("task"),
 		GitEvents:         gitEvents,
 		TestEnvironments:  testEnvProviders,
@@ -972,6 +985,24 @@ func (l *stringList) Set(v string) error {
 	}
 	*l = append(*l, v)
 	return nil
+}
+
+// modelServers looks up the list of model servers in dir with the model
+// proxy's own reader, so that both take the same servers from it; nil without
+// a dir. taken are the install's own upstreams.
+func modelServers(dir string, taken []string) controller.ModelServers {
+	if dir == "" {
+		return nil
+	}
+	list := modelproxy.NewServerList(dir, taken, slog.New(logr.ToSlogHandler(ctrl.Log.WithName("model-servers"))))
+	return func(name string) (*model.Price, bool) {
+		server, listed := list.Get(name)
+		if server == nil || server.Price == nil {
+			return nil, listed
+		}
+		price := model.Price(*server.Price)
+		return &price, true
+	}
 }
 
 // modelPriceFlags collects the --model-price flags; a model named twice

@@ -448,6 +448,32 @@ var _ = Describe("Task", func() {
 		}
 	})
 
+	It("waits for the price of its model server while a budget limits it, and goes on when it has one (#994)", func() {
+		ns := newProjectNamespace()
+		readyUnit(ns)
+		crewAgents(ns, 3)
+		onServer := newAgent(ns, 3)
+		onServer.Name, onServer.Spec.Model = "on-server", "qwen3-coder"
+		onServer.Spec.Harness, onServer.Spec.Upstream = factoryv1beta1.HarnessOpenCode, suiteServer
+		onServer.Spec.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: sharedToken}
+		crew := newCrew(ns)
+		crew.Spec.TaskBudgetUSD = 1
+		task := newTask(ns, "add-crop", "Add crop")
+		task.Spec.AgentRef.Name = onServer.Name
+		task.Labels = map[string]string{LabelCrew: crew.Name}
+		mustCreate(onServer, crew, task)
+		progressing := func(g Gomega) string {
+			cond := condition(getTask(g, ns, "add-crop").Status.Conditions, "Progressing")
+			g.Expect(cond).NotTo(BeNil())
+			return cond.Reason
+		}
+		Eventually(func(g Gomega) { g.Expect(progressing(g)).To(Equal(model.ReasonModelNotPriced)) }).Should(Succeed())
+
+		By("going on with a price of 0, to what a run on the shared Secret needs next")
+		suiteServerPriced.Store(true)
+		Eventually(func(g Gomega) { g.Expect(progressing(g)).To(Equal("CredentialsNotFound")) }).Should(Succeed())
+	})
+
 	It("works out a run's cost from its tokens when its model has a price (#58, #601)", func() {
 		ns := newProjectNamespace()
 		readyUnit(ns)

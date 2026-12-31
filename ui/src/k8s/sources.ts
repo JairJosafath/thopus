@@ -19,6 +19,7 @@ import {
   type GitProvider,
   type K8sObject,
   type Project,
+  type Scorer,
   type Session,
   type Standard,
   type Task,
@@ -419,6 +420,8 @@ export interface FactoryData {
   deployTargets: DeployTarget[]
   /** Each project's Git hosts, for Settings and what is missing (model/setup.ts). Optional: may stay empty. */
   gitProviders: GitProvider[]
+  /** Whose judge an agent is, for its removal in Settings. Optional: may stay empty. */
+  scorers: Scorer[]
 }
 
 export function emptyFactory(): FactoryData {
@@ -433,6 +436,7 @@ export function emptyFactory(): FactoryData {
     chats: [],
     deployTargets: [],
     gitProviders: [],
+    scorers: [],
   }
 }
 
@@ -465,6 +469,8 @@ export class LiveFactorySource extends WatchingSource<FactoryData> {
           optional: true,
           resource: RESOURCES.gitProviders,
         },
+        // Optional: without them the server still refuses to remove a Scorer's judge (settings-remove.mjs).
+        { what: 'Scorers', watcher: watcher(api, RESOURCES.scorers), optional: true, resource: RESOURCES.scorers },
       ],
       emptyFactory(),
     )
@@ -482,6 +488,7 @@ export class LiveFactorySource extends WatchingSource<FactoryData> {
       chats: this.items<Chat>(7),
       deployTargets: this.items<DeployTarget>(8),
       gitProviders: this.items<GitProvider>(9),
+      scorers: this.items<Scorer>(10),
     }
   }
 }

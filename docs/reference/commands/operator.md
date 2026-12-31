@@ -228,6 +228,18 @@ string
 
 The model proxy's URL, such as `http://c4-model-proxy.<namespace>.svc:8080`: an agent sandbox whose Agent names a `--shared-secret` Secret holds no token and reaches Claude through it. None: no shared token.
 
+### `-model-servers-dir`
+
+string
+
+The directory with the list of model servers, a file per server: ConfigMap thopus-models, which the model proxy reads too. A run on a server of the list costs what the list says when its model has no `--model-price`, and waits when the list has no price for it and a budget limits it. None: no list.
+
+### `-model-upstream`
+
+value
+
+The name of an upstream the model proxy was given by the install, which wins over a server of the list with the same name. Repeatable.
+
 ### `-sandbox-checkpoint-storage-class`
 
 string

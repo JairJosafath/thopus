@@ -154,7 +154,10 @@ export function removeAgent(agent: Agent): Removal {
 }
 
 /** "The crew Orders API reviews and has the issues labelled ui", split around its title. */
-export function usedAs({ what, as }: Use): { before: string; after: string } {
+export function usedAs({ kind, what, as }: Use): { before: string; after: string } {
   const said = as.length < 2 ? as[0] : `${as.slice(0, -1).join(', ')} and ${as.at(-1)}`
+  // No page sets a Scorer, so the reader can't take the agent out of it.
+  if (kind === 'Scorer')
+    return { before: `The ${what} `, after: `: it ${said}. Whoever runs the cluster names another judge` }
   return { before: `The ${what} `, after: said ? `: it ${said} there` : '' }
 }

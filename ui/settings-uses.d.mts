@@ -1,4 +1,15 @@
-import type { Agent, Benchmark, Chat, Crew, DeployTarget, GitProvider, Problem, Task, Unit } from './src/k8s/types'
+import type {
+  Agent,
+  Benchmark,
+  Chat,
+  Crew,
+  DeployTarget,
+  GitProvider,
+  Problem,
+  Scorer,
+  Task,
+  Unit,
+} from './src/k8s/types'
 
 /** The kinds of Settings that can be removed; an outside agent is one of `agents` here. */
 export type RemovableKind = 'chats' | 'environments' | 'git-hosts' | 'agents'
@@ -8,14 +19,15 @@ export interface UseLists {
   units?: Unit[]
   crews?: Crew[]
   benchmarks?: Benchmark[]
+  scorers?: Scorer[]
   tasks?: Task[]
 }
 
 /** One thing that names the entry. */
 export interface Use {
-  kind: 'Problem' | 'Unit' | 'Crew' | 'Benchmark' | 'Task'
+  kind: 'Problem' | 'Unit' | 'Crew' | 'Benchmark' | 'Scorer' | 'Task'
   /** Its kind in the product's words. */
-  what: 'app' | 'part' | 'crew' | 'comparison' | 'task'
+  what: 'app' | 'part' | 'crew' | 'comparison' | 'Scorer' | 'task'
   name: string
   title: string
   /** What an agent does there, such as "reviews". */

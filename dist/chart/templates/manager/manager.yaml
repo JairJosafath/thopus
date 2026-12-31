@@ -151,6 +151,12 @@ spec:
         {{- if .Values.agents.enabled }}
         - --shared-secret={{ .Values.agents.credentialsSecret }}
         - --model-proxy-url=http://{{ include "thopus.modelProxyName" . }}.{{ .Release.Namespace }}.svc:8080
+        # What the servers of the list of model servers cost, from the ConfigMap the
+        # model proxy reads too, and the names of its own upstreams, which win.
+        - --model-servers-dir=/etc/thopus/model-servers
+        {{- range .Values.agents.modelProxy.upstreams }}
+        - --model-upstream={{ .name }}
+        {{- end }}
         {{- end }}
         # An Agent without an image runs it (agents.image), with agents.enabled off too.
         - --agent-image={{ include "thopus.agentImage" . }}
@@ -320,6 +326,11 @@ spec:
         volumeMounts:
           - name: tmp
             mountPath: /tmp
+          {{- if .Values.agents.enabled }}
+          - name: model-servers
+            mountPath: /etc/thopus/model-servers
+            readOnly: true
+          {{- end }}
           {{- with .Values.manager.extraVolumeMounts }}
           {{- toYaml . | nindent 10 }}
           {{- end }}
@@ -337,6 +348,12 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 1Gi
+        {{- if .Values.agents.enabled }}
+        - name: model-servers
+          configMap:
+            name: thopus-models
+            optional: true
+        {{- end }}
         {{- with .Values.manager.extraVolumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

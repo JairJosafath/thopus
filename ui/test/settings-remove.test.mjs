@@ -104,6 +104,13 @@ describe('what uses an entry of Settings (#983)', () => {
         ['comparison goes-on', 'comparison waits'],
       ],
       [
+        'an agent that is the judge of a Scorer',
+        'agents',
+        'fast',
+        { scorers: [object('tests', { judgeRef: ref('fast') }), object('others', { judgeRef: ref('other') })] },
+        ['Scorer tests judges finished work'],
+      ],
+      [
         'an agent with work, until that is over',
         'agents',
         'fast',
@@ -183,6 +190,7 @@ describe('removing an entry of Settings (#983)', () => {
     for (const [plural, name] of [
       ['units', 'api'],
       ['crews', 'api'],
+      ['scorers', 'tests'],
       ['agents', 'theirs'],
     ])
       if (api.get(plural, name)) api.remove(plural, name)
@@ -237,6 +245,10 @@ describe('removing an entry of Settings (#983)', () => {
     await refused(remove('agents', 'fast'), 409, /still used by the crew api$/)
     const body = await refused(remove('outside-agents', 'laptop'), 409, /still used by the crew api$/)
     assert.equal(body.details.step, 'form')
+    // A Scorer's judge (#994).
+    api.remove('crews', 'api')
+    api.add('scorers', object('tests', { criteria: ['It has a test.'], judgeRef: ref('fast') }))
+    await refused(remove('agents', 'fast'), 409, /still used by the Scorer tests$/)
     assert.equal(api.writes.length, 0)
   })
 

@@ -705,6 +705,7 @@ export const RESOURCES = {
   problems: 'problems',
   chats: 'chats',
   benchmarks: 'benchmarks',
+  scorers: 'scorers',
   testEnvironments: 'testenvironments',
 } as const
 
@@ -829,6 +830,11 @@ export interface BenchmarkRate {
   percent?: number
   low?: number
   high?: number
+}
+
+/** Judges finished Tasks against criteria (docs/plans/done/measure-and-improve.md): what Settings reads of it. */
+export interface Scorer extends K8sObject {
+  spec: { criteria: string[]; judgeRef: LocalRef }
 }
 
 /** The same goals from one pinned commit under two or more Agent variants (docs/plans/done/measure-and-improve.md). */

@@ -324,6 +324,7 @@ On the condition `Progressing`, or `Paused` where said.
 | `OverBudget` | Its runs have cost the Crew's `taskBudgetUSD`. Raise it or delete the Task. |
 | `OverDailyBudget` | The app's runs have cost its [`dailyBudgetUSD`](../operate/cost.md#limit-the-cost-of-a-day) today. Goes on at 00:00 UTC, or once you raise it. |
 | `OverProjectDailyBudget` | The runs of all the project's apps have cost [its `dailyBudgetUSD`](../operate/cost.md#limit-the-day-of-a-whole-project) today. Goes on the same way. |
+| `ModelNotPriced` | A budget holds for this work, and its model server [has no price](../advanced/agents.md#give-a-model-a-price). Give it one, 0 when it costs nothing, or take the budget away. |
 | `FenceNotEnforced` | On `Progressing`: you hold agents until [a check](../concepts/fence.md#how-thopus-checks-it) finds that the cluster enforces the fence. On `Fenced` False: an agent of this Task ran in a cluster that ignores it; this stays as a record. |
 | `Paused` | Crew or Problem paused it. On `Paused`: no agent runs. |
 | `Pausing` | On `Paused`: stops at the next step. |

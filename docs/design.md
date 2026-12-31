@@ -732,6 +732,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   | `OverBudget` | the runs' summed cost reached the Crew's `taskBudgetUSD` | waits for the cap to be raised; a needs-you item; no round |
   | `OverDailyBudget` | the app's runs cost its Problem's `dailyBudgetUSD` today | waits for the next UTC day or a higher budget; one needs-you item per app; no round |
   | `OverProjectDailyBudget` | the runs of all the project's apps cost the Project's `dailyBudgetUSD` today | the same, for every app of the project; one item per project |
+  | `ModelNotPriced` | a budget limits the runs, and an agent's [model server](#model-servers) has no price | waits for a price or no budget; a needs-you item; no round |
   | `FenceNotEnforced` | the install holds agents (`--unfenced-agents=hold`) and no check found the cluster's NetworkPolicies enforced | waits for a check that does; one needs-you item per install; no round |
 
   An agent killed for memory or past its deadline fails its own round. A job
@@ -928,7 +929,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   `manager.modelPrices`, US dollars per million tokens), gets a cost worked
   out from them, marked `costEstimated` on the run, in place of one its agent
   reported: Claude Code makes one up for a model it doesn't know (#601). A run
-  with no reported cost on a model with no price counts in `status.runsWithoutCost`. The chart ships no prices
+  whose model has no price costs what its [model server](#model-servers) asks. A run
+  with no reported cost and neither price counts in `status.runsWithoutCost`. The chart ships no prices
   ([plans/harnesses.md](plans/harnesses.md), decision 7). `WaitingForSlot` says it waits for
   an agent slot, `WaitingForEnvironment` for a test environment (*Test
   environments*), and `BaseRed` that it waits for `main`'s checks to pass. Cost & performance charts the runs against their Agent's
@@ -967,6 +969,8 @@ sandbox sent, and answers 404 to a name it doesn't have, so no vendor's key
 reaches another vendor. The fence still keeps a sandbox off private
 addresses; a model served in the cluster is reached through the proxy, whose
 egress is the cluster's to allow ([plans/harnesses.md](plans/harnesses.md)).
+The names a person added (*Model servers*) are upstreams too, under rules of
+their own.
 The token's one
 place is that Secret in the release namespace; the operator never copies it
 into a project namespace, and deletes the copies an earlier release made. An
@@ -975,6 +979,54 @@ environment, readable inside it. A test environment a run leases runs the
 agents' code too and is fenced the same way (*Test environments*); the
 sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
+
+#### Model servers
+
+Whoever may set the model keys may add a model server without the installer
+(#994, [plan](plans/everyday-settings-in-the-ui.md), step 14). The list is the
+ConfigMap `thopus-models` in the release namespace: a key per server, named for
+it, whose value is JSON.
+
+```json
+{"url": "https://llm.example.com/v1", "auth": "bearer",
+ "price": {"input": 1.25, "output": 10, "cacheRead": 0.125, "cacheWrite": 1.25}}
+```
+
+`auth` is an upstream's (`bearer`, `header:<Header>`, `none`), and `none` when
+it is left out. A price needs `input` and `output`; a cached token without a
+price of its own costs what the input does. The proxy and the operator both
+mount the ConfigMap and read it with one reader (`internal/modelproxy`), so a
+change is there about a minute later, and both take the same servers from it.
+The install's upstreams (`agents.modelProxy.upstreams`) win over a server of the
+same name.
+
+- **A key goes only to the address it was stored for.** An entry names no key. The
+  proxy works out the name in the Secret: `server.<name>.` and the first 20 hex
+  digits of the SHA-256 of the `url` as it is written. An entry with a new address
+  so has no key, and the proxy answers 503 until somebody sets one. An entry
+  can't ask for another server's key either.
+- **An address inside is refused.** The proxy looks the name up itself, checks every
+  address it gets and dials the one it checked, so a name can't change its answer in
+  between. A private address needs the install's word, `agents.modelProxy.privateServers`:
+  addresses, blocks, host names or `*.<domain>`. This machine, link-local addresses with
+  the cloud's metadata among them, and the cluster's API are refused whatever that
+  says. The answer is 502 and says which of the two it is; the address is in the log
+  alone. The install's own upstreams are the installer's word and pass as before.
+- **A broken entry keeps its last good one**, and the log says so once, without the entry's
+  text: somebody may have pasted a key. The other entries follow the list. An
+  entry that is removed is gone at once. One that never could be read answers 503.
+  A restart forgets the last good one.
+- **Who may write it:** the holders of `<ui>-credentials` (*Model keys, write-only*), `get` and
+  `patch` on this one name. The chart makes it, without `data`, so an upgrade leaves the
+  entries. An agent's sandbox has no ServiceAccount token, and no project's
+  ServiceAccount has the right.
+- **No price is not a price of 0.** A price by model (`manager.modelPrices`) wins over the
+  server's. While a budget limits a Task's runs (its Crew's, its app's or project's
+  day, its Benchmark's or its Scorer's), a run on a server of the list with neither
+  price doesn't start: the Task waits with `ModelNotPriced`, and a person gives the price, 0
+  when it costs nothing, or takes the budget away. Claude Code reports a cost
+  of its own, which counts, so it doesn't wait. A price that is taken away while
+  a run works leaves that one run without a cost.
 
 **The operator uses only the accounts it made** on Gitea, for a Unit's agents and for a
 Problem's planner. A person who signs in to that Gitea keeps their account, whatever its name.
@@ -3580,8 +3632,8 @@ With OIDC or the built-in account, the Secrets `ui.credentials` names in the rel
 *Model keys*: `POST /ui/credentials/<name>` with one key and its
 value, sent as a JSON merge patch of that key alone, impersonating the person,
 so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
-grants `patch` on those names only, bound in the release namespace to
-`ui.auth.oidc.credentialGroups` or to `thopus:owner`; never `get`. With OIDC the UI's ServiceAccount makes a
+grants `patch` on those names only, and `get` and `patch` on the list of model servers (*Model servers*), bound in the release namespace to
+`ui.auth.oidc.credentialGroups` or to `thopus:owner`; never `get` on a Secret. With OIDC the UI's ServiceAccount makes a
 missing Secret empty (RBAC can't narrow `create` by name, so the Secret exists
 before a person writes it) and reads only its metadata: which keys are set and
 when come from `managedFields`, who from the annotation

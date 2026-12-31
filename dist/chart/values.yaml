@@ -1509,6 +1509,15 @@ agents:
       url: https://generativelanguage.googleapis.com
       auth: header:x-goog-api-key
       key: GEMINI_API_KEY
+    ## Model servers a person adds in the UI, to ConfigMap thopus-models, may not
+    ## be inside your cluster or network: whoever may add one could else point the
+    ## proxy, and so an agent, at any service there. Name here the ones they may
+    ## add: an address, an address block, a host name, or *.<domain>, such as
+    ##   - ollama.models.svc
+    ##   - 192.168.1.20
+    ## The machine itself, its cloud's metadata address and the cluster's API are
+    ## refused whatever this says. The upstreams above need no entry here.
+    privateServers: []
     drainSeconds: 5
     resources:
       requests: {cpu: 10m, memory: 32Mi}

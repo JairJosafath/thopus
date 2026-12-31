@@ -99,10 +99,13 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 		APIGroups: []string{""}, Resources: []string{"users", "groups"}, Verbs: []string{"impersonate"},
 	}}
 	// ui.credentials' default with OIDC: the people's patch on the model key
-	// Secret (ui_credentials_test.go).
+	// Secret, and on the list of model servers (ui_credentials_test.go).
 	keys := []rbacv1.PolicyRule{{
 		APIGroups: []string{""}, Resources: []string{"secrets"}, ResourceNames: []string{"claude-credentials"},
 		Verbs: []string{"patch"},
+	}, {
+		APIGroups: []string{""}, Resources: []string{"configmaps"}, ResourceNames: []string{modelServersName},
+		Verbs: []string{"get", "patch"},
 	}}
 	oidcWrites := map[string][]rbacv1.PolicyRule{
 		uiName + "-actions": actions, uiName + "-impersonator": impersonate, uiName + "-credentials": keys,
