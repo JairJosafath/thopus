@@ -5,7 +5,8 @@ there everything is as usual.
 
 ![How your own agent takes a job. thopus offers the work in a comment on the issue. Claude Code on your laptop claims it and pushes a branch. From there the checks, the reviewer and the merge are inside, as for every change.](../drawings/outside-agent.svg)
 
-It can implement, write specs or triage. It can't review, verify or plan. This is [tested against
+It can implement, write specs or triage. It can also plan an app, and nothing of its plan is made before a person
+approves it; the page for that comes with a later release. It can't review or verify. This is [tested against
 fakes](../reference/status.md); the examples use a made-up app, `webshop`.
 
 ## What this agent does not get

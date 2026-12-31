@@ -191,7 +191,7 @@ func (r *ProblemReconciler) recordPass(ctx context.Context, problem, orig *facto
 	if passes.Running != "" {
 		log.Info("Started a pass of Problem round", "round", passes.Round, "pass", model.PassOf(model.PassStep(passes.Running)),
 			"step", passes.Running)
-		return r.ensureRoundTask(ctx, problem)
+		return r.ensureRoundTask(ctx, problem, orig)
 	}
 	log.Info("Ended the passes of Problem round", "round", passes.Round, "steps", len(passes.Steps), "reason", passes.Over)
 	if noMoney {

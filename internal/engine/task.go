@@ -796,7 +796,7 @@ func (t *taskTick) order(role string) (model.TaskProgress, model.WorkOrder) {
 	}
 	order := model.WorkOrder{Task: t.in.Task, Issue: t.in.Issue, Branch: branch, Role: role,
 		Agent: agent, Round: p.Round, Lease: t.in.Lease, Goal: t.in.Goal, Spec: t.in.Spec}
-	if role == model.RoleImplementer {
+	if role == model.RoleImplementer || role == model.RolePlanner {
 		order.Feedback = p.Feedback
 	}
 	if t.in.OrderText != nil {

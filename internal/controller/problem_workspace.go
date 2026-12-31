@@ -216,13 +216,22 @@ const problemBotFinalizer = "factory.thopus.io/problem-bot"
 // holdForBot puts problemBotFinalizer on the Problem before it has a bot, so its
 // deletion waits for deleteBot.
 func (r *ProblemReconciler) holdForBot(ctx context.Context, problem *factoryv1beta1.Problem) error {
-	if controllerutil.ContainsFinalizer(problem, problemBotFinalizer) {
+	return r.setFinalizer(ctx, problem, problemBotFinalizer, true)
+}
+
+// setFinalizer puts finalizer on the Problem, or takes it off.
+func (r *ProblemReconciler) setFinalizer(ctx context.Context, problem *factoryv1beta1.Problem, finalizer string, on bool) error {
+	if controllerutil.ContainsFinalizer(problem, finalizer) == on {
 		return nil
 	}
 	// Patching only the metadata of a copy keeps problem's status for its own
 	// patch. The patch is locked: the status patch takes its version (#199).
 	held := problem.DeepCopy()
-	controllerutil.AddFinalizer(held, problemBotFinalizer)
+	if on {
+		controllerutil.AddFinalizer(held, finalizer)
+	} else {
+		controllerutil.RemoveFinalizer(held, finalizer)
+	}
 	if err := r.Patch(ctx, held, client.MergeFromWithOptions(problem, client.MergeFromWithOptimisticLock{})); err != nil {
 		if apierrors.IsConflict(err) {
 			return fmt.Errorf("%w: %w", errStaleProblem, err)

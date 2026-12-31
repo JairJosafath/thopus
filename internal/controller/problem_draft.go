@@ -250,7 +250,7 @@ func (r *ProblemReconciler) recordDraft(ctx context.Context, problem, orig *fact
 	if draft.Running == "" {
 		return nil
 	}
-	return r.ensureRoundTask(ctx, problem)
+	return r.ensureRoundTask(ctx, problem, orig)
 }
 
 // draftRound takes the next step of the round's drafting once the running one

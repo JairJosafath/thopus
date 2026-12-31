@@ -198,6 +198,9 @@ func (r *ProblemReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 	defer r.newest.saw(&problem)
 	if !problem.DeletionTimestamp.IsZero() {
+		if again, err := r.releaseOutside(ctx, &problem); again > 0 || err != nil {
+			return ctrl.Result{RequeueAfter: again}, err
+		}
 		return r.deleteBot(ctx, &problem)
 	}
 	orig := problem.DeepCopy()
@@ -279,6 +282,11 @@ func (r *ProblemReconciler) finishReconcile(ctx context.Context, problem, orig *
 // reconcileProblem prepares the Problem's repository, then takes the next step of
 // its rounds.
 func (r *ProblemReconciler) reconcileProblem(ctx context.Context, problem, orig *factoryv1beta1.Problem) (ctrl.Result, error) {
+	// Before anything that can stop the reconcile, so that nothing holds up
+	// taking an account's access away.
+	if _, err := r.outsidePlanner(ctx, problem, orig); err != nil {
+		return ctrl.Result{}, err
+	}
 	url, err := r.prepareWorkspace(ctx, problem)
 	if err != nil {
 		return ctrl.Result{}, err
@@ -316,7 +324,7 @@ func (r *ProblemReconciler) reconcileProblem(ctx context.Context, problem, orig 
 		logf.FromContext(ctx).Info("Could not install the accepted template", "error", answerErr.Error())
 		syncErr = errors.Join(syncErr, answerErr)
 	}
-	result, err := r.reconcileRound(ctx, problem, orig)
+	result, err := r.takeRoundStep(ctx, problem, orig)
 	if err == nil {
 		// Those that waited for a round that just ended.
 		if changeErr := r.takeContextChanges(ctx, problem); changeErr != nil {
@@ -375,6 +383,17 @@ func (r *ProblemReconciler) reconcileProblem(ctx context.Context, problem, orig 
 		return ctrl.Result{}, syncErr
 	}
 	return result, err
+}
+
+// takeRoundStep takes the round's next step, and then what an outside planner's
+// access needs of it: the step may have begun a round outside, or ended one.
+func (r *ProblemReconciler) takeRoundStep(ctx context.Context, problem, orig *factoryv1beta1.Problem) (ctrl.Result, error) {
+	result, err := r.reconcileRound(ctx, problem, orig)
+	if err != nil {
+		return result, err
+	}
+	outside, err := r.outsidePlanner(ctx, problem, orig)
+	return sooner(result, outside), err
 }
 
 // sooner is the result that looks again first.
@@ -460,7 +479,8 @@ func (r *ProblemReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&factoryv1beta1.Task{}, handler.EnqueueRequestsFromMapFunc(budgetedProblemOfTask(mgr.GetClient())),
 			taskSpendChanges()).
 		Watches(&factoryv1beta1.GitProvider{}, allInNamespace, createOrDelete()).
-		Watches(&factoryv1beta1.Agent{}, allInNamespace, createOrDelete()).
+		// An external Agent's roles, account and stop decide whether it plans (#962).
+		Watches(&factoryv1beta1.Agent{}, allInNamespace, agentCreateDeleteOrExternal()).
 		Watches(&factoryv1beta1.Unit{}, fromProblemLabel, unitPhaseOrBehindChanges()).
 		// A Crew the Problem made changing its spec (its releases, or a hand
 		// edit of its parallel) or its latest release changes the Problem's apps;
