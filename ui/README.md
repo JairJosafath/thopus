@@ -46,7 +46,7 @@ A test file in `test/` runs by its name: `*.test.mjs` in `npm test` and `make ch
 
 - `server.mjs` serves the page, reads the Kubernetes API and holds `ACTIONS`, the table of writes. Beside
   it, `oidc.mjs` and `account.mjs` sign people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
-  sets a model key without ever reading one back. `settings.mjs` takes the forms of _Settings_
+  sets a model key without ever reading one back; `model-servers.mjs` keeps the list of model servers with it. `settings.mjs` takes the forms of _Settings_
   (`/ui/settings`), with `settings-agents.mjs` for agents, a person's own AI and its one-time code included, and
   `settings-projects.mjs` for projects, their budgets
   and house rules.
@@ -110,7 +110,8 @@ entry of it, changed since the page read it.
 | Benchmark | create      | `unitRef`, `base` (a full commit), `goals`, `variants`, `repetitions`, `parallel`, `budgetUSD`                                                                   |
 | Standard  | JSON patch  | `template.ref`                                                                                                                                                   |
 
-With a sign-in and `ui.credentials`, a person can also set a model key in the Secrets named there.
+With a sign-in and `ui.credentials`, a person can also set a model key in the Secrets named there, and add a model
+server (`model-servers.mjs`).
 
 `UI_ACTIONS`, which the chart sets, says who writes:
 

@@ -119,6 +119,9 @@ describe('what a write that failed left behind (#940)', () => {
     const got = at(step, code)
     expect(got.message).toMatch(words)
     expect(got.message).toMatch(/type the token once more/)
+    expect(failureOf(new SettingsError(409, 'no', 'entry'), true, false, 'key').message).toMatch(
+      /type the key once more/,
+    )
     expect(got.message).not.toMatch(/forbidden|factory\.thopus/)
     expect(got.detail).toMatch(/forbidden/)
   })

@@ -33,6 +33,7 @@ import { LiveUnitWriter } from './k8s/units'
 import { LiveCrewWriter } from './k8s/crews'
 import { LiveStandardWriter } from './k8s/standards'
 import { HealthSource, type FactoryHealth } from './k8s/health'
+import { LIVE_SERVERS } from './k8s/modelServers'
 import { LIVE_SETTINGS } from './k8s/settings'
 import { signInState } from './k8s/session'
 import { withPublicLinks } from './lib/gitLinks'
@@ -208,6 +209,10 @@ export default function App() {
     return demoModule ? new demoModule.DemoKeyStore() : undefined
   }, [wantsKeys, demo, demoModule])
   const modelKeys = useModelKeys(keyStore)
+  const serverStore = useMemo(() => {
+    if (!demo) return LIVE_SERVERS
+    return demoModule ? new demoModule.DemoModelServers() : undefined
+  }, [demo, demoModule])
   const [noLimit, setNoLimit] = useStoredSet(STORED_KEYS.noLimit)
   const setupTrouble = troublesOf(factory.connection, ...SETUP_KINDS).length > 0
   const keysRead = !keyStore || Boolean(modelKeys.credentials || modelKeys.trouble)
@@ -570,6 +575,7 @@ export default function App() {
             setup={setup}
             setupTrouble={setupTrouble}
             keys={modelKeys}
+            serverStore={serverStore}
             writer={settingsWriter}
             problemWriter={writer}
             onNewIdea={newProblemFromElsewhere}

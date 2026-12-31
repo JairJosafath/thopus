@@ -4,6 +4,7 @@
 
 import { useContext } from 'react'
 import { whyKept } from '../../../settings-uses.mjs'
+import type { ModelServers } from '../../k8s/modelServers'
 import { signInState } from '../../k8s/session'
 import { readOf, troublesOf } from '../../k8s/sources'
 import { RESOURCES, type Agent } from '../../k8s/types'
@@ -17,6 +18,7 @@ import {
   TOOL_OPTIONS,
   type AgentField,
 } from '../../model/agentSettings'
+import { serviceOptions } from '../../model/modelServers'
 import { removeAgent } from '../../model/removal'
 import { limitsOf, SECTION_GUIDES, toolOf } from '../../model/settings'
 import { accountHref, settingsHref } from '../objects/links'
@@ -36,7 +38,17 @@ type Open = { act: 'add' } | { act: 'change' | 'release' | 'remove' | 'end'; age
 
 const RUNS_AFTER = 'A run under way keeps what it started with; the next one takes this.'
 
-export function AgentsSection({ data, connection, pageHref, access }: SectionProps & { access: SettingsAccess }) {
+export function AgentsSection({
+  data,
+  connection,
+  pageHref,
+  access,
+  servers,
+}: SectionProps & {
+  access: SettingsAccess
+  /** The model servers to choose from, for who may see them. */
+  servers?: ModelServers
+}) {
   const { open, done, doneRef, show, close } = useOpenForm<Open>()
   const [advanced] = useAdvanced()
   const session = useContext(SessionContext)
@@ -180,7 +192,7 @@ export function AgentsSection({ data, connection, pageHref, access }: SectionPro
               hint: 'Small letters, digits and -. It can’t change later.',
             },
             { key: 'displayName', label: 'The name to show', optional: true },
-            ...toolFields(v),
+            ...toolFields(v, servers),
             ...LIMIT_FIELDS,
           ]}
           send={({ project = projects[0]?.metadata.namespace ?? '', ...values }) =>
@@ -192,7 +204,13 @@ export function AgentsSection({ data, connection, pageHref, access }: SectionPro
           onCancel={() => close()}
         />
       ) : open?.act === 'change' ? (
-        <ChangeForm key={`change/${open.agent.metadata.uid}`} agent={open.agent} access={access} onClose={close} />
+        <ChangeForm
+          key={`change/${open.agent.metadata.uid}`}
+          agent={open.agent}
+          access={access}
+          servers={servers}
+          onClose={close}
+        />
       ) : open?.act === 'end' ? (
         <StopAI
           key={`end/${open.agent.metadata.uid}`}
@@ -245,14 +263,16 @@ const LIMIT_FIELDS: SettingField[] = [
 ]
 const NUMBERS = LIMIT_FIELDS.map((f) => f.key)
 
-function toolFields(v: Values): SettingField[] {
+/** `now` is the model service the agent has, which stays a choice. */
+function toolFields(v: Values, servers?: ModelServers, now?: string): SettingField[] {
   const own = v.harness === 'opencode'
+  const served = Boolean(v.upstream?.trim())
   return [
     {
       key: 'harness',
       label: 'Tool',
       options: TOOL_OPTIONS,
-      hint: v.upstream?.trim() ? undefined : `It uses ${TOOL_KEY[v.harness] ?? 'the key of its model'}.`,
+      hint: served ? undefined : `It uses ${TOOL_KEY[v.harness] ?? 'the key of its model'}.`,
     },
     {
       key: 'model',
@@ -260,13 +280,17 @@ function toolFields(v: Values): SettingField[] {
       optional: !own,
       hint: own
         ? 'OpenCode has no model of its own, so name one.'
-        : 'As the tool names it. Empty is the tool’s own choice.',
+        : served
+          ? 'As the server names it. Empty is the tool’s own choice, which the server may not have.'
+          : 'As the tool names it. Empty is the tool’s own choice.',
     },
     {
       key: 'upstream',
       label: 'Model service',
       optional: true,
-      hint: 'Only for models served somewhere of your own: the short name whoever installed thopus gave it, such as local.',
+      ...(servers
+        ? { options: serviceOptions(servers, now), hint: 'Add a server of your own under Model servers.' }
+        : { hint: 'Only for models served somewhere of your own: the short name the server has here, such as local.' }),
     },
   ]
 }
@@ -281,10 +305,12 @@ function numbered(values: Values): Record<string, unknown> {
 function ChangeForm({
   agent,
   access,
+  servers,
   onClose,
 }: {
   agent: Agent
   access: SettingsAccess
+  servers?: ModelServers
   onClose: (said?: string) => void
 }) {
   const { name, namespace = '', resourceVersion = '' } = agent.metadata
@@ -294,7 +320,7 @@ function ChangeForm({
   const fields = (v: Values): SettingField[] =>
     [
       { key: 'displayName', label: 'The name to show', optional: true },
-      ...(scripted ? [] : toolFields(v)),
+      ...(scripted ? [] : toolFields(v, servers, spec.upstream)),
       ...LIMIT_FIELDS,
     ].map((f: SettingField) => {
       const held = heldByRelease(agent, f.key as AgentField, v.harness ?? harness)
