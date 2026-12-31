@@ -54,6 +54,28 @@ export function problemManifest(namespace: string, name: string, idea: string, o
   }
 }
 
+/** The repository a person has already, as an app is made from it (#994); no checkCommand is `make check`. */
+export interface AskedRepository {
+  repository: string
+  checkCommand?: string
+  /** The project's Git host it is on; unset is the CRD's default. */
+  gitHost?: string
+}
+
+/** The Problem to POST for a repository that is there: no idea, so nothing plans it. */
+export function adoptionManifest(namespace: string, name: string, asked: AskedRepository): Problem {
+  const { repository, checkCommand, gitHost } = asked
+  return {
+    apiVersion: `${GROUP}/${VERSION}`,
+    kind: 'Problem',
+    metadata: { name, namespace },
+    spec: {
+      adopt: checkCommand ? { repository, checkCommand } : { repository },
+      ...(gitHost ? { gitProviderRef: { name: gitHost } } : {}),
+    },
+  }
+}
+
 /** The JSON patch that appends one prompt; server.mjs passes on only this, pausedPatch and pauseRunsPatch. */
 export function promptPatch(prompt: string): [{ op: 'add'; path: '/spec/prompts/-'; value: string }] {
   return [{ op: 'add', path: '/spec/prompts/-', value: prompt }]
@@ -257,6 +279,8 @@ export function cadencePatch(was: ReleaseCadence | undefined, next: ReleaseCaden
 export interface ProblemWriter {
   /** Each unset option leaves the factory's default. */
   create(namespace: string, name: string, idea: string, options?: ProblemOptions): Promise<void>
+  /** Creates one from a repository that is there; thopus writes nothing there before the repository says yes. */
+  adopt(namespace: string, name: string, asked: AskedRepository): Promise<void>
   addPrompt(namespace: string, name: string, prompt: string): Promise<void>
   /**
    * Sets spec.paused: true pauses the Problem and its Crews, false resumes them;
@@ -304,10 +328,18 @@ export class LiveProblemWriter implements ProblemWriter {
   }
 
   async create(namespace: string, name: string, idea: string, options?: ProblemOptions): Promise<void> {
-    await this.send(`${this.baseUrl}${resourcePath(RESOURCES.problems, namespace)}`, {
+    await this.post(problemManifest(namespace, name, idea, options))
+  }
+
+  async adopt(namespace: string, name: string, asked: AskedRepository): Promise<void> {
+    await this.post(adoptionManifest(namespace, name, asked))
+  }
+
+  private async post(problem: Problem): Promise<void> {
+    await this.send(`${this.baseUrl}${resourcePath(RESOURCES.problems, problem.metadata.namespace)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(problemManifest(namespace, name, idea, options)),
+      body: JSON.stringify(problem),
     })
   }
 

@@ -12,6 +12,7 @@ export function GitHostField({
   host,
   onPick,
   disabled,
+  hint,
 }: {
   /** The project's; unset when they can't be read. */
   hosts?: GitProvider[]
@@ -19,6 +20,8 @@ export function GitHostField({
   host?: GitProvider
   onPick: (name: string) => void
   disabled: boolean
+  /** Said under the choice, instead of where a new app's repositories go. */
+  hint?: string
 }) {
   const id = useId()
   if (!hosts)
@@ -63,8 +66,12 @@ export function GitHostField({
         <ChevronDownIcon size={14} className="select-chevron" />
       </span>
       <p className="field-hint" id={`${id}-hint`}>
-        Where all the app’s repositories go, here in <span className="mono">{host.spec.owner}</span>. {hostTitle(first)}{' '}
-        is chosen first.
+        {hint ?? (
+          <>
+            Where all the app’s repositories go, here in <span className="mono">{host.spec.owner}</span>.{' '}
+            {hostTitle(first)} is chosen first.
+          </>
+        )}
       </p>
       {fault}
     </>

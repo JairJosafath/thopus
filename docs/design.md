@@ -545,6 +545,13 @@ propose the checks its workflows run on a pull request that main's head reports.
 The operator never takes its own proposal: which checks guard main is a person's
 choice, made in the Unit's `spec.checkContexts`.
 
+In the UI, *New idea* asks for the Git host, the repository and the command, and
+then shows the file, with a link to the Git host's page that adds it. The app's
+page says at each point what a person does next. While the file isn't seen, it
+says only that, and names what to look at, never which of them it is. The
+proposal is taken there, whole or in part, by who may change the project's
+settings.
+
 Both objects are made once (`status.created`): one a person deletes stays
 deleted. A Unit that has the name already keeps it, so of two Problems that name
 one repository the first gets it; the second makes nothing, and looks again. In
@@ -3684,7 +3691,7 @@ field, and by RBAC for anything else:
 
 | Kind | Request | Fields |
 | --- | --- | --- |
-| Problem | `POST` | a new Problem. A `spec.agents.planner` that it names must be an Agent of the project that can plan: one inside, or an outside one with the role `planner` that isn't stopped or refused; else `422`, and nothing is made (#962) |
+| Problem | `POST` | a new Problem, from an idea or, with `spec.adopt`, from a repository that is there. A `spec.agents.planner` that it names must be an Agent of the project that can plan: one inside, or an outside one with the role `planner` that isn't stopped or refused; else `422`, and nothing is made (#962) |
 | Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
 | Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved: those are the forms of [Settings](#settings-and-account-settings) (#994) |
@@ -3707,6 +3714,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, JSON patch | the whole `spec.deploy`, after a `test` of `metadata.generation` as the page read it: at most five entries, each only a `target` and an `after`. The server reads the Unit, refuses a generation that moved as a `409`, and puts back each entry's stored `version` and `approved`, so this write approves and pins nothing; one that carries either is refused. With `?dryRun=All` the API server only judges it; so it does who helps a Crew, and every other write refuses a dry run (#994) |
 | Unit | `PATCH`, JSON patch | going back to a version at one `spec.deploy` entry, and following new versions again: after a `test` of the whole entry as the page read it, its `version` and its `approved`, both the same version, or the `remove` of its `version`. An approval of another version is refused, and the `remove` approves nothing, so the newest waits for a yes again where one is needed (#994) |
 | Unit | `PATCH`, JSON patch | what it promises, one or more of the five fields of `spec.operations` (`backups.retentionDays`, `backups.copyToRegion`, `recovery.rpo`, `recovery.rto`, `alerts.email`) in one write: first a `test` of each as the page read it, null for none, then an `add` or a `remove` of each. The server reads the Unit, refuses a stale page, and a Unit that is being removed, as a `409`, and leaves the other fields as they are. What a value may be is the CRD's to say (#994) |
+| Unit | `PATCH`, JSON patch | **Only as a person signed in** who may change the project's settings: `spec.checkContexts`, one to eight checks, after a `test` of the list as the page read it, null for none. The server reads the Unit and its Problem and takes only checks that the Problem's `status.adoption.checkContexts` proposes now. A stale page, a check that is no longer proposed, and a Unit or a Problem that is being removed are refused as a `409` (`ui/adopt.mjs`, #994) |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
 | Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane, or for a plan from its app's page (#962): annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and links to *Settings*, *Agents*, which makes and changes them |

@@ -44,7 +44,13 @@ import { useAdvanced, usePlain } from '../../lib/prefs'
 /** The header's line of facts: its round, cost and autopilot, and that it is paused. */
 function metaLine(view: ProblemView): string {
   return [
-    view.handWritten ? 'hand-written' : view.round ? `round ${view.round}` : 'no round yet',
+    view.adopts
+      ? 'from a repository'
+      : view.handWritten
+        ? 'hand-written'
+        : view.round
+          ? `round ${view.round}`
+          : 'no round yet',
     view.usage?.cost,
     view.handWritten ? undefined : view.autopilot.label.toLowerCase(),
     view.paused ? (view.pauseRuns ? 'paused, runs too' : 'paused') : undefined,
@@ -62,6 +68,7 @@ export function ProblemPage({
   goes,
   waits,
   planned,
+  adoption,
   remove,
   crews,
   requests,
@@ -82,6 +89,8 @@ export function ProblemPage({
   waits?: ReactNode
   /** A round that a person's own AI plans, and who plans it (#962). */
   planned?: AppPlan
+  /** The repository it was made from (#994, Adoption). */
+  adoption?: ReactNode
   /** Its removal (#994, RemoveApp), the last. */
   remove?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
@@ -135,7 +144,7 @@ export function ProblemPage({
         title={spec.displayName}
         breadcrumb={[projectCrumb(ns), { label: 'Problems', href: problemsHref(ns) }]}
         phase={problem.status?.phase}
-        now={now}
+        now={now ?? (view.adopts ? view.phase : undefined)}
         next={next}
         conditions={problem.status?.conditions ?? []}
         timeline={problemTimeline(problem)}
@@ -164,6 +173,7 @@ export function ProblemPage({
             <ProblemUnits
               groups={groups}
               handWritten={view.handWritten}
+              adopts={view.adopts}
               sessionTroubles={sessionTroubles}
               unitHref={unitHref}
               onContext={(u) => url?.[1]({ otab: 'context', node: `unit:${u}` }, true)}
@@ -183,6 +193,7 @@ export function ProblemPage({
             <div className="problem-page-grid">
               <div className="problem-page-main">
                 {planned?.waits}
+                {adoption}
                 <ProblemBody
                   view={view}
                   namespace={ns}
@@ -196,11 +207,15 @@ export function ProblemPage({
                   aria-label={`Problem ${view.name}, its idea`}
                 >
                   <header className="problem-panel-head">
-                    <h2 className="problem-panel-title">{view.handWritten ? 'Hand-written' : 'The idea'}</h2>
+                    <h2 className="problem-panel-title">
+                      {view.adopts ? 'From a repository' : view.handWritten ? 'Hand-written' : 'The idea'}
+                    </h2>
                   </header>
                   {view.handWritten ? (
                     <p className="panel-text">
-                      It has no idea, so no planner runs: it and its units are written by hand.
+                      {view.adopts
+                        ? `It was made for the repository ${view.adopts}, so no planner runs.`
+                        : 'It has no idea, so no planner runs: it and its units are written by hand.'}
                     </p>
                   ) : null}
                   {view.idea ? <p className="problem-idea">{view.idea}</p> : null}

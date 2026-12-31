@@ -7,8 +7,9 @@
 // so they agree.
 
 import type { Agent, Problem, Task, Unit } from '../k8s/types'
+import { adoptedPart, adoptionStage, adoptionWords, awaitsPerson } from './adoption'
 import { todaySpend, waitsForProjectBudget } from './dailyBudget'
-import { appDecisions, DECISION_KINDS, type Decision } from './decisions'
+import { ADOPTION, appDecisions, DECISION_KINDS, type Decision } from './decisions'
 import { plural, titleOf, type Tone } from './describe'
 import { HARNESS_EXTERNAL } from './outside'
 import { outsidePlan, type OutsidePlan } from './planOutside'
@@ -46,6 +47,8 @@ export interface AppStory {
   parts: { all: number; ready: number }
   /** Whether a prompt reaches a planner: a hand-written app has none. */
   steerable: boolean
+  /** The repository it was made from, that was there already (#994). */
+  adopts?: string
   paused: boolean
   /** It is on its way out: nothing is asked of it any more (#994). */
   removing: boolean
@@ -93,6 +96,7 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
     idea: view.idea,
     parts: { all: parts.length, ready },
     steerable: !view.handWritten,
+    adopts: view.adopts,
     paused: view.paused,
     setupFault: Boolean(view.setupFault),
     removing: Boolean(problem.metadata.deletionTimestamp),
@@ -111,13 +115,16 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
   const asks = view.needsInput || view.setupFault || problem.status?.phase === 'Failed'
   const plan = asks ? undefined : outsidePlan(problem, input.tasks, input.agents)
   const day = asks || plan ? undefined : projectDay(problem, input)
-  const said = view.wait
-    ? waitStory()
-    : plan
-      ? planStory(plan)
-      : day
-        ? projectDayStory(day)
-        : phaseStory(problem, view.round, view.needsInput, parts.length, ready, view.waitingPrompts, view.setupFault)
+  const adoption = adoptionStage(problem, adoptedPart(problem, input.units))
+  const said = adoption
+    ? adoptionStory(problem, adoption)
+    : view.wait
+      ? waitStory()
+      : plan
+        ? planStory(plan)
+        : day
+          ? projectDayStory(day)
+          : phaseStory(problem, view.round, view.needsInput, parts.length, ready, view.waitingPrompts, view.setupFault)
   // What waits on the owner comes next, whatever the phase; a paused app waits for them to resume it.
   if (view.paused) {
     return {
@@ -132,7 +139,7 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
     }
   }
   // What to do about a plan is said by its story: the other decisions are counted beside it.
-  if (pinned && pinned.kind !== 'question' && pinned.kind !== 'planReview' && !pinned.setup) {
+  if (pinned && pinned.kind !== 'question' && pinned.kind !== 'planReview' && !pinned.setup && !asksAdoption(pinned)) {
     return {
       ...base,
       ...said,
@@ -270,6 +277,18 @@ function projectDayStory(said: string): Pick<AppStory, 'now' | 'means' | 'next' 
     yours: false,
     tone: 'waiting',
   }
+}
+
+/** Whether a decision is what an app made from a repository asks next (#994): its page shows that in full. */
+export const asksAdoption = (d: Decision): boolean => d.key.endsWith(`|${ADOPTION}`)
+
+/** The three sentences of an app made from a repository that was there (#994). */
+function adoptionStory(
+  problem: Problem,
+  stage: NonNullable<ReturnType<typeof adoptionStage>>,
+): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'> {
+  const { now, means, next, tone } = adoptionWords(problem, stage)
+  return { now, means, next, tone, yours: awaitsPerson(stage) }
 }
 
 /** The three sentences of a phase, before what waits on the owner. */

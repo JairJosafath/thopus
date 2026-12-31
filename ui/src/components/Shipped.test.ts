@@ -16,6 +16,7 @@ const KUBERNETES =
 
 const writer: ProblemWriter = {
   create: async () => {},
+  adopt: async () => undefined,
   addPrompt: async () => {},
   setPaused: async () => {},
   setPauseRuns: async () => {},

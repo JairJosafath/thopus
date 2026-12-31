@@ -150,7 +150,13 @@ function ProblemCard({
         </span>
         {waits ? <span className={`problem-card-waits problem-card-waits-${waits.tone}`}>{waits.text}</span> : null}
         <span className="problem-card-meta">
-          {view.round ? `Round ${view.round}` : view.handWritten ? 'Hand-written' : 'No round yet'}
+          {view.round
+            ? `Round ${view.round}`
+            : view.adopts
+              ? 'From a repository'
+              : view.handWritten
+                ? 'Hand-written'
+                : 'No round yet'}
           {view.usage?.cost ? (
             <>
               <span className="sep">·</span>
