@@ -84,6 +84,15 @@ spec:
                   block set reports it False, NotReadByFramework; a Problem's planner
                   refuses operations on such a Unit.
                 type: boolean
+              releasesFiles:
+                description: |-
+                  releasesFiles says that what the template builds is also worth
+                  downloading, such as a game in the browser that people host elsewhere. A
+                  Unit with this Framework may name the Deployment that releases files
+                  whatever its type, and its release then holds what its make dist writes.
+                  Without it, that Deployment refuses a Unit of a type that is served or
+                  run, unless the Framework deploys itself.
+                type: boolean
               signedCalls:
                 description: |-
                   signedCalls says a Unit of this Framework runs on AWS and takes only

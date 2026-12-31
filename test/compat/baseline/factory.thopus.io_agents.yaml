@@ -31,7 +31,7 @@ spec:
     - jsonPath: .spec.model
       name: Model
       type: string
-    - jsonPath: .spec.image
+    - jsonPath: .status.image
       name: Image
       type: string
     - jsonPath: .spec.maxRounds
@@ -1196,6 +1196,27 @@ spec:
                     minLength: 1
                     pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
                     type: string
+                  codeSecretRef:
+                    description: |-
+                      codeSecretRef names the Secret that holds, under the key code alone, the
+                      one-time code its person connects the agent with. On the chart's Git host
+                      the operator makes the account with it, and deletes the Secret then, or once
+                      it is an hour old, when the code is over; a new code is a new Secret. So it can only be
+                      a Secret that a code is stored in, ui-<8 to 40 small letters and digits>,
+                      never a token's, which has its address in its name.
+                    properties:
+                      name:
+                        description: name of the referenced object.
+                        maxLength: 253
+                        minLength: 1
+                        type: string
+                    required:
+                    - name
+                    type: object
+                    x-kubernetes-validations:
+                    - message: 'codeSecretRef names a one-time code''s Secret, ui-<8
+                        to 40 small letters and digits>: the operator deletes it'
+                      rule: self.name.matches('^ui-[a-z0-9]{8,40}$')
                   delegateOf:
                     description: |-
                       delegateOf is the person, as the API server names them, whose delegate the
@@ -1223,21 +1244,32 @@ spec:
                   roles:
                     description: |-
                       roles are the spots the Agent may fill outside the cluster: implementer,
-                      specWriter and triager. A reviewer, verifier, planner, a Scorer's judge
+                      specWriter, triager and planner. A reviewer, verifier, a Scorer's judge
                       and a Benchmark's Agent always run in the cluster: an external Agent named
                       there, or in a role it does not list, stops the Crew or the Task with
-                      ExternalNotAllowed.
+                      ExternalNotAllowed. So does planner for now: it may be listed, and is
+                      planned (#962).
                     items:
                       description: ExternalRole is a spot an external Agent may fill.
                       enum:
                       - implementer
                       - specWriter
                       - triager
+                      - planner
                       type: string
-                    maxItems: 3
+                    maxItems: 4
                     minItems: 1
                     type: array
                     x-kubernetes-list-type: set
+                  stopped:
+                    description: |-
+                      stopped ends the connection: no work goes to the agent, its access to the
+                      Units' repositories is taken away and, for an account the operator made, its
+                      token is ended and the account locked. Any person who may change Agents may
+                      set it, and only delegateOf may take it away; connecting again takes a new
+                      code. The token of an account that the operator didn't make is its holder's
+                      to end, on the Git host.
+                    type: boolean
                 required:
                 - account
                 - delegateOf
@@ -1263,7 +1295,9 @@ spec:
               image:
                 description: |-
                   image runs thopus-agent, the agent CLI and the toolchain of the Units it
-                  works on. Every Agent but an external one has an image.
+                  works on. Leave it out for the image of the operator's release (its
+                  --agent-image), which an upgrade then changes with it; status.image says
+                  which one that is. An external Agent has none.
                 maxLength: 512
                 minLength: 1
                 type: string
@@ -1436,8 +1470,6 @@ spec:
             x-kubernetes-validations:
             - message: set external exactly when harness is external
               rule: has(self.external) == (has(self.harness) && self.harness == 'external')
-            - message: image is required unless harness is external
-              rule: has(self.image) || (has(self.harness) && self.harness == 'external')
             - message: 'an external Agent has no image, model, credentialsSecretRef,
                 resources or env: the factory runs nothing for it'
               rule: '!has(self.harness) || self.harness != ''external'' || (!has(self.image)
@@ -1464,9 +1496,126 @@ spec:
                 its own'
               rule: '!has(self.harness) || self.harness != ''opencode'' || (has(self.model)
                 && size(self.model) > 0)'
+          status:
+            description: status is what the operator reports of the Agent
+            properties:
+              conditions:
+                description: |-
+                  conditions: Connected, for an external Agent, says whether its person's
+                  AI is connected, and why not.
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              external:
+                description: external is what the operator knows of an external Agent's
+                  connection.
+                properties:
+                  account:
+                    description: |-
+                      account is the login the rest is about: spec.external.account when the
+                      operator last looked, so that a changed one is told from it.
+                    maxLength: 40
+                    type: string
+                  accountMade:
+                    description: |-
+                      accountMade says the operator made the account, marked it with the Agent's
+                      uid, and closes it with the Agent. Otherwise the account and its token are
+                      its holder's, and only they can end the token.
+                    type: boolean
+                  codeExpiresAt:
+                    description: codeExpiresAt is until when that code works; unset
+                      once it is used.
+                    format: date-time
+                    type: string
+                  codeSecret:
+                    description: |-
+                      codeSecret names the Secret of the last code the operator took up. The
+                      operator deletes the Secret once the account is made with it, and spec keeps
+                      its name: another name in spec.external.codeSecretRef is a new code.
+                    maxLength: 253
+                    type: string
+                  connectedAt:
+                    description: connectedAt is when the operator first saw the account
+                      connected.
+                    format: date-time
+                    type: string
+                  lastSignAt:
+                    description: |-
+                      lastSignAt is when the agent last gave a sign: a claim, a renewal, a push
+                      or a done on the Git host.
+                    format: date-time
+                    type: string
+                type: object
+              image:
+                description: |-
+                  image is the image the Agent's next run is made with, or a suspended run
+                  resumes on: spec.image, or without one the image of the operator's
+                  release. A run that is going on keeps the image it was made with. Empty
+                  for an external Agent, and for one without an image while the operator
+                  has none to give (no --agent-image): its Tasks then wait, reason
+                  AgentImageUnknown.
+                maxLength: 512
+                type: string
+            type: object
         required:
         - spec
         type: object
     served: true
     storage: true
-    subresources: {}
+    subresources:
+      status: {}
