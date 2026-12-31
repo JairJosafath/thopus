@@ -64,6 +64,7 @@ const writer = {
   retry: async () => undefined,
   answerStandard: async () => undefined,
   setChecks: async () => undefined,
+  setCheckContexts: async () => undefined,
   approveDeploy: async () => undefined,
   setDeploy: async () => undefined,
   setPromises: async () => undefined,

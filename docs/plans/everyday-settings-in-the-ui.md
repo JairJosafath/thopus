@@ -289,7 +289,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 10 | Linear and Jira (**done**) | 8, 9 | – |
 | 11 | Alerts (**done**) | 9 | – |
 | 12 | The operator adopts a repository for an app | 3 | `dist/chart/` |
-| 13 | *I have a repository* | 10, 12 | – |
+| 13 | *I have a repository* (**done**) | 10, 12 | – |
 | 14 | The proxy and the operator read a list of model servers (**done**) | 12 | `internal/modelproxy/`, `dist/chart/` |
 | 15 | *Model servers* (**done**) | 11, 14 | – |
 | 16 | What a part promises (**done**) | 8 | – |
@@ -596,6 +596,23 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 - **Files:** `problems/NewProblem.tsx`, `ui/server.mjs`, `ui/src/model/appHost.ts`, `ui/test/`. [adopt]
 - **Done when:** the e2e test goes from the form through the file to a working crew.
+- **Status: done.** `ui/test/i-have-a-repository.e2e.mjs` is that test. The states are in `ui/src/model/adoption.ts`.
+- **Chosen while building:**
+  - *The app is made first, then the file is shown.* The operator writes the file's text, so the page never makes up its
+    own. The same dialog shows it, and the app's page keeps showing it until thopus sees it.
+  - *While the file isn't seen, the page says only that,* and lists what to look at: the text, the branch, the
+    repository, the account's access. It says that it can't tell which, as the operator doesn't say.
+  - *An address of another owner or host is refused in the form,* in words. The CRD takes a bare name, so dropping the
+    rest would adopt another repository than the one meant.
+  - *The proposed checks are ticked, and one click takes them.* A person may take fewer, never none, and never one that
+    isn't proposed: the server compares with the stored proposal. That needs the right to change the project's settings.
+  - *A proposal that changes under the page stops the button* until the person looks again, so nobody chooses a check
+    they didn't see.
+  - *A check named `check…` guards main without a choice.* That is the operator's default. The form and the file's page
+    say so before the file is added.
+  - *Only the file's name is filled in on the Git host's page.* The text is copied with a button.
+- **Left:** other checks after the first choice are changed by hand, as for any part. The words of the guides are step
+  17's.
 
 ### 14. Model servers, underneath
 

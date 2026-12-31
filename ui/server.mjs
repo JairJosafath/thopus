@@ -68,6 +68,7 @@ import { createModelServers } from './model-servers.mjs'
 import { createExplorer } from './explorer.mjs'
 import { componentsFromEnv, createHealthHandler } from './health.mjs'
 import { createOIDC, oidcFromEnv } from './oidc.mjs'
+import { CHECKS_PATH, checksOps, choosesChecks, whyNotChecks } from './adopt.mjs'
 import { PLANNER_PATH, plannerOps, setsPlanner, whyNotPlanner } from './planner.mjs'
 import { SCHEDULE_FIELDS, scheduleActions } from './schedules.mjs'
 import { alertsURLFromEnv } from './settings-alerts.mjs'
@@ -1264,6 +1265,26 @@ async function writePromises(args) {
   return writeAsRead(args, change, `Setting what Unit ${namespace}/${name} promises`, `What ${name} promises`)
 }
 
+/** Writes which of the checks proposed for a repository guard its main, as the person signed in (adopt.mjs). */
+async function writeChecks(args) {
+  const { res, upstream, apiPath, namespace, name, body } = args
+  const [{ value: seen }, { value: wanted }] = body
+  const refused = await refuseGuard(args, 'units', 'which checks guard main')
+  if (refused) return sendAnswer(res, refused)
+  const unit = await requestJson(upstream, apiPath)
+  if (unit.status !== 200) return sendAnswer(res, unit)
+  const app = unit.body?.spec?.problemRef?.name
+  const problem = await requestJson(
+    upstream,
+    `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/problems/${encodeURIComponent(app)}`,
+  )
+  if (problem.status !== 200 && problem.status !== 404) return sendAnswer(res, problem)
+  const why = whyNotChecks(unit.body, problem.status === 200 ? problem.body : undefined, wanted)
+  if (why) return sendStatus(res, 409, 'Conflict', why)
+  const doing = `Setting which checks guard main of Unit ${namespace}/${name}`
+  return writeAsRead(args, (now) => checksOps(now, seen, wanted), doing, `What guards ${name}`)
+}
+
 /**
  * A merge patch of exactly the budget of one attempt, a whole number or null for
  * none, at the end of `keys`. A merge patch makes the objects above it, and
@@ -1526,6 +1547,17 @@ const ACTIONS = [
     type: JSON_PATCH,
     check: setsChoices(PROMISES),
     write: writePromises,
+  },
+  {
+    what:
+      `choose which of the checks proposed for its repository guard a Unit’s main (a test of ${CHECKS_PATH} as it was ` +
+      'read, null for none, then an add of the ones chosen), only as a person signed in who may change the project’s settings',
+    personOnly: true,
+    method: 'PATCH',
+    path: resourcePath('units', true),
+    type: JSON_PATCH,
+    check: choosesChecks,
+    write: writeChecks,
   },
   {
     what: 'create a Task of kind Implement with unitRef, agentRef, reviewerRef and goal',

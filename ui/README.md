@@ -52,7 +52,7 @@ A test file in `test/` runs by its name: `*.test.mjs` in `npm test` and `make ch
   and house rules. `settings-requests.mjs` connects Linear and Jira to an app, and
   `settings-alerts.mjs` the tools that send alerts.
   `settings-remove.mjs` removes an app, or an entry that nothing uses, as `settings-uses.mjs` says, and
-  `settings-remove-project.mjs` a whole project, step by step. `schedules.mjs` has the writes of when work and releases
+  `settings-remove-project.mjs` a whole project, step by step. `adopt.mjs` checks which checks may guard a repository somebody had already. `schedules.mjs` has the writes of when work and releases
   come round.
   `explorer.mjs` asks the ontology engine, a Go program in `bin/` (`cmd/thopus-explorer`), for the explorer.
 - `src/k8s/` has the shapes of the CRDs, the watches and the browser's side of each write.
@@ -106,6 +106,7 @@ entry of it, changed since the page read it.
 | Unit      | JSON patch  | `checks`                                                                                                                                                         |
 | Unit      | JSON patch  | `approved` of one entry of `deploy` (tested)                                                                                                                     |
 | Unit      | JSON patch  | the fields of `operations` that the page changed (each tested)                                                                                                   |
+| Unit      | JSON patch  | `checkContexts`, some of the checks that its app proposes (tested; `adopt.mjs`)                                                                                  |
 | Task      | create      | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal`                                                                                                  |
 | Task      | merge patch | only as a person signed in, the annotation `factory.thopus.io/approve-spec` or `factory.thopus.io/spec-changes`, for the commit it waits at; the server adds who |
 | Benchmark | create      | `unitRef`, `base` (a full commit), `goals`, `variants`, `repetitions`, `parallel`, `budgetUSD`                                                                   |

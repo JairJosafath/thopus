@@ -15,6 +15,7 @@ import type {
   Task,
   TaskPhase,
 } from '../k8s/types'
+import { adoptedPart, adoptionStage, adoptionWords, awaitsPerson } from './adoption'
 import { problemTarget } from '../k8s/crews'
 import { findCondition, LABEL_CREW } from '../k8s/types'
 import { describeProblemPhase, plannerLost, SETUP_FIX, setupFaultOf, waitOf } from './problem'
@@ -771,6 +772,15 @@ export function problemNextStep(problem: Problem, units: Unit[] = []): NextStep 
       text: `Read what its setup lacks. ${SETUP_FIX}`,
       area: { area: 'settings', tab: 'setup', label: 'Open Set up' },
     }
+  }
+  const own = adoptedPart(problem, units)
+  const stage = adoptionStage(problem, own)
+  // An app made from a repository says it on its own page (#994). Once it works, its part says what it needs.
+  if (stage && !(stage === 'works' && own)) {
+    const { now, next } = adoptionWords(problem, stage)
+    const text = `${now} ${next}`
+    if (!awaitsPerson(stage)) return { text, rest: true }
+    return { text, page: { kind: 'Problem', name: problem.metadata.name, tab: 'overview', label: 'See what to do' } }
   }
   return problem.spec.idea ? undefined : handWrittenNextStep(problem, unitsOf(problem, units))
 }
