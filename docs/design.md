@@ -1393,7 +1393,8 @@ A Crew per Unit names the implementer and reviewer Agents, polls the
 repository's `status/ready` issues and starts up to `parallel` Tasks (one by
 default; `Blocked` ones don't count), with three tries per issue.
 `spec.paused` stops new starts; running Tasks run to their end, unless
-`spec.pauseRuns` pauses them too.
+`spec.pauseRuns` pauses them too. A pause, the Crew's or its Problem's, holds
+from the next Task: the Crew reads both again right before it creates one.
 `spec.taskBudgetUSD` caps what one Task's agent runs may cost, in US dollars,
 summed from what its agents report; at the cap the Task starts no further
 run (`OverBudget`) until the cap is raised, and unset means no cap. A Problem
