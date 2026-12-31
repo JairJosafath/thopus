@@ -37,9 +37,9 @@ const need = "What you need"
 // Badges are the words that say how far a feature is tested, or since when it
 // is there. A link in code to Status with one of them is a badge on the site
 // (layouts/_markup/render-link.html), and looks like one on GitHub.
-// "after v0.33.2" and "after v0.34.1" are for what that release lacks: they stay true once the next
+// "after v0.33.2", "after v0.34.1" and "after v0.35.0" are for what that release lacks: they stay true once the next
 // one has it, so nobody has to take it out on the day of a release.
-var Badges = []string{"experimental", "tested against a stand-in", "after v0.33.2", "after v0.34.1"}
+var Badges = []string{"experimental", "tested against a stand-in", "after v0.33.2", "after v0.34.1", "after v0.35.0"}
 
 // Status is the page that says what they mean.
 const Status = "docs/reference/status.md"
