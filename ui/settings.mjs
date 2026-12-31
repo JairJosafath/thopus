@@ -375,6 +375,9 @@ function chatCredential(host, homeserver) {
         credential: { accessToken: token },
         needs: ['accessToken'],
         origin: homeserver ? originOf(homeserver) : 'default',
+        // The Secret says which server its token is for, and the operator sends it to no other (#1027). The
+        // address of the install's own server isn't known here, so nothing is said of that one.
+        beside: homeserver ? { homeserver } : {},
       }
 }
 
@@ -486,7 +489,10 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
               type: 'Opaque',
               immutable: true,
               data: Object.fromEntries(
-                Object.entries(values).map(([key, value]) => [key, Buffer.from(value, 'utf8').toString('base64')]),
+                Object.entries({ ...values, ...plan.beside }).map(([key, value]) => [
+                  key,
+                  Buffer.from(value, 'utf8').toString('base64'),
+                ]),
               ),
             },
             as,
