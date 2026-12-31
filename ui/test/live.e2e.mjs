@@ -157,7 +157,7 @@ describe('live updates in the browser', () => {
     // DeployTargets are read in every namespace too, so Needs you tells a
     // production deploy from a routine one (#568), and in the project's; so
     // are GitProviders, for Settings (#933). Scorers are read there alone, for
-    // whose judge an agent is (#994).
+    // whose judge an agent is, and AlertSources, for Settings (#994).
     const everywhere = [
       RESOURCES.projects,
       RESOURCES.tasks,
@@ -170,11 +170,12 @@ describe('live updates in the browser', () => {
       RESOURCES.deployTargets,
       RESOURCES.gitProviders,
       RESOURCES.scorers,
+      RESOURCES.alertSources,
     ]
     const want = new Set([
       ...everywhere.map((k) => resourcePath(k)),
       ...Object.values(RESOURCES)
-        .filter((k) => k !== RESOURCES.chats && k !== RESOURCES.scorers)
+        .filter((k) => ![RESOURCES.chats, RESOURCES.scorers, RESOURCES.alertSources].includes(k))
         .map((k) => resourcePath(k, NS)),
     ])
     const watches = requests.filter((r) => r.url.pathname === '/k8s-watch')

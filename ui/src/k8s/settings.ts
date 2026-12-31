@@ -6,6 +6,8 @@ import { signedFetch } from './account'
 import type { Left } from '../../settings-uses.mjs'
 import { seenOf, type Tracker } from '../model/requestSources'
 import type {
+  AlertSource,
+  AlertTool,
   Agent,
   AgentExternal,
   ExternalRole,
@@ -22,6 +24,8 @@ import { ApiError } from './watch'
 export type SettingsKind = 'git-hosts' | 'environments' | 'chats'
 /** What is made and changed without a token: those three, agents thopus runs, and a person's own outside (#942). */
 export type EntryKind = SettingsKind | 'agents' | 'outside-agents'
+/** What is removed as an entry: those, and a tool whose alerts come in (#994), which is connected with a word of its own. */
+export type RemovedKind = EntryKind | 'alerts'
 
 /**
  * Where a write stopped: before anything was sent on (form, read, check), at one of its three steps, or at a
@@ -154,7 +158,11 @@ export interface SettingsWriter {
   /** Ends an outside agent's connection, whoever it acts for. */
   stopAI: (agent: Agent) => Promise<void>
   /** Removes the entry the page showed, for good: one that changed since, or that something uses, is refused. */
-  remove: (kind: EntryKind, entry: K8sObject) => Promise<void>
+  remove: (kind: RemovedKind, entry: K8sObject) => Promise<void>
+  /** Takes alerts from a tool. `word` is the one the page made, or the client secret Sentry did; no answer holds it. */
+  connectAlerts: (project: string, name: string, type: AlertTool, word: string) => Promise<void>
+  /** A new word for the one the page showed: one that somebody changed since keeps theirs, and refuses this. */
+  replaceAlertsWord: (source: AlertSource, word: string) => Promise<void>
   /** Removes an app with its parts, for good. `typed` is the name as the person typed it. */
   removeApp: (app: Problem, typed: string) => Promise<void>
   /** Makes a team or a project, and a label, a source of the app's requests; each of them waits for a person at first. */
@@ -211,6 +219,8 @@ const removing = (answer: Awaited<ReturnType<typeof send>>): Removing => ({
 /** A write on an app's request sources (ui/settings-requests.mjs): of the app the page showed. */
 const requests = async ({ metadata: { namespace = '', name, uid } }: Problem, verb: string, body: object) =>
   void (await send('POST', at(namespace, 'apps', name, verb), { uid, ...body }))
+/** A word by the name the server takes it under (ui/settings-alerts.mjs). */
+const wordOf = (type: AlertTool, word: string): Credential => (type === 'sentry' ? { secret: word } : { token: word })
 const shown = (source: ProblemRequestSource) => ({ name: source.name, seen: seenOf(source) })
 
 export const LIVE_SETTINGS: SettingsWriter = {
@@ -247,6 +257,14 @@ export const LIVE_SETTINGS: SettingsWriter = {
     void (await send('POST', at(namespace, 'own-ai', name, 'end'), {})),
   remove: async (kind, { metadata: { namespace = '', name, uid, generation } }) =>
     void (await send('POST', at(namespace, kind, name, 'remove'), { uid, generation })),
+  connectAlerts: async (project, name, type, word) =>
+    void (await send('POST', at(project, 'alerts'), { name, type, credential: wordOf(type, word) })),
+  replaceAlertsWord: async ({ metadata: { namespace = '', name, uid, generation }, spec: { type } }, word) =>
+    void (await send('POST', at(namespace, 'alerts', name, 'word'), {
+      uid,
+      generation,
+      credential: wordOf(type, word),
+    })),
   removeApp: async ({ metadata: { namespace = '', name, uid } }, typed) =>
     void (await send('POST', at(namespace, 'apps', name, 'remove'), { uid, name: typed })),
   connectRequests: (app, tracker, place, credential) => requests(app, 'requests', { [tracker]: place, credential }),

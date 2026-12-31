@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Agent, Chat, DeployTarget, GitProvider, Problem, Project, Task, Unit } from '../k8s/types'
+import type { Agent, AlertSource, Chat, DeployTarget, GitProvider, Problem, Project, Task, Unit } from '../k8s/types'
 import {
   removeAgent,
+  removeAlerts,
   removeApp,
   removeChat,
   removeEnvironment,
@@ -18,6 +19,7 @@ const chat = (spec: object) =>
 const place = (spec: object) => ({ metadata, spec }) as DeployTarget
 const host = (spec: object) => ({ metadata, spec: { owner: 'shop', ...spec } }) as GitProvider
 const agent = (spec: object) => ({ metadata, spec }) as Agent
+const alerts = (spec: object) => ({ metadata, spec: { secretRef: { name: 'c' }, ...spec } }) as AlertSource
 const fact = (removal: Removal, label: string) => removal.facts.find((f) => f.label === label)?.text
 
 const EVERY: [string, Removal][] = [
@@ -29,6 +31,12 @@ const EVERY: [string, Removal][] = [
   ['a Git host', removeGitHost(host({ provider: 'gitlab', url: 'https://git.example.com' }), false)],
   ['an agent', removeAgent(agent({ harness: 'codex' }))],
   ['an outside agent', removeAgent(agent({ harness: 'external', external: { delegateOf: 'thopus:owner' } }))],
+  ['Alertmanager', removeAlerts(alerts({ type: 'alertmanager' }))],
+  ['Sentry', removeAlerts(alerts({ type: 'sentry', secretRef: { name: `ui-${'a'.repeat(20)}` } }))],
+  [
+    'a tool of theirs',
+    removeAlerts(alerts({ type: 'generic', dailyLimit: 2, routes: [{ unit: 'a', namespace: 'b' }] })),
+  ],
 ]
 
 describe('what a person reads before they remove an entry (#983)', () => {
@@ -61,6 +69,14 @@ describe('what a person reads before they remove an entry (#983)', () => {
     expect(token(`ui-${'a'.repeat(12)}.https.443.slack.com`)).toMatch(/deletes its copy about a day later/)
     expect(token('slack-credentials')).toMatch(/Whoever installed thopus stored it/)
     expect(fact(removeEnvironment(place({ github: {} })), 'Its token')).toBeUndefined()
+  })
+
+  it('says of alerts what somebody set by hand, and whose copy of the word stays (#994)', () => {
+    const [manager, sentry, own] = EVERY.slice(8).map(([, r]) => r)
+    expect(fact(own, 'Is lost')).toMatch(/can’t bring back: 1 rule that says which part.*; at most 2 new issues a day/)
+    expect(fact(manager, 'Is lost')).not.toMatch(/by hand/)
+    expect(fact(manager, 'Its word')).toMatch(/Whoever installed thopus stored it.*Take it out of Alertmanager too/)
+    expect(fact(sentry, 'Its word')).toMatch(/deletes its copy about a day later.*Remove the integration in Sentry too/)
   })
 
   it('removes an outside agent as one, for the person it acts for', () => {

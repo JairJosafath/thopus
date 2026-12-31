@@ -141,7 +141,7 @@ export interface Section<K extends string = string> {
 }
 
 export type SettingsSection =
-  'setup' | 'keys' | 'servers' | 'projects' | 'agents' | 'git' | 'environments' | 'chat' | 'access'
+  'setup' | 'keys' | 'servers' | 'projects' | 'agents' | 'git' | 'environments' | 'chat' | 'alerts' | 'access'
 
 /** The sections of Settings, in their order; the first opens without a tab= (docs/plans/done/settings-in-the-ui.md). */
 export const SETTINGS_SECTIONS: Section<SettingsSection>[] = [
@@ -157,6 +157,7 @@ export const SETTINGS_SECTIONS: Section<SettingsSection>[] = [
   { key: 'git', label: 'Git hosts', about: 'Where the code goes, and whether the host answers' },
   { key: 'environments', label: 'Environments', about: 'Where releases go, and whether a person approves' },
   { key: 'chat', label: 'Chat', about: 'Slack or Matrix, for questions and approvals' },
+  { key: 'alerts', label: 'Alerts', about: 'Alertmanager, Sentry or a tool of yours, whose alerts become issues' },
   { key: 'access', label: 'Access', about: 'How people sign in, and who may do what' },
 ]
 

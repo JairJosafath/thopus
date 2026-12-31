@@ -20,6 +20,7 @@ import {
   SettingsError,
   type ConnectAgain,
   type EntryKind,
+  type RemovedKind,
   type HouseRulesChange,
   type NewProject,
   type OwnAI,
@@ -35,6 +36,8 @@ import { compareText } from '../model/order'
 import { REMOVING } from '../model/removing'
 import { sourceTitle, type Tracker } from '../model/requestSources'
 import type {
+  AlertSource,
+  AlertTool,
   Agent,
   AgentExternal,
   ApprovalRule,
@@ -463,6 +466,7 @@ const DEMO_LISTS = {
   chats: 'chats',
   agents: 'agents',
   'outside-agents': 'agents',
+  alerts: 'alertSources',
 } as const
 
 /**
@@ -554,6 +558,22 @@ export class DemoSettings implements SettingsWriter {
     if (typeof me === 'string') await this.setMe(project, String(name), me)
   }
 
+  /** The demo drops the word where it arrives, as every token. */
+  async connectAlerts(project: string, name: string, type: AlertTool): Promise<void> {
+    const { alertSources } = this.factory.getSnapshot().data
+    if (alertSources.some((s) => s.metadata.namespace === project && s.metadata.name === name))
+      throw new SettingsError(409, `alertsources "${name}" already exists`, 'check')
+    const made: AlertSource = {
+      metadata: { name, namespace: project, uid: `demo-alerts-${name}`, generation: 1 },
+      spec: { type, secretRef: { name: 'ui-demo' } },
+    }
+    this.factory.change((d) => ({ ...d, alertSources: [...d.alertSources, made] }))
+  }
+
+  async replaceAlertsWord({ metadata: { namespace = '', name } }: AlertSource): Promise<void> {
+    this.edit(namespace, 'alerts', name, (spec) => spec)
+  }
+
   /** A person's own AI, with what the operator and then the person's machine do, a moment later each. */
   async connectAI(project: string, { name, account, roles, code }: OwnAI): Promise<string | undefined> {
     await this.connect(project, 'outside-agents', { name, account, roles })
@@ -621,7 +641,7 @@ export class DemoSettings implements SettingsWriter {
     }))
   }
 
-  async remove(kind: EntryKind, { metadata: { namespace, name } }: K8sObject): Promise<void> {
+  async remove(kind: RemovedKind, { metadata: { namespace, name } }: K8sObject): Promise<void> {
     const { data } = this.factory.getSnapshot()
     if (usesOf(kind === 'outside-agents' ? 'agents' : kind, namespace, name, data).length)
       throw new SettingsError(409, `Nothing was removed: ${name} is still used`, 'form')
@@ -796,7 +816,7 @@ export class DemoSettings implements SettingsWriter {
 
   private edit(
     project: string,
-    kind: EntryKind,
+    kind: RemovedKind,
     name: string,
     next: (spec: Record<string, unknown>) => Record<string, unknown>,
   ): void {

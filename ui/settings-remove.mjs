@@ -3,7 +3,7 @@
 //
 //   POST /ui/settings/<project>/<kind>/<name>/remove   { uid, generation } of what the page showed
 //
-// <kind> is chats, environments, git-hosts, agents or outside-agents. It can't be undone, so the entry
+// <kind> is chats, environments, git-hosts, alerts, agents or outside-agents. It can't be undone, so the entry
 // has to be the one the person read about: the same object (uid) with the same settings (generation).
 // One in use is refused with the names of what uses it, and so is one that this page can't bring back.
 // The delete names the uid and the version just read, so a change in between stops it. The generation
@@ -28,6 +28,7 @@ const KINDS = {
   chats: { plural: 'chats', word: 'chat' },
   environments: { plural: 'deploytargets', word: 'environment' },
   'git-hosts': { plural: 'gitproviders', word: 'Git host' },
+  alerts: { plural: 'alertsources', word: 'connection' },
   agents: { plural: 'agents', word: 'agent' },
   'outside-agents': { plural: 'agents', word: 'agent' },
   apps: { plural: 'problems', word: 'app' },

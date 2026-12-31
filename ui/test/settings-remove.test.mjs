@@ -22,6 +22,7 @@ const object = (name, spec = {}, more = {}) => ({
 
 /** One entry of each kind that nothing uses, and the plural it is under. */
 const ENTRIES = {
+  alerts: ['alertsources', object('pager', { type: 'alertmanager', secretRef: ref('pager') })],
   chats: ['chats', object('chat', { host: 'slack', credentialsSecretRef: ref('slack') })],
   environments: ['deploytargets', object('prod', { github: { repository: 'shop/releases' } })],
   'git-hosts': ['gitproviders', object('lab', { provider: 'gitlab', url: 'https://git.example.com', owner: 'shop' })],
@@ -264,7 +265,7 @@ describe('removing an entry of Settings (#983)', () => {
       assert.deepEqual(options, { apiVersion: 'v1', kind: 'DeleteOptions', preconditions })
       assert.match(logs.at(-1), new RegExp(`remove ${plural} ${NS}/${metadata.name} as ${ME}`))
     }
-    assert.equal(api.writes.length, 5)
+    assert.equal(api.writes.length, Object.keys(ENTRIES).length)
   })
 
   it('refuses one that is used, with the names of what uses it', async () => {

@@ -6,7 +6,7 @@
 
 import type { FactoryHealth, PodHealth } from '../k8s/health'
 import type { FactoryData } from '../k8s/sources'
-import type { Chat, Task, TaskPhase, TaskTransition } from '../k8s/types'
+import type { AlertSource, Chat, Condition, Task, TaskPhase, TaskTransition } from '../k8s/types'
 import { demoStory } from './fixture'
 
 const MIN = 60_000
@@ -121,6 +121,7 @@ export function demoFactory(now: number): FactoryData {
     chats: [demoChat(at(240)), demoSlackChat(at(180))],
     deployTargets: story.deployTargets,
     gitProviders: story.gitProviders,
+    alertSources: demoAlerts(at),
     // config/samples/webshop/scorer.yaml, whose Scores the story has.
     scorers: [
       {
@@ -134,6 +135,39 @@ export function demoFactory(now: number): FactoryData {
       },
     ],
   }
+}
+
+/** Two tools whose alerts the webshop takes: one that sends some, and one that has sent nothing yet. */
+function demoAlerts(at: (minutesAgo: number) => string): AlertSource[] {
+  const ready = (since: string): Condition => ({
+    type: 'Ready',
+    status: 'True',
+    reason: 'Receiving',
+    message: 'Takes deliveries',
+    lastTransitionTime: since,
+  })
+  return [
+    {
+      metadata: {
+        name: 'webshop-alerts',
+        namespace: 'webshop',
+        uid: 'demo-webshop-alerts',
+        creationTimestamp: at(9000),
+      },
+      spec: { type: 'alertmanager', secretRef: { name: 'alertmanager-webhook' }, dailyLimit: 3 },
+      status: {
+        conditions: [ready(at(9000))],
+        deliveries: 14,
+        lastDeliveryTime: at(95),
+        unmatched: { count: 2, lastTime: at(2900), message: 'NodeDiskFull names no Unit' },
+      },
+    },
+    {
+      metadata: { name: 'probe', namespace: 'webshop', uid: 'demo-probe', creationTimestamp: at(60) },
+      spec: { type: 'generic', secretRef: { name: 'probe-webhook' } },
+      status: { conditions: [ready(at(60))] },
+    },
+  ]
 }
 
 /** The webshop's Chat on the in-cluster homeserver, its six rooms made. */

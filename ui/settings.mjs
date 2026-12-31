@@ -14,6 +14,7 @@
 //   POST  /ui/settings/<project>/chats/<name>/me        the person's own entry among a chat's people
 //   ...   /ui/settings/<project>/agents, outside-agents   settings-agents.mjs (#942); neither takes a token
 //   POST  /ui/settings/<project>/apps/<name>/requests, requests-key, -mode, -stop  settings-requests.mjs (#994): Linear and Jira
+//   POST  /ui/settings/<project>/alerts, .../alerts/<name>/word  settings-alerts.mjs (#994): the tools whose alerts it takes
 //   POST  /ui/settings/<project>/<kind>/<name>/remove   settings-remove.mjs (#983): removes one that nothing uses; with apps, an app (#994)
 //
 // <kind> is git-hosts, environments or chats. A request says what a person chose, never a
@@ -35,7 +36,9 @@
 import { randomBytes } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { createAgentRoutes } from './settings-agents.mjs'
+import { createAlertRoutes } from './settings-alerts.mjs'
 import { createProjectRoutes } from './settings-projects.mjs'
+import { createStaying } from './settings-remove-project.mjs'
 import { createRemoval } from './settings-remove.mjs'
 import { createRequestRoutes } from './settings-requests.mjs'
 import { invalid, isObject, matching, NAME, oneOf, read, REASONS, Refused, statusOf } from './settings-read.mjs'
@@ -381,16 +384,28 @@ function chatCredential(host, homeserver) {
       }
 }
 
-/** A Secret's name for `origin`, new each time (config/policy/settings_secret_policy.yaml). */
-const secretName = (origin) => `ui-${randomBytes(10).toString('hex')}.${origin}`
+/** A Secret's name for `origin`, or for no address, new each time (config/policy/settings_secret_policy.yaml). */
+const secretName = (origin) => `ui-${randomBytes(10).toString('hex')}${origin ? `.${origin}` : ''}`
 
 /**
  * The /ui/settings routes. `request(apiPath, options)` is the server's own request to the
  * API (requestJson) and `who(req)` the person signed in, or undefined, or a promise of
- * either; `credentials` the Secrets of the model keys the UI takes, `wait` how long a new project waits. Returns a handler that
+ * either; `credentials` the Secrets of the model keys the UI takes, `wait` how long a new project waits and
+ * `alertsURL` the address tools send alerts to. Returns a handler that
  * answers a request under /ui/settings and returns true, or returns false for any other path.
  */
-export function createSettings({ request, who, log, send, sendStatus, isCrossSite, readBody, credentials = [], wait }) {
+export function createSettings({
+  request,
+  who,
+  log,
+  send,
+  sendStatus,
+  isCrossSite,
+  readBody,
+  credentials = [],
+  wait,
+  alertsURL,
+}) {
   const answer = (res, code, body) => send(res, code, `${JSON.stringify(body)}\n`, JSON_TYPE)
   /** A refusal of the API, with the step it was at, after which nothing was done; `done` names the crews changed before it. */
   const fail = (res, step, status, done) =>
@@ -420,7 +435,9 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
   const newProjects = createProjectRoutes({ request, write, answer, fail, log, wait })
   const removal = createRemoval({ request, answer, fail, log })
   const { mayChange, mayAct } = newProjects
-  const requests = createRequestRoutes({ request, write, answer, fail, log, store, mayChange, mayAct })
+  const staying = createStaying({ request, fail })
+  const requests = createRequestRoutes({ request, write, answer, fail, log, store, staying, mayChange, mayAct })
+  const alerts = createAlertRoutes({ request, write, fail, store, staying, url: alertsURL })
 
   /**
    * The projects whose settings the person may change, the question the policies ask, and those whose apps they
@@ -449,7 +466,8 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
 
   /**
    * Stores the credential and writes the entry that names it, in the order at the top of this file. The entry is
-   * an object of `type`, or what `entry(credentialsSecretRef, options)` writes, `where` it is and `made` whether it is new.
+   * an object of `type`, or what `entry(credentialsSecretRef, options)` writes, `where` it is, `made` whether it is new and
+   * `stored` what a refusal calls what was stored.
    */
   async function store(res, { namespace, name, as, what, plan, given, ...to }) {
     const values = read(given ?? {}, 'the token', plan.credential, plan.needs)
@@ -508,7 +526,8 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
       } catch (err) {
         if (err instanceof Refused) {
           log(`Settings write refused: ${what} ${where}, at ${step}, as ${as.user}: ${err.code}`)
-          if (step === 'entry') err.message += '. thopus removes the key you typed after a day, as nothing uses it'
+          if (step === 'entry')
+            err.message += `. thopus removes ${to.stored ?? 'the key you typed'} after a day, as nothing uses it`
           throw err
         }
         // No answer: the write may have been made. The error is the connection's, and still checked for a value.
@@ -617,7 +636,10 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     const type = Object.hasOwn(KINDS, plural ?? '') ? KINDS[plural] : undefined
     const removes = verb === 'remove' && removal.takes(plural)
     const other =
-      agents.route(plural, name, verb) ?? requests.route(plural, name, verb, token) ?? newProjects.route(parts)
+      agents.route(plural, name, verb) ??
+      requests.route(plural, name, verb, token) ??
+      alerts.route(plural, name, verb, token) ??
+      newProjects.route(parts)
     const run =
       !(type || other || removes) ||
       parts.length > 4 ||

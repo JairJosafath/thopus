@@ -5,6 +5,7 @@
 import type { RemovableKind, Use } from '../../settings-uses.mjs'
 import type {
   Agent,
+  AlertSource,
   Chat,
   DeployTarget,
   GitProvider,
@@ -15,6 +16,7 @@ import type {
   Task,
   Unit,
 } from '../k8s/types'
+import { setByHand, toolName } from './alerts'
 import { memberOf } from './deploys'
 import { plural, titleOf } from './describe'
 import { isFinal } from './factory'
@@ -89,6 +91,39 @@ export function removeChat(chat: Chat, project: string): Removal {
     sendLabel: 'Disconnect the chat',
     sendingLabel: 'Disconnecting…',
     done: `The chat of ${project} is disconnected: thopus posts and asks nothing there any more. Connect another one, and what still waits for a person is asked there.`,
+  }
+}
+
+/** A tool whose alerts the project takes (#994). */
+export function removeAlerts(source: AlertSource): Removal {
+  const { name } = source.metadata
+  const { type, secretRef } = source.spec
+  const tool = toolName(type)
+  const byHand = setByHand(source)
+  const at = type === 'sentry' ? 'Remove the integration in Sentry too' : `Take it out of ${tool} too`
+  return {
+    kind: 'alerts',
+    title: `Disconnect ${name}`,
+    facts: [
+      { label: STOPS, text: `thopus refuses what ${tool} sends here, so no alert from it becomes an issue any more.` },
+      {
+        label: LOST,
+        text: `What thopus counted, and which alerts have an issue already: connect it again, and one that still fires gets a second issue.${
+          byHand.length ? ` And what somebody set by hand, which this page can’t bring back: ${byHand.join('; ')}.` : ''
+        }`,
+      },
+      { label: STAYS, text: 'The issues that came of its alerts, and the work on them.' },
+      {
+        label: 'Its word',
+        text: STORED_HERE.test(secretRef.name)
+          ? `It opens nothing any more, and thopus deletes its copy about a day later. ${at}, or it goes on sending.`
+          : `It opens nothing here any more. Whoever installed thopus stored it, and thopus keeps that copy: ask them to delete it. ${at}, or it goes on sending.`,
+      },
+    ],
+    first: '',
+    sendLabel: 'Disconnect',
+    sendingLabel: 'Disconnecting…',
+    done: `${name} is disconnected: its alerts are refused now. The issues that came of them stay.`,
   }
 }
 

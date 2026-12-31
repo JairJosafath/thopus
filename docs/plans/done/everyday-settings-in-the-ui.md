@@ -548,10 +548,28 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 11. Alerts
 
+**Done.**
+
 - **What:** the section, only where the server knows the address that senders use (`UI_ALERTS_URL`).
-- **Files:** `ui/settings.mjs`, `ui/server.mjs`, new `ui/src/components/settings/Alerts.tsx`, `ui/src/k8s/`, `ui/test/`.
-  [alerts]
+- **Files:** new `ui/settings-alerts.mjs`, `ui/settings.mjs`, `ui/settings-remove.mjs`, `ui/server.mjs`,
+  `ui/Dockerfile`, new `ui/src/model/alerts.ts` and `ui/src/components/settings/Alerts.tsx`, `ui/src/k8s/`,
+  `ui/test/`, `docs/design.md`. [alerts]
 - **Done when:** each of the three types is connected and removed in the e2e test, and the word is shown once.
+- **Chosen while building:**
+  - The browser shows the word only after the server stored it, so nobody copies one that opens nothing. It is in the
+    memory of that card alone, and gone when the card, the section or the page is left. A lost word is replaced.
+  - Before a tool is connected the form says that each alert becomes an issue, for which parts an agent sorts new
+    issues, so that agents may start on a fix unasked, and that whoever pays for the project's model keys pays for it.
+  - After it, the card and the list say whether anything has come in yet, and how many alerts named no known part.
+  - A new word names the entry as the page showed it, its UID and generation. So the second of two people is told, and
+    no word is replaced unseen.
+  - A tool that posts JSON sends the word along (`Bearer`). One set up by hand to sign with it has to send the new word
+    instead, and the form for a new word says so.
+  - What Alertmanager needs is there to copy, and names a file for the word: the word is not in the text.
+  - Labels, rules, the daily limit and the time between comments have no form. What somebody set by hand is said, kept
+    with a new word, and named as lost before the tool is disconnected.
+- **Left:** forms for those. Alerts refused for a wrong word are not in the status, so the page says where to look for
+  them in the tool. The words of the guides are step 17's.
 
 ### 12. The operator adopts
 
