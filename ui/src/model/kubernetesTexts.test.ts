@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 /** The texts that only Advanced shows, by file of src/. "…" is where the code fills something in. */
 const ADVANCED: Record<string, string[]> = {
   'components/objects/CrewPage.tsx': [
-    'To take one, add it to this Crew’s spec.schedules under its name, with the time zone its cron is read in (kubectl edit crew … -n …).',
+    'To take one, add it to this Crew’s spec.schedules under its name, with the time zone its times are in (kubectl edit crew … -n …).',
   ],
   'components/objects/TaskPage.tsx': [
     'kubectl -n … get events --field-selector involvedObject.kind=Task,involvedObject.name=…,reason=SessionHandedOff',

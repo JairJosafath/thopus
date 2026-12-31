@@ -283,7 +283,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 5 | Remove a chat, an environment, a Git host, an agent (closes #983) (**done**) | 3 | – |
 | 6 | Remove an app, a project (**done**) | 4, 5 | – |
 | 7 | A crew's own rules, who helps, who takes which label, cost (**done**) | 4 | – |
-| 8 | Release schedule and schedules | 7 | – |
+| 8 | Release schedule and schedules (**done**) | 7 | – |
 | 9 | The project's house rules, and a yes after a no | 6 | – |
 | 10 | Linear and Jira | 8, 9 | – |
 | 11 | Alerts | 9 | – |
@@ -472,10 +472,31 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 8. Schedules
 
+**Done.**
+
 - **What:** [Schedules](#schedules).
-- **Files:** `ui/server.mjs`, `ui/src/model/schedules.ts`, `problems/ProblemSettings.tsx`, `objects/CrewPage.tsx`,
-  `ui/test/`. [schedules]
+- **Files:** new `ui/schedules.mjs`, `ui/src/model/timing.ts` and
+  `ui/src/components/crews/{Schedules,WhenReleases,TimingFields}.tsx`; `ui/server.mjs`, `ui/src/k8s/{crews,problems}.ts`,
+  `objects/{CrewPage,CrewActions,ObjectPage}.tsx`, `ui/test/`, `docs/design.md`. [schedules]
 - **Done when:** a table test goes from each choice to its cron and back, and a cron it can't show stays as it is.
+- **Chosen while building:**
+  - What is stored names the browser's time zone, never an offset, so a time stays the same on the person's clock when
+    it changes. One stored in another zone shows at the person's time, with what it is set to. Left alone, it stays in
+    its zone; one tick keeps it at the person's time instead.
+  - A save sends only what was changed. A cron line that no choice says opens as *As it is now*, and a change of the
+    words leaves the line and its zone as they are. Outside Advanced it reads *At times somebody wrote by hand*.
+  - The operator counts a changed time from the last one, so a time that has passed since then starts work, or sends a
+    release, right after the save. The form says so, and its button does too. A new request waits for its next time.
+  - A time that the clocks skip or show twice is said with its date. The month goes to day 28, which each has.
+  - *Run now* asks a second time: it starts one issue, what an attempt and the day may cost, and what it waits for.
+  - Both take the right to act, as *Run now* and the budget beside them do. The server compares the whole entry that
+    the page read, so a list that moved never loses another request.
+  - *When releases go out* is a panel of its own under *Where it goes*. An app that chose nothing shows what the
+    operator does then: every day at 18:00 UTC. On a crew that an app made it is read only, with the link.
+  - A request gets its name from its first words. Its issues are called by it, so the page shows it, and it stays when
+    the words change.
+- **Left:** a proposal of a quality standard still asks for its time zone, as [design.md](../design.md) says. The words
+  of the guides, and the picture of [schedules](../guides/schedules.md), are step 17's.
 
 ### 9. House rules
 

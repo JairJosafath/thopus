@@ -1,9 +1,8 @@
 // A Crew's page: the object header (its state, its Ready condition, its Tasks,
 // and what a person does: re-run a failed release, resume it, or fix what
 // keeps it waiting), then who works and how many at once, its issues, and its
-// routes by label, its schedules (work on a timer: when each is next due and
-// the issue it filed last), the schedules its Unit's Standard proposes
-// (those it may take, and those whose name it uses with where its own
+// routes by label, what it is asked for regularly (crews/Schedules), the
+// schedules its Unit's Standard proposes (those it may take, and those whose name it uses with where its own
 // differs), and its last release with its runs, Go module,
 // publishing and bump issues. With the UI server's actions on, the person pauses or
 // resumes it or its running Tasks, sets those and its release settings,
@@ -15,20 +14,22 @@
 
 import type { ProblemWriter } from '../../k8s/problems'
 import type { SettingsWriter } from '../../k8s/settings'
-import { RUN_SCHEDULE, problemTarget, type CrewWriter } from '../../k8s/crews'
+import { problemTarget, type CrewWriter } from '../../k8s/crews'
 import type { Agent, Problem, Project, Unit, Crew, CrewRelease, CrewSchedule, Standard, Task } from '../../k8s/types'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useActs } from '../../lib/hooks'
 import { crewSummary, issueList } from '../../model/crews'
 import { PUBLISH_MIGRATION_URL, RELEASE_RUN, publishFailure } from '../../model/releases'
 import { crewOutside, describeAccess, type CrewOutside } from '../../model/outside'
-import { absoluteTime } from '../../model/format'
 import { crewNextStep } from '../../model/lifecycle'
 import { scheduleProposals, writtenZone, type ScheduleField, type ScheduleProposals } from '../../model/schedules'
+import { fromCron, timingText } from '../../model/timing'
 import { AgentName, OutsideLosses, OutsideMark, Said, When } from '../bits'
 import { ExternalLinkIcon } from '../icons'
 import { ObjectHeader, type OutLink } from '../ObjectHeader'
 import { CrewChoices, CrewCost } from '../crews/CrewChoices'
+import { Schedules } from '../crews/Schedules'
+import { CrewReleases } from '../crews/WhenReleases'
 import { CantAct, OwnRisk } from '../WhoActs'
 import {
   CrewPauseButton,
@@ -36,7 +37,6 @@ import {
   ParallelForm,
   ReleaseForm,
   RerunButton,
-  RunScheduleButton,
   SignInToAct,
   TakeProposalForm,
   TimeZoneList,
@@ -236,7 +236,7 @@ function CrewOverview({
 
       {outside ? <OutsidePanel outside={outside} /> : null}
       {choices}
-      {crew.spec.schedules?.length ? <SchedulesPanel crew={crew} writer={acts === 'act' ? writer : undefined} /> : null}
+      <Schedules crew={crew} problems={problems} writer={writer} />
       {proposals.offered.length || proposals.inUse.length ? (
         <ProposalsPanel crew={crew} proposals={proposals} writer={acts === 'act' ? writer : undefined} />
       ) : null}
@@ -302,80 +302,27 @@ function OutsidePanel({ outside }: { outside: CrewOutside }) {
   )
 }
 
-/** The Crew's recurring goals: when each is next due, and the issue it filed last. */
-function SchedulesPanel({ crew, writer }: { crew: Crew; writer?: CrewWriter }) {
-  const scheduled = crew.status?.conditions?.find((c) => c.type === 'Scheduled')
-  // The schedule a person asked to run now, while the operator has not filed its issue.
-  const asked = crew.metadata.annotations?.[RUN_SCHEDULE]
+export const FIELD_NAME: Record<ScheduleField, string> = { cron: 'Time', timeZone: 'Time zone', goal: 'Goal' }
+
+/** When a schedule comes round, in words; the line it is written as is Advanced's. */
+function Times({ cron }: { cron: string }) {
+  const [advanced] = useAdvanced()
+  const timing = fromCron(cron)
   return (
-    <section className="panel" aria-labelledby="crew-schedules">
-      <h2 className="panel-title small-title" id="crew-schedules">
-        Work on a timer
-      </h2>
-      <p className="panel-text">
-        When a schedule comes due the Crew files an issue with its goal and works it like any other. While that issue is
-        open, the schedule’s next time is passed over{crew.spec.paused ? '; a paused Crew files none' : ''}. Run now
-        files a schedule’s issue at once, under the same two rules.
-      </p>
-      {asked && scheduled?.status === 'True' ? (
-        <p className="panel-text" role="status">
-          <Said text={scheduled.message} />
-        </p>
+    <>
+      {timing ? timingText(timing) : 'At times written by hand'}
+      {advanced ? (
+        <>
+          {' '}
+          <span className="mono">{cron}</span>
+        </>
       ) : null}
-      {scheduled && scheduled.status !== 'True' ? (
-        <p className="panel-text" role="alert">
-          <Said text={scheduled.message} />
-        </p>
-      ) : null}
-      <ol className="routes">
-        {(crew.spec.schedules ?? []).map((s) => {
-          const st = crew.status?.schedules?.find((x) => x.name === s.name)
-          return (
-            <li key={s.name}>
-              <span className="mono">{s.name}</span>
-              <span className="muted"> · </span>
-              <span className="mono">{s.cron}</span>
-              <span className="muted"> ({s.timeZone ?? 'UTC'})</span>
-              <div>{s.goal}</div>
-              <div className="muted">
-                {st?.next ? (
-                  <>
-                    Next due <time dateTime={st.next}>{absoluteTime(st.next)}</time>
-                  </>
-                ) : (
-                  'No next time'
-                )}
-                {st?.lastIssue ? (
-                  <>
-                    {' · last filed issue #'}
-                    {st.lastIssue} <When at={st.lastFiled} />
-                  </>
-                ) : (
-                  ' · nothing filed yet'
-                )}
-              </div>
-              {writer ? (
-                // A new button once the request is answered: the operator took the annotation off.
-                <RunScheduleButton
-                  key={`${s.name}|${asked === s.name ? 'asked' : (st?.lastFiled ?? '')}`}
-                  crew={crew}
-                  schedule={s.name}
-                  asked={asked === s.name}
-                  writer={writer}
-                />
-              ) : null}
-            </li>
-          )
-        })}
-      </ol>
-    </section>
+    </>
   )
 }
 
-export const FIELD_NAME: Record<ScheduleField, string> = { cron: 'Cron', timeZone: 'Time zone', goal: 'Goal' }
-
 /**
- * A proposal as its Standard wrote it: its name, its cron and its goal. This
+ * A proposal as its Standard wrote it: its name, its times and its goal. This
  * is the one wording of a proposal, on the Crew's page and on the Standard's
  * own (#144). No time zone is shown as the proposal's but one a Standard
  * wrote (writtenZone), and zoneNote says, after it, whose zone counts for
@@ -387,7 +334,7 @@ export function ProposalFacts({ proposal, zoneNote }: { proposal: CrewSchedule; 
     <>
       <span className="mono">{proposal.name}</span>
       <span className="muted"> · </span>
-      <span className="mono">{proposal.cron}</span>
+      <Times cron={proposal.cron} />
       <div>{proposal.goal}</div>
       {zone ? (
         <div className="muted">
@@ -465,7 +412,7 @@ export function ProposalsPanel({
           {writer ? (
             <p className="panel-text">
               {
-                'Taking one adds it to the Crew’s schedules as it is written here. A proposal is written for no one place, so you say which time zone its cron is read in.'
+                'Taking one adds it to the Crew’s schedules as it is written here. A proposal is written for no one place, so you say which time zone its times are in.'
               }
             </p>
           ) : (
@@ -474,7 +421,7 @@ export function ProposalsPanel({
           {!writer && advanced ? (
             <OwnRisk>
               <p className="panel-text">
-                {`To take one, add it to this Crew’s spec.schedules under its name, with the time zone its cron is read in (kubectl edit crew ${crew.metadata.name} -n ${ns}).`}
+                {`To take one, add it to this Crew’s spec.schedules under its name, with the time zone its times are in (kubectl edit crew ${crew.metadata.name} -n ${ns}).`}
               </p>
             </OwnRisk>
           ) : null}
@@ -502,8 +449,8 @@ export function ProposalsPanel({
                   {differs.length
                     ? ' · the Crew’s schedule of this name differs from the proposal:'
                     : writtenZone(proposal)
-                      ? ' · the Crew’s schedule of this name has the proposal’s cron, time zone and goal'
-                      : ' · the Crew’s schedule of this name has the proposal’s cron and goal, and is in UTC, which a proposal that names no time zone also reads as'}
+                      ? ' · the Crew’s schedule of this name has the proposal’s times, time zone and goal'
+                      : ' · the Crew’s schedule of this name has the proposal’s times and goal, and is in UTC, which a proposal that names no time zone also reads as'}
                 </span>
                 {differs.length ? (
                   <dl className="facts">
@@ -513,7 +460,7 @@ export function ProposalsPanel({
                         <dd>
                           <div>
                             <span className="muted">The Crew’s: </span>
-                            <span className={d.field === 'goal' ? undefined : 'mono'}>{d.crew}</span>
+                            <Differs field={d.field} text={d.crew} />
                           </div>
                           {d.field === 'timeZone' && !writtenZone(proposal) ? (
                             <div>
@@ -524,7 +471,7 @@ export function ProposalsPanel({
                           ) : (
                             <div>
                               <span className="muted">The proposal’s: </span>
-                              <span className={d.field === 'goal' ? undefined : 'mono'}>{d.proposal}</span>
+                              <Differs field={d.field} text={d.proposal} />
                             </div>
                           )}
                         </dd>
@@ -539,6 +486,11 @@ export function ProposalsPanel({
       ) : null}
     </section>
   )
+}
+
+function Differs({ field, text }: { field: ScheduleField; text: string }) {
+  if (field === 'cron') return <Times cron={text} />
+  return <span className={field === 'goal' ? undefined : 'mono'}>{text}</span>
 }
 
 function CrewReleasePanel({
@@ -598,6 +550,7 @@ function CrewReleasePanel({
       ) : (
         <p className="muted small">No release yet.</p>
       )}
+      <CrewReleases crew={crew} problems={problems} writer={writer} />
       {acts === 'act' ? (
         <ReleaseForm crew={crew} writer={writer} problem={setBy} problemWriter={problemWriter} />
       ) : null}

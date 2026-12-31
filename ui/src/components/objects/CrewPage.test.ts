@@ -35,6 +35,8 @@ const writer: CrewWriter = {
   setChoices: async () => {},
   setApproval: async () => {},
   setTaskBudget: async () => {},
+  setCadence: async () => {},
+  setSchedule: async () => {},
 }
 
 function render(
@@ -274,21 +276,21 @@ describe('the Crew page’s schedules', () => {
     return c
   }
 
-  it('shows no schedules panel for a Crew without schedules', () => {
-    expect(render(undefined, crew())).not.toContain('Work on a timer')
+  it('says that a Crew without schedules is asked for nothing', () => {
+    const html = render(undefined, crew())
+    expect(html).toContain('Ask for something regularly')
+    expect(html).toContain('<strong>Nothing yet.</strong>')
   })
 
   it('lists each schedule with its cron, zone, goal, next time and last issue', () => {
     const html = render(undefined, scheduled())
-    expect(html).toContain('Work on a timer')
     expect(html).toContain('<span class="mono">dependencies</span>')
-    expect(html).toContain('<span class="mono">0 6 * * 1</span>')
-    expect(html).toContain('(Europe/Amsterdam)')
+    expect(html).toContain('0 6 * * 1 (Europe/Amsterdam)')
     expect(html).toContain('Update the dependencies.')
     expect(html).toContain('<time dateTime="2026-11-16T05:00:00Z">')
-    expect(html).toContain('last filed issue #12')
-    expect(html).toContain('(UTC)')
-    expect(html).toContain('No next time · nothing filed yet')
+    expect(html).toContain('Last asked in issue #12')
+    expect(html).toContain('0 2 * * * (UTC)')
+    expect(html).toContain('Not asked yet.')
   })
 
   it('says why a schedule can’t be used, from the Scheduled condition', () => {
@@ -309,14 +311,13 @@ describe('the Crew page’s schedules', () => {
   it('says a paused Crew files none', () => {
     const c = scheduled()
     c.spec.paused = true
-    expect(render(undefined, c)).toContain('a paused Crew files none')
+    expect(render(undefined, c)).toContain('This crew is paused, so nothing starts now.')
   })
 
   // #72: a schedule runs now when a person asks, from a button per schedule.
   it('offers to run each schedule now, only where the page can write', () => {
     const html = render(ACTING, scheduled())
     expect(html.match(/>Run now<\/button>/g)).toHaveLength(2)
-    expect(html).toContain('Run now files a schedule’s issue at once, under the same two rules.')
     expect(render(undefined, scheduled())).not.toContain('>Run now</button>')
     expect(render(SIGNED_OUT, scheduled())).not.toContain('>Run now</button>')
   })
@@ -387,8 +388,8 @@ describe('the Crew page’s Standard proposals', () => {
     expect(html).toContain('Schedules its Standard proposes')
     expect(html).toContain('>Standard python-standard</a>')
     expect(html).toContain('Not in use by this Crew')
-    expect(html).toContain('<span class="mono">0 6 * * 1</span><div>Update the deps.</div>')
-    expect(html).toContain('<span class="mono">0 2 * * *</span><div>Find the flaky tests.</div>')
+    expect(html).toContain('Every Monday at 6:00 AM <span class="mono">0 6 * * 1</span><div>Update the deps.</div>')
+    expect(html).toContain('Every day at 2:00 AM <span class="mono">0 2 * * *</span><div>Find the flaky tests.</div>')
     expect(html.indexOf('>dependencies<')).toBeLessThan(html.indexOf('>flakes<'))
     expect(html).not.toContain('Names this Crew uses')
   })
@@ -397,7 +398,7 @@ describe('the Crew page’s Standard proposals', () => {
     expect(panel(page(undefined, crew(), [DEPS]))).not.toContain('UTC')
     const acting = panel(page(ACTING, crew(), [DEPS]))
     expect(acting).toContain('Time zone for dependencies')
-    expect(acting).toContain('you say which time zone its cron is read in')
+    expect(acting).toContain('you say which time zone its times are in')
     // The field starts empty: no zone is filled in for the person.
     expect(acting).toMatch(/<input[^>]*class="input mono crew-zone"[^>]*value=""/)
   })
@@ -434,7 +435,7 @@ describe('the Crew page’s Standard proposals', () => {
     expect(html).toContain('>Take flakes</button>')
     // UTC is not called the proposal's: one that names no zone reads UTC too.
     expect(html).toContain(
-      'the Crew’s schedule of this name has the proposal’s cron and goal, and is in UTC, ' +
+      'the Crew’s schedule of this name has the proposal’s times and goal, and is in UTC, ' +
         'which a proposal that names no time zone also reads as',
     )
     expect(html).not.toContain('the proposal’s cron, time zone and goal')
@@ -444,7 +445,7 @@ describe('the Crew page’s Standard proposals', () => {
   it('says the Crew’s schedule has the proposal’s time zone only for a zone the Standard wrote', () => {
     const NY = { ...DEPS, timeZone: 'America/New_York' }
     const html = panel(page(ACTING, withSchedules([{ ...NY }]), [NY]))
-    expect(html).toContain('the Crew’s schedule of this name has the proposal’s cron, time zone and goal')
+    expect(html).toContain('the Crew’s schedule of this name has the proposal’s times, time zone and goal')
     const differing = panel(page(ACTING, withSchedules([{ ...NY, timeZone: 'UTC' }]), [NY]))
     expect(differing).toContain(
       '<div><span class="muted">The proposal’s: </span><span class="mono">America/New_York</span></div>',
@@ -456,8 +457,8 @@ describe('the Crew page’s Standard proposals', () => {
     const html = panel(page(undefined, withSchedules([mine]), [DEPS]))
     expect(html).toContain('the Crew’s schedule of this name differs from the proposal:')
     expect(html).toContain(
-      '<dt>Cron</dt><dd><div><span class="muted">The Crew’s: </span><span class="mono">0 7 * * 2</span></div>' +
-        '<div><span class="muted">The proposal’s: </span><span class="mono">0 6 * * 1</span></div></dd>',
+      '<dt>Time</dt><dd><div><span class="muted">The Crew’s: </span>Every Tuesday at 7:00 AM <span class="mono">0 7 * * 2</span></div>' +
+        '<div><span class="muted">The proposal’s: </span>Every Monday at 6:00 AM <span class="mono">0 6 * * 1</span></div></dd>',
     )
     expect(html).toContain(
       '<dt>Time zone</dt><dd><div><span class="muted">The Crew’s: </span><span class="mono">Europe/Amsterdam</span></div>' +
@@ -475,7 +476,7 @@ describe('the Crew page’s Standard proposals', () => {
   it('names only the fields that differ', () => {
     const html = panel(page(undefined, withSchedules([{ ...DEPS, timeZone: 'Asia/Tokyo' }]), [DEPS]))
     expect(html).toContain('<dt>Time zone</dt>')
-    expect(html).not.toContain('<dt>Cron</dt>')
+    expect(html).not.toContain('<dt>Time</dt>')
     expect(html).not.toContain('<dt>Goal</dt>')
   })
 
@@ -492,8 +493,7 @@ describe('the Crew page’s Standard proposals', () => {
 
   it('leaves the Crew’s own schedules as they were listed', () => {
     const html = page(ACTING, withSchedules([{ ...DEPS, timeZone: 'Europe/Amsterdam' }]), [DEPS])
-    expect(html).toContain('Work on a timer')
     expect(html).toContain('(Europe/Amsterdam)')
-    expect(html.indexOf('Work on a timer')).toBeLessThan(html.indexOf('Schedules its Standard proposes'))
+    expect(html.indexOf('Ask for something regularly')).toBeLessThan(html.indexOf('Schedules its Standard proposes'))
   })
 })
