@@ -67,6 +67,8 @@ const REFUSE = {
     const { harness, external, model, approach } = obj.spec ?? {}
     if ((harness === 'external') !== Boolean(external)) return 'external is set exactly when harness is external'
     if (harness === 'opencode' && !model) return 'harness opencode needs a model: OpenCode has no default of its own'
+    if (external?.codeSecretRef && !/^ui-[a-z0-9]{8,40}$/.test(external.codeSecretRef.name))
+      return 'codeSecretRef names a one-time code’s Secret'
     if (approach === 'lean' && !['claude-code', 'stand-in', undefined].includes(harness))
       return 'approach lean is for harness claude-code or stand-in'
     return undefined
@@ -116,7 +118,10 @@ function agentPolicy(obj, old, as) {
     if (!same(key)) return `spec.${key} is set and changed only by others`
   if (spec.credentialsSecretRef && !same('credentialsSecretRef') && spec.credentialsSecretRef.name !== SHARED_KEY)
     return "spec.credentialsSecretRef may name only the factory's shared key"
-  if (spec.external && !same('external') && spec.external.delegateOf !== as)
+  const { stopped, ...rest } = spec.external ?? {}
+  const { stopped: ended, ...before } = was.external ?? {}
+  const onlyStops = stopped === true && !ended && goJson(rest) === goJson(before)
+  if (spec.external && !same('external') && !onlyStops && spec.external.delegateOf !== as)
     return 'spec.external.delegateOf must name the writer'
   return undefined
 }

@@ -11,13 +11,23 @@
 //   POST  /ui/settings/<project>/outside-agents/<name>/work  gives it work of a crew
 //   POST  /ui/settings/<project>/outside-agents/<name>/stop  takes it off every crew of the project
 //
+//   POST  /ui/settings/<project>/own-ai               connects the person's own AI (#962)
+//   POST  /ui/settings/<project>/own-ai/<name>/again  a new code for it, or its own account let in again
+//   POST  /ui/settings/<project>/own-ai/<name>/end    stops it: anyone who may change agents here
+//
 // An image, environment variables and where an agent runs are no fields here, and the
 // policy agents-keep-image-and-secrets refuses them too. An outside agent acts for a person,
 // and which person is never the browser's to say: `delegateOf` is the one signed in, a body that
 // carries it is refused, and the three requests for one that exists first read it
 // and refuse it unless it acts for them. The policy external-agents-by-a-person holds the same
 // for spec.external. No request here takes, holds or answers a token.
+//
+// A code does come through: the page makes it, the body of one request brings it, and it goes on into
+// a Secret in the order of settings.mjs (a dry run, a note on the project, the Secret, the agent). It is in no
+// answer, no address and no log line; an answer names the Secret, so that the page can tell its own code
+// from one made since. A code that nothing uses opens nothing, and the operator removes its Secret.
 
+import { randomBytes } from 'node:crypto'
 import { invalid, isObject, matching, NAME, oneOf, read, Refused, statusOf } from './settings-read.mjs'
 
 const API = '/apis/factory.thopus.io/v1beta1'
@@ -70,6 +80,8 @@ const WITH_TOOL = ['harness', 'model', 'upstream', 'approach']
 const TAKEN_BACK = [...WITH_TOOL, 'displayName', 'description', ...Object.keys(LIMITS)]
 
 const JOBS = ['implementer', 'specWriter', 'triager']
+/** What an outside agent may do: the jobs of a crew, and to plan apps. */
+const ROLES = [...JOBS, 'planner']
 const JOB_WORDS = { implementer: 'build', specWriter: 'write specs', triager: 'triage' }
 
 const account = matching(
@@ -78,12 +90,25 @@ const account = matching(
   'The account is the agent’s login on the Git host, at most 40 characters',
 )
 const roles = (value) => {
-  if (!Array.isArray(value) || !value.length || value.some((r) => !JOBS.includes(r)))
-    throw invalid(`Choose what it may do: one or more of ${JOBS.join(', ')}`)
-  return JOBS.filter((r) => value.includes(r))
+  if (!Array.isArray(value) || !value.length || value.some((r) => !ROLES.includes(r)))
+    throw invalid(`Choose what it may do: one or more of ${ROLES.join(', ')}`)
+  return ROLES.filter((r) => value.includes(r))
 }
 const leaseMinutes = whole(10, 1440, 'The minutes a claim holds are a whole number, 10 to 1440')
 const agentName = matching(NAME, 63, 'An agent’s name is small letters, digits and -')
+
+/** A one-time code, as the page makes it. The message never says what came. */
+const oneTimeCode = matching(/^[A-Za-z0-9_-]{32,}$/, 128, 'The code is 32 to 128 letters, digits, - and _')
+/** What the page showed of a connection when the person asked for the next step. */
+const SEEN = ['uid', 'account', 'code', 'stopped']
+const connectionOf = ({ metadata, spec: { external = {} } }) => ({
+  uid: metadata.uid,
+  account: external.account,
+  code: external.codeSecretRef?.name ?? null,
+  stopped: external.stopped === true,
+})
+/** How often the last write is made again when only the operator's status came in between. */
+const TRIES = 3
 
 const harnessOf = (spec) => spec.harness ?? 'claude-code'
 const isOutside = (agent) => agent.spec.harness === 'external'
@@ -120,9 +145,10 @@ function released(managedFields, fields) {
 
 /**
  * The routes of agents. `request` reads as the UI, `write` writes as the person, `answer` and
- * `fail` answer as settings.mjs does; `credentials` are the Secrets of the model keys the UI takes.
+ * `fail` answer as settings.mjs does; `credentials` are the Secrets of the model keys the UI takes,
+ * `notePrefix` starts the note on a project that names a Secret the UI stores, and `metadataOnly` asks for an answer without it.
  */
-export function createAgentRoutes({ request, write, answer, fail, log, credentials }) {
+export function createAgentRoutes({ request, write, answer, fail, log, credentials, notePrefix, metadataOnly }) {
   const at = (namespace, plural, name) => `${API}/namespaces/${namespace}/${plural}${name ? `/${name}` : ''}`
 
   /** An object as it is now, or a list's items, read as the UI; a refusal is thrown with its step. */
@@ -154,16 +180,16 @@ export function createAgentRoutes({ request, write, answer, fail, log, credentia
       )
   }
 
-  /** One write, its refusal thrown with the step, and a log line that holds names alone. */
-  async function send(what, step, method, path, body, as, options) {
+  /** One write, its refusal thrown with the step, and a log line that holds names alone; `held` is in neither. */
+  async function send(what, step, method, path, body, as, { held = [], ...options } = {}) {
     const got = await write(method, path, body, as, options)
-    const where = path.slice(API.length + 1)
+    const where = path.slice(path.indexOf('/namespaces/') + 1)
     if (got.status !== 200 && got.status !== 201) {
-      const status = statusOf(got)
+      const status = statusOf(got, held)
       log(`Settings write refused: ${what} ${where} as ${as.user}: ${got.status} ${status.reason}`)
       throw new Stopped(step, status)
     }
-    if (!options?.dryRun) log(`Settings write: ${what} ${where} as ${as.user}`)
+    if (!options.dryRun) log(`Settings write: ${what} ${where} as ${as.user}`)
   }
 
   async function make(res, namespace, name, spec, as) {
@@ -317,6 +343,18 @@ export function createAgentRoutes({ request, write, answer, fail, log, credentia
     const agent = await agentOf(namespace, name, true, as)
     unchanged(agent, version)
     if (!Object.keys(external).length) throw invalid('Nothing to change')
+    const { codeSecretRef, roles: had = [], account: is } = agent.spec.external
+    if (codeSecretRef && external.account && external.account !== is)
+      throw new Refused(409, 'thopus made its account for a code, so another account takes a new code')
+    if (external.roles && had.includes('planner') && !external.roles.includes('planner')) {
+      const apps = await get(namespace, 'problems')
+      const plans = apps.find((app) => app.spec.agents?.planner?.name === name)
+      if (plans)
+        throw new Refused(
+          409,
+          `It plans the app ${plans.metadata.name}. Let another agent plan that first, then change what it may do`,
+        )
+    }
     if (external.roles) {
       // A crew that gives it a job it no longer takes would stop.
       const crews = await get(namespace, 'crews')
@@ -428,7 +466,161 @@ export function createAgentRoutes({ request, write, answer, fail, log, credentia
     answer(res, 200, { name, crews: done })
   }
 
+  /**
+   * Stores the code and makes the write that names its Secret: `entry(ref, last)` makes that write, `last` false for
+   * the dry run before anything is stored. Whatever stops it, the code is in no answer and no log line.
+   */
+  async function withCode(code, what, namespace, as, entry) {
+    const secret = `ui-${randomBytes(10).toString('hex')}`
+    const held = [code]
+    const steps = [
+      ['check', () => entry(secret, false)],
+      [
+        'note',
+        () =>
+          send(
+            what,
+            'note',
+            'PATCH',
+            at(namespace, 'projects', namespace),
+            { metadata: { annotations: { [`${notePrefix}${secret}`]: secret } } },
+            as,
+          ),
+      ],
+      [
+        'token',
+        () =>
+          send(
+            what,
+            'token',
+            'POST',
+            `/api/v1/namespaces/${namespace}/secrets`,
+            {
+              apiVersion: 'v1',
+              kind: 'Secret',
+              metadata: { name: secret, namespace, labels: { 'factory.thopus.io/made-in': 'ui' } },
+              type: 'Opaque',
+              immutable: true,
+              data: { code: Buffer.from(code, 'utf8').toString('base64') },
+            },
+            as,
+            { accept: metadataOnly, held },
+          ),
+      ],
+      ['entry', () => entry(secret, true)],
+    ]
+    for (const [step, run] of steps) await answered(step, what, held, run)
+    return secret
+  }
+
+  /** `run`, with a request that got no answer thrown as a refusal at `step`: the write may have been made. */
+  async function answered(step, what, held, run) {
+    try {
+      return await run()
+    } catch (err) {
+      if (err instanceof Stopped || err instanceof Refused) throw err
+      const why = held.some((v) => err.message.includes(v)) ? 'no answer' : err.message
+      log(`Settings write unanswered: ${what}, at ${step}: ${why}`)
+      throw new Stopped(step, { code: 502, reason: 'BadGateway', message: `Cannot reach the Kubernetes API: ${why}` })
+    }
+  }
+
+  /** Connects the person's own AI: with a code, thopus makes its account; without one the account is theirs. */
+  async function connect(res, { namespace, as, body }) {
+    const {
+      name,
+      displayName: shown,
+      code,
+      ...external
+    } = read(body, 'your AI', { name: agentName, displayName, account, roles, code: oneTimeCode }, [
+      'name',
+      'account',
+      'roles',
+    ])
+    const agent = (secret) => ({
+      apiVersion: 'factory.thopus.io/v1beta1',
+      kind: 'Agent',
+      metadata: { name, namespace },
+      spec: {
+        ...(shown ? { displayName: shown } : {}),
+        harness: 'external',
+        external: { ...external, delegateOf: as.user, ...(secret ? { codeSecretRef: { name: secret } } : {}) },
+      },
+    })
+    const what = `connect AI ${name} in`
+    const entry = (secret, last) =>
+      send(what, last ? 'entry' : 'check', 'POST', at(namespace, 'agents'), agent(secret), as, { dryRun: !last })
+    let secret
+    if (code) secret = await withCode(code, what, namespace, as, entry)
+    // One write: refused, it left nothing behind.
+    else await answered('entry', what, [], () => send(what, 'check', 'POST', at(namespace, 'agents'), agent(), as))
+    answer(res, 201, { name, ...(secret ? { codeSecret: secret } : {}) })
+  }
+
+  /** Connects it again: with a new code, or without one where the account is the person's own. */
+  async function again(res, { namespace, name, as, body }) {
+    const {
+      seen,
+      code,
+      account: other,
+    } = read(
+      body,
+      'the new connection',
+      {
+        seen: (value) => read(value, 'what you saw', Object.fromEntries(SEEN.map((k) => [k, (v) => v]))),
+        code: oneTimeCode,
+        account,
+      },
+      ['seen'],
+    )
+    const what = `connect AI ${name} again in`
+    const entry = async (secret, last) => {
+      for (let tries = 1; ; tries++) {
+        const agent = await agentOf(namespace, name, true, as)
+        const now = connectionOf(agent)
+        // Two tabs, or a Stop by somebody else: what the person didn't see isn't written over.
+        if (SEEN.some((k) => now[k] !== seen[k]))
+          throw new Refused(
+            409,
+            'Its connection changed since this page showed it, here or on another page. Look at it as it is now, then try again',
+          )
+        const external = {
+          codeSecretRef: secret ? { name: secret } : null,
+          ...(now.stopped ? { stopped: null } : {}),
+          ...(other ? { account: other } : {}),
+        }
+        try {
+          const version = agent.metadata.resourceVersion
+          const step = last ? 'entry' : 'check'
+          return await send(what, step, 'PATCH', at(namespace, 'agents', name), locked(version, { external }), as, {
+            dryRun: !last,
+          })
+        } catch (err) {
+          // The operator writes the status every few seconds: read again, and compare again.
+          if (!(err instanceof Stopped && err.status.code === 409) || tries >= TRIES) throw err
+        }
+      }
+    }
+    let secret
+    if (code) secret = await withCode(code, what, namespace, as, entry)
+    else await answered('entry', what, [], () => entry(undefined, true))
+    answer(res, 200, { name, ...(secret ? { codeSecret: secret } : {}) })
+  }
+
+  /** Stops an outside agent, whoever it acts for: it only takes access away, so nothing that changed meanwhile stands in its way. */
+  async function end(res, { namespace, name, as, body }) {
+    read(body, 'the stop', {})
+    const agent = await get(namespace, 'agents', name, 'agent')
+    if (!isOutside(agent)) throw new Refused(403, 'This agent runs in thopus, so there is no connection to stop')
+    if (!agent.spec.external?.stopped)
+      await answered('entry', `stop AI ${name}`, [], () =>
+        send('stop AI', 'entry', 'PATCH', at(namespace, 'agents', name), { spec: { external: { stopped: true } } }, as),
+      )
+    answer(res, 200, { name })
+  }
+
   const ROUTES = {
+    'own-ai': { new: ['POST', connect], again: ['POST', again], end: ['POST', end] },
     agents: { new: ['POST', add], one: ['PATCH', change], release: ['POST', back] },
     'outside-agents': {
       new: ['POST', register],

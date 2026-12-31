@@ -742,6 +742,9 @@ describe('the shell', () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
     const tab = await context.newPage()
     await tab.clock.setFixedTime(NOW)
+    // The fixture's person has an AI of their own that plans (#962): without it something is missing.
+    const own = api.get('agents', 'my-ai')
+    api.remove('agents', 'my-ai')
     // A key made here, so none stands in a file.
     const typed = globalThis.crypto.randomUUID()
     const secret = { name: 'claude-credentials', exists: true, keys: [] }
@@ -776,7 +779,7 @@ describe('the shell', () => {
       const line = tab.getByRole('region', { name: 'Set up' })
       await line.getByText('1 step to your first real app.').waitFor({ timeout: 10000 })
       await line.getByRole('link', { name: 'See what is missing' }).click()
-      await tab.getByRole('link', { name: /^Add a key/ }).click()
+      await tab.getByRole('link', { name: /^Add a key.*Give thopus an AI/ }).click()
       await tab.getByRole('button', { name: 'Add the Claude subscription key' }).click()
       await tab.getByLabel('New key').fill(typed)
       await tab.getByRole('button', { name: 'Set key' }).click()
@@ -793,6 +796,7 @@ describe('the shell', () => {
       await tab.locator('.decision').first().waitFor({ timeout: 10000 })
       assert.equal(await line.count(), 0)
     } finally {
+      api.add('agents', own)
       await context.close()
     }
   })

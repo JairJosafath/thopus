@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+import { connectState } from '../model/connect'
 import { removingSince } from '../model/removing'
 import { starterState } from '../model/settingsState'
-import { DEMO_SETUP_MS, DemoFactorySource, DemoSettings, DemoStorySource } from './demoSource'
+import { DEMO_CONNECT_MS, DEMO_SETUP_MS, DemoFactorySource, DemoSettings, DemoStorySource } from './demoSource'
 
 describe('Settings in the demo (#940)', () => {
   it('shows what was changed, and keeps no token', async () => {
@@ -141,5 +142,36 @@ describe('agents in the demo (#942)', () => {
 
     await settings.change(project, 'agents', 'claude-reviewer', { version: '1', model: null, maxRounds: 5 })
     expect([agent('claude-reviewer').spec.model, agent('claude-reviewer').spec.maxRounds]).toEqual([undefined, 5])
+  })
+  it('connects an AI of one’s own, with a new code and a stop, and keeps no code (#962)', async () => {
+    vi.useFakeTimers()
+    try {
+      const factory = new DemoFactorySource()
+      const settings = new DemoSettings(factory)
+      const project = factory.getSnapshot().data.projects[0].metadata.namespace!
+      const ai = () => factory.getSnapshot().data.agents.find((a) => a.metadata.name === 'mine')!
+      const stage = () => connectState(ai(), Date.now()).stage
+      const code = crypto.randomUUID()
+      const own = { name: 'mine', account: 'mine', roles: ['planner' as const] }
+      const first = await settings.connectAI(project, { ...own, code })
+      expect([stage(), ai().spec.external?.codeSecretRef?.name]).toEqual(['asked', first])
+      vi.advanceTimersByTime(DEMO_SETUP_MS)
+      expect(stage()).toBe('waiting')
+      vi.advanceTimersByTime(DEMO_CONNECT_MS)
+      expect(stage()).toBe('connected')
+
+      await settings.stopAI(ai())
+      expect(stage()).toBe('stopped')
+      await settings.connectAgain({ seen: ai(), code })
+      vi.advanceTimersByTime(DEMO_SETUP_MS)
+      expect(stage()).toBe('waiting')
+      // Stopped before the code was used: nobody connects any more.
+      await settings.stopAI(ai())
+      vi.advanceTimersByTime(DEMO_CONNECT_MS)
+      expect(stage()).toBe('stopped')
+      expect(JSON.stringify(factory.getSnapshot())).not.toContain(code)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

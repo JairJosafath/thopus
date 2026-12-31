@@ -156,7 +156,7 @@ describe('Projects & budgets in Settings (#945)', () => {
     await page.getByRole('heading', { name: '3 steps to your first real app' }).waitFor()
 
     // The model key.
-    await page.getByRole('link', { name: /^Add a key/ }).click()
+    await page.getByRole('link', { name: /^Add a key.*Give thopus an AI/ }).click()
     await button(page, 'Add the Claude subscription key').click()
     await page.getByLabel('New key').fill(made())
     await button(page, 'Set key').click()

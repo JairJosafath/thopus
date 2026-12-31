@@ -410,7 +410,10 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
       accept,
     })
 
-  const agents = createAgentRoutes({ request, write, answer, fail, log, credentials })
+  const agents = createAgentRoutes({
+    ...{ request, write, answer, fail, log, credentials },
+    ...{ notePrefix: SECRET_NOTE_PREFIX, metadataOnly: METADATA },
+  })
   const newProjects = createProjectRoutes({ request, write, answer, fail, log, wait })
   const removal = createRemoval({ request, answer, fail, log })
   const { mayChange, mayAct } = newProjects

@@ -472,11 +472,29 @@ What the step settled, for steps 6, 10 and 11:
 | For step 6 | The page tells the states by the Task's reasons `WaitingForAgent`, `RunningOutside`, `DoneNotHead`, `AccountNotInvited`, `ExternalNotAllowed` and those that refuse an account, and *offered too long* by `NeedsYou`. It finds *moved on* and why building waits by the operator's sentences; `ui/src/model/planOutside.test.ts` fails when one changes |
 | For step 10 | *How to start it* says "Plan what thopus has for me", and links to *Account settings*, the AIs that act for you |
 
-### 10. Connect
+### 10. Connect (done)
 
 - **What:** the form, the code, the lines per tool, the states, *New code*, *Stop*; *Set up*'s rows.
 - **Files:** `ui/src/components/account/DelegatedAgents.tsx` and new ones beside it, `ui/src/components/settings/SetUp.tsx`, `ui/src/model/setup.ts`, `ui/server.mjs`, `ui/test/`.
 - **Done when:** no answer of the server and nothing the browser stores holds the code, and the e2e test connects at both widths.
+- **Done.** `ui/test/connect.e2e.mjs` does it at 1440 and 390 px: after each act it looks for the code in what the server answered and logged, the address, the browser's stores and the page. `ui/test/settings-connect.test.mjs` has the server's writes. The tests do the operator's part: no real AI was connected from the page yet.
+
+What the step settled, for step 11:
+
+| What | Choice, and why |
+| --- | --- |
+| Who makes the code | The page, 192 random bits, when the form is sent, and a new one for each try. The server puts it in the Secret and answers with the Secret's name alone, so no answer has it. The name lets the page tell its own code from a later one |
+| Where the code is | In the memory of the page that made it. It is gone when the page is left, by the way back too, when somebody else signs in, and when it is used, over, stopped or replaced |
+| Showing it | Covered, with *Copy code*, so it needn't be on a screen that is shared. *Show it* is for copying by hand, and for a browser that refuses to copy without `https` |
+| The writes | A dry run of the agent, the note on the Project, the Secret, the agent: as for every credential of Settings. What stopped halfway is said. A Secret that no agent names opens nothing, and the operator removes it after a day. The next try makes another |
+| Two pages at once | *New code* sends what the page showed: the agent, its account, its code and whether it is stopped. The server refuses it, `409`, when one of them is another by then. A page's `resourceVersion` would not do: the operator writes the status every few seconds |
+| *Stop* | It sends `stopped: true` and nothing else, and always goes through: taking access away never waits for a page to be up to date |
+| Who may stop it | Its person, in *Account settings*, and who may change the project's agents, in Settings, *Agents*. Connecting it again, a new code and a change stay its person's |
+| Its name | `<project>-my-ai-` and five random characters, for the agent and its account. A name stays taken after a stop, also by an AI that is gone from the list, so the page can't know which one is free. Where the operator refuses the account, *New code* proposes another |
+| Which Git host | The project's oldest Gitea, where the operator makes the account. A project with GitHub or GitLab alone asks for an account that the person made: no code, and `thopus connect` asks for its token on the machine |
+| Other tools | Lines for Claude Code, Codex and the Gemini CLI, from their documentation. *Another one* has the bare command `thopus mcp` |
+| *Set up* | One step, *Give thopus an AI*, is done with a key, or with a connected AI that may plan. *Build and review what is planned* is a row under *When you need it*, done with a key only: an app can be planned without it |
+| *Register an agent of yours* | Stays for agents that build, write specs or triage. *Change* now has *Plan apps* too, so saving doesn't take it away unseen, and no field for an account that a code made |
 
 ### 11. The loop and the docs
 

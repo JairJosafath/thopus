@@ -264,7 +264,8 @@ describe('Model servers in Settings (#994)', () => {
     await button(page, 'Delete it').last().click()
     await said(page, 'The old key of llm is deleted.')
     assert.deepEqual(held(), [])
-    assert.equal(await button(page, /old key of/).count(), 0)
+    // The page reads the list again after it says so.
+    await button(page, /old key of/).waitFor({ state: 'detached' })
   })
 
   it('says when the key was not stored, and asks for the key again after a refusal', async () => {
