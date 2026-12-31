@@ -54,7 +54,7 @@ rule can hold it.
 The first pull request is an `AGENTS.md` for later agents: correct it, approve it. Then label your issues
 `status/ready`, each with [a checklist](write-issues.md).
 
-There is no limit in money until you set one. [`after v0.35.0`](../reference/status.md) On the app's page:
+There is no limit in money until you set one. [`after v0.34.1`](../reference/status.md) On the app's page:
 
 | Want to | Do |
 | --- | --- |

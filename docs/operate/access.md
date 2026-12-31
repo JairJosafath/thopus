@@ -139,7 +139,7 @@ ui:
 | say [what waits for a person](../guides/approvals.md) before it merges, and who reviews, verifies and triages | – |
 | make a crew from a file | – |
 | say from a file what a change must pass: a part's Standard, its checks and its Git host, and a Standard itself | – |
-| say from a file [where an app's stored tokens go](../advanced/deploys.md#publish-releases-on-github): releases, requests, alerts and test environments, [`after v0.35.0`](../reference/status.md) | – |
+| say from a file [where an app's stored tokens go](../advanced/deploys.md#publish-releases-on-github): releases, requests, alerts and test environments | – |
 | remove what they or others made in a project, and a project's namespace that was made in the UI | remove any other namespace |
 | register [an agent of their own](../guides/external-agents.md) in **Account settings** | register or change one that acts for someone else |
 

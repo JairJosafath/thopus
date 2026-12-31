@@ -113,7 +113,7 @@ What goes public, and what stays yours:
 
 Use an environment, as above, or the app's page, never both for the same part and repository.
 
-[`after v0.35.0`](../reference/status.md) Open the app, tab *Settings*, *Releases on GitHub*, and press *Publish releases on
+[`after v0.34.1`](../reference/status.md) Open the app, tab *Settings*, *Releases on GitHub*, and press *Publish releases on
 GitHub*:
 
 | Field | What to give |
