@@ -42,12 +42,12 @@ var connectSkew atomic.Int64
 // connectNow is the AgentConnectReconciler's clock in the suite.
 func connectNow() time.Time { return time.Now().Add(time.Duration(connectSkew.Load())) }
 
-// newConnectCode stores a one-time code as the page does, and returns it with
-// its Secret's name.
-func newConnectCode(ns string) (secret, code string) {
+// newConnectCode stores a one-time code as the page does, as c's user, and
+// returns it with its Secret's name.
+func newConnectCode(c client.Client, ns string) (secret, code string) {
 	GinkgoHelper()
 	secret, code = "ui-"+strings.ToLower(rand.Text()), rand.Text()+rand.Text()
-	Expect(k8sClient.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: secret,
+	Expect(c.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: secret,
 		Labels: map[string]string{factoryv1beta1.LabelMadeIn: factoryv1beta1.MadeInUI}}, Immutable: new(true),
 		Type: corev1.SecretTypeOpaque, Data: map[string][]byte{codeSecretKey: []byte(code)}})).To(Succeed())
 	return secret, code
@@ -56,7 +56,7 @@ func newConnectCode(ns string) (secret, code string) {
 // connectingAgent registers external Agent my-ai as account, with a new code.
 func connectingAgent(ns, account string) (agent *factoryv1beta1.Agent, code string) {
 	GinkgoHelper()
-	secret, code := newConnectCode(ns)
+	secret, code := newConnectCode(k8sClient, ns)
 	agent = externalAgentNamed(ns, "my-ai", factoryv1beta1.ExternalImplementer, factoryv1beta1.ExternalPlanner)
 	agent.Spec.External.Account = account
 	agent.Spec.External.CodeSecretRef = &factoryv1beta1.LocalRef{Name: secret}
@@ -125,7 +125,7 @@ var _ = Describe("The account of a person's own AI (#962)", func() {
 		Expect(state(agent)).To(Equal(ports.OutsideAccountConnected))
 
 		By("a new code")
-		secret, again := newConnectCode(ns)
+		secret, again := newConnectCode(k8sClient, ns)
 		Expect(patch(agent, func() { agent.Spec.External.CodeSecretRef.Name = secret })).To(Succeed())
 		expectConnection(agent, factoryv1beta1.ReasonWaitingForCode)
 		Expect(state(agent)).To(Equal(ports.OutsideAccountWaiting))
