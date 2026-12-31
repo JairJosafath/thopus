@@ -70,7 +70,14 @@ export interface OutsidePlan {
 const SEEN = ['RunningOutside', 'DoneNotHead']
 const OFFERED = 'WaitingForAgent'
 /** Why the operator gives an account no access (outside_run.go). */
-const REFUSED = ['AccountIsOperators', 'AccountInUse', 'AccountAlreadyWrites', 'AccountAdministers', 'AccountNotFound']
+const REFUSED = [
+  'AccountIsOperators',
+  'AccountInUse',
+  'AccountAlreadyWrites',
+  'AccountAdministers',
+  'AccountNotFound',
+  'CINotOff',
+]
 
 const inNamespaceOf = (a: K8sObject, b: K8sObject) => (a.metadata.namespace ?? '') === (b.metadata.namespace ?? '')
 

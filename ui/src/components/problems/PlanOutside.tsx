@@ -42,6 +42,8 @@ const REFUSALS: Record<string, string> = {
     'Its account can already change this app’s repository, and thopus didn’t let it: take that access away on the Git host.',
   AccountAdministers: 'Its account is an administrator on the Git host: give it one that isn’t.',
   AccountNotFound: 'The Git host has no account of that name.',
+  CINotOff:
+    'The Git host didn’t turn workflows (CI) off in this app’s planning repository, which needs none: turn them off there, or let thopus administer it.',
 }
 
 export interface PlanOutsideProps {

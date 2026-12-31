@@ -14,7 +14,7 @@ import {
   strangers,
   type PlanStage,
 } from './planOutside'
-import { appStory } from './story'
+import { appStory, planStory } from './story'
 
 const NOW = Date.parse('2026-06-01T12:00:00Z')
 const plan = (stage?: DemoPlanStage) => demoPlan(NOW, 'webshop', 'https://git.example.com', stage)
@@ -69,17 +69,22 @@ describe('how far a plan outside is (#962)', () => {
       },
       'nobody',
     ],
-    ...['AccountIsOperators', 'AccountInUse', 'AccountAlreadyWrites', 'AccountAdministers', 'AccountNotFound'].map(
-      (reason): [string, () => ReturnType<typeof plan>, PlanStage] => [
-        `its account is refused: ${reason}`,
-        () => {
-          const it = plan('offered')
-          it.task.status!.conditions![0].reason = reason
-          return it
-        },
-        'refused',
-      ],
-    ),
+    ...[
+      'AccountIsOperators',
+      'AccountInUse',
+      'AccountAlreadyWrites',
+      'AccountAdministers',
+      'AccountNotFound',
+      'CINotOff',
+    ].map((reason): [string, () => ReturnType<typeof plan>, PlanStage] => [
+      `its account is refused: ${reason}`,
+      () => {
+        const it = plan('offered')
+        it.task.status!.conditions![0].reason = reason
+        return it
+      },
+      'refused',
+    ]),
     [
       'its agent may not plan, as it is set up',
       () => {
@@ -276,6 +281,17 @@ describe('a planner that is lost (#962)', () => {
     const { app, own } = said('Agent my-ai is missing: create it, so the Problem has its planner')
     expect(app.setupFault).toBe(true)
     expect(own.map((d) => d.title)).toEqual(['Fix the setup of wish-lists'])
+  })
+})
+
+describe('an account that gets no access (#962)', () => {
+  it.each([
+    ['AccountInUse', 'Give it another account, or let another agent plan.'],
+    ['CINotOff', 'Turn them off there, or let another agent plan.'],
+  ])('says what to do about it: %s', (reason, next) => {
+    const { agent, problem, task } = plan('offered')
+    task.status!.conditions![0].reason = reason
+    expect(planStory(outsidePlan(problem, [task], [agent])!)).toMatchObject({ next, yours: true })
   })
 })
 

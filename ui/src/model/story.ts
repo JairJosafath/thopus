@@ -152,6 +152,7 @@ export function planStory({
   stage,
   round,
   stopped,
+  refused,
 }: OutsidePlan): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'> {
   const NOTHING_YET = 'Nothing is made until you approve the plan.'
   const waits = { yours: false, tone: 'progress' as const, next: 'Nothing to do now: the plan comes to this page.' }
@@ -207,8 +208,15 @@ export function planStory({
     case 'refused':
       return {
         now: `The AI of round ${round || 1} gets no access to it.`,
-        means: 'thopus refuses the account it has on the Git host.',
-        next: 'Give it another account, or let another agent plan.',
+        ...(refused === 'CINotOff'
+          ? {
+              means: 'The Git host may still run workflows where the plans are kept.',
+              next: 'Turn them off there, or let another agent plan.',
+            }
+          : {
+              means: 'thopus refuses the account it has on the Git host.',
+              next: 'Give it another account, or let another agent plan.',
+            }),
         ...yours,
       }
     case 'claimed':
