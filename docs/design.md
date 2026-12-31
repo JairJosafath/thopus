@@ -3383,6 +3383,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
   Problem, a Unit and a Crew. Who writes the code, how much at once, budgets and pauses stay daily work, and so
   does making an app or starting a Task. No ServiceAccount is excepted; the operator has `use`, to copy a
   Problem's rules to its Crews and to make them and their Tasks.
+- **What a change must pass is a setting too** ([plans/done/checks-are-a-setting.md](plans/done/checks-are-a-setting.md)).
+  The same policy holds these, for the same people: of a Unit that exists `standardRef`, `checkContexts`,
+  `checkCommand`, `gitProviderRef`, `type`, `frameworkRef`, `computeRef`, `deploymentRef` and `place`, and `reshape` in a
+  new one too; `gitProviderRef` of a Problem that exists; what the operator records on a Plan Task, and a new Task of
+  `kind: Triage`; and of a Standard that exists everything but `template.ref`, its shared template's annotations and
+  ownerReferences included. Who may `create` Standards in the namespace may change one as well, as the catalog, the
+  seed and the starter do. A Unit's `checks` and `deploy` stay daily work: `checks` does something only where the
+  Standard's `checksBeforeRelease` allows it, and a release still waits for the full check; whether a version waits for
+  a person is on the DeployTarget.
 - **A credential is written and never read.** In a project's namespace the
   person may only create a Secret, never read or change one, and a policy refuses a new
   address for a stored credential unless the same write brings a new one. The Secret is

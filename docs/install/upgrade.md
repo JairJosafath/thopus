@@ -95,6 +95,8 @@ Every Deployment is ready, and every GitProvider has a login and `ACCESS` `True`
 | The planners' repositories, `problem-<name>` | stay in use, with nothing to do. Where thopus didn't make that one for the Problem, the Problem plans in a new one of its own, named in its `status.repositoryURL`, [`after v0.34.1`](../reference/status.md) |
 | Approval rules | hold for tasks started by hand too, those under way included: one may now [wait for a person](../guides/approvals.md#answer-a-change-that-waits), or merge on green checks where a rule says so. A crew you wrote yourself without rules has its app's, [`after v0.34.1`](../reference/status.md) |
 | Making a crew, or naming who reviews, verifies or triages | takes the right to [change settings](../operate/access.md), [`after v0.34.1`](../reference/status.md) |
+| Changing by hand what a change must pass: a part's Standard, checks, Git host, type or templates, or an app's Git host | takes the right to [change settings](../operate/access.md), also for who may act, [`after v0.34.1`](../reference/status.md) |
+| Changing a Standard with `kubectl` | who may only act changes its `template.ref`. The rest takes the right to make Standards or to [change settings](../operate/access.md), [`after v0.34.1`](../reference/status.md) |
 | New Standard versions | a pull request per part, which thopus merges |
 | Your own objects | keep working |
 | The projects' organizations on the built-in Gitea | stay in use, with nothing to do. One that the install didn't make [waits for your word](../operate/gitea.md#an-organization-has-the-name-already), [`after v0.34.1`](../reference/status.md) |
