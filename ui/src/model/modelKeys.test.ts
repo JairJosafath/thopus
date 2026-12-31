@@ -8,6 +8,8 @@ describe('the model keys (#614)', () => {
       exists: true,
       keys: [
         { key: 'LOCAL_KEY' },
+        // A model server's, which Model servers shows (#994).
+        { key: `server.llm.${'0a'.repeat(10)}` },
         { key: 'OPENAI_API_KEY', setAt: '2026-12-02T00:00:00Z' },
         { key: 'ANTHROPIC_API_KEY', setAt: '2026-12-01T00:00:00Z', setBy: 'oidc:ada@example.com' },
       ],

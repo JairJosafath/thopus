@@ -65,7 +65,7 @@ WORKDIR /app
 COPY --from=build /src/dist ./dist
 COPY --from=session /out/ ./downloads/
 COPY --from=explorer /explorer/ ./bin/
-COPY ui/server.mjs ui/account.mjs ui/explorer.mjs ui/health.mjs ui/oidc.mjs ui/credentials.mjs ui/settings.mjs ui/settings-agents.mjs ui/settings-projects.mjs ui/settings-read.mjs ui/settings-remove-project.mjs ui/settings-remove.mjs ui/settings-uses.mjs ./
+COPY ui/server.mjs ui/account.mjs ui/explorer.mjs ui/health.mjs ui/oidc.mjs ui/credentials.mjs ui/model-servers.mjs ui/settings.mjs ui/settings-agents.mjs ui/settings-projects.mjs ui/settings-read.mjs ui/settings-remove-project.mjs ui/settings-remove.mjs ui/settings-uses.mjs ./
 # The node user (uid 1000) ships with the official image.
 USER 1000:1000
 EXPOSE 8080

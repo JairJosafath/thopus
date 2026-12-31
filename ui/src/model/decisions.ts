@@ -1037,6 +1037,29 @@ function taskDecisions(task: Task, input: DecisionsInput, ctx: Ctx): Decision[] 
       },
     ]
   }
+  // A budget limits its runs, and nobody said what its model server costs (design.md, Model servers).
+  const progressing = findCondition(s?.conditions, 'Progressing')
+  if (progressing?.reason === 'ModelNotPriced') {
+    const server = progressing.message?.match(/model server (\S+) has no price/)?.[1]
+    return [
+      {
+        ...base('ModelNotPriced'),
+        kind: 'trouble',
+        title: `Say what the model server ${server ? `${server} ` : ''}costs`,
+        phrase: 'waits for the price of its model server',
+        ...why(progressing, 'ModelNotPriced'),
+        evidence: {
+          links: [],
+          fields: [
+            ...field('Work that waits', what),
+            ...field('Why it waits', 'A budget is set, and without a price thopus can’t count what this costs.'),
+          ],
+        },
+        verb: 'Give a price',
+        done: { elsewhere: 'In Settings, under Model servers', at: { area: 'settings', tab: 'servers' } },
+      },
+    ]
+  }
   if (s?.phase === 'Failed') {
     if (failureAnswered(task, time(s.completedAt) ?? 0, input.tasks, input.problems)) return []
     const links = []

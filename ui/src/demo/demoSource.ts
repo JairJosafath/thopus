@@ -11,6 +11,7 @@ import {
   type TemplateAnswer,
 } from '../k8s/problems'
 import type { Credentials, CredentialSecret } from '../k8s/credentials'
+import type { ModelServer, ModelServers, ModelServerStore, ServerSettings } from '../k8s/modelServers'
 import type { FactoryHealth } from '../k8s/health'
 import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8s/sources'
 import {
@@ -26,6 +27,7 @@ import {
 } from '../k8s/settings'
 import { leftOf, usesOf } from '../../settings-uses.mjs'
 import { releaseOf } from '../model/agentSettings'
+import { compareText } from '../model/order'
 import { REMOVING } from '../model/removing'
 import type {
   ApprovalRule,
@@ -309,6 +311,63 @@ export class DemoKeyStore {
     const others = this.secret.keys.filter((k) => k.key !== key)
     this.secret = { ...this.secret, keys: [...others, { key, setAt: new Date().toISOString(), setBy: DEMO_PERSON }] }
     return this.secret
+  }
+}
+
+/** The model servers in the demo, in memory: a key is dropped where it arrives. */
+export class DemoModelServers implements ModelServerStore {
+  private turn = 0
+  private servers: ModelServer[] = [
+    {
+      name: 'local',
+      version: '0',
+      url: 'http://ollama.models.svc:11434/v1',
+      auth: 'none',
+      price: { input: 0, output: 0 },
+    },
+    { name: 'webshop-openai', version: '0', url: 'https://api.openai.com/v1', auth: 'bearer', key: this.key() },
+  ]
+
+  private key() {
+    return { setAt: new Date(Date.now() - 26 * 3600 * 1000).toISOString(), setBy: DEMO_PERSON }
+  }
+
+  load = async (): Promise<ModelServers> => ({
+    servers: this.servers,
+    old: [],
+    takesKeys: true,
+    install: { names: ['openai', 'gemini'], private: ['*.models.svc'] },
+  })
+
+  add = async (name: string, server: ServerSettings, key?: string) => {
+    if (this.servers.some((s) => s.name === name))
+      throw new SettingsError(409, 'There is one with that name already. Choose another name', 'form')
+    return this.put(name, server, key)
+  }
+
+  change = async ({ name }: ModelServer, server: ServerSettings, key?: string) => this.put(name, server, key)
+
+  remove = async ({ name }: ModelServer) => {
+    this.servers = this.servers.filter((s) => s.name !== name)
+    return undefined
+  }
+
+  forget = async () => {}
+
+  private put(name: string, { price, ...server }: ServerSettings, key?: string) {
+    const was = this.servers.find((s) => s.name === name)
+    const kept = key ? { setAt: new Date().toISOString(), setBy: DEMO_PERSON } : was?.key
+    this.servers = [
+      ...this.servers.filter((s) => s !== was),
+      {
+        name,
+        version: String(++this.turn),
+        ...server,
+        ...(price ? { price } : {}),
+        ...(server.auth !== 'none' && kept ? { key: kept } : {}),
+      },
+    ].sort((a, b) => compareText(a.name, b.name))
+    return undefined
   }
 }
 

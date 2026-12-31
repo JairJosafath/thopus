@@ -105,27 +105,22 @@ function statusOf(answer, fallback) {
 }
 
 /**
- * The /ui/credentials routes. `request(apiPath, options)` is the server's own
- * request to the API (requestJson); `who(req)` the person signed in, or
- * undefined, or a promise of either; `make`, whether it makes a missing Secret:
- * with the built-in account the install makes them, as that right can't be narrowed
- * to these names (account.mjs). Returns a handler that answers a request under /ui/credentials
- * and returns true, or returns false for any other path.
+ * Why a value can't be a model key, or undefined for one that can: said in a sentence that holds nothing
+ * of it. `value` is trimmed.
  */
-export function createCredentials({
-  names,
-  namespace,
-  request,
-  who,
-  make = true,
-  log,
-  send,
-  sendStatus,
-  isCrossSite,
-  readBody,
-}) {
+export function refusedKey(value) {
+  if (!value) return 'The value is empty'
+  if (value.length > MAX_VALUE) return `The value is longer than ${MAX_VALUE} characters`
+  // The model proxy can't send a line break inside a header (#1286).
+  return /[\r\n]/.test(value) ? 'The value has a line break inside it' : undefined
+}
+
+/**
+ * The Secrets of the model keys in `namespace`: their metadata, read as the UI, and a write of single
+ * keys as a person. `make` is whether it makes a missing one. Nothing it answers holds a key's value.
+ */
+export function createKeyStore({ namespace, request, make, log }) {
   const secrets = `/api/v1/namespaces/${namespace}/secrets`
-  const listed = new Set(names)
 
   /** Reads one Secret's metadata, as the UI; makes it, empty, when it is missing and this server may. */
   async function read(name) {
@@ -158,8 +153,76 @@ export function createCredentials({
     return { status: made.status, error: statusOf(made, `Could not make Secret ${name}`) }
   }
 
+  /**
+   * Sets the keys of `data` in one Secret as the person `as`, and leaves its other keys alone; null
+   * takes a key away. Resolves to the Secret as it is described, or the error.
+   */
+  async function write(name, data, as) {
+    const values = Object.values(data).filter((v) => v !== null)
+    const each = (to) => Object.fromEntries(Object.entries(data).map(([key, v]) => [key, v === null ? null : to(v)]))
+    const annotations = Object.fromEntries(
+      Object.entries(each(() => as.user)).map(([key, by]) => [`${SET_BY_PREFIX}${key}`, by]),
+    )
+    const encoded = (value) => Buffer.from(value, 'utf8').toString('base64')
+    const patch = () =>
+      request(`${secrets}/${name}`, {
+        method: 'PATCH',
+        contentType: MERGE_PATCH,
+        accept: METADATA,
+        search: `?${new URLSearchParams({ fieldManager: FIELD_MANAGER })}`,
+        body: { metadata: { annotations }, data: each(encoded) },
+        as,
+      })
+    let answer = await patch()
+    if (answer.status === 404 && !make) {
+      const message = `${name} is missing, so no key was set: run the installer again`
+      return { status: 404, error: { code: 404, reason: 'NotFound', message } }
+    }
+    if (answer.status === 404) {
+      // Deleted since the install: make it again, as the UI, and write as the person.
+      const made = await read(name)
+      if (made.error) return made
+      answer = await patch()
+    }
+    if (answer.status === 200) return { status: 200, secret: describeSecret(name, answer.body?.metadata) }
+    const keys = Object.keys(data).join(', ')
+    const error = statusOf(answer, `Could not set ${keys} in Secret ${name}`)
+    // The API echoes a patch it finds invalid in its message, the key with it:
+    // such a message never leaves the server.
+    if ([...values, ...values.map(encoded), '"data"', '\\"data\\"'].some((text) => error.message.includes(text))) {
+      error.message = `The cluster refused ${keys} in Secret ${name} (${error.reason}); its message held the patch`
+    }
+    return { status: answer.status, error }
+  }
+
+  return { read, write }
+}
+
+/**
+ * The /ui/credentials routes. `request(apiPath, options)` is the server's own
+ * request to the API (requestJson); `who(req)` the person signed in, or
+ * undefined, or a promise of either; `make`, whether it makes a missing Secret:
+ * with the built-in account the install makes them, as that right can't be narrowed
+ * to these names (account.mjs). Returns a handler that answers a request under /ui/credentials
+ * and returns true, or returns false for any other path.
+ */
+export function createCredentials({
+  names,
+  namespace,
+  request,
+  who,
+  make = true,
+  log,
+  send,
+  sendStatus,
+  isCrossSite,
+  readBody,
+}) {
+  const store = createKeyStore({ namespace, request, make, log })
+  const listed = new Set(names)
+
   async function list(res) {
-    const read_ = await Promise.all(names.map(read))
+    const read_ = await Promise.all(names.map(store.read))
     const failed = read_.find((r) => r.error)
     if (failed)
       return sendStatus(res, failed.status >= 400 ? failed.status : 502, failed.error.reason, failed.error.message)
@@ -198,48 +261,15 @@ export function createCredentials({
         'A key is letters, digits, "-", "_" and ".", at most 63, such as CLAUDE_CODE_OAUTH_TOKEN',
       )
     }
-    if (!value) return sendStatus(res, 422, 'Invalid', 'The value is empty')
-    if (value.length > MAX_VALUE)
-      return sendStatus(res, 422, 'Invalid', `The value is longer than ${MAX_VALUE} characters`)
-    // The model proxy can't send a line break inside a header (#1286).
-    if (/[\r\n]/.test(value)) return sendStatus(res, 422, 'Invalid', 'The value has a line break inside it')
-
-    const patch = () =>
-      request(`${secrets}/${name}`, {
-        method: 'PATCH',
-        contentType: MERGE_PATCH,
-        accept: METADATA,
-        search: `?${new URLSearchParams({ fieldManager: FIELD_MANAGER })}`,
-        body: {
-          metadata: { annotations: { [`${SET_BY_PREFIX}${key}`]: as.user } },
-          data: { [key]: Buffer.from(value, 'utf8').toString('base64') },
-        },
-        as,
-      })
-    let answer = await patch()
-    if (answer.status === 404 && !make)
-      return sendStatus(res, 404, 'NotFound', `${name} is missing, so no key was set: run the installer again`)
-    if (answer.status === 404) {
-      // Deleted since the install: make it again, as the UI, and write as the person.
-      const made = await read(name)
-      if (made.error) return sendStatus(res, made.status, made.error.reason, made.error.message)
-      answer = await patch()
-    }
-    if (answer.status !== 200) {
-      const error = statusOf(answer, `Could not set ${key} in Secret ${name}`)
-      // The API echoes a patch it finds invalid in its message, the key with it:
-      // such a message never leaves the server.
-      const encoded = Buffer.from(value, 'utf8').toString('base64')
-      if ([value, encoded, '"data"', '\\"data\\"'].some((text) => error.message.includes(text))) {
-        error.message = `The cluster refused ${key} in Secret ${name} (${error.reason}); its message held the patch`
-      }
-      log(
-        `UI action refused: set ${key} in Secret ${namespace}/${name} as ${as.user}: ${answer.status} ${error.reason}`,
-      )
-      return sendStatus(res, answer.status, error.reason, error.message)
+    const refused = refusedKey(value)
+    if (refused) return sendStatus(res, 422, 'Invalid', refused)
+    const { secret, status, error } = await store.write(name, { [key]: value }, as)
+    if (error) {
+      log(`UI action refused: set ${key} in Secret ${namespace}/${name} as ${as.user}: ${status} ${error.reason}`)
+      return sendStatus(res, status, error.reason, error.message)
     }
     log(`UI action: set ${key} in Secret ${namespace}/${name} as ${as.user}`)
-    send(res, 200, `${JSON.stringify(describeSecret(name, answer.body?.metadata))}\n`, JSON_TYPE)
+    send(res, 200, `${JSON.stringify(secret)}\n`, JSON_TYPE)
   }
 
   return (req, res, url) => {

@@ -19,6 +19,8 @@
 //   GET /ui/credentials, POST /ui/credentials/<name>
 //                         the model keys, write-only, with UI_ACTIONS=oidc or
 //                         account and UI_CREDENTIALS (credentials.mjs)
+//   GET and POST /ui/model-servers, POST /ui/model-servers/<name>/...
+//                         the model servers a person adds, with the same (model-servers.mjs)
 //   GET and POST /ui/settings, POST and PATCH /ui/settings/<project>/...
 //                         projects and their budgets, agents, Git hosts, environments and
 //                         chats, and their write-only tokens,
@@ -62,6 +64,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { accountFromEnv, createAccount } from './account.mjs'
 import { createCredentials, credentialsFromEnv } from './credentials.mjs'
+import { createModelServers } from './model-servers.mjs'
 import { createExplorer } from './explorer.mjs'
 import { componentsFromEnv, createHealthHandler } from './health.mjs'
 import { createOIDC, oidcFromEnv } from './oidc.mjs'
@@ -1921,20 +1924,21 @@ export function createApiHandler({
   const explorer = createExplorer({ program, log, send, sendStatus, isCrossSite, mediaType, readBody })
   // The model keys, only where people sign in: each write is a person's (credentials.mjs).
   const credentials = signsIn(actions) ? credentialSettings : undefined
-  const keys =
-    credentials &&
-    createCredentials({
-      ...credentials,
-      request: (apiPath, options) => requestJson(upstream, apiPath, options),
-      who,
-      // With the built-in account the server makes no Secret at all (account.mjs).
-      make: !account,
-      log,
-      send,
-      sendStatus,
-      isCrossSite,
-      readBody,
-    })
+  const keyOptions = credentials && {
+    ...credentials,
+    request: (apiPath, options) => requestJson(upstream, apiPath, options),
+    who,
+    // With the built-in account the server makes no Secret at all (account.mjs).
+    make: !account,
+    log,
+    send,
+    sendStatus,
+    isCrossSite,
+    readBody,
+  }
+  const keys = keyOptions && createCredentials(keyOptions)
+  // The model servers a person adds, with the grant of the model keys (model-servers.mjs).
+  const modelServers = keyOptions && createModelServers(keyOptions)
   // Projects, agents, Git hosts, environments and chats, only where people sign in too (settings.mjs).
   const settings =
     signsIn(actions) &&
@@ -2001,6 +2005,7 @@ export function createApiHandler({
     }
     if (explorer(req, res, url)) return true
     if (keys && keys(req, res, url)) return true
+    if (modelServers && modelServers(req, res, url)) return true
     if (settings && settings(req, res, url)) return true
     const isProxy = url.pathname === '/k8s' || url.pathname.startsWith('/k8s/')
     const isWatch = url.pathname === '/k8s-watch'

@@ -14,7 +14,7 @@ export interface SettingField {
   label: string
   hint?: string
   /** `secret` and `file` are emptied once sent; the rest stays for a second try. `prose` is lines in plain words. */
-  type?: 'text' | 'secret' | 'file' | 'lines' | 'prose' | 'number' | 'checks'
+  type?: 'text' | 'secret' | 'file' | 'lines' | 'prose' | 'number' | 'decimal' | 'checks'
   /** The choices; with `checks` any number of them, whose values are joined by commas. */
   options?: { value: string; label: string }[]
   optional?: boolean
@@ -41,6 +41,7 @@ export function SettingForm({
   sendingLabel,
   sendingNote,
   sendVariant = 'primary',
+  secretCalled,
   blocked = false,
   onDone,
   onCancel,
@@ -59,6 +60,8 @@ export function SettingForm({
   /** What happens meanwhile, for a write that takes longer than a moment. */
   sendingNote?: string
   sendVariant?: ButtonVariant
+  /** What its secret is called where a failure asks for it again: a token, unless said. */
+  secretCalled?: 'key'
   /** Nothing can be sent now, and the text says why: only Cancel is there. */
   blocked?: boolean
   onDone: () => void
@@ -92,7 +95,7 @@ export function SettingForm({
       await send(out)
       onDone()
     } catch (err) {
-      setFailure(failureOf(err, secrets.length > 0))
+      setFailure(failureOf(err, secrets.length > 0, false, secretCalled))
       setSending(false)
     }
   }
@@ -186,7 +189,7 @@ export function SettingForm({
                   {...common}
                   className="input mono"
                   type={f.type === 'secret' ? 'password' : 'text'}
-                  inputMode={f.type === 'number' ? 'numeric' : undefined}
+                  inputMode={f.type === 'number' ? 'numeric' : f.type === 'decimal' ? 'decimal' : undefined}
                   autoComplete={f.type === 'secret' ? 'new-password' : 'off'}
                   autoCapitalize="none"
                   value={values[f.key] ?? ''}
