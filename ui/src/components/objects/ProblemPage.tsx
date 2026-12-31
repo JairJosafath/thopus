@@ -31,6 +31,7 @@ import { ObjectHeader } from '../ObjectHeader'
 import { ProblemSettings } from '../problems/ProblemSettings'
 import { ProblemRounds } from '../problems/ProblemRounds'
 import { ProblemAside } from '../problems/ProblemAside'
+import { DeclinedTemplate } from '../problems/AnswerTemplate'
 import { madeBy } from '../problems/made'
 import { problemTimeline } from './rows'
 import { problemsHref, pageHref, projectCrumb } from './links'
@@ -59,6 +60,7 @@ export function ProblemPage({
   waits,
   remove,
   crews,
+  written,
   writer,
 }: {
   problem: Problem
@@ -77,6 +79,8 @@ export function ProblemPage({
   remove?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
+  /** How its code is written (#994, HowWritten), after its settings. */
+  written?: ReactNode
   writer: ProblemWriter
 }) {
   const ns = problem.metadata.namespace ?? ''
@@ -156,6 +160,7 @@ export function ProblemPage({
                   answering
                   rounds={<ProblemRounds view={view} />}
                 />
+                {problem.metadata.deletionTimestamp ? null : <DeclinedTemplate problem={problem} writer={writer} />}
                 <section
                   className={`panel problem-card-panel problem problem-${view.phase.tone}`}
                   aria-label={`Problem ${view.name}, its idea`}
@@ -214,6 +219,7 @@ export function ProblemPage({
                 {waits}
                 {crews}
                 <ProblemSettings problem={problem} writer={writer} />
+                {written}
                 {remove}
               </div>
               <ProblemAside view={view} problem={problem} made={made} namespace={ns} />

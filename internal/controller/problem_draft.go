@@ -206,11 +206,10 @@ func (r *ProblemReconciler) draftOrAsk(ctx context.Context, problem, orig *facto
 		plan.NeedsInput += fmt.Sprintf(" A template for it was drafted, and no try was proven: %s", d.Why)
 		return false, nil
 	case d.State == factoryv1beta1.DraftWaiting:
-		plan.NeedsInput += fmt.Sprintf(" Framework %s %s and proven, and waits for your yes: see needsYou.", d.Framework, cameFrom(d))
+		plan.NeedsInput += draftWaits(d)
 		return false, nil
 	case d.State == factoryv1beta1.DraftDeclined && answer != nil && answer.Digest == d.Digest:
-		plan.NeedsInput += fmt.Sprintf(" You said no to the Framework %s that %s; "+
-			"take spec.templateAnswer away and add a prompt to have another one drafted.", d.Framework, cameFrom(d))
+		plan.NeedsInput += draftDeclined(d)
 		return false, nil
 	case d.State == factoryv1beta1.DraftAccepted && d.AcceptedRound == status.Round:
 		// Installed while this round planned: the next one starts from it.
@@ -556,6 +555,35 @@ func waitingTemplate(problem *factoryv1beta1.Problem) []model.NeedsYou {
 	return []model.NeedsYou{model.TemplateNeedsYou(t)}
 }
 
+// draftWaits is what a round's question says of a proven draft that nobody answered.
+func draftWaits(d *factoryv1beta1.ProblemDraft) string {
+	return fmt.Sprintf(" Framework %s %s and proven, and waits for your yes: see needsYou.", d.Framework, cameFrom(d))
+}
+
+// draftDeclined is what it says after a no.
+func draftDeclined(d *factoryv1beta1.ProblemDraft) string {
+	return fmt.Sprintf(" You said no to the template %s that %s: "+
+		"say yes after all on the app's page, or say here what to build it with instead.", d.Framework, cameFrom(d))
+}
+
+// askAfterNo changes the open question of the round that waited for the answer:
+// it says that the draft got a no, and no longer that it waits for a yes (#994).
+func askAfterNo(problem *factoryv1beta1.Problem, d *factoryv1beta1.ProblemDraft) {
+	status := &problem.Status
+	after := func(question string) string {
+		return model.Clip(strings.Replace(question, draftWaits(d), draftDeclined(d), 1), 1000)
+	}
+	if roundOver(status) {
+		last := &status.History[len(status.History)-1]
+		last.NeedsInput = after(last.NeedsInput)
+	}
+	cond := meta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionNeedsInput)
+	if cond != nil && cond.Status == metav1.ConditionTrue && cond.Reason == model.ReasonPlannerNeedsInput {
+		setCondition(&status.Conditions, problem.Generation, factoryv1beta1.ConditionNeedsInput, metav1.ConditionTrue,
+			model.ReasonPlannerNeedsInput, after(cond.Message))
+	}
+}
+
 // takeTemplateAnswer does what a person answered about the drafted template, once
 // its proof held. That it was a person the admission policy sees to
 // (config/policy/template_answer_policy.yaml).
@@ -569,6 +597,7 @@ func (r *ProblemReconciler) takeTemplateAnswer(ctx context.Context, problem *fac
 	if answer.Answer != factoryv1beta1.TemplateYes {
 		if d.State == factoryv1beta1.DraftWaiting {
 			d.State, d.Since, d.Why = factoryv1beta1.DraftDeclined, &metav1.Time{Time: r.now()}, ""
+			askAfterNo(problem, d)
 			logf.FromContext(ctx).Info("A person declined the drafted template", "framework", d.Framework)
 		}
 		return nil

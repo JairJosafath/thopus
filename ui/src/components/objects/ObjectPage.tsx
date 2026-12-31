@@ -17,6 +17,7 @@ import { AppPage } from './AppPage'
 import { LiveNow } from '../Shipped'
 import { PartGoes, WhereItGoes } from '../problems/WhereItGoes'
 import { AppCrews } from '../problems/AppCrews'
+import { HowWritten } from '../problems/HowWritten'
 import { RemoveApp } from '../problems/RemoveApp'
 import { WhatWaits } from '../problems/WhatWaits'
 import { AgentPage } from './AgentPage'
@@ -219,6 +220,7 @@ function pageFor(
             goes={appGoes(problem)}
             waits={appWaits(problem)}
             crews={appCrews(problem)}
+            written={<HowWritten problem={problem} project={data.project} />}
             remove={appRemove(problem)}
             shipped={
               <LiveNow
@@ -242,6 +244,7 @@ function pageFor(
             goes={appGoes(problem)}
             waits={appWaits(problem)}
             crews={appCrews(problem)}
+            written={<HowWritten problem={problem} project={data.project} />}
             remove={appRemove(problem)}
             writer={writer}
           />

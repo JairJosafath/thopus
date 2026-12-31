@@ -200,6 +200,137 @@ describe('projects in Settings (#945)', () => {
     assert.deepEqual([no.status, no.body.details], [403, { step: 'entry' }])
   })
 
+  describe('the house rules (#994)', () => {
+    const RULES = { preferences: ['Keep it small', 'By hand,\nover two lines'], license: 'MIT', layout: 'monorepo' }
+    const rules = (seen, next, more = {}) => send('POST', `/${NS}/house-rules`, { uid: 'u1', seen, next, ...more })
+    const spec = () => api.get('projects', NS).spec
+    const start = (metadata = {}) =>
+      api.add('projects', {
+        kind: 'Project',
+        metadata: { name: NS, namespace: NS, uid: 'u1', ...metadata },
+        spec: { ...RULES, displayName: 'Webshop', dailyBudgetUSD: 20 },
+      })
+    beforeEach(() => start())
+
+    it('changes each of the four, and leaves the rest of the project', async () => {
+      const next = {
+        preferences: ['Test first', RULES.preferences[1]],
+        license: 'Apache-2.0',
+        layout: 'multirepo',
+        templateDrafts: 'Off',
+      }
+      const got = await rules({ ...RULES, templateDrafts: null }, next)
+      assert.equal(got.status, 200, got.text)
+      assert.deepEqual(spec(), { ...next, displayName: 'Webshop', dailyBudgetUSD: 20 })
+      assert.equal(api.writes.length, 1)
+      assert.equal(api.writes[0].as, ME)
+      assert.deepEqual(api.writes[0].body.spec, next)
+      const away = { preferences: [], license: null, layout: null, templateDrafts: null }
+      assert.equal((await rules(next, away)).status, 200)
+      assert.deepEqual(spec(), { displayName: 'Webshop', dailyBudgetUSD: 20 })
+      // None is none, however it is written.
+      assert.equal((await rules({ preferences: null }, { preferences: ['One'] })).status, 200)
+    })
+
+    it('takes no other field, and no request that isn’t whole', async () => {
+      const seen = { license: 'MIT' }
+      const next = { license: 'ISC' }
+      for (const [body, code] of [
+        [[seen, { ...next, dailyBudgetUSD: 5 }], 400],
+        [
+          [
+            { ...seen, starter: null },
+            { ...next, starter: 'Default' },
+          ],
+          400,
+        ],
+        [[seen, next, { spec: {} }], 400],
+        [[seen, next, { uid: undefined }], 422],
+        [[seen, {}], 422],
+        [[{}, next], 422],
+        [[{ ...seen, layout: 'monorepo' }, next], 422],
+        [[seen, { license: 'not a licence' }], 422],
+        [[seen, { license: 7 }], 422],
+        [[{ layout: 'monorepo' }, { layout: 'both' }], 422],
+        [[{ templateDrafts: null }, { templateDrafts: true }], 422],
+      ])
+        assert.equal((await rules(...body)).status, code, JSON.stringify(body))
+      assert.equal(api.writes.length, 0)
+    })
+
+    it('takes 20 lines of 300 characters, each on one line', async () => {
+      const to = (preferences) => rules({ preferences: RULES.preferences }, { preferences })
+      for (const list of [
+        Array(21).fill('x'),
+        ['x'.repeat(301)],
+        ['  '],
+        [''],
+        [7],
+        'one',
+        ['two\nlines of my own'],
+        ['By hand,\nover three lines'],
+      ])
+        assert.equal((await to(list)).status, 422, JSON.stringify(list).slice(0, 60))
+      assert.equal(api.writes.length, 0)
+      // As the cluster counts: 300 characters, each of them two in JavaScript.
+      assert.equal((await to(Array(20).fill('🌱'.repeat(300)))).status, 200)
+    })
+
+    it('lets nobody undo what somebody else set meanwhile', async () => {
+      // Two people, each another rule: both stay.
+      assert.equal((await rules({ license: 'MIT' }, { license: 'ISC' })).status, 200)
+      assert.equal((await rules({ layout: 'monorepo' }, { layout: 'multirepo' })).status, 200)
+      assert.deepEqual([spec().license, spec().layout], ['ISC', 'multirepo'])
+      // The same rule: the second hears of it, and none of theirs is written.
+      const late = await rules({ license: 'MIT', layout: 'multirepo' }, { license: 'GPL-3.0-only', layout: 'monorepo' })
+      assert.deepEqual([late.status, late.body.details], [409, { step: 'form' }])
+      assert.match(late.body.message, /Somebody changed the licence while this was open, so nothing was saved/)
+      assert.deepEqual([spec().license, spec().layout], ['ISC', 'multirepo'])
+    })
+
+    it('looks again when something is written in between', async () => {
+      // A status, which is no reason to refuse a person.
+      api.changeBeforeNextWrite('projects', NS)
+      assert.equal((await rules({ license: 'MIT' }, { license: 'ISC' })).status, 200)
+      assert.equal(spec().license, 'ISC')
+      // The same rule, a moment before the write.
+      api.changeBeforeNextWrite('projects', NS, (p) => ({ ...p, spec: { ...p.spec, license: 'Unlicense' } }))
+      const late = await rules({ license: 'ISC' }, { license: 'MIT' })
+      assert.equal(late.status, 409)
+      assert.equal(spec().license, 'Unlicense')
+    })
+
+    it('changes nothing of a project that is being removed, is gone or is another', async () => {
+      const change = () => rules({ license: 'MIT' }, { license: 'ISC' })
+      start({ annotations: { 'factory.thopus.io/removing': '2026-12-30T10:00:00Z' } })
+      const going = await change()
+      assert.equal(going.status, 409)
+      assert.match(going.body.message, /is being removed, so nothing was saved/)
+      start({ deletionTimestamp: '2026-12-30T10:00:00Z' })
+      assert.equal((await change()).status, 409)
+      start({ uid: 'u2' })
+      assert.match((await change()).body.message, /is another project by now/)
+      assert.equal(
+        (await send('POST', '/nowhere/house-rules', { uid: 'u', seen: { layout: null }, next: { layout: null } }))
+          .status,
+        404,
+      )
+      assert.equal(api.writes.length, 0)
+    })
+
+    it('is for who may change settings alone, from the page itself', async () => {
+      const body = { uid: 'u1', seen: { license: 'MIT' }, next: { license: 'ISC' } }
+      const out = await send('POST', `/${NS}/house-rules`, body, { 'x-thopus-session': '' })
+      assert.equal(out.status, 401)
+      assert.equal((await send('POST', `/${NS}/house-rules`, body, { origin: 'https://evil.example' })).status, 403)
+      assert.equal((await send('PATCH', `/${NS}/house-rules`, body)).status, 405)
+      api.grantSettings(ME, false)
+      const no = await send('POST', `/${NS}/house-rules`, body)
+      assert.deepEqual([no.status, no.body.details], [403, { step: 'entry' }])
+      assert.equal(spec().license, 'MIT')
+    })
+  })
+
   it('tries the setup again after a failure alone, with a new value each time', async () => {
     const again = (body = {}) => send('POST', `/${NS}/retry`, body)
     const started = (status, reason) =>
