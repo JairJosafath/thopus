@@ -40,6 +40,7 @@ rules:
   - benchmarks
   - testenvironments
   - alertsources
+  - scorers
   verbs: [get, list, watch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -400,6 +401,14 @@ rules:
   - {{ . | quote }}
   {{- end }}
   verbs: [patch]
+{{- if $.Values.agents.enabled }}
+# The list of model servers, by name: it holds addresses and prices, no key.
+# No create: the chart makes it.
+- apiGroups: [""]
+  resources: [configmaps]
+  resourceNames: [thopus-models]
+  verbs: [get, patch]
+{{- end }}
 {{- if $account }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1

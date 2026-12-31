@@ -8,6 +8,7 @@ import type {
   K8sObject,
   Problem,
   Project,
+  Scorer,
   Task,
   Unit,
 } from './src/k8s/types'
@@ -20,14 +21,15 @@ export interface UseLists {
   units?: Unit[]
   crews?: Crew[]
   benchmarks?: Benchmark[]
+  scorers?: Scorer[]
   tasks?: Task[]
 }
 
 /** One thing that names the entry. */
 export interface Use {
-  kind: 'Problem' | 'Unit' | 'Crew' | 'Benchmark' | 'Task'
+  kind: 'Problem' | 'Unit' | 'Crew' | 'Benchmark' | 'Scorer' | 'Task'
   /** Its kind in the product's words. */
-  what: 'app' | 'part' | 'crew' | 'comparison' | 'task'
+  what: 'app' | 'part' | 'crew' | 'comparison' | 'Scorer' | 'task'
   name: string
   title: string
   /** What an agent does there, such as "reviews". */

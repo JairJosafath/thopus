@@ -50,7 +50,7 @@ internal/sessionclient/            The Session client's logic: register, heartbe
 internal/chatbot/                  thopus-chat's logic: news to threads, posts and the updates digest; commands sent impersonating the person; its state ConfigMap
 internal/agentrunner/              The Task runner's logic: clone, run the agent, check, push, report; expert.go looks a question up with two sessions, and pages.go opens its sources (#810)
 internal/prover/                   Runs the commands of a proof: for hack/prove in a container, for thopus-agent in its sandbox as another user (#814)
-internal/modelproxy/               The model proxy's handler: drop the client's credential, add the Secret's, forward unbuffered
+internal/modelproxy/               The model proxy's handler: drop the client's credential, add the Secret's, forward unbuffered; the list of model servers, and which addresses they may have
 internal/oci/                      Images in OCI registries: push a layout archive as a stream, resolve a tag, copy by digest
 internal/oci/ocitest/              Test archives: the OCI layout tar of a two-platform index with an attestation
 internal/buildinfo/                What a build stamps into the binary: the release Version (-ldflags -X)

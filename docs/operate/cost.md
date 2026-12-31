@@ -112,6 +112,7 @@ does, for all apps at once.
 | `OverDailyBudget` | Wait until 00:00 UTC, or raise the app's budget |
 | `OverProjectDailyBudget` | The same, for the project's |
 | `OverBudget` | One attempt is at its limit: [raise it](../advanced/crew.md#limits) |
+| `ModelNotPriced` | Its model server [has no price](../advanced/agents.md#give-a-model-a-price): give it one, or take the budget away |
 | An app costs nothing, though agents work | Their model has no price |
 
 ## Next steps

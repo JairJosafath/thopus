@@ -104,6 +104,7 @@ export const NOT_RUNNING = new Set([
   'OverDailyBudget',
   'OverProjectDailyBudget',
   'FenceNotEnforced',
+  'ModelNotPriced',
   'WaitingForEnvironment',
   ...OUTSIDE_NOT_RUNNING,
 ])

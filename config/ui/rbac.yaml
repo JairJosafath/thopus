@@ -39,6 +39,7 @@ rules:
   - benchmarks
   - testenvironments
   - alertsources
+  - scorers
   verbs: [get, list, watch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -417,6 +418,11 @@ rules:
   resources: [secrets]
   resourceNames: [claude-credentials]
   verbs: [patch]
+# The list of model servers, by name: it holds addresses and prices, no key.
+- apiGroups: [""]
+  resources: [configmaps]
+  resourceNames: [thopus-models]
+  verbs: [get, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

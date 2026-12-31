@@ -88,24 +88,33 @@ func (p Prices) Estimate(model string, tokens TokenUsage) (int64, bool) {
 	if model == "" || !ok {
 		return 0, false
 	}
+	return price.cost(tokens), true
+}
+
+// cost is what tokens cost at p, in thousandths of a US dollar, rounded to the
+// nearest.
+func (p Price) cost(tokens TokenUsage) int64 {
 	// Dollars per million tokens is thousandths of a dollar per thousand.
-	milli := (float64(tokens.Input)*price.Input + float64(tokens.Output)*price.Output +
-		float64(tokens.CacheRead)*price.CacheRead + float64(tokens.CacheWrite)*price.CacheWrite) / 1000
-	return int64(math.Round(milli)), true
+	return int64(math.Round((float64(tokens.Input)*p.Input + float64(tokens.Output)*p.Output +
+		float64(tokens.CacheRead)*p.CacheRead + float64(tokens.CacheWrite)*p.CacheWrite) / 1000))
 }
 
 // Priced is s with a cost worked out from its tokens when its agent reported
-// tokens and the model it ran on has a price; the result says so
+// tokens and the model it ran on has a price, or else the model server that
+// answered it (server, nil for one without a price); the result says so
 // (RunResult.CostEstimated). The price wins over a cost the agent reported:
 // Claude Code reports one it made up for a model it doesn't know, a free one
 // too, which would count toward a budget (#601). Any other run is s as it
 // was: with no price a reported cost stands, and one that reported neither
 // stays a run without a cost.
-func (s RunState) Priced(p Prices) RunState {
+func (s RunState) Priced(p Prices, server *Price) RunState {
 	if !s.Started || s.Result == nil || s.Result.Tokens == nil {
 		return s
 	}
 	milli, ok := p.Estimate(s.Config.Model, *s.Result.Tokens)
+	if !ok && server != nil {
+		milli, ok = server.cost(*s.Result.Tokens), true
+	}
 	if !ok {
 		return s
 	}
@@ -113,4 +122,15 @@ func (s RunState) Priced(p Prices) RunState {
 	res.CostMilliUSD, res.CostReported, res.CostEstimated = milli, true, true
 	s.Result = &res
 	return s
+}
+
+// ReasonModelNotPriced is the reason of a Task that waits because a budget
+// limits its runs and the model server one of its agents calls has no price:
+// its runs would count as free, and the budget would stop nothing (#994).
+const ReasonModelNotPriced = "ModelNotPriced"
+
+// notPricedMessage is what a Task waiting for ReasonModelNotPriced says.
+func notPricedMessage(server string) string {
+	return fmt.Sprintf("The model server %s has no price that thopus can read, so a budget can't count what a run on it "+
+		"costs; give it a price in the list of model servers (0 when it costs nothing), or take the budget away", server)
 }

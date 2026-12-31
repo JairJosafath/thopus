@@ -85,9 +85,10 @@ func WaitsForDay(reason string) bool {
 
 // HoldingBudget is the one of an app's and its project's budget that says
 // whether a run of the app may start: the one that is spent. When both are, it
-// is the project's, since raising the app's would start nothing.
+// is the project's, since raising the app's would start nothing. An app with no
+// budget has its project's, spent or not.
 func HoldingBudget(app, project DailyBudget) DailyBudget {
-	if project.Spent() {
+	if project.Spent() || app.BudgetMilliUSD == 0 {
 		return project
 	}
 	return app
