@@ -35,6 +35,9 @@ type AgentAccessEnv struct {
 	// host's refusal, if any.
 	Push func(t *testing.T, as ports.Credentials, repo ports.Repository, base, branch string,
 		files scaffold.Tree) error
+	// Keep makes the host refuse to delete the agent's account user from now
+	// on. Only a host whose agents have accounts (ports.AgentAccounts) needs it.
+	Keep func(t *testing.T, user string)
 	// Cannot names the subtests the host can't run, with why; they are
 	// skipped.
 	Cannot map[string]string
@@ -45,7 +48,8 @@ type AgentAccessEnv struct {
 // a protected main, and is refused once the access is removed;
 // RevokeOldAgentTokens keeps the current credential; removing and revoking
 // are safe to repeat, and to call for a user that isn't there. A host whose
-// agents have accounts (ports.AgentAccounts) gives no two holders the same.
+// agents have accounts (ports.AgentAccounts) gives no two holders the same, and
+// ends the access of an account it can't delete all the same.
 func AgentAccess(t *testing.T, env AgentAccessEnv) {
 	t.Helper()
 	ctx, cancel := suiteContext()
@@ -56,6 +60,7 @@ func AgentAccess(t *testing.T, env AgentAccessEnv) {
 		{"is refused once removed", agentSuite.removed},
 		{"keeps the current credential when revoking old ones", agentSuite.revokesOld},
 		{"gives no two holders the same account", agentSuite.namesApart},
+		{"ends the access of an account that can't be deleted", agentSuite.kept},
 	})
 }
 
@@ -222,5 +227,61 @@ func (s agentSuite) namesApart(t *testing.T) {
 	if err != nil || user != creds[1].Username || !live {
 		t.Errorf("ClaimAgentAccount() of %s once %s is free = %q, %v, %v; want %q still, live", holders[1].Name, shared, user,
 			live, err, creds[1].Username)
+	}
+}
+
+// kept: an account the host won't delete is over all the same, stays known as
+// its holder's, and works again only with a new token.
+func (s agentSuite) kept(t *testing.T) {
+	h, access, repos, heads, user := s.seeded(t, contractRepo, otherRepo)
+	accounts, ok := access.(ports.AgentAccounts)
+	if !ok {
+		t.Skip("the host's agents have no accounts")
+	}
+	holder := ports.AgentHolder{Name: repos[0].Owner + "/a", Users: []string{user}}
+	claimed := func(current ports.Credentials, wantLive bool) {
+		t.Helper()
+		got, live, err := accounts.ClaimAgentAccount(s.ctx, repos[0], holder, current)
+		if err != nil || got != user || live != wantLive {
+			t.Fatalf("ClaimAgentAccount() = %q, live %v, %v; want %q, live %v", got, live, err, user, wantLive)
+		}
+	}
+	claimed(ports.Credentials{}, false)
+	s.mint(t, access, repos[1], user)
+	last := s.mint(t, access, repos[0], user)
+	claimed(last, true)
+	s.env.Keep(t, user)
+
+	first := last
+	for round := range 2 {
+		for i := range 2 { // the second finds the access ended
+			if err := access.RemoveAgentAccess(s.ctx, repos[0], user); err != nil {
+				t.Fatalf("RemoveAgentAccess() #%d of round %d = %v", i+1, round+1, err)
+			}
+		}
+		s.refused(t, h, last, repos[0], heads[0], "task/ended", "", "once its access was removed")
+		if there, err := accounts.HasAgentAccount(s.ctx, user); err != nil || !there {
+			t.Errorf("HasAgentAccount() = %v, %v; want it known still", there, err)
+		}
+		if got := must(accounts.FindAgentAccount(s.ctx, repos[0], holder))(t); got != user {
+			t.Errorf("FindAgentAccount() = %q, want %q still", got, user)
+		}
+		if err := access.RevokeOldAgentTokens(s.ctx, user); err != nil {
+			t.Errorf("RevokeOldAgentTokens() = %v", err)
+		}
+		// Claimed, it stays over until it is given access again.
+		claimed(last, false)
+		s.refused(t, h, last, repos[0], heads[0], "task/claimed", "", "with a token from before")
+
+		creds := s.mint(t, access, repos[0], user)
+		claimed(creds, true)
+		for _, before := range []ports.Credentials{first, last} {
+			s.refused(t, h, before, repos[0], heads[0], "task/before", "", "with a token from before")
+		}
+		s.refused(t, h, creds, repos[1], heads[1], "task/other", "", "which it wrote before its access was removed")
+		if round == 0 {
+			s.pushes(t, h, creds, repos[0], heads[0])
+		}
+		last = creds
 	}
 }

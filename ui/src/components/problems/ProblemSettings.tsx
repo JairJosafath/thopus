@@ -1,7 +1,7 @@
-// A Problem's settings on its page: autopilot, parallel, the daily budget and the apps whose
+// A Problem's settings on its page: autopilot, parallel, the daily budget, what an attempt may cost and the apps whose
 // releases are published to GitHub, each with whether it takes requests from
 // the repository's issues. With actions on each is a write the UI
-// server allows (spec.autopilot, spec.parallel, spec.dailyBudgetUSD, spec.releases); off, or with
+// server allows (spec.autopilot, spec.parallel, spec.dailyBudgetUSD, spec.crewDefaults.taskBudgetUSD, spec.releases); off, or with
 // nobody signed in with OIDC, the page shows them and says why it can't
 // change them. The CRD judges each value; a refusal shows the API's message.
 
@@ -14,6 +14,7 @@ import { SessionContext } from '../../lib/hooks'
 import { todaySpend } from '../../model/dailyBudget'
 import { AUTOPILOT_MODES, DEFAULT_AUTOPILOT_HINT } from '../../model/problem'
 import { REQUEST_MODES, entryWithRequests, requestsSummary, splitNames, withRequests } from '../../model/requests'
+import { AttemptCost } from '../crews/AttemptCost'
 import { CantAct, OwnRisk } from '../WhoActs'
 import { FormError } from './PromptForm'
 import { writeError, type WriteError } from './errors'
@@ -57,6 +58,7 @@ export function ProblemSettings({
 
   const act = can === 'act'
   const busy = sending !== undefined
+  const perAttempt = problem.spec.crewDefaults?.taskBudgetUSD
   return (
     <section className="panel problem-settings" aria-label={app ? `Settings of ${app}` : `Settings of problem ${name}`}>
       <h2 className="panel-title small-title">Settings</h2>
@@ -73,6 +75,22 @@ export function ProblemSettings({
       <Autopilot problem={problem} act={act} busy={busy} save={save} sending={sending} />
       <Parallel problem={problem} act={act} busy={busy} save={save} />
       <DailyBudget problem={problem} act={act} busy={busy} save={save} />
+      <AttemptCost
+        says={
+          <>
+            {perAttempt ? <strong>${perAttempt}</strong> : 'no limit yet'}, for each of its crews that has none of its
+            own
+          </>
+        }
+        current={perAttempt}
+        act={act}
+        off={
+          perAttempt
+            ? { words: 'Remove limit', title: 'Its agents work with no limit per attempt, from now on' }
+            : undefined
+        }
+        save={(usd) => writer.setTaskBudget(namespace, name, usd)}
+      />
       <Releases problem={problem} act={act} busy={busy} save={save} sending={sending} />
       {error ? <FormError error={error} /> : null}
     </section>

@@ -6,15 +6,7 @@
 
 import { sha256 } from '../lib/sha256'
 import { LABEL_PROBLEM } from '../k8s/crews'
-import {
-  findCondition,
-  LABEL_CREW,
-  type ApprovalRule,
-  type Crew,
-  type Problem,
-  type Task,
-  type Unit,
-} from '../k8s/types'
+import { findCondition, type ApprovalRule, type Crew, type Problem, type Task, type Unit } from '../k8s/types'
 import { coversPaths, matchesPath } from './approvalRules'
 
 /** A text as Go's %q writes it, or undefined for one with a character that Go escapes in a way of its own. */
@@ -78,27 +70,17 @@ export function followsApp(crew: Crew): 'follows' | 'own' | 'unknown' {
   return key === last ? 'follows' : 'own'
 }
 
-/** The crews of an app's parts: those it made, which may follow its rules, and those with rules of their own. */
+/** The crews of an app's parts: by whether the app's rules hold for them or their own do. */
 export function crewsOf(problem: Problem, units: Unit[], crews: Crew[]): Record<'follows' | 'own' | 'unknown', Crew[]> {
   const parts = units.filter((u) => u.spec.problemRef?.name === problem.metadata.name).map((u) => u.metadata.name)
   const out = { follows: [] as Crew[], own: [] as Crew[], unknown: [] as Crew[] }
   for (const crew of crews) {
     if (crew.metadata.labels?.[LABEL_PROBLEM] === problem.metadata.name) out[followsApp(crew)].push(crew)
-    // One a person wrote for a part of it never gets the app's.
-    else if (parts.includes(crew.spec.unitRef.name)) out.own.push(crew)
+    // One a person wrote for a part of it: the app's hold for it while it has none, and are never written on it.
+    else if (parts.includes(crew.spec.unitRef.name)) out[crew.spec.approval?.length ? 'own' : 'follows'].push(crew)
   }
   return out
 }
-
-/** The changes of a crew that wait for a person, and that nobody approved yet. */
-export const waitingOf = (crew: Crew, tasks: Task[]) =>
-  tasks.filter(
-    (t) =>
-      t.status?.phase === 'AwaitingApproval' &&
-      t.spec.kind !== 'Spec' &&
-      !t.status.approval?.approvedBy &&
-      t.metadata.labels?.[LABEL_CREW] === crew.metadata.name,
-  )
 
 export type Outcome = 'merges' | 'waits' | 'maybe'
 
@@ -109,23 +91,6 @@ export interface Outlook {
   maybe: Task[]
   /** The changes that wait couldn't be read, and the new rules let some merge that the old ones hold. */
   unread: boolean
-}
-
-/** What `next` in place of an app's rules `was` does to the changes of its crews that wait. */
-export function appOutlook(
-  was: ApprovalRule[],
-  next: ApprovalRule[],
-  crews: Record<'follows' | 'unknown', Crew[]>,
-  tasks: Task[] | undefined,
-): Outlook {
-  const out: Outlook = { merges: [], maybe: [], unread: !tasks && !holdsAll(was, next) }
-  for (const crew of crews.follows)
-    for (const task of waitingOf(crew, tasks ?? [])) {
-      const outcome = outcomeOf(task, crew.spec.approval ?? [], next)
-      if (outcome !== 'waits') out[outcome].push(task)
-    }
-  for (const crew of crews.unknown) out.maybe.push(...waitingOf(crew, tasks ?? []))
-  return out
 }
 
 const person = (rule: ApprovalRule) => rule.require === 'Person'

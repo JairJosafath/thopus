@@ -37,8 +37,11 @@ type AgentAccess interface {
 	// a fresh token for it.
 	EnsureAgentAccess(ctx context.Context, repo Repository, user string) (Credentials, error)
 	// RemoveAgentAccess takes away what EnsureAgentAccess gave user on repo: a
-	// host where user is a bot account deletes it, and its tokens with it. A
-	// user already gone is no error.
+	// host where user is a bot account deletes it, and its tokens with it. One
+	// that the host won't delete loses both all the same and is locked, stays
+	// the operator's (AgentAccounts), and works again after EnsureAgentAccess,
+	// with its new token alone. A call that failed can be done again. A user
+	// already gone is no error.
 	RemoveAgentAccess(ctx context.Context, repo Repository, user string) error
 	// RevokeOldAgentTokens revokes the tokens EnsureAgentAccess made for user
 	// before an upgrade changed their scopes, and keeps the current one. A user

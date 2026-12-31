@@ -8,6 +8,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CrewWriter } from '../../k8s/crews'
+import { LIVE_SETTINGS } from '../../k8s/settings'
 import type { Agent, Unit, Crew, Task, TaskTransition } from '../../k8s/types'
 import { agentRole } from '../../model/factory'
 import { taskNextStep } from '../../model/lifecycle'
@@ -130,7 +131,19 @@ describe('the outside mark on an Agent (#312)', () => {
 describe('the Crew’s outside spot (#312)', () => {
   const render = (c: Crew, units: Unit[] = []) =>
     renderToStaticMarkup(
-      createElement(CrewPage, { crew: c, agents, tasks: [], units, standards: [], problems: [], writer }),
+      createElement(CrewPage, {
+        crew: c,
+        agents,
+        tasks: [],
+        units,
+        standards: [],
+        problems: [],
+        project: undefined,
+        changes: [],
+        crews: [],
+        writer,
+        settings: LIVE_SETTINGS,
+      }),
     )
 
   it('marks the spot, says the OutsideAgents condition’s words and what each loss is', () => {
@@ -185,8 +198,8 @@ describe('the Crew’s outside spot (#312)', () => {
       'implementer for kind/docs',
     ])
     const t = text(render(wide))
-    expect(t).toContain('Writes specs Ada’s laptop outside')
-    expect(t).toContain('Triages Ada’s laptop outside')
+    expect(t).toContain('Writes a plan first Ada’s laptop outside')
+    expect(t).toContain('Sorts new issues Ada’s laptop outside')
   })
 })
 

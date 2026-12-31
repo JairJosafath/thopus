@@ -337,6 +337,8 @@ var _ = Describe("Task", func() {
 		ns := newProjectNamespace()
 		crew := newCrew(ns)
 		crew.Spec.TagReleases = true
+		// Who judges the Task made by hand below; by another its change waits for a person.
+		crew.Spec.Reviewer.Name = newTask(ns, "add-crop", "").Spec.AgentRef.Name
 		mustCreate(crew)
 		_, merge := mergedWithEdit(ns, "")
 		Expect(merge.Message).NotTo(ContainSubstring(model.SkipCI), "the tag's push must run the release")

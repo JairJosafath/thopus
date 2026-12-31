@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   LiveCrewWriter,
   RERUN_RELEASE,
   RUN_SCHEDULE,
   addSchedulePatch,
+  choicesPatch,
   releasePatch,
   releaseSettings,
+  setChoicesOfAll,
   settledEdits,
   sourceTagPrefix,
   takenSchedule,
@@ -312,5 +314,66 @@ describe('takenSchedule', () => {
   it('copies only a schedule’s four fields', () => {
     const more = { ...proposal, since: '2026-11-09T05:00:00Z' }
     expect(Object.keys(takenSchedule(more, 'UTC')).sort()).toEqual(['cron', 'goal', 'name', 'timeZone'])
+  })
+})
+
+// #994: who helps a crew and who takes which label.
+describe('who helps a Crew, as a patch', () => {
+  const ada = { name: 'ada' }
+  const helped: Crew = {
+    ...base,
+    spec: { ...base.spec, specWriter: ada, specApproval: 'Reviewer', routes: [{ label: 'x', reviewer: ada }] },
+  }
+
+  it('tests what the page read of only what changes, then sets and takes away', () => {
+    expect(choicesPatch(helped.spec, { triager: ada, routes: null, specWriter: ada })).toEqual([
+      { op: 'test', path: '/spec/triager', value: null },
+      { op: 'test', path: '/spec/routes', value: [{ label: 'x', reviewer: ada }] },
+      { op: 'add', path: '/spec/triager', value: ada },
+      { op: 'remove', path: '/spec/routes' },
+    ])
+  })
+
+  it('takes who approves a plan away with the agent that writes it, as the CRD asks', () => {
+    expect(choicesPatch(helped.spec, { specWriter: null }).map((o) => `${o.op} ${o.path}`)).toEqual([
+      'test /spec/specWriter',
+      'test /spec/specApproval',
+      'remove /spec/specWriter',
+      'remove /spec/specApproval',
+    ])
+    expect(choicesPatch(base.spec, { specApproval: 'Reviewer' })).toEqual([])
+  })
+
+  it('takes an empty table for none', () => {
+    expect(choicesPatch({ routes: [] }, { routes: null })).toEqual([])
+  })
+
+  const crews = ['a', 'b', 'c'].map((name) => ({ ...base, metadata: { name, namespace: 'webshop' } }))
+  const answering = (answer: (url: string) => Response) => {
+    const fetchImpl = vi.fn(async (url: RequestInfo | URL) => answer(String(url)))
+    return {
+      writer: new LiveCrewWriter('k8s', fetchImpl),
+      urls: () => fetchImpl.mock.calls.map(([url]) => String(url)),
+    }
+  }
+  const no = (status: number) => new Response(JSON.stringify({ message: 'no' }), { status })
+
+  it('tries several first, and writes none when one would be refused', async () => {
+    const { writer, urls } = answering((url) => (url.includes('/crews/b') ? no(422) : new Response('{}')))
+    const { failed, tried } = await setChoicesOfAll(writer, crews, { triager: ada })
+    expect([failed.map((f) => f.name), tried]).toEqual([['b'], true])
+    expect(urls()).toHaveLength(3)
+    expect(urls().every((u) => u.endsWith('?dryRun=All'))).toBe(true)
+  })
+
+  it('writes the rest when one fails after the try, and leaves out a crew that has it already', async () => {
+    const { writer, urls } = answering((url) =>
+      url.includes('/crews/b') && !url.includes('dryRun') ? no(409) : new Response('{}'),
+    )
+    const has = { ...base, metadata: { name: 'd', namespace: 'webshop' }, spec: { ...base.spec, triager: ada } }
+    const { failed, tried } = await setChoicesOfAll(writer, [...crews, has], { triager: ada })
+    expect([failed.map((f) => [f.name, f.stale]), tried]).toEqual([[['b', true]], false])
+    expect(urls()).toHaveLength(6)
+    expect(urls().some((u) => u.includes('/crews/d'))).toBe(false)
   })
 })

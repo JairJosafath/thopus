@@ -1,0 +1,280 @@
+$ thopus-agent context -h
+thopus-agent context asks a Problem's context a question.
+
+  thopus-agent context [-in FOLDER] [-units UNIT,...] COMMAND
+
+FOLDER holds the context's .md files (default: context). -units are the Units
+of the Problem, and shop>api is the Unit shop that uses api; without it,
+whatever the files name as a Unit is one. A NAME is
+a file's name without .md, a Unit, a link such as sell/changes/loaf, or part of
+a name.
+
+  check                          say what is wrong with the files, or that nothing is
+  about                          how much there is, the scopes and the version
+  words                          every core, link, key and gap a file may name
+  list [-class C] [-kind K] [-scope S] [-standing S] [WORD...]
+                                 what matches; C is box, link or pin, K a core or a link's word
+  find WORD...                   the same as list WORD...
+  get NAME                       one item, its links, rules, facts and questions
+  breaks [-depth N] NAME         what a change to it may break, and what to look at again
+  rests [-depth N] NAME          what it depends on; both go 3 links far, and 0 is any distance
+  slice [-budget BYTES] NAME     what the builder of one Unit needs, and what was left out
+  tasks                          a way to cut the work into small tasks, in the order it needs, and
+                                 what no task is about: of the context as plan/ leaves it, and its issues
+  task UNIT NAME...              what an issue of UNIT with about: [NAME, ...] tells its builder
+  gaps [-all]                    what is missing; -all also what is asked or from outside
+  seen [-from FOLDER]            which links a check saw work, which fail now and which nobody saw yet,
+                                 from what the operator wrote in FOLDER (default: seen, beside the context)
+  choices                        how it is built: what was chosen, over what, and what each choice rests on
+  route [-aws] [-people N] TYPE  where a Unit of this type, such as service, best runs, by what the
+                                 questions with tells: say; -aws when the project ships to an AWS account,
+                                 N how many people at once the cluster is good for (problem.md says both)
+  draw [-easy] [-svg] [-aws-icons FOLDER] [NAME]
+                                 a diagram as text, or as a picture; without NAME, which there are
+  compare OLDER                  what is different from the context in another folder
+  plan [-changes FILE] [-files FOLDER]
+                                 what a round's changes to it would do, and why they can't be made:
+                                 the lines, the gaps and what else they reach. FILE is by default
+                                 plan/changes.yaml and FOLDER, of new and rewritten files, plan/context
+
+What is wrong in one file doesn't stop the rest: the answer then leaves it out,
+and a line on standard error says so. It exits 0 with an answer, 2 when the
+question is wrong, and check exits 1 when the context is.
+--- standard error
+--- exit 0
+$ thopus-agent context -deep
+--- standard error
+flag provided but not defined: -deep; thopus-agent context -h shows its flags
+--- exit 2
+$ thopus-agent context check
+Nothing is wrong with its form. What is missing: thopus-agent context gaps
+--- standard error
+--- exit 0
+$ thopus-agent context check it
+--- standard error
+check takes no "it"
+--- exit 2
+$ thopus-agent context -units till,bank gaps
+gap: bank: This part performs nothing [work]
+gap: sell-loaf: Nothing starts this [trigger]
+gap: sold: No way to tell when this goal is reached [measure]
+--- standard error
+--- exit 0
+$ thopus-agent context -in broken check
+--- standard error
+broken:
+baker.md:2: "acter" is no core (did you mean "actor"?); use one of: goal, actor, action, thing, rule, fact, question, example, or leave core out for a free note
+--- exit 1
+$ thopus-agent context -in broken gaps
+gap: sold: Nothing we do serves this goal [served]
+gap: sold: No way to tell when this goal is reached [measure]
+gap: sold: Nobody wants this goal [wanted]
+--- standard error
+1 things are wrong in broken and left out here: thopus-agent context check
+--- exit 0
+$ thopus-agent context -in none about
+--- standard error
+stat none: no such file or directory
+--- exit 2
+$ thopus-agent context slyce
+--- standard error
+"slyce" is no command; use one of: about, breaks, check, choices, compare, draw, find, gaps, get, list, plan, rests, route, seen, slice, task, tasks, words
+--- exit 2
+$ thopus-agent context about
+5 boxes, 5 links, 0 rules, facts, questions and examples
+scopes: shop
+version 267cd55588d9
+--- standard error
+--- exit 0
+$ thopus-agent context list -core goal
+--- standard error
+list: flag provided but not defined: -core; thopus-agent context -h shows its flags
+--- exit 2
+$ thopus-agent context find bread
+sold [goal, assumed]; kind: Goal; text: Sell bread.
+--- standard error
+--- exit 0
+$ thopus-agent context get
+--- standard error
+get what? Give an id or a name
+--- exit 2
+$ thopus-agent context get sell-loaf
+sell-loaf [action, shop, assumed]; kind: Step
+sell-loaf/performed by/till sell-loaf performed by till [assumed]
+sell-loaf/serves/sold sell-loaf serves sold [assumed]
+sell-loaf/changes/loaf sell-loaf changes loaf [assumed]; only when: the till is open
+--- standard error
+--- exit 0
+$ thopus-agent context get lofa
+--- standard error
+nothing is called "lofa"; find <word> searches
+--- exit 2
+$ thopus-agent context breaks -deep loaf
+--- standard error
+breaks: flag provided but not defined: -deep; thopus-agent context -h shows its flags
+--- exit 2
+$ thopus-agent context breaks sell-loaf
+1 may break: sold, as sell-loaf serves sold (sell-loaf/serves/sold)
+1 may break: loaf, as sell-loaf changes loaf (sell-loaf/changes/loaf); this way only when "the till is open"
+1 look at it again: till, as sell-loaf performed by till (sell-loaf/performed by/till)
+2 may break: till, as loaf kept by till (loaf/kept by/till); this way only when "the till is open"
+--- standard error
+--- exit 0
+$ thopus-agent context rests -depth -1 loaf
+--- standard error
+-depth -1: give a number of links, or 0 for all
+--- exit 2
+$ thopus-agent context slice till
+What till needs, from version 267cd55588d9
+Left out: nothing
+Not connected to it: 1 boxes
+Boxes:
+till [unit]
+loaf [thing, assumed]; kind: Thing
+sell-loaf [action, shop, assumed]; kind: Step
+sold [goal, assumed]; kind: Goal; text: Sell bread.
+Links:
+loaf/kept by/till loaf kept by till [assumed]
+sell-loaf/performed by/till sell-loaf performed by till [assumed]
+sell-loaf/changes/loaf sell-loaf changes loaf [assumed]; only when: the till is open
+sell-loaf/serves/sold sell-loaf serves sold [assumed]
+--- standard error
+--- exit 0
+$ thopus-agent context gaps -all
+gap: sell-loaf: Nothing starts this [trigger]
+gap: sold: No way to tell when this goal is reached [measure]
+--- standard error
+--- exit 0
+$ thopus-agent context seen
+Planned, and never seen working:
+  loaf/kept by/till
+  sell-loaf/performed by/till
+Seen working:
+  sell-loaf/changes/loaf: worked in ci/till at 2026-06-01T10:00:00Z, commit 5f0c2a9b
+--- standard error
+--- exit 0
+$ thopus-agent context seen -from broken
+Planned, and never seen working:
+  loaf/kept by/till
+  sell-loaf/performed by/till
+  sell-loaf/changes/loaf
+--- standard error
+--- exit 0
+$ thopus-agent context choices
+It has no choices.
+--- standard error
+--- exit 0
+$ thopus-agent context route -people 0 service
+--- standard error
+route: -people is 1 or more
+--- exit 2
+$ thopus-agent context route -aws service
+kubernetes: one cluster is enough for it, and costs nothing more
+--- standard error
+--- exit 0
+$ thopus-agent context draw
+context: System Context diagram for  (not drawn, 4 missing)
+containers: Container diagram for  (not drawn, 5 missing)
+data: Entity-relationship diagram for  (not drawn, 1 missing)
+register: Record of processing activities (not drawn, 3 missing)
+kubernetes:  in Kubernetes (not drawn, 3 missing)
+--- standard error
+--- exit 0
+$ thopus-agent context draw data
+Entity-relationship diagram for 
+Drawn from the ontology at 267cd55588d9.
+
+Loaf
+
+Relations
+
+Not drawn, as the ontology doesn't say:
+- primary-key: Loaf: nothing says what tells one record from another
+--- standard error
+--- exit 0
+$ thopus-agent context draw -svg data
+--- standard error
+data: the ontology doesn't say enough for this diagram:
+- primary-key: Loaf: nothing says what tells one record from another
+
+--- exit 2
+$ thopus-agent context draw -aws-icons none data
+--- standard error
+the AWS icons: stat .: no such file or directory
+--- exit 2
+$ thopus-agent context compare
+--- standard error
+compare needs one folder: that of the older context
+--- exit 2
+$ thopus-agent context compare broken
+added box till till
+changed box baker baker: kind "note" > "actor"
+added link baker/wants/sold baker wants sold
+added box loaf loaf
+added link loaf/kept by/till loaf kept by till
+added box sell-loaf sell-loaf
+added link sell-loaf/performed by/till sell-loaf performed by till
+added link sell-loaf/serves/sold sell-loaf serves sold
+added link sell-loaf/changes/loaf sell-loaf changes loaf
+--- standard error
+1 things are wrong in broken and left out here: thopus-agent context check
+--- exit 0
+$ thopus-agent context plan
+Files:
+  context/bake.md, new
+  + ---
+  + kind: Step
+  + core: action
+  + name: bake
+  + trigger: dawn
+  + links: [{to: oven, as: performed by}, {to: loaf, as: changes}]
+  + ---
+  context/sell-loaf.md, changed
+  + trigger: a customer asks
+Meaning:
+  added box bake bake
+  added link bake/performed by/oven bake performed by oven
+  added link bake/changes/loaf bake changes loaf
+  changed box sell-loaf sell-loaf: trigger "" > "a customer asks"
+New gaps:
+  gap: loaf: oven changes data kept by till, with no link between them [crossing oven]
+  gap: bake: Serves no goal, and leads to nothing that does [purpose]
+Closed gaps:
+  gap: oven: This part performs nothing [work]
+  gap: sell-loaf: Nothing starts this [trigger]
+Reaches:
+  1 may break: loaf, as bake changes loaf (bake/changes/loaf)
+  1 look at it again: oven, as bake performed by oven (bake/performed by/oven)
+  2 may break: till, as loaf kept by till (loaf/kept by/till)
+  1 may break: sold, as sell-loaf serves sold (sell-loaf/serves/sold)
+--- standard error
+--- exit 0
+$ thopus-agent context plan loaf
+--- standard error
+plan takes no "loaf"
+--- exit 2
+$ thopus-agent context plan -changes none.yaml -files none
+--- standard error
+there is nothing to plan: neither none.yaml nor none is there
+--- exit 2
+$ thopus-agent context tasks
+One way to cut the work. Join, split and name them as one sitting of work each.
+1. oven, about: [bake]
+2. till, about: [sell-loaf, loaf]
+No issue in plan/issues is about: sell-loaf
+--- standard error
+--- exit 0
+$ thopus-agent context task oven bake
+## Assume this
+
+- What `oven` and `till` send each other is written nowhere. Look at what `till` has now, and say in the pull request what you assumed.
+
+Where two lines here don't fit, the rules count first, then the acceptance criteria. Where something is left open, choose the least that keeps both, and say in the pull request what you chose.
+
+Cut from `bake`, in `context/`.
+--- standard error
+--- exit 0
+$ thopus-agent context task oven
+--- standard error
+task needs a Unit and what the issue is about, such as task api take-order
+--- exit 2

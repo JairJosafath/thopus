@@ -29,6 +29,7 @@ Deployed  WaitingForApproval  v0.2.0 waits for a person's approval to ship to pr
 | Crew | [Crew](#crew), [its releases](#releases-of-a-crew) |
 | Task | [Under way](#a-task-under-way), [ended](#a-task-that-ended) |
 | GitProvider, DeployTarget, AlertSource, Chat | [Connections](#connections) |
+| Agent | [An AI of your own](#an-ai-of-your-own) |
 | TestEnvironment | [TestEnvironment](#testenvironment) |
 | Project, Benchmark, Scorer | [The rest](#project-benchmark-and-scorer) |
 
@@ -406,6 +407,21 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `Invited` | Chat `Invited` True. All people are in the rooms. |
 | `InviteRefused` | Chat `Invited` False. The message names who isn't, and why. |
 | `NotChecked` | Chat `Invited` Unknown. Not Ready, so nobody invited. |
+
+## An AI of your own
+
+`Connected` of an [outside agent](../guides/external-agents.md). thopus can't see whether the AI runs.
+
+| Reason | Meaning and fix |
+| --- | --- |
+| `Connected` | True. Its account works, or gave a sign. |
+| `WaitingForCode` | False. The account is made. Use the code on your machine, within its hour. |
+| `CodeExpired` | False. The code is over, or was replaced or never there. Connect again, with a new code. |
+| `CodeRefused` | False. The Secret isn't a one-time code's: type `Opaque`, the key `code` alone, 32 characters or more. It is left alone. |
+| `WaitingForSign` | False. thopus didn't make this account, and it hasn't taken work yet. |
+| `AccountRefused` | False. The account is somebody else's, or was used for something else. Connect again, with a new code and another name. |
+| `HostNotReached` | False. The Git host gave no answer, or an error. Waits. |
+| `Stopped` | False. Somebody stopped it. Its delegate may connect it again, with a new code. |
 
 ## TestEnvironment
 

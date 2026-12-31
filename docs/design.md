@@ -1006,7 +1006,16 @@ Problem's planner. A person who signs in to that Gitea keeps their account, what
   gets the note at that Unit's next run, with its token as it is. Where two worked as one, the first to run
   keeps the account; the other gets its own, and the shared one loses its right to the other's repository. The
   operator tries a Unit's token before each run and mints another when Gitea no longer takes it.
-- *The account of a person's own AI* (#962, *planned*: nothing makes one yet) is another kind, and neither is ever used as
+- *Ending an agent's access* deletes its account. One that Gitea doesn't delete, as something there still
+  belongs to it, loses its tokens and its repositories and is locked, so its access ends all the same, also when
+  a call breaks off and is done again. The account's description says that the operator ended it, by which it tells
+  its own lock from an administrator's, which it leaves. The account stays its holder's: given access again, it is
+  opened with a new token, once nothing it had is left.
+- *An agent makes no repository, fork or organization.* It works in the repository it is given, inside the cluster
+  and outside, so its account may make none, one of an earlier release from its next run on. The chart's Gitea counts
+  a fork as a repository (`ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT` is `false`). People's accounts have no limit, so they
+  fork as before. A Gitea that the user runs has its own setting, and the rule above needs none.
+- *The account of a person's own AI* (#962) is another kind, and neither is ever used as
   the other. Its `login_name` is a mark that holds the Agent's `uid`,
   and no name can be one. The operator finds it by that mark alone.
 - *Only Gitea has this question*: a GitLab project access token and a GitHub App's token belong to
@@ -1458,8 +1467,20 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   files need, `Person` over `Reviewer` over `None`, so a rule can only
   loosen the files it names. A pull request with more files than the Git
   host lists never gets `None`.
-  The Task asks the rules once its round's checks passed, and again when the
-  Crew's rules change, and keeps the answer in `status.approval` with the
+  The rules hold for every change to a Unit, however its Task came
+  ([plans/done/rules-hold-for-every-change.md](plans/done/rules-hold-for-every-change.md)).
+  A Task its Unit's Crew started has that Crew's rules, and a Crew with none
+  of its own has its app's (`Problem.spec.crewDefaults.approval`). A Task a
+  person started, or one whose Crew is gone or is another Unit's, has the
+  rules of the Unit's Crew, and the app's where the Unit has no Crew. Such a
+  Task names its own reviewer, so it needs `Person` in place of `Reviewer`
+  when that isn't the Crew's reviewer, or the Crew's verifier doesn't verify
+  it; and always when the Unit has several Crews whose rules differ. A rule
+  that says `None` still merges it on CI. The cost cap and the pause stay
+  those of the Crew that started the Task: they limit what a Crew does by
+  itself.
+  The Task asks the rules once its round's checks passed, and again when they
+  change, and keeps the answer in `status.approval` with the
   rule and the file that decided. `None` merges then, with no reviewer and
   no verifier run and no approval posted. `Person` comes last: once the
   reviewer and any verifier approved, their approvals go on the pull
@@ -1477,14 +1498,15 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   and calls it high-risk (`"risk": "high"` with a reason, in its verdict), the
   change needs `Person` for that reason (`status.approval.raisedByReviewer`),
   for this head only, and through a verification. A change a rule holds
-  keeps its rule, one that needs `None` has no reviewer, and a Crew without
-  rules has no person in its loop whatever its reviewer says. Rules that no
+  keeps its rule, one that needs `None` has no reviewer, and a Unit without
+  rules has no person in its Crew's loop whatever the reviewer says. Rules that no
   longer ask for a person let a waiting Task merge. `status.approval.approvedBy` records who
   approved, and the issue's closing comment says who let the change in: the
   person, or no agent's review, with the rule. The rules are for Implement
   Tasks: a spec has `specApproval`, a Standard change always has its lasting
-  review run, and a Crew without rules reviews and merges everything, as
-  before them.
+  review run, and a Unit without rules, its app included, has its Crew review
+  and merge everything, as before them. A Crew's `specApproval` counts for the
+  specs it started for its own Unit; any other waits for a person.
   A label that asks for a person holds: a `Person` rule's label goes on
   holding a change once it was seen on the issue. The Task reads the labels
   on every pass, an issue event's included, and keeps those that hold in its
@@ -2285,11 +2307,14 @@ deleting it deletes them.
   that still is what the Problem last wrote (recorded in the annotation
   `factory.thopus.io/problem-crew-defaults`), gets the Problem's value; any other is
   the Crew's own, stays whatever the Problem says, and is recorded no more.
-  Clearing a field on the Crew gives it the Problem's again; a Crew that wants
+  Clearing a field on the Crew gives it the Problem's again, and until that is
+  written its Tasks go by the Problem's: no change merges in between (#994). A
+  Crew that wants
   no rules under an app that has some says so with the one rule
   `require: Reviewer`. Removing a default takes it off the Crews that follow
   it. A Problem without defaults writes neither field, and a Crew the Problem
-  didn't make is never touched. The planner can't set them, and only a person
+  didn't make is never written to; one without rules of its own still has the
+  Problem's, as the Task reads them there. The planner can't set them, and only a person
   with the settings grant changes the rules, here or on a Crew (#994).
 - **Releases when the plan says so** (`plan/releases.yaml`, or `spec.releases`
   naming a Unit with a GitHub repository and token Secret), on the
@@ -3353,10 +3378,13 @@ Advanced, with a sentence that says it is at the reader's own risk.
 - **Approval rules are a setting, not daily work** (#994). Policy `approval-rules-by-settings`
   lets `crewDefaults.approval` of a Problem, and `approval` and `specApproval` of a Crew, be set,
   changed or taken away, at create too, only by who may `use` `settings.ui.thopus.io` in the namespace or
-  can `get` its Secrets. The same holds for what would loosen a rule without touching it: the
-  label and annotation by which a Crew follows its Problem's rules, the label by which a Task finds its Crew,
-  and the ownerReferences of a Problem and a Crew. No ServiceAccount is excepted; the operator has `use`, to
-  copy a Problem's rules to its Crews.
+  can `get` its Secrets. The same holds for who judges: `reviewer`, `verifier` and `triager` of a Crew and its
+  routes, those routes' labels and order, a new Crew, and `agents.reviewer` of a Problem that exists. And for what
+  would loosen a rule without touching it: the label and annotation by which a Crew follows its Problem's rules,
+  the label by which a Task finds its Crew, a new Task's `allowedProtectedPaths`, and the ownerReferences of a
+  Problem, a Unit and a Crew. Who writes the code, how much at once, budgets and pauses stay daily work, and so
+  does making an app or starting a Task. No ServiceAccount is excepted; the operator has `use`, to copy a
+  Problem's rules to its Crews and to make them and their Tasks.
 - **A credential is written and never read.** In a project's namespace the
   person may only create a Secret, never read or change one, and a policy refuses a new
   address for a stored credential unless the same write brings a new one. The Secret is
@@ -3509,13 +3537,17 @@ field, and by RBAC for anything else:
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
 | Problem | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account: `spec.templateAnswer`, whole, its `digest` and its `answer`, Yes or No, and nothing else. The server reads the Problem first and refuses as a `409` a digest that isn't `status.draft`'s, or a draft that takes no answer now (it takes one while `Waiting` or `Declined`). It needs the `patch` on `problems` that the actions already have (#935) |
 | Problem | `PATCH`, JSON patch | **Only as a person signed in**, with OIDC or the built-in account: the whole `spec.crewDefaults.approval`, after a `test` of the list as the page read it. The server asks the API server as that person whether they may `use` `settings` of `ui.thopus.io` and `patch` the Problem, and refuses who may not in words; the policy `approval-rules-by-settings` decides again. It refuses a list that isn't the stored one any more as a `409`, writes after a `test` of the `generation` it just read, and looks again when another field moved that. An empty list takes the field away (#994) |
+| Problem | `PATCH`, merge patch | `spec.crewDefaults.taskBudgetUSD`, a whole number, or null to take it away, and nothing else (#994) |
+| Crew | `PATCH`, JSON patch | **Only as a person signed in**, as the Problem's rules above and by the same two questions, about the Crew: the whole `spec.approval`, after a `test` of the list as the page read it. An empty list takes the field away, and the Crew follows its Problem's again (#994) |
+| Crew | `PATCH`, JSON patch | **Only as a person signed in** who may change the project's settings, as which agents work is one: `spec.triager`, `spec.specWriter`, `spec.specApproval`, `spec.verifier` and `spec.routes`, whole, one or more in one write: first a `test` of each as the page read it, null for none, then an `add` or a `remove` of each. An Agent goes by its name alone, a route has a label and at least one Agent. A stale page is refused as a `409`, as above. With `?dryRun=All` the API server only judges it, for a choice made for all of an app's Crews (#994) |
+| Crew | `PATCH`, merge patch | `spec.taskBudgetUSD`, a whole number, or null to take it away, and nothing else (#994) |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/run-schedule` |
 | Crew | `PATCH`, JSON patch | one schedule appended to `spec.schedules`, a Standard's proposal taken; none set, changed or removed |
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
-| Unit | `PATCH`, JSON patch | the whole `spec.deploy`, after a `test` of `metadata.generation` as the page read it: at most five entries, each only a `target` and an `after`. The server reads the Unit, refuses a generation that moved as a `409`, and puts back each entry's stored `version` and `approved`, so this write approves and pins nothing; one that carries either is refused. With `?dryRun=All` the API server only judges it; every other write refuses a dry run (#994) |
+| Unit | `PATCH`, JSON patch | the whole `spec.deploy`, after a `test` of `metadata.generation` as the page read it: at most five entries, each only a `target` and an `after`. The server reads the Unit, refuses a generation that moved as a `409`, and puts back each entry's stored `version` and `approved`, so this write approves and pins nothing; one that carries either is refused. With `?dryRun=All` the API server only judges it; so it does who helps a Crew, and every other write refuses a dry run (#994) |
 | Unit | `PATCH`, JSON patch | going back to a version at one `spec.deploy` entry, and following new versions again: after a `test` of the whole entry as the page read it, its `version` and its `approved`, both the same version, or the `remove` of its `version`. An approval of another version is refused, and the `remove` approves nothing, so the newest waits for a yes again where one is needed (#994) |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
 | Task | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
@@ -4150,12 +4182,14 @@ reads, and opening a merge request would take the scope of the whole API,
   feedback, and the count of tries starts again. A plan that only asks
   something builds nothing, so it needs no approval: its question is shown. A
   tending round is never offered outside.
-- **Connected by its person, *planned* (#962).** In *Account settings* a person gets a code
+- **Connected by its person (#962).** An Agent names a Secret with a code
   that works once, for an hour. On the chart's Gitea the operator makes a
-  restricted account with it, and never touches one it didn't make;
-  `thopus connect` turns the code into a token on the person's machine, which
-  thopus never holds. *Stop* ends its run, its access and, for an account the operator made, its token; that
-  account is locked and stays, as the author of what it wrote.
+  restricted account with it, deletes the Secret right after, and never touches an account it didn't make.
+  The code becomes a token on the person's machine, which thopus never holds.
+  `stopped` ends its work, its access and, for an account the operator made, its token; that
+  account is locked and stays, as the author of what it wrote, and deleting the Agent does the same.
+  The Agent's condition `Connected` says how it stands. *Planned*: the form for it in
+  *Account settings*, and `thopus connect`, which uses the code.
 - **Implementer, spec writer and triager only.** An external Agent lists
   the roles it may fill, and the CRD's enum holds one other, `planner`, which
   the operator refuses until #962 is built: the reviewer

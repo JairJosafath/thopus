@@ -83,6 +83,7 @@ func TestAgentAccessContract(t *testing.T) {
 			_, err := g.PushAs(context.Background(), as, repo, base, branch, files)
 			return err
 		},
+		Keep: func(_ *testing.T, user string) { g.KeepAgentAccount(user) },
 	})
 }
 

@@ -1200,11 +1200,10 @@ spec:
                     description: |-
                       codeSecretRef names the Secret that holds, under the key code alone, the
                       one-time code its person connects the agent with. On the chart's Git host
-                      the operator makes the account with it, and deletes the Secret once the
-                      code is used or an hour old; a new code is a new Secret. So it can only be
+                      the operator makes the account with it, and deletes the Secret then, or once
+                      it is an hour old, when the code is over; a new code is a new Secret. So it can only be
                       a Secret that a code is stored in, ui-<8 to 40 small letters and digits>,
-                      never a token's, which has its address in its name. Planned (#962): nothing
-                      reads it yet.
+                      never a token's, which has its address in its name.
                     properties:
                       name:
                         description: name of the referenced object.
@@ -1264,11 +1263,12 @@ spec:
                     x-kubernetes-list-type: set
                   stopped:
                     description: |-
-                      stopped ends the connection: the agent's run, its access and, for an
-                      account the operator made, its token. Any person who may change Agents may
-                      set it, and only delegateOf may take it away. Planned (#962): nothing
-                      reads it yet, so to end a connection today, take the Agent out of its Crews
-                      and end its token on the Git host.
+                      stopped ends the connection: no work goes to the agent, its access to the
+                      Units' repositories is taken away and, for an account the operator made, its
+                      token is ended and the account locked. Any person who may change Agents may
+                      set it, and only delegateOf may take it away; connecting again takes a new
+                      code. The token of an account that the operator didn't make is its holder's
+                      to end, on the Git host.
                     type: boolean
                 required:
                 - account
@@ -1502,7 +1502,7 @@ spec:
               conditions:
                 description: |-
                   conditions: Connected, for an external Agent, says whether its person's
-                  AI is connected, and why not. Planned (#962): nothing sets it yet.
+                  AI is connected, and why not.
                 items:
                   description: Condition contains details for one aspect of the current
                     state of this API Resource.
@@ -1562,9 +1562,8 @@ spec:
                 - type
                 x-kubernetes-list-type: map
               external:
-                description: |-
-                  external is what the operator knows of an external Agent's connection.
-                  Planned (#962): nothing sets it yet.
+                description: external is what the operator knows of an external Agent's
+                  connection.
                 properties:
                   account:
                     description: |-
@@ -1586,7 +1585,7 @@ spec:
                   codeSecret:
                     description: |-
                       codeSecret names the Secret of the last code the operator took up. The
-                      operator deletes the Secret once the code is used or over, and spec keeps
+                      operator deletes the Secret once the account is made with it, and spec keeps
                       its name: another name in spec.external.codeSecretRef is a new code.
                     maxLength: 253
                     type: string

@@ -4,8 +4,9 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ApprovalRequirement, ApprovalRule, Crew, Task } from '../k8s/types'
-import { followsApp, heldKey, heldLabels, holdsAll, outcomeOf, rulesKey, waitingOf } from './approvalOutlook'
+import { followsApp, heldKey, heldLabels, holdsAll, outcomeOf, rulesKey } from './approvalOutlook'
 import { matchesPath } from './approvalRules'
+import { outcomeBy } from './changeRules'
 import answers from './testdata/approval/answers.json'
 
 interface Change {
@@ -249,6 +250,23 @@ describe('what a waiting change does by other rules (#994)', () => {
       counts[outcome]++
       if (outcome !== 'maybe' && (outcome === 'waits') !== waits)
         expect.fail(`says ${outcome}: ${JSON.stringify({ old, next, change, before, after })}`)
+      // Work that a person started, with other judges than the crew's before the save, after it or both.
+      const byHand = [
+        [true, false],
+        [false, true],
+        [true, true],
+      ]
+      for (const [was, is] of n % 8 ? [] : byHand) {
+        const task = waiting(old, { ...change, held: heldBy(old) }, raised)
+        const by = task.status!.approval!
+        if (was) by.rules = by.rules!.replace(/^([^+]*)/, '$1!0123456789abcdef')
+        // The reviewer's word raises nothing where a person is asked for anyway.
+        if (was && raised) Object.assign(by, { raisedByReviewer: undefined, reason: 'a person started it' })
+        const person = after === 'Person' || (is && after !== 'None') || (!was && raised && after === 'Reviewer')
+        const says = outcomeBy(task, { rules: old, person: was }, { rules: next, person: is })
+        if (says !== 'maybe' && (says === 'waits') !== person)
+          expect.fail(`says ${says}, person ${was} then ${is}: ${JSON.stringify({ old, next, change, before, after })}`)
+      }
       if (!raised && holdsAll(old, next) && !waits) expect.fail(`holdsAll: ${JSON.stringify({ old, next, change })}`)
     }
     // It settles most of them: "not known" for all would never be wrong either.
@@ -271,17 +289,4 @@ describe('whose rules a crew has', () => {
     ['a record that can’t be read', crew(four, '{'), 'own'],
     ['signs this page can’t name', crew([{ paths: ['a\u00a0'], require: 'None' }], '{"approval":"x"}'), 'unknown'],
   ])('%s', (_, c, want) => expect(followsApp(c)).toBe(want))
-
-  it('counts only its own changes that nobody approved, and no spec', () => {
-    const task = waiting(four, { files: ['a.go'], lines: 500 })
-    const other = structuredClone(task)
-    other.metadata.labels = { 'factory.thopus.io/crew': 'web' }
-    const spec = structuredClone(task)
-    spec.spec.kind = 'Spec'
-    const approved = structuredClone(task)
-    approved.status!.approval!.approvedBy = 'ada'
-    const running = structuredClone(task)
-    running.status!.phase = 'Reviewing'
-    expect(waitingOf(crew(four), [task, other, spec, approved, running])).toEqual([task])
-  })
 })

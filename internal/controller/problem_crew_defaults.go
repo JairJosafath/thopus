@@ -19,6 +19,7 @@ package controller
 import (
 	"context"
 
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
@@ -58,6 +59,20 @@ func setCrewDefaults(crew *factoryv1beta1.Crew, problem *factoryv1beta1.Problem)
 		crew.Annotations[factoryv1beta1.AnnotationProblemCrewDefaults] = record
 	}
 	return step, step.SetApproval || step.SetTaskBudget || record != before
+}
+
+// followedBudget is what a Task of the Crew may cost: the Crew's own limit, or
+// the one its Problem is about to give it, as a Crew that has none follows its
+// Problem's. A person who clears a Crew's own leaves it without any until the
+// Problem's next reconcile, and a Task must not cost more in between (#994).
+func followedBudget(ctx context.Context, c client.Reader, crew *factoryv1beta1.Crew) (int32, error) {
+	name := crew.Labels[factoryv1beta1.LabelProblem]
+	if name == "" || crew.Spec.TaskBudgetUSD > 0 {
+		return crew.Spec.TaskBudgetUSD, nil
+	}
+	var problem factoryv1beta1.Problem
+	err := c.Get(ctx, client.ObjectKey{Namespace: crew.Namespace, Name: name}, &problem)
+	return problem.Spec.CrewDefaults.TaskBudgetUSD, client.IgnoreNotFound(err)
 }
 
 // logCrewDefaults says what setCrewDefaults set on a Crew, once it is written.

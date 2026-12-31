@@ -542,16 +542,7 @@ func TestCommands(t *testing.T) {
 // noCondition are the constants called Reason that no condition has, and why.
 var noCondition = map[string]string{
 	"ReasonTended": "how a round of a Problem ended, in its status.history",
-
-	// The step that sets Connected takes these out and explains them on the page.
-	"ReasonWaitingForCode": plannedConnected,
-	"ReasonCodeExpired":    plannedConnected,
-	"ReasonWaitingForSign": plannedConnected,
-	"ReasonAccountRefused": plannedConnected,
-	"ReasonAgentStopped":   plannedConnected,
 }
-
-const plannedConnected = "an Agent's Connected, which nothing sets before step 7 of docs/plans/plan-with-your-own-ai.md"
 
 // A reader who sees a reason in a condition finds it on the page of conditions:
 // one that is a constant called Reason, and one that is written as a text right

@@ -596,8 +596,8 @@ func TestAgentAccessLeavesARenamedAccountAlone(t *testing.T) {
 	if _, err := p.EnsureAgentAccess(ctx, p.Repository("photo-editor"), "photo-editor-agent"); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(g.calls, "POST /api/v1/admin/users") ||
-		slices.Contains(g.calls, "PATCH /api/v1/admin/users/photo-editor-agent") {
+	made := slices.Index(g.calls, "POST /api/v1/admin/users")
+	if made < 0 || slices.Contains(g.calls[:made], "PATCH /api/v1/admin/users/photo-editor-agent") {
 		t.Errorf("calls = %v, want a new account", g.calls)
 	}
 }

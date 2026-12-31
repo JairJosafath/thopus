@@ -736,6 +736,15 @@ func main() {
 		setupLog.Error(err, "Failed to create controller", "controller", "agent")
 		os.Exit(1)
 	}
+	if err := (&controller.AgentConnectReconciler{
+		Client:    mgr.GetClient(),
+		APIReader: mgr.GetAPIReader(),
+		Git:       gitClient{},
+		Recorder:  mgr.GetEventRecorder("agent-connect"),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "agent-connect")
+		os.Exit(1)
+	}
 	if err := (&controller.CrewReconciler{
 		Client:    mgr.GetClient(),
 		Scheme:    mgr.GetScheme(),

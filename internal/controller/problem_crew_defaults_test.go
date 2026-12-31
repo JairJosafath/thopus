@@ -125,6 +125,27 @@ var _ = Describe("Problem crew defaults", func() {
 		crewHas(nil, 0)
 	})
 
+	// #994: whatever a person chose on a Crew's page, no round undoes.
+	It("leaves what a person chose for a Crew as it was, round after round", func() {
+		mustCreate(newProblem(ns, "cel-lens"))
+		setDefaults(factoryv1beta1.ProblemCrewDefaults{Approval: personFor(), TaskBudgetUSD: 20})
+		planRoundOf(ns, 1, "", linterPlan(1))
+		crewHas(personFor(), 20)
+		named := func(name string) *factoryv1beta1.LocalRef { return &factoryv1beta1.LocalRef{Name: name} }
+		var chosen factoryv1beta1.CrewSpec
+		editCrew(func(c *factoryv1beta1.Crew) {
+			c.Spec.Triager, c.Spec.Verifier = named("reviewer"), named("reviewer")
+			c.Spec.SpecWriter, c.Spec.SpecApproval = named("planner"), factoryv1beta1.SpecApprovalReviewer
+			c.Spec.Routes = []factoryv1beta1.CrewRoute{{Label: "hard", Implementer: named("planner")}}
+			c.Spec.Approval, c.Spec.TaskBudgetUSD = personFor("docs/"), 5
+			chosen = *c.Spec.DeepCopy()
+		})
+		planRoundOf(ns, 2, "Lint VAPs too.", linterPlan(2))
+		reconciled(3)
+		chosen.Parallel = 3
+		Expect(linterCrew(Default, ns).Spec).To(Equal(chosen))
+	})
+
 	It("never touches a Crew it didn't make", func() {
 		mustCreate(&factoryv1beta1.Crew{ObjectMeta: objectMeta(ns, "other"), Spec: factoryv1beta1.CrewSpec{
 			UnitRef:     factoryv1beta1.LocalRef{Name: "other"},

@@ -37,7 +37,11 @@ import (
 	"time"
 
 	"github.com/JairJosafath/thopus/internal/agentrunner"
+	"github.com/JairJosafath/thopus/internal/contextcli"
 )
+
+// contextCLI answers thopus-agent context, in the folder the agent works in.
+var contextCLI = contextcli.CLI{Program: "thopus-agent"}
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == agentrunner.SessionGuardCommand {
@@ -46,8 +50,8 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == agentrunner.PauseGuardCommand {
 		os.Exit(agentrunner.PauseGuardMain(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))
 	}
-	if len(os.Args) > 1 && os.Args[1] == contextCommand {
-		os.Exit(contextMain(os.Args[2:], os.Stdout, os.Stderr))
+	if len(os.Args) > 1 && os.Args[1] == contextcli.Command {
+		os.Exit(contextCLI.Main(os.Args[2:], os.Stdout, os.Stderr))
 	}
 	if len(os.Args) > 1 && os.Args[1] == agentrunner.ProveCommand {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

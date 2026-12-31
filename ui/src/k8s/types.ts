@@ -1131,6 +1131,8 @@ export interface Crew extends K8sObject {
      * strictest of what its files need. Unset, the reviewer's approval merges.
      */
     approval?: ApprovalRule[]
+    /** The most one Task may cost, in whole US dollars; at it, the Task waits. Unset, no limit but its app's. */
+    taskBudgetUSD?: number
   }
   status?: {
     phase?: CrewPhase

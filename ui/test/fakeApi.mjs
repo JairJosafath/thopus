@@ -41,12 +41,15 @@ const REFUSE = {
     if (obj.spec?.publishReleases && !obj.spec.tagReleases) {
       return `Crew.factory.thopus.io "${obj.metadata.name}" is invalid: spec: Invalid value: "object": publishReleases needs tagReleases: only a release the Crew tagged is published`
     }
+    if (obj.spec?.taskBudgetUSD < 1) return 'spec.taskBudgetUSD in body should be greater than or equal to 1'
     if (obj.spec?.specApproval && !obj.spec.specWriter) return 'specApproval needs specWriter'
     if (obj.spec?.routes?.some((r) => !r.implementer && !r.reviewer && !r.verifier))
       return 'a route names an implementer, a reviewer, a verifier or more of them'
     return undefined
   },
   problems: (obj) => {
+    if (obj.spec?.crewDefaults?.taskBudgetUSD < 1)
+      return 'spec.crewDefaults.taskBudgetUSD in body should be greater than or equal to 1'
     const i = (obj.spec?.releases ?? []).findIndex(
       (r) => r.requests && r.requests.mode !== 'Off' && !r.requests.authors?.length && !r.requests.teams?.length,
     )
@@ -118,6 +121,13 @@ function settingsPolicy(plural, obj, old, as, may) {
     const approval = (problem) => goJson(problem?.spec.crewDefaults?.approval ?? [])
     return !may && approval(obj) !== approval(old)
       ? 'spec.crewDefaults.approval is set and changed only by someone who may change settings here'
+      : undefined
+  }
+  if (plural === 'crews') {
+    // The same policy, on a crew's own.
+    const guards = (crew) => goJson([crew?.spec.approval ?? [], crew?.spec.specApproval ?? 'Person'])
+    return !may && guards(obj) !== guards(old)
+      ? 'spec.approval and spec.specApproval are set and changed only by someone who may change settings here'
       : undefined
   }
   if (!['gitproviders', 'deploytargets', 'chats'].includes(plural)) return undefined
@@ -523,7 +533,7 @@ export function fakeApi(namespace) {
         const allowed =
           right === 'ui.thopus.io/projects/use'
             ? settlers.has(as)
-            : right === 'factory.thopus.io/problems/patch' // Everybody signed in may act here.
+            : ['factory.thopus.io/problems/patch', 'factory.thopus.io/crews/patch'].includes(right) // Everybody signed in may act here.
               ? Boolean(as)
               : ['ui.thopus.io/settings/use', 'factory.thopus.io/projects/create'].includes(right) && mayIn(as, ns)
         res.writeHead(201, { 'content-type': 'application/json' })

@@ -14,12 +14,13 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package main
+package contextcli
 
 import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -33,9 +34,9 @@ import (
 const taskCommand = "task"
 
 // tasks answers how to cut the work, and task what an issue tells its builder
-// (#813), of the context as the plan in the folder root leaves it.
-func tasks(root, in string, units []ontology.Unit, command string, args []string, warnings io.Writer) (string, error) {
-	files, err := planned(root, in)
+// (#813), of the context as the plan in the folder leaves it.
+func (c CLI) tasks(in string, units []ontology.Unit, command string, args []string, warnings io.Writer) (string, error) {
+	files, err := c.planned(in)
 	if err != nil {
 		return "", err
 	}
@@ -53,7 +54,7 @@ func tasks(root, in string, units []ontology.Unit, command string, args []string
 		return "", err
 	}
 	g, wrong := ontology.OpenFiles(files, units)
-	warn(warnings, in, wrong)
+	c.warn(warnings, in, wrong)
 	if command == taskCommand {
 		cut, err := g.Cut(ontology.Task{Unit: args[0], About: args[1:]})
 		if err != nil {
@@ -61,7 +62,7 @@ func tasks(root, in string, units []ontology.Unit, command string, args []string
 		}
 		return model.IssueCut{Cut: cut}.Text() + "\n", nil
 	}
-	written, err := issueTasks(root)
+	written, err := c.issueTasks()
 	if err != nil {
 		return "", err
 	}
@@ -99,11 +100,10 @@ func tasksText(g *ontology.Graph, written []ontology.Task) string {
 }
 
 // planned is the context as the plan leaves it.
-func planned(root, in string) (ontology.Files, error) {
-	changes := filepath.Join(root, "plan", "changes.yaml")
-	now, noContext := contextFiles(in)
-	fresh, noFiles := contextFiles(filepath.Join(root, "plan", "context"))
-	text, noChanges := os.ReadFile(changes) //nolint:gosec // G304: the plan in the folder the agent works in
+func (c CLI) planned(in string) (ontology.Files, error) {
+	now, noContext := contextFiles(c.at(in))
+	fresh, noFiles := contextFiles(c.at(filepath.Join("plan", "context")))
+	text, noChanges := os.ReadFile(c.at(filepath.Join("plan", "changes.yaml"))) //nolint:gosec // G304: the plan in the folder the agent works in
 	for _, err := range []error{noContext, noFiles, noChanges} {
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return nil, errQuestion{err}
@@ -124,18 +124,19 @@ func planned(root, in string) (ontology.Files, error) {
 }
 
 // issueTasks are the tasks of the issues the plan has so far.
-func issueTasks(root string) ([]ontology.Task, error) {
-	names, err := filepath.Glob(filepath.Join(root, "plan", "issues", "*.md"))
+func (c CLI) issueTasks() ([]ontology.Task, error) {
+	folder := c.at(filepath.Join("plan", "issues"))
+	names, err := fs.Glob(os.DirFS(folder), "*.md")
 	if err != nil {
 		return nil, err
 	}
 	files := map[string]string{}
 	for _, name := range names {
-		text, err := os.ReadFile(name) //nolint:gosec // G304: an issue of that plan
+		text, err := os.ReadFile(filepath.Join(folder, name)) //nolint:gosec // G304: an issue of that plan
 		if err != nil {
 			return nil, errQuestion{err}
 		}
-		files["plan/issues/"+filepath.Base(name)] = string(text)
+		files["plan/issues/"+name] = string(text)
 	}
 	return model.PlanTasks(files)
 }

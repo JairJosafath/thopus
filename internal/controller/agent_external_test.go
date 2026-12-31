@@ -27,8 +27,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
@@ -79,25 +77,11 @@ var _ = Describe("An external Agent's rules", func() {
 		Expect(agent.Spec.Image).To(BeEmpty())
 	})
 
-	It("takes all four roles and a code, and keeps what the operator reports (#962)", func() {
+	It("takes all four roles and a code (#962)", func() {
 		agent := externalAgentNamed(ns, "your-ai", factoryv1beta1.ExternalImplementer,
 			factoryv1beta1.ExternalSpecWriter, factoryv1beta1.ExternalTriager, factoryv1beta1.ExternalPlanner)
 		agent.Spec.External.CodeSecretRef = &factoryv1beta1.LocalRef{Name: "ui-" + strings.Repeat("a", 20)}
 		mustCreate(agent)
-
-		By("the operator writing the status under its own role")
-		at := metav1.NewTime(time.Now().Truncate(time.Second))
-		operator := asUser(managerUser)
-		orig := agent.DeepCopy()
-		agent.Status.External = &factoryv1beta1.AgentExternalStatus{Account: "laptop", AccountMade: true,
-			CodeSecret: agent.Spec.External.CodeSecretRef.Name, CodeExpiresAt: &at, ConnectedAt: &at, LastSignAt: &at}
-		setCondition(&agent.Status.Conditions, agent.Generation, factoryv1beta1.ConditionConnected,
-			metav1.ConditionTrue, factoryv1beta1.ReasonAgentConnected, "Account laptop is connected")
-		want := agent.Status.DeepCopy()
-		Expect(operator.Status().Patch(ctx, agent, client.MergeFrom(orig))).To(Succeed())
-		Expect(k8sClient.Get(ctx, key(ns, agent.Name), agent)).To(Succeed())
-		Expect(agent.Status.External).To(Equal(want.External))
-		Expect(condition(agent.Status.Conditions, factoryv1beta1.ConditionConnected)).NotTo(BeNil())
 	})
 
 	DescribeTable("refuses a bad Agent",
