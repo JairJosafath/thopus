@@ -67,8 +67,8 @@ const usage = `The docs site of thopus.
                     a bad anchor, raw HTML, a diagram without a title, a
                     manifest that no schema takes, a guide without a place
                     a page without the parts that each one has, a drawing
-                    that is not what its source says or kubectl on a page for
-                    users. It prints warnings too, and passes with them
+                    that is not what its source says, or kubectl or "no form"
+                    on a page for users. It prints warnings too, and passes with them
   go run . build    build every published version, next and the root's files
   go run . draw     draw docs/drawings/NAME.yaml, or all of them, and fail on
                     a bad drawing. It needs Node
