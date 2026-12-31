@@ -137,7 +137,7 @@ func (r *ProblemReconciler) applyReshapes(ctx context.Context, run *roundApply, 
 		}
 		if want.Kind == model.ReshapeMerge {
 			// Before the Unit names the reshape, which is what a restart goes by.
-			if err := r.mergeRules(ctx, unit.Namespace, want.From.Unit, name); err != nil {
+			if err := r.mergeRules(ctx, run.problem, want.From.Unit, name); err != nil {
 				return err
 			}
 		}
@@ -219,7 +219,7 @@ func (r *ProblemReconciler) finishReshapes(ctx context.Context, problem *factory
 func (r *ProblemReconciler) endReshape(ctx context.Context, problem *factoryv1beta1.Problem,
 	rec *factoryv1beta1.ProblemReshape) error {
 	if rec.Kind == model.ReshapeMerge {
-		if err := r.mergeRules(ctx, problem.Namespace, rec.Unit, rec.Into); err != nil {
+		if err := r.mergeRules(ctx, problem, rec.Unit, rec.Into); err != nil {
 			return err
 		}
 	}
@@ -265,25 +265,25 @@ func (r *ProblemReconciler) splitRules(ctx context.Context, problem *factoryv1be
 	if err != nil {
 		return nil, err
 	}
-	return inheritedApproval(crew, from)
+	return inheritedApproval(crew, from, problem)
 }
 
 // mergeRules has the Crews of the Unit a merge keeps inherit the approval rules of the
 // Crews of the Unit that goes away. A Crew that has them already isn't written, so it
 // is safe to do again. It is done before any code comes over and once more before the
 // Unit is deleted, for rules set in between.
-func (r *ProblemReconciler) mergeRules(ctx context.Context, namespace, away, into string) error {
-	from, err := r.crewsOfUnit(ctx, namespace, away)
+func (r *ProblemReconciler) mergeRules(ctx context.Context, problem *factoryv1beta1.Problem, away, into string) error {
+	from, err := r.crewsOfUnit(ctx, problem.Namespace, away)
 	if err != nil {
 		return err
 	}
-	kept, err := r.crewsOfUnit(ctx, namespace, into)
+	kept, err := r.crewsOfUnit(ctx, problem.Namespace, into)
 	if err != nil {
 		return err
 	}
 	for i := range kept {
 		crew := &kept[i]
-		inherited, err := inheritedApproval(crew, from)
+		inherited, err := inheritedApproval(crew, from, problem)
 		if err != nil {
 			return err
 		}

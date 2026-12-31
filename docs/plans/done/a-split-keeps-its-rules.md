@@ -30,6 +30,13 @@ whole branches, and that a host that can't be reached is tried again.
   written again before the other Unit is deleted, for rules set in between.
 - **Nothing twice, and nothing left out.** A list the Crew has already, inherited or as its own, isn't added. A list past
   the 32 a Crew takes stops the step with a message.
+- **The app's rules go along where they would end.** When the kept Crew has rules of its own and the other one followed
+  the app, the app's rules as they are then are recorded, under the name of the Crew that had them. Where the app has
+  none, its reviewer approved every change: that is recorded as `Reviewer` if the kept Crew's rules say `None` somewhere.
+  When both follow the app, nothing is. A split has no such case: its new Unit can't exist yet, so its Crew starts with
+  the app's rules.
+- **A kept part without a Crew gets no list.** It follows the app's rules, and only someone who may change settings makes
+  a Crew with looser ones.
 - **The Crew's page takes a list away,** by the right to change settings, after saying which waiting changes that lets go.
   It works that out from the answer in the Task's status, and says "may be merged" where that doesn't settle it. The
   page's server only lets entries go: it adds and changes none.

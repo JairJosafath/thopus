@@ -162,7 +162,7 @@ spec:
                   inheritedApproval are the approval rules that hold for the Crew's Unit
                   beside approval, or its Problem's, since the Unit got code of another,
                   split from it or merged into this one: the ones the other Unit's Crew
-                  had of its own then. Each list is asked of a change, and the strictest
+                  had then, of its own or, where this Crew has its own, its app's. Each list is asked of a change, and the strictest
                   answer counts, so an entry never lets a change through that approval
                   holds. The operator writes them at the split or the merge; taking an
                   entry away ends it.

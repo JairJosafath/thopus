@@ -45,7 +45,8 @@ kubectl patch crew storefront -n webshop --type merge --patch-file own-rules.yam
 ([`after v0.34.1`](../reference/status.md)).
 
 When thopus splits a part or merges two, the rules that the old part's crew had of its own go with the code, into the
-other crew's `inheritedApproval`. They hold beside that part's rules, and the strictest answer counts. To end that, use
+other crew's `inheritedApproval`. In a merge that holds for the app's rules too, where the crew that stays has its
+own. They hold beside that part's rules, and the strictest answer counts. To end that, use
 *Take away the rules from ...* on the crew's page ([`after v0.34.1`](../reference/status.md)).
 
 Work you start by hand, with *Start a task* or a `Task` from a file, follows the rules of its part. It also waits for you

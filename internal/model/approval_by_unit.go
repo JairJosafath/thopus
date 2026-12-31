@@ -43,9 +43,9 @@ type UnitCrew struct {
 	Inherited []InheritedRules
 }
 
-// InheritedRules are the approval rules that Crew had of its own when code of its Unit
-// went to another, in a split or a merge. They hold for the other Unit beside its own:
-// what either list asks.
+// InheritedRules are the approval rules that Crew had when code of its Unit went to
+// another, in a split or a merge. They hold for the other Unit beside its own: what
+// either list asks.
 type InheritedRules struct {
 	Crew  string
 	Rules []ApprovalRule
@@ -86,9 +86,17 @@ const MaxInherited = 32
 
 // InheritInto is what the Crew kept inherits once its Unit gets the code of the Unit
 // whose Crews are from: what it has already, and then what Inherit says, without the
-// lists it has, inherited or as its own. Doing it again adds nothing. More lists than a
-// Crew takes are an error, as leaving one out would let changes through.
-func InheritInto(kept UnitCrew, from []UnitCrew) ([]InheritedRules, error) {
+// lists it has, inherited or as its own. app are the rules of their app. Where kept has
+// rules of its own, those of a Crew of from that follows the app would end with it, so
+// they come along as they are now. Doing it again adds nothing. More lists than a Crew
+// takes are an error, as leaving one out would let changes through.
+func InheritInto(kept UnitCrew, from []UnitCrew, app []ApprovalRule) ([]InheritedRules, error) {
+	if len(kept.Rules) > 0 && !kept.FollowsApp {
+		from = slices.Clone(from)
+		for i := range from {
+			from[i].Rules, from[i].FollowsApp = heldFor(from[i], kept, app), false
+		}
+	}
 	out := slices.Clone(kept.Inherited)
 	for _, in := range Inherit(from) {
 		key := ApprovalRulesKey(in.Rules)
@@ -103,6 +111,21 @@ func InheritInto(kept UnitCrew, from []UnitCrew) ([]InheritedRules, error) {
 			"take away those it no longer needs, under What waits for you on its page", len(out), MaxInherited)
 	}
 	return out, nil
+}
+
+// heldFor are the rules that held for the changes of c: its own, else its app's. Where
+// there are none its reviewer approved each change, which is a rule to keep only beside
+// rules of kept that let one merge without.
+func heldFor(c, kept UnitCrew, app []ApprovalRule) []ApprovalRule {
+	switch {
+	case len(c.Rules) > 0:
+		return c.Rules
+	case len(app) > 0:
+		return app
+	case slices.ContainsFunc(kept.Rules, func(r ApprovalRule) bool { return r.Require == ApprovalNone }):
+		return []ApprovalRule{{Require: ApprovalReviewer}}
+	}
+	return nil
 }
 
 // ChangeRules are what holds for a Task's change: the approval rules, those the Unit's

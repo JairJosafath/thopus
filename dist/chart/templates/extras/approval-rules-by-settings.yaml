@@ -102,7 +102,7 @@ spec:
         (has(object.spec.inheritedApproval) ? object.spec.inheritedApproval : []) ==
         (oldObject != null && has(oldObject.spec.inheritedApproval) ? oldObject.spec.inheritedApproval : []) ||
         variables.may
-      message: "spec.inheritedApproval is set and changed only by someone who may change settings here, or can read the namespace's Secrets: they say which changes wait for a person, beside its own rules, since its Unit was split from another"
+      message: "spec.inheritedApproval is set and changed only by someone who may change settings here, or can read the namespace's Secrets: they say which changes wait for a person, beside its own rules, since code of another Unit came to its Unit"
       reason: Forbidden
     - expression: >-
         !variables.crew || oldObject == null ||

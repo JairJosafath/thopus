@@ -91,9 +91,11 @@ func followsApp(crew *factoryv1beta1.Crew) bool {
 }
 
 // inheritedApproval is what crew inherits once its Unit gets the code of the Unit whose
-// Crews are from (model.InheritInto).
-func inheritedApproval(crew *factoryv1beta1.Crew, from []factoryv1beta1.Crew) ([]factoryv1beta1.InheritedApproval, error) {
-	inherited, err := model.InheritInto(unitCrews([]factoryv1beta1.Crew{*crew})[0], unitCrews(from))
+// Crews are from (model.InheritInto), in the app that problem describes.
+func inheritedApproval(crew *factoryv1beta1.Crew, from []factoryv1beta1.Crew, problem *factoryv1beta1.Problem) (
+	[]factoryv1beta1.InheritedApproval, error) {
+	inherited, err := model.InheritInto(unitCrews([]factoryv1beta1.Crew{*crew})[0], unitCrews(from),
+		modelApprovalRules(problem.Spec.CrewDefaults.Approval))
 	if err != nil {
 		return nil, fmt.Errorf("the approval rules of Crew %s: %w", crew.Name, err)
 	}

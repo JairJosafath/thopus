@@ -1507,7 +1507,11 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   lists of the part that goes away before the Unit names the reshape, so
   before any code comes over, and once more before the other Unit is deleted,
   for rules set in between. A list a Crew has already, inherited or as its
-  own, isn't written twice. A Crew takes 32 lists; one more stops the round,
+  own, isn't written twice. Where the kept part's Crew has rules of its own,
+  a Crew that followed the app hands on the app's rules as they are then, as
+  the app's don't hold there; where the app has none, it hands on `Reviewer`
+  if the kept Crew's rules say `None` somewhere. A kept part without a Crew
+  gets no list: it has the app's rules. A Crew takes 32 lists; one more stops the round,
   or the end of the merge, with a message, as none is left out. Someone who
   may change settings takes a list away, on the Crew's page; one taken away
   while a merge is under way comes back at its end.

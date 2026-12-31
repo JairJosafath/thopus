@@ -64,6 +64,7 @@ $ go test ./internal/controller -run TestControllers -ginkgo.focus "Problem resh
 passed Approval rules, by the Unit a change is for: holds a change of a split's new part to what the old part's Crew had, until that is taken away
 passed Problem reshape: splits a one-unit webshop into two units through issues, the operator writing no code (#503)
 passed Problem reshape: merges a Unit into another under autopilot On, and deletes it once its issues are closed (#503)
+passed Problem reshape: keeps the app's rules for the code of a merged Unit whose Crew followed them
 passed Problem reshape: refuses a Unit's place changed without a move
 passed Problem reshape: scaffolds a Unit moved to another folder of its shared repository by a pull request
 passed Problem reshape: scaffolds a moved Unit's new place before its issues are filed there

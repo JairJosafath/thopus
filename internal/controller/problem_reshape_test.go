@@ -255,6 +255,37 @@ var _ = Describe("Problem reshape", func() {
 			"the repository is kept, its folder the agents' to empty")
 	})
 
+	It("keeps the app's rules for the code of a merged Unit whose Crew followed them", func() {
+		createFactory(ns)
+		problemAgents(ns, 3)
+		problem := newProblem(ns, "cel-lens")
+		problem.Spec.Autopilot = model.AutopilotOn
+		problem.Spec.Layout = factoryv1beta1.LayoutMonorepo
+		apps := []factoryv1beta1.ApprovalRule{{Paths: []string{"pay/"}, Require: factoryv1beta1.ApprovalPerson}}
+		problem.Spec.CrewDefaults.Approval = apps
+		mustCreate(newStandard(ns, "python-strict", "python-fastapi"), problem)
+		two := webshopPlan("A shop and its payments")
+		two[model.PlanModelFile] = scaffold.File{Data: []byte(webshopUnit("shop") + webshopUnit("payments"))}
+		planRoundOf(ns, 1, "", apart(two, "payments"))
+		eventuallyUnit(ns, "payments", factoryv1beta1.UnitReady)
+		var shop factoryv1beta1.Crew
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "shop"), &shop)).To(Succeed())
+			g.Expect(patch(&shop, func() {
+				shop.Spec.Approval = []factoryv1beta1.ApprovalRule{{Require: factoryv1beta1.ApprovalReviewer}}
+			})).To(Succeed())
+		}).Should(Succeed())
+
+		merge := webshopPlan("Payments are a few lines of the shop")
+		merge[model.PlanReshapeFile] = scaffold.File{Data: []byte("reshapes:\n  - merge: payments\n    into: shop\n" +
+			"    why: Payments are a few lines of the shop's code.\n")}
+		merge["plan/issues/01-shop.md"] = scaffold.File{Data: reshapeIssueFile("Bring the payment code into shop/", "")}
+		merge["plan/issues/02-payments.md"] = scaffold.File{Data: reshapeIssueFile("Take out the code shop took", "1")}
+		planRoundOf(ns, 2, "Fold payments into the shop.", merge)
+		Expect(k8sClient.Get(ctx, key(ns, "shop"), &shop)).To(Succeed())
+		Expect(shop.Spec.InheritedApproval).To(Equal([]factoryv1beta1.InheritedApproval{{Crew: "payments", Approval: apps}}))
+	})
+
 	It("refuses a Unit's place changed without a move", func() {
 		createFactory(ns)
 		unit := newPlacedUnit(ns, "orders-api", "shop", "orders")
