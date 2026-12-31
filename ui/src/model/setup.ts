@@ -9,10 +9,11 @@
 import type { CredentialSecret } from '../k8s/credentials'
 import type { SignInState } from '../k8s/session'
 import type { FactoryData } from '../k8s/sources'
-import type { Agent, GitProvider, Problem, Project } from '../k8s/types'
+import { findCondition, type Agent, type GitProvider, type Problem, type Project } from '../k8s/types'
 import type { SettingsSection } from './areas'
 import { titleOf } from './describe'
 import { gitHostName } from './gitHost'
+import { whoseAI } from './planners'
 import { CLAUDE_KEYS, keyLabel } from './modelKeys'
 import { gitHostState, starterState } from './settingsState'
 
@@ -22,6 +23,8 @@ export type SetupKey = 'signIn' | 'project' | 'key' | 'budget' | 'idea'
 export type SetupGo =
   | { to: 'section'; section: SettingsSection; label: string; /** Opens the form for a new project. */ make?: boolean }
   | { to: 'signIn'; label: string }
+  /** Account settings, where the person's own AI is connected (#962). */
+  | { to: 'connect'; label: string }
   | { to: 'idea'; label: string }
 
 export interface SetupStep {
@@ -33,17 +36,21 @@ export interface SetupStep {
   detail: string
   /** Set only while the person can do something about it here. */
   go?: SetupGo
+  /** Another way to do the same. */
+  or?: SetupGo
   /** The project the person may say *No limit* for. */
   noLimit?: string
 }
 
 /** Something a first app doesn't need. */
 export interface SetupExtra {
-  key: 'git' | 'environments' | 'chat' | 'people'
+  key: 'review' | 'git' | 'environments' | 'chat' | 'people'
   title: string
   detail: string
   done: boolean
   section: SettingsSection
+  /** What its button says, where it isn't what it takes. */
+  label?: string
 }
 
 export interface SetupReport {
@@ -62,6 +69,8 @@ export interface SetupInput extends Pick<
   /** Unset when the page may not read them: then nothing is said of the Git host. */
   gitProviders?: GitProvider[]
   signIn: SignInState
+  /** The person signed in. */
+  me?: string
   /** People sign in with the built-in account: one person, and no provider (#934). */
   builtIn?: boolean
   /** The Secrets the page takes keys for, and the keys each holds; unset when it can't tell. */
@@ -182,8 +191,39 @@ function hasRun(input: SetupInput): boolean {
   )
 }
 
+/** An AI outside thopus that is connected and may plan the project's apps; the person's own first. */
+function connectedAI(input: SetupInput, state: ProjectState | undefined): Agent | undefined {
+  const { namespace, name = '' } = state?.project.metadata ?? {}
+  const can = input.agents.filter(inProject(namespace ?? name)).filter((a) => {
+    const { roles, stopped } = a.spec.external ?? {}
+    return roles?.includes('planner') && !stopped && findCondition(a.status?.conditions, 'Connected')?.status === 'True'
+  })
+  return can.find((a) => a.spec.external?.delegateOf === input.me) ?? can[0]
+}
+
+/** An AI to plan with: the person's own, or thopus' agents with a model key. */
+function aiStep(input: SetupInput, state: ProjectState | undefined, key: SetupStep): SetupStep {
+  if (key.state === 'done') return key
+  const ai = connectedAI(input, state)
+  if (ai)
+    return {
+      ...key,
+      state: 'done',
+      go: undefined,
+      detail: `${whoseAI(ai, input.me)} is connected, and can plan your app.`,
+    }
+  // It is connected as somebody, to a project.
+  if (!input.settings || input.signIn === 'none' || !state) return key
+  const connect = 'Connect the one you already use, such as Claude Code on your subscription: it can plan your app.'
+  const detail = input.secrets
+    ? `${connect} Or add a model key: then thopus’ own agents plan, build and review.`
+    : `${connect} For a model key, which this page can’t take, ask whoever installed thopus: then its own agents plan, build and review.`
+  if (input.signIn === 'out') return { ...key, detail, go: { to: 'signIn', label: 'Sign in' } }
+  return { ...key, detail, go: { to: 'connect', label: 'Connect your AI' }, or: key.go }
+}
+
 function keyStep(input: SetupInput, state: ProjectState | undefined): SetupStep {
-  const step = { key: 'key' as const, title: 'Add a model key' }
+  const step = { key: 'key' as const, title: 'Give thopus an AI' }
   if (!input.secrets) {
     if (hasRun(input))
       return { ...step, state: 'done', detail: 'The agents reach their models: they have worked with one.' }
@@ -294,6 +334,7 @@ export function setupReport(input: SetupInput): SetupReport {
   }
 
   const key = keyStep(input, chosen)
+  const ai = aiStep(input, chosen, key)
 
   const idea: SetupStep = { key: 'idea', title: 'Enter your first idea', state: 'todo', detail: '' }
   if (real) {
@@ -301,23 +342,34 @@ export function setupReport(input: SetupInput): SetupReport {
     idea.detail = 'An app is under way with agents that use a model.'
   } else if (project.state !== 'done') {
     idea.detail = 'Comes after the project: an idea belongs to one.'
-  } else if (key.state !== 'done' && input.secrets) {
-    idea.detail = 'Comes after the model key: without one the agents can’t start on it.'
+  } else if (ai.state !== 'done' && input.secrets) {
+    idea.detail = 'Comes after the AI: without one nobody can plan it.'
   } else {
     idea.detail = 'Three sentences are enough. thopus asks what it can’t know.'
     idea.go = input.signIn === 'out' ? { to: 'signIn', label: 'Sign in' } : { to: 'idea', label: 'New idea' }
   }
 
-  const steps = [signIn, project, key, budgetStep(input, chosen, real), idea]
+  const steps = [signIn, project, ai, budgetStep(input, chosen, real), idea]
   const todo = steps.filter((s) => s.state === 'todo')
-  return { steps, left: todo.length, next: todo.find((s) => s.go), extras: extras(input) }
+  return { steps, left: todo.length, next: todo.find((s) => s.go), extras: extras(input, key) }
 }
 
-function extras(input: SetupInput): SetupExtra[] {
+function extras(input: SetupInput, key: SetupStep): SetupExtra[] {
   const outside = (input.gitProviders ?? []).find((p) => ['github', 'gitlab'].includes(p.spec.provider ?? ''))
   const places = input.deployTargets.length
   const chat = input.chats.length > 0
+  const reviews = key.state === 'done'
   return [
+    {
+      key: 'review',
+      title: 'Build and review what is planned',
+      detail: reviews
+        ? 'thopus’ own agents have a model for it.'
+        : 'A reviewer decides what is merged, so it runs inside thopus. It needs a model key, or a model server of yours. Your own AI can’t review.',
+      done: reviews,
+      section: 'keys',
+      ...(key.go?.to === 'section' ? { label: 'Add a key' } : {}),
+    },
     {
       key: 'git',
       title: 'Use GitHub or GitLab',

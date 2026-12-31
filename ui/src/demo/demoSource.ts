@@ -16,10 +16,12 @@ import type { FactoryHealth } from '../k8s/health'
 import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8s/sources'
 import {
   SettingsError,
+  type ConnectAgain,
   type EntryKind,
   type RemovedKind,
   type HouseRulesChange,
   type NewProject,
+  type OwnAI,
   type Removing,
   type SettingsRights,
   type SettingsKind,
@@ -34,6 +36,8 @@ import { sourceTitle, type Tracker } from '../model/requestSources'
 import type {
   AlertSource,
   AlertTool,
+  Agent,
+  AgentExternal,
   ApprovalRule,
   Chat,
   Condition,
@@ -57,6 +61,8 @@ const DEMO_CONNECTION: Connection = { phase: 'demo', loaded: true, troubles: [] 
 const HEARTBEAT_MS = 30_000
 /** How long the demo takes to set up a new project. */
 export const DEMO_SETUP_MS = 6000
+/** When the demo's person has used the code of their own AI. */
+export const DEMO_CONNECT_MS = 45_000
 
 class StaticSource<T> implements Source<T> {
   protected snapshot: Snapshot<T>
@@ -545,6 +551,73 @@ export class DemoSettings implements SettingsWriter {
 
   async replaceAlertsWord({ metadata: { namespace = '', name } }: AlertSource): Promise<void> {
     this.edit(namespace, 'alerts', name, (spec) => spec)
+  }
+
+  /** A person's own AI, with what the operator and then the person's machine do, a moment later each. */
+  async connectAI(project: string, { name, account, roles, code }: OwnAI): Promise<string | undefined> {
+    await this.connect(project, 'outside-agents', { name, account, roles })
+    return this.takeUp(project, name, account, Boolean(code))
+  }
+
+  async connectAgain({ seen, code, account }: ConnectAgain): Promise<string | undefined> {
+    const { namespace = '', name } = seen.metadata
+    return this.takeUp(namespace, name, account ?? seen.spec.external?.account ?? '', Boolean(code))
+  }
+
+  async stopAI({ metadata: { namespace = '', name } }: Agent): Promise<void> {
+    this.outside(namespace, name, { stopped: true })
+    this.says(namespace, name, 'Stopped', { accountMade: true })
+  }
+
+  private takeUp(project: string, name: string, account: string, coded: boolean): string | undefined {
+    const codeSecret = coded ? `ui-demo${Date.now().toString(36)}` : undefined
+    this.outside(project, name, {
+      ...{ account, stopped: undefined },
+      codeSecretRef: codeSecret ? { name: codeSecret } : undefined,
+    })
+    const still = () =>
+      this.factory.getSnapshot().data.agents.some((a) => {
+        const { stopped, codeSecretRef } = a.spec.external ?? {}
+        return (
+          a.metadata.namespace === project && a.metadata.name === name && !stopped && codeSecretRef?.name === codeSecret
+        )
+      })
+    const later = (ms: number, reason: string, external: () => object) =>
+      setTimeout(() => still() && this.says(project, name, reason, external()), ms)
+    if (!coded) later(DEMO_SETUP_MS, 'WaitingForSign', () => ({ account }))
+    else {
+      const made = { account, accountMade: true, codeSecret }
+      later(DEMO_SETUP_MS, 'WaitingForCode', () => ({
+        ...made,
+        codeExpiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
+      }))
+      later(DEMO_CONNECT_MS, 'Connected', () => ({ ...made, connectedAt: new Date().toISOString() }))
+    }
+    return codeSecret
+  }
+
+  private outside(project: string, name: string, next: Partial<AgentExternal>): void {
+    this.edit(project, 'outside-agents', name, (spec) => ({
+      ...spec,
+      external: { ...(spec.external as object), ...next },
+    }))
+  }
+
+  /** The operator's word on a connection, about the agent as it is now. */
+  private says(project: string, name: string, reason: string, external: object): void {
+    this.factory.change((data) => ({
+      ...data,
+      agents: data.agents.map((a) => {
+        if (a.metadata.namespace !== project || a.metadata.name !== name) return a
+        const condition: Condition = {
+          type: 'Connected',
+          status: reason === 'Connected' ? 'True' : 'False',
+          reason,
+          observedGeneration: a.metadata.generation,
+        }
+        return { ...a, status: { ...a.status, external, conditions: [condition] } }
+      }),
+    }))
   }
 
   async remove(kind: RemovedKind, { metadata: { namespace, name } }: K8sObject): Promise<void> {

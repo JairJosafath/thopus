@@ -22,6 +22,7 @@ import { serviceOptions } from '../../model/modelServers'
 import { removeAgent } from '../../model/removal'
 import { limitsOf, SECTION_GUIDES, toolOf } from '../../model/settings'
 import { accountHref, settingsHref } from '../objects/links'
+import { StopAI } from '../account/StopAI'
 import { PanelState } from '../PanelState'
 import { Button } from '../ui/kit'
 import { mayIn, projectField, WhoChanges } from './entries'
@@ -33,7 +34,7 @@ import { useOpenForm } from './useOpenForm'
 import type { SettingsAccess } from './useSettings'
 
 /** `agent` is the one the form opened on: its version goes along, so a later change is not written over. */
-type Open = { act: 'add' } | { act: 'change' | 'release' | 'remove'; agent: Agent }
+type Open = { act: 'add' } | { act: 'change' | 'release' | 'remove' | 'end'; agent: Agent }
 
 const RUNS_AFTER = 'A run under way keeps what it started with; the next one takes this.'
 
@@ -50,7 +51,9 @@ export function AgentsSection({
 }) {
   const { open, done, doneRef, show, close } = useOpenForm<Open>()
   const [advanced] = useAdvanced()
-  const signedIn = signInState(useContext(SessionContext)) === 'in'
+  const session = useContext(SessionContext)
+  const signedIn = signInState(session) === 'in'
+  const me = session?.user?.name
   const projects = mayIn(access, data.projects)
   return (
     <>
@@ -95,6 +98,13 @@ export function AgentsSection({
                         )}
                       </span>
                     ) : null}
+                    {a.spec.external && !a.spec.external.stopped && access.may(a.metadata.namespace) === 'act' ? (
+                      <span className="settings-entry-actions">
+                        <Button variant="ghost" size="s" onClick={() => show({ act: 'end', agent: a })}>
+                          Stop<span className="visually-hidden"> {a.metadata.name}</span>
+                        </Button>
+                      </span>
+                    ) : null}
                   </th>
                   <td data-label="Tool">
                     {toolOf(a)}
@@ -129,7 +139,7 @@ export function AgentsSection({
               {data.agents.some((a) => a.spec.harness === 'external') ? (
                 <>
                   {' '}
-                  An agent outside thopus is changed or removed by the person it acts for, in{' '}
+                  An agent outside thopus is connected, changed or removed by the person it acts for, in{' '}
                   <a href={accountHref('agents')}>Account settings</a>.
                 </>
               ) : null}
@@ -158,7 +168,7 @@ export function AgentsSection({
         </WhoChanges>
         {signedIn ? (
           <p className="settings-how">
-            Your own Claude Code can take work too: <a href={accountHref('agents')}>agents acting for you</a>.
+            Your own Claude Code can plan and take work too: <a href={accountHref('agents')}>agents acting for you</a>.
           </p>
         ) : null}
       </SettingsCard>
@@ -200,6 +210,14 @@ export function AgentsSection({
           access={access}
           servers={servers}
           onClose={close}
+        />
+      ) : open?.act === 'end' ? (
+        <StopAI
+          key={`end/${open.agent.metadata.uid}`}
+          {...{ data, me, access }}
+          agent={open.agent}
+          onDone={close}
+          onCancel={() => close()}
         />
       ) : open?.act === 'remove' ? (
         <RemoveForm

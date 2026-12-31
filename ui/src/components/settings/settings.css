@@ -223,7 +223,15 @@
   }
 
   .setup-step {
-    gap: var(--space-4) var(--space-12);
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-8) var(--space-12);
+  }
+
+  /* What to press goes under the words, so they keep their width. */
+  .setup-step > :last-child {
+    grid-column: 2;
+    justify-self: start;
   }
 
   .setting-row-line {
@@ -587,5 +595,95 @@
 @media (max-width: 640px) {
   .settings-steps li {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Connecting an AI of one's own (#962). */
+.connect {
+  margin-top: var(--space-12);
+}
+
+.connect:focus {
+  outline: none;
+}
+
+.connect-steps {
+  margin: 0;
+  padding: 0;
+  counter-reset: connect;
+  list-style: none;
+}
+
+.connect-step {
+  position: relative;
+  padding: 0 0 var(--space-16) var(--space-32);
+  counter-increment: connect;
+}
+
+.connect-step::before {
+  content: counter(connect);
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--border-input);
+  border-radius: 50%;
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.connect-step p {
+  margin: var(--space-4) 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.connect-step .command-line {
+  margin: var(--space-4) 0 var(--space-8);
+}
+
+.connect-step .settings-field {
+  max-width: 420px;
+  margin: var(--space-8) 0;
+}
+
+.connect-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+}
+
+.connect-code code {
+  letter-spacing: 0.04em;
+}
+
+.connect-state {
+  padding: var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.connect-state .settings-state-detail {
+  max-width: none;
+}
+
+.connect-state .command-line {
+  margin-top: var(--space-4);
+}
+
+.connect-row {
+  display: block;
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .command-line.connect-code {
+    flex-wrap: wrap;
+  }
+
+  .command-line.connect-code code {
+    flex-basis: 100%;
   }
 }

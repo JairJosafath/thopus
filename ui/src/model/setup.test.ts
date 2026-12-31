@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFactory } from '../k8s/sources'
-import type { Agent, AgentHarness, GitProvider, Problem } from '../k8s/types'
+import type { Agent, AgentExternal, AgentHarness, GitProvider, Problem } from '../k8s/types'
 import { setupReport, setupTitle, type SetupInput, type SetupKey } from './setup'
 
 // docs/plans/settings-in-the-ui.md, "What a fresh install says": each row, not
@@ -45,6 +45,73 @@ const made = (status: 'True' | 'False', reason: string) => ({
 })
 const step = (key: SetupKey, more: Partial<SetupInput> = {}) =>
   setupReport({ ...FRESH, ...more }).steps.find((s) => s.key === key)!
+
+/** An AI outside thopus that may plan, connected or not. */
+const outsideAI = (status: 'True' | 'False', external: Partial<AgentExternal> = {}): Agent => ({
+  metadata: { name: 'my-ai', namespace: ns },
+  spec: { harness: 'external', external: { account: 'my-ai', roles: ['planner'], delegateOf: 'ada', ...external } },
+  status: { conditions: [{ type: 'Connected', status }] },
+})
+const PAGE: Partial<SetupInput> = { settings: true, me: 'ada' }
+
+describe('An AI for thopus, in Set up (#962)', () => {
+  it.each<[string, Partial<SetupInput>, string, RegExp, string | undefined, string | undefined]>([
+    ['nothing yet', {}, 'todo', /already use.* Or add a model key/, 'connect', 'section'],
+    ['nobody signed in', { signIn: 'out' }, 'todo', /already use/, 'signIn', undefined],
+    ['keys the page can’t take', { secrets: undefined }, 'todo', /ask whoever installed/, 'connect', undefined],
+    ['a page without forms', { settings: false }, 'todo', /pay for/, 'section', undefined],
+    ['no project to connect it to', { projects: [] }, 'todo', /pay for/, 'section', undefined],
+    [
+      'the person’s own, connected',
+      { agents: [...TEAM, outsideAI('True')] },
+      'done',
+      /^Your AI is/,
+      undefined,
+      undefined,
+    ],
+    [
+      'somebody else’s, connected',
+      { agents: [...TEAM, outsideAI('True', { delegateOf: 'bo@example.com' })] },
+      'done',
+      /^bo’s AI is/,
+      undefined,
+      undefined,
+    ],
+    ['one that isn’t connected yet', { agents: [...TEAM, outsideAI('False')] }, 'todo', /Or add/, 'connect', 'section'],
+    [
+      'one that is stopped',
+      { agents: [...TEAM, outsideAI('True', { stopped: true })] },
+      'todo',
+      /Or/,
+      'connect',
+      'section',
+    ],
+    [
+      'one that may not plan',
+      { agents: [...TEAM, outsideAI('True', { roles: ['triager'] })] },
+      'todo',
+      /Or/,
+      'connect',
+      'section',
+    ],
+    ['a key', { secrets: secrets('ANTHROPIC_API_KEY') }, 'done', /Anthropic API/, undefined, undefined],
+  ])('%s', (_, more, state, detail, go, or) => {
+    const got = step('key', { ...PAGE, ...more })
+    expect([got.title, got.state, got.go?.to, got.or?.to]).toEqual(['Give thopus an AI', state, go, or])
+    expect(got.detail).toMatch(detail)
+  })
+
+  it('lets the first idea in with an AI alone, and says that building still needs a key', () => {
+    const ai = { ...FRESH, ...PAGE, agents: [...TEAM, outsideAI('True')] }
+    const report = setupReport(ai)
+    expect(report.steps.find((s) => s.key === 'idea')?.go?.to).toBe('idea')
+    const review = (input: SetupInput) => setupReport(input).extras.find((e) => e.key === 'review')!
+    expect(review(ai)).toMatchObject({ done: false, section: 'keys', label: 'Add a key' })
+    expect(review(ai).detail).toMatch(/Your own AI can’t review/)
+    expect(review({ ...ai, secrets: undefined }).label).toBeUndefined()
+    expect(review({ ...ai, secrets: secrets('ANTHROPIC_API_KEY') }).done).toBe(true)
+  })
+})
 
 describe('What a fresh install says (#933)', () => {
   it.each<[string, SetupKey, Partial<SetupInput>, string, RegExp, string | undefined]>([
@@ -185,7 +252,7 @@ describe('What a fresh install says (#933)', () => {
     ['a page that sets none', 'budget', { signIn: 'none' }, 'none', /a day/, undefined],
 
     ['no project for an idea', 'idea', { projects: [] }, 'todo', /after the project/, undefined],
-    ['no key for an idea', 'idea', {}, 'todo', /after the model key/, undefined],
+    ['no key for an idea', 'idea', {}, 'todo', /after the AI/, undefined],
     ['all but the idea', 'idea', { secrets: secrets('ANTHROPIC_API_KEY') }, 'todo', /Three sentences/, 'idea'],
     ['a key the page can’t see', 'idea', { secrets: undefined }, 'todo', /Three sentences/, 'idea'],
     ['only the scripted demo app', 'idea', { problems: [app('stand-in')] }, 'todo', /after/, undefined],

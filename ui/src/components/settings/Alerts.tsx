@@ -292,7 +292,7 @@ function ConnectForm({
         await access.writer.connectAlerts(at.project, at.name, at.type, word ?? secret)
         made.current = { ...at, word }
       }}
-      explain={(err) => alertsFailure(err, sent.current, true)}
+      failed={(err) => alertsFailure(err, sent.current, true)}
       sendLabel="Connect"
       sendingLabel="Connecting…"
       onDone={() => made.current && onDone(made.current)}
@@ -343,7 +343,7 @@ function WordForm({
         await access.writer.replaceAlertsWord(source, word ?? secret)
         made.current = { project, name, type, word, replaced: true }
       }}
-      explain={(err) => alertsFailure(err, type, false)}
+      failed={(err) => alertsFailure(err, type, false)}
       sendLabel={sentry ? 'Replace the client secret' : 'Make a new word'}
       sendingLabel={sentry ? 'Replacing…' : 'Making it…'}
       onDone={() => made.current && onDone(made.current)}

@@ -73,7 +73,7 @@ export function clusterFile(agent: Agent, from: FileSource, host: GitProvider, a
 }
 
 /** A word for a shell: the Git host says its login, and it is text there, whatever it holds. */
-const quoted = (word: string) => (/^[\w.:/@-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`)
+export const quoted = (word: string) => (/^[\w.:/@-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`)
 
 /** What to run on the agent's machine once the file is there. The token is typed there and never here; git's
  * own settings keep the name of the variable alone. */

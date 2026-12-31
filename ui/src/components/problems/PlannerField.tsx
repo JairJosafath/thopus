@@ -6,6 +6,7 @@ import { SessionContext } from '../../lib/hooks'
 import { outsideOf } from '../../model/outside'
 import { plannerText } from '../../model/planners'
 import { ChevronDownIcon } from '../icons'
+import { accountHref } from '../objects/links'
 import { Note } from './GitHostField'
 
 export function PlannerField({
@@ -27,8 +28,9 @@ export function PlannerField({
   if (!planner)
     return (
       <Note>
-        No agent of this project can plan, so the app waits for one. Add one in Settings, under Agents, before or after
-        you create it.
+        No agent of this project can plan, so the app waits for one.{' '}
+        <a href={accountHref('agents')}>Connect your own AI</a>, or add an agent in Settings, under Agents, before or
+        after you create it.
       </Note>
     )
   const outside = outsideOf(planner)

@@ -3443,7 +3443,7 @@ Advanced, with a sentence that says it is at the reader's own risk.
   person lands, and a line on each role's home says how many steps are left.
   Reading which keys are set makes a missing Secret, so the page asks for them
   only for a signed-in person, or with Settings open.
-- **An AI instead of a key,** *planned* (#962): *Set up* takes a model key or
+- **An AI instead of a key** (#962): *Set up* takes a model key or
   the person's own AI for a first plan, and says that building needs an inside
   reviewer, so a key or a model server. What it says of that AI is the last
   sign the operator saw; it never says that it runs.
@@ -3572,6 +3572,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
     answers. What the agent handed in goes on. A Task it has not handed in waits the agent's grace, then ends, and the
     Crew's agent goes on with it ([an agent its Crew stops naming](#agents-outside-the-cluster), #985). The form names those Tasks first. The token is its
     holder's, and ends on the Git host only.
+- **Connecting an AI of one's own** (#962, `POST /ui/settings/<project>/own-ai`, `ui/settings-agents.mjs`) makes an
+  outside agent, with `delegateOf` from the sign-in. On the project's oldest Gitea it has a one-time code
+  ([Agents outside the cluster](#agents-outside-the-cluster)).
+  - The page makes the code. The server checks the agent in a dry run, writes the Secret of the code, named `ui-<random>`,
+    and then the agent that names it. Its answer has the Secret's name, and no answer or log line has the code. The page holds it in memory
+    until it is left, or until the code is used, over, stopped or replaced.
+  - *New code* (`…/own-ai/<name>/again`) writes a new Secret, names it in `codeSecretRef` and takes `stopped` away. It
+    is only for the person in `delegateOf`, and a `409` when the connection isn't the one that the page showed.
+  - *Stop* (`…/own-ai/<name>/end`) sends `stopped: true` alone. Whoever may change the project's agents may do it.
 - **An entry says in words whether it works,** from its conditions (`ui/src/model/settingsState.ts`), and
   *Being checked* while they are older than its last change. Who may not write sees the same, with *Sign in*, or who
   may (`SettingsGranted`), where a button would be.
@@ -4337,7 +4346,7 @@ reads, and opening a merge request would take the scope of the whole API,
   that no Crew ever named the Agent for waits, `ExternalNotAllowed`. The account's
   review stays no person's for any work it had a part in.
 - **A planner too** (#962,
-  [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md); its forms in the app are *planned*).
+  [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md)).
   For each round the Problem opens an
   issue in its planning repository, *Plan round 2*, records it in `status.planIssue`, and the
   round's Plan Task is offered there, on branch `plan/2`. The issue is closed when the round ends. The operator

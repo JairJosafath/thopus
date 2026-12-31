@@ -15,6 +15,7 @@ import type { Agent, Problem, ProblemProposal, Project, Unit } from '../../k8s/t
 import { ApiError } from '../../k8s/watch'
 import { SessionContext } from '../../lib/hooks'
 import { describeUnitType, plural, type PhaseInfo } from '../../model/describe'
+import { START_WORDS } from '../../model/connect'
 import { buildingWaits, proposalSize, proposedApp, shownProposal, type OutsidePlan } from '../../model/planOutside'
 import { whoseAI } from '../../model/planners'
 import { httpUrl } from '../../model/requests'
@@ -32,7 +33,6 @@ import '../decisions.css'
 import './planOutside.css'
 
 /** What a person says to their AI, which its connection knows. */
-const START_WORDS = 'Plan what thopus has for me'
 
 /** Why an account gets no access (outside_run.go), and what to do about it. */
 const REFUSALS: Record<string, string> = {

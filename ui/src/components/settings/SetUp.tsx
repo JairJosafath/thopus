@@ -50,6 +50,7 @@ export function SetUp({
               ) : s.go ? (
                 <span className="setup-step-actions">
                   <Go go={s.go} primary={s === report.next} what={s.title} onNewIdea={onNewIdea} />
+                  {s.or ? <Go go={s.or} what={s.title} onNewIdea={onNewIdea} /> : null}
                   {s.noLimit ? (
                     <Button variant="ghost" size="s" onClick={() => onNoLimit(s.noLimit!)}>
                       No limit
@@ -69,7 +70,7 @@ export function SetUp({
                 <Badge tone="ok">Done</Badge>
               ) : (
                 <Go
-                  go={{ to: 'section', section: e.section, label: 'What it takes' }}
+                  go={{ to: 'section', section: e.section, label: e.label ?? 'What it takes' }}
                   what={e.title}
                   onNewIdea={onNewIdea}
                 />
@@ -127,8 +128,12 @@ function Go({
         {go.label}
       </Button>
     )
+  const href =
+    go.to === 'connect'
+      ? hrefFor({ area: 'account', tab: 'agents', make: true })
+      : hrefFor({ area: 'settings', tab: go.section, make: go.make })
   return (
-    <ButtonLink {...look} href={hrefFor({ area: 'settings', tab: go.section, make: go.make })}>
+    <ButtonLink {...look} href={href}>
       {go.label}
       <span className="visually-hidden">: {what}</span>
     </ButtonLink>

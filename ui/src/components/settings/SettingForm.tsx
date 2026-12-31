@@ -42,8 +42,8 @@ export function SettingForm({
   sendingNote,
   sendVariant = 'primary',
   secretCalled,
-  explain,
   blocked = false,
+  failed = failureOf,
   onDone,
   onCancel,
 }: {
@@ -63,10 +63,10 @@ export function SettingForm({
   sendVariant?: ButtonVariant
   /** What its secret is called where a failure asks for it again: a token, unless said. */
   secretCalled?: 'key'
-  /** What a refusal left behind, where the form knows better than failureOf(). */
-  explain?: (err: unknown) => Failure
   /** Nothing can be sent now, and the text says why: only Cancel is there. */
   blocked?: boolean
+  /** A refusal in words, where the usual ones don't fit. */
+  failed?: typeof failureOf
   onDone: () => void
   onCancel: () => void
 }) {
@@ -98,7 +98,7 @@ export function SettingForm({
       await send(out)
       onDone()
     } catch (err) {
-      setFailure(explain ? explain(err) : failureOf(err, secrets.length > 0, false, secretCalled))
+      setFailure(failed(err, secrets.length > 0, false, secretCalled))
       setSending(false)
     }
   }

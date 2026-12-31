@@ -8,6 +8,8 @@ import { seenOf, type Tracker } from '../model/requestSources'
 import type {
   AlertSource,
   AlertTool,
+  Agent,
+  AgentExternal,
   ExternalRole,
   K8sObject,
   Layout,
@@ -69,6 +71,21 @@ export interface Work {
   job: ExternalRole
   label?: string
   replaces?: string
+}
+
+/** A person's own AI (#962): with a code thopus makes its account, without one the account is theirs. */
+export interface OwnAI {
+  name: string
+  account: string
+  roles: AgentExternal['roles']
+  code?: string
+}
+
+/** Connecting it again: `seen` is the agent as the page showed it, and one connected otherwise since is refused. */
+export interface ConnectAgain {
+  seen: Agent
+  code?: string
+  account?: string
 }
 
 /**
@@ -135,6 +152,11 @@ export interface SettingsWriter {
   giveWork: (project: string, agent: string, work: Work) => Promise<void>
   /** Takes it off every crew of the project; `instead` says who does a job that a crew can't go without. */
   stopWork: (project: string, agent: string, instead: Partial<Record<ExternalRole, string>>) => Promise<void>
+  /** Both resolve to the name of the code's Secret, never the code: undefined where there was none. */
+  connectAI: (project: string, ai: OwnAI) => Promise<string | undefined>
+  connectAgain: (again: ConnectAgain) => Promise<string | undefined>
+  /** Ends an outside agent's connection, whoever it acts for. */
+  stopAI: (agent: Agent) => Promise<void>
   /** Removes the entry the page showed, for good: one that changed since, or that something uses, is refused. */
   remove: (kind: RemovedKind, entry: K8sObject) => Promise<void>
   /** Takes alerts from a tool. `word` is the one the page made, or the client secret Sentry did; no answer holds it. */
@@ -173,6 +195,7 @@ async function send(method: string, path: string, body?: object, fetchImpl: type
         newProject?: boolean
         state?: Removing['state']
         left?: Left[]
+        codeSecret?: string
       }
     | undefined
   if (res.ok) return answer
@@ -223,6 +246,15 @@ export const LIVE_SETTINGS: SettingsWriter = {
     void (await send('POST', at(project, 'outside-agents', agent, 'work'), work)),
   stopWork: async (project, agent, instead) =>
     void (await send('POST', at(project, 'outside-agents', agent, 'stop'), { instead })),
+  connectAI: async (project, ai) => (await send('POST', at(project, 'own-ai'), ai))?.codeSecret,
+  connectAgain: async ({ seen: { metadata, spec }, ...given }) => {
+    const { account, codeSecretRef, stopped = false } = spec.external ?? {}
+    const seen = { uid: metadata.uid, account, code: codeSecretRef?.name ?? null, stopped }
+    return (await send('POST', at(metadata.namespace ?? '', 'own-ai', metadata.name, 'again'), { seen, ...given }))
+      ?.codeSecret
+  },
+  stopAI: async ({ metadata: { namespace = '', name } }) =>
+    void (await send('POST', at(namespace, 'own-ai', name, 'end'), {})),
   remove: async (kind, { metadata: { namespace = '', name, uid, generation } }) =>
     void (await send('POST', at(namespace, kind, name, 'remove'), { uid, generation })),
   connectAlerts: async (project, name, type, word) =>
