@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { LiveProblemWriter } from '../../k8s/problems'
 import { PROBLEM_PUBLISH_RELEASES, LABEL_PROBLEM, LiveCrewWriter, type PublishReleases } from '../../k8s/crews'
 import type { UiSession } from '../../k8s/session'
-import { LIVE_SETTINGS } from '../../k8s/settings'
+import type { SettingsWriter } from '../../k8s/settings'
 import type { Problem, Crew } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { CrewPage } from './CrewPage'
@@ -85,7 +85,10 @@ const PROBLEM: Problem = {
   },
 }
 
-const ACTING: UiSession = { actions: true, mode: 'service-account', user: null }
+const ACTING: UiSession = { actions: true, mode: 'oidc', user: { name: 'ada', groups: [] }, settings: true }
+/** Answers in which projects the person may change the settings. */
+const rights = (projects: string[]) =>
+  ({ rights: async () => ({ projects, acts: ['cel-lens'], newProject: false }) }) as unknown as SettingsWriter
 
 let root: Root | undefined
 let host: HTMLElement | undefined
@@ -101,7 +104,7 @@ beforeAll(() => {
 })
 
 /** Renders the Crew's page acting, with both writers sending to one faked API; resolves to the page and the calls. */
-async function render(c: Crew, problems: Problem[] = [PROBLEM]) {
+async function render(c: Crew, problems: Problem[] = [PROBLEM], settles = ['cel-lens']) {
   const fetchImpl = vi.fn(
     async () => new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }),
   )
@@ -118,7 +121,7 @@ async function render(c: Crew, problems: Problem[] = [PROBLEM]) {
     project: undefined,
     changes: [],
     crews: [],
-    settings: LIVE_SETTINGS,
+    settings: rights(settles),
     writer: new LiveCrewWriter('k8s', fetchImpl),
     problemWriter: new LiveProblemWriter('k8s', fetchImpl),
   })
@@ -269,5 +272,21 @@ describe('a Crew changed under its Problem', () => {
         ],
       ],
     ])
+  })
+
+  it('offers who may only act what sends no token anywhere new', async () => {
+    const moves = await render(crew(NEW, OLD), [PROBLEM], [])
+    const offered = (page: HTMLElement) =>
+      [...page.querySelectorAll('.crew-held button')].map((b) => b.textContent?.split(':')[0])
+    expect(offered(moves.page)).toEqual([])
+    expect(moves.page.textContent).toContain('Where releases go, and with which token, is a setting.')
+    await act(async () => root!.unmount())
+    host!.remove()
+    const stops = await render(crew(undefined, OLD), [PROBLEM], [])
+    expect(offered(stops.page)).toEqual(['Publish nowhere'])
+    await act(async () => root!.unmount())
+    host!.remove()
+    const prefix = await render(crew({ ...OLD, tagPrefix: 'cli-' }, OLD), [PROBLEM], [])
+    expect(offered(prefix.page)).toEqual(['Use the crew’s target', 'Put the app’s back'])
   })
 })

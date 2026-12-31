@@ -87,7 +87,7 @@ entry of it, changed since the page read it.
 | --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Problem   | create      | its name and spec, nothing else; a `gitProviderRef` names one of the project's Git hosts, `agents.planner` an agent that can plan                                |
 | Problem   | JSON patch  | one prompt, added at the end                                                                                                                                     |
-| Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`; `releases`, which is tested                                                                                      |
+| Problem   | JSON patch  | `paused`, `pauseRuns`, `autopilot`, `parallel`; `releases` (tested); to a new place, only as a person who may change settings                                    |
 | Problem   | JSON patch  | `accepted` and `declined` of one entry of `requestSources` (tested)                                                                                              |
 | Problem   | merge patch | only as a person signed in, `templateAnswer`: Yes or No to the template it waits with, by the digest of its files as the server reads it                         |
 | Problem   | JSON patch  | only as a person signed in who may change settings, `crewDefaults.approval`, whole (tested): what waits for a person                                             |
@@ -98,7 +98,7 @@ entry of it, changed since the page read it.
 | Crew      | JSON patch  | only as a person signed in who may change settings, `inheritedApproval` (tested): only takes entries away                                                        |
 | Crew      | JSON patch  | only as a person signed in who may change settings, `triager`, `specWriter`, `specApproval`, `verifier`, `routes` (each tested); a dry run too                   |
 | Crew      | merge patch | `taskBudgetUSD`, or null for none                                                                                                                                |
-| Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases`, which is tested and may also be removed                                  |
+| Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases` (tested) or none; to a new place, only who may change settings            |
 | Crew      | JSON patch  | one schedule, added at the end; or one changed, by its name, or removed (tested)                                                                                 |
 | Crew      | JSON patch  | `releaseCadence`, whole (tested): when the releases of a crew that no app made go out                                                                            |
 | Crew      | merge patch | the annotation `factory.thopus.io/rerun-release` or `factory.thopus.io/run-schedule`                                                                             |

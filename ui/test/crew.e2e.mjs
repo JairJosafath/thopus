@@ -18,16 +18,19 @@ import { launchChromium } from '../scripts/browser.mjs'
 import { createServer, resolveUpstream } from '../server.mjs'
 import { fakeApi, listen } from './fakeApi.mjs'
 import { loadFixture } from './fixture.mjs'
+import { fakeIssuer, signIn } from './issuer.mjs'
 import { RESOURCES } from '../src/k8s/types.ts'
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
 const NOW = Date.parse('2026-06-01T12:00:00Z')
 const CREW = 'orders-api'
+const ADA = 'oidc:ada@example.com'
 
 describe('a Crew page’s actions', () => {
   let api
   let ui
   let oidcUi
+  let issuer
   let browser
   let page
   let base
@@ -50,8 +53,11 @@ describe('a Crew page’s actions', () => {
       }
     }
     const upstream = resolveUpstream({ K8S_API: await listen(api.server) })
-    ui = createServer({ distDir: dist, upstream, log: () => {}, actions: 'service-account' })
+    // Signed in, as where releases go is for who may change the project's settings.
+    issuer = await fakeIssuer()
+    ui = createServer({ distDir: dist, upstream, log: () => {}, actions: 'oidc', oidc: issuer.oidc })
     base = await listen(ui)
+    api.grantSettings(ADA)
     // Behind an Ingress: nobody signs in here, so the issuer is never asked.
     oidcUi = createServer({
       distDir: dist,
@@ -67,13 +73,14 @@ describe('a Crew page’s actions', () => {
     oidcBase = await listen(oidcUi)
     browser = await launchChromium()
     page = await browser.newPage({ viewport: { width: 1280, height: 1000 }, reducedMotion: 'reduce' })
+    await page.setExtraHTTPHeaders({ cookie: await signIn(base, issuer) })
     await page.clock.setFixedTime(NOW)
     page.on('pageerror', (err) => errors.push(err.message))
   })
 
   after(async () => {
     await browser?.close()
-    for (const server of [ui, oidcUi, api?.server]) {
+    for (const server of [ui, oidcUi, issuer?.server, api?.server]) {
       server?.closeAllConnections()
       await new Promise((r) => server.close(r))
     }
@@ -218,6 +225,30 @@ describe('a Crew page’s actions', () => {
       'took its own target',
     )
     await page.getByText('It publishes them to webshop-co/orders-api.').waitFor()
+  })
+
+  it('shows who may only act where releases go, and takes the rest of them', async () => {
+    api.grantSettings(ADA, false)
+    try {
+      await page.reload()
+      await page.getByRole('tab', { name: 'Activity' }).click()
+      const form = releaseForm()
+      await form.getByText('Where releases go, and with which token, is a setting.').waitFor()
+      for (const name of [/^repository/i, /^token secret/i])
+        assert.equal(await form.getByRole('textbox', { name }).isDisabled(), true)
+      if (process.env.THOPUS_UI_SHOTS)
+        await form.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-crew-may-only-act.png') })
+      const count = api.writes.length
+      await form.getByLabel('Tag prefix').fill('api-')
+      await form.getByRole('button', { name: 'Save release settings' }).click()
+      const [write] = await writesAfter(count, 1)
+      assert.equal(tested(write.body)[0].value.tagPrefix, 'api-')
+      await until((c) => c.spec.publishReleases.tagPrefix === 'api-', 'took the prefix')
+    } finally {
+      api.grantSettings(ADA)
+    }
+    await page.reload()
+    await page.getByRole('tab', { name: 'Activity' }).click()
   })
 
   it('shows the API server’s message when the release settings break a rule', async () => {

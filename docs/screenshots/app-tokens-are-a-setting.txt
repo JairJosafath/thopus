@@ -1,0 +1,54 @@
+Where an app's stored tokens go is a setting: docs/plans/done/app-tokens-are-a-setting.md
+
+$ go test ./internal/controller -run TestControllers -ginkgo.focus "Where a stored token goes, by who"   # the state and name of each spec, from its JSON report
+passed Where a stored token goes, by who may change settings is refused to who only acts: a release's repository
+passed Where a stored token goes, by who may change settings is refused to who only acts: a release's Secret
+passed Where a stored token goes, by who may change settings is refused to who only acts: a release's Secret, of another entry
+passed Where a stored token goes, by who may change settings is refused to who only acts: a release of another part
+passed Where a stored token goes, by who may change settings is refused to who only acts: two parts' releases, each to the other's place
+passed Where a stored token goes, by who may change settings is refused to who only acts: a Linear source's team
+passed Where a stored token goes, by who may change settings is refused to who only acts: a Linear source's Secret
+passed Where a stored token goes, by who may change settings is refused to who only acts: a Linear source that becomes Jira's
+passed Where a stored token goes, by who may change settings is refused to who only acts: a Jira source's site
+passed Where a stored token goes, by who may change settings is refused to who only acts: a Jira source's cloud ID
+passed Where a stored token goes, by who may change settings is refused to who only acts: a Jira source's project
+passed Where a stored token goes, by who may change settings is refused to who only acts: a new source
+passed Where a stored token goes, by who may change settings is refused to who only acts: the first of an app
+passed Where a stored token goes, by who may change settings is refused to who only acts: a crew's repository
+passed Where a stored token goes, by who may change settings is refused to who only acts: a crew's Secret
+passed Where a stored token goes, by who may change settings is refused to who only acts: the first of a crew
+passed Where a stored token goes, by who may change settings is refused to who only acts: an alert source's Secret
+passed Where a stored token goes, by who may change settings is refused to who only acts: a machine's Secret
+passed Where a stored token goes, by who may change settings is refused to who only acts: a machine's region
+passed Where a stored token goes, by who may change settings is refused to who only acts: a machine's account
+passed Where a stored token goes, by who may change settings is refused to who only acts: a machine's subnet
+passed Where a stored token goes, by who may change settings is refused to who only acts: the phones' Secret
+passed Where a stored token goes, by who may change settings is refused to who only acts: the phones' project
+passed Where a stored token goes, by who may change settings is refused to who only acts: the phones' account
+passed Where a stored token goes, by who may change settings is refused in a new one to who only acts: an app
+passed Where a stored token goes, by who may change settings is refused in a new one to who only acts: an alert source
+passed Where a stored token goes, by who may change settings is refused in a new one to who only acts: a machine
+passed Where a stored token goes, by who may change settings is refused in a new one to who only acts: phones
+passed Where a stored token goes, by who may change settings leaves who acts the rest: whose issues are requests
+passed Where a stored token goes, by who may change settings leaves who acts the rest: how an app's releases look
+passed Where a stored token goes, by who may change settings leaves who acts the rest: a release taken away
+passed Where a stored token goes, by who may change settings leaves who acts the rest: the releases in another order
+passed Where a stored token goes, by who may change settings leaves who acts the rest: all of them taken away
+passed Where a stored token goes, by who may change settings leaves who acts the rest: an answer to a request, its mode, its label and how it closes
+passed Where a stored token goes, by who may change settings leaves who acts the rest: the rest of an app
+passed Where a stored token goes, by who may change settings leaves who acts the rest: how a crew's releases look
+passed Where a stored token goes, by who may change settings leaves who acts the rest: a crew that publishes no more
+passed Where a stored token goes, by who may change settings leaves who acts the rest: the rest of a crew
+passed Where a stored token goes, by who may change settings leaves who acts the rest: the rest of an alert source
+passed Where a stored token goes, by who may change settings leaves who acts the rest: the rest of a machine
+passed Where a stored token goes, by who may change settings leaves who acts the rest: an environment in the cluster
+
+$ go test ./internal/controller -run TestEverySecretAFieldNamesIsHeld
+ok  	github.com/JairJosafath/thopus/internal/controller	0.065s
+
+$ go test ./test/chart   # the chart's copy equals config/policy
+ok  	github.com/JairJosafath/thopus/test/chart	55.225s
+
+$ node --test test/crew.e2e.mjs   # in ui/, the pass and fail counts
+pass 11
+fail 0

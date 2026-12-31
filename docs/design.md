@@ -3481,7 +3481,7 @@ Advanced, with a sentence that says it is at the reader's own risk.
   empty by default. RBAC, the CRDs and the admission policies decide; the forms enforce
   nothing. The operator binds ClusterRole `<ui>-settings` in each project's namespace
   (`--ui-settings-role`), and only while a dry run shows that the API server enforces
-  all five policies of `config/policy/settings_*.yaml`; it asks again every five minutes, and
+  all six policies of `config/policy/settings_*.yaml`; it asks again every five minutes, and
   empties the binding when one is missing. The Project's condition `SettingsGranted` says so. The
   ClusterRole is the install's, so an uninstall or a rollback ends the grant.
   The operator may `bind` that one ClusterRole (`<ui>-settings-operator`), so it need not hold every
@@ -3510,6 +3510,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
   seed and the starter do. A Unit's `checks` and `deploy` stay daily work: `checks` does something only where the
   Standard's `checksBeforeRelease` allows it, and a release still waits for the full check; whether a version waits for
   a person is on the DeployTarget.
+- **Where a stored token goes is a setting too** ([plans/done/app-tokens-are-a-setting.md](plans/done/app-tokens-are-a-setting.md)).
+  Policy `tokens-go-where-settings-say` holds, for the same people and at create too, the fields outside the settings
+  that name a Secret beside the place it is used for: `releases` (the part, `github.repository` and its token) and
+  `requestSources` (the name, the Secret, and Linear's team or Jira's site, cloud and project) of a Problem,
+  `publishReleases.github` of a Crew, `secretRef` of an AlertSource, and the Secret, region, subnet, project and account
+  of a TestEnvironment's `aws` and `deviceFarm`. An entry that the object had already stays free, and so does the rest
+  of it: whose issues are requests, `mode`, labels, answers, `latest`, `tagPrefix`, `source`, limits. Taking one away
+  is free as well. The operator has `use`, to copy a Problem's entry to its Crew. A test walks every field of the API
+  that names a Secret, so a new one fails until it says what holds it.
 - **A credential is written and never read.** In a project's namespace the
   person may only create a Secret, never read or change one, and a policy refuses a new
   address for a stored credential unless the same write brings a new one. The Secret is
@@ -3522,8 +3531,8 @@ Advanced, with a sentence that says it is at the reader's own risk.
   `packages`, whose tokens follow its address. Another `owner`, `repository` or `project` on the same host needs a new
   Secret too, as a stored token may reach further than what it was used for.
 - **Who the policies hold** is who can't `get` the namespace's Secrets. ServiceAccounts
-  and nodes are held only with the grant, as the seed writes the same kinds; the policy on approval
-  rules holds them like anyone, and lets the grant through.
+  and nodes are held only with the grant, as the seed writes the same kinds; the policies on approval
+  rules and on where a stored token goes hold them like anyone, and let the grant through.
 - **The forms** (#940) go through `/ui/settings` of the UI's server (`ui/settings.mjs`), only where people
   sign in. It takes a fixed list of paths and fields, and writes as the person. The order is: a dry run
   of the entry, the annotation on the Project, the Secret, the entry. Cut short, nothing uses the new token and
@@ -3723,7 +3732,7 @@ field, and by RBAC for anything else:
 | Kind | Request | Fields |
 | --- | --- | --- |
 | Problem | `POST` | a new Problem, from an idea or, with `spec.adopt`, from a repository that is there. A `spec.agents.planner` that it names must be an Agent of the project that can plan: one inside, or an outside one with the role `planner` that isn't stopped or refused; else `422`, and nothing is made (#962) |
-| Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
+| Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`). A part, repository or token Secret in `spec.releases` that the Problem didn't have takes a person signed in who may change the project's settings, by the same two questions as the rules below |
 | Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
 | Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved: those are the forms of [Settings](#settings-and-account-settings) (#994) |
 | Problem | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account: `spec.templateAnswer`, whole, its `digest` and its `answer`, Yes or No, and nothing else. The server reads the Problem first and refuses as a `409` a digest that isn't `status.draft`'s, or a draft that takes no answer now (it takes one while `Waiting` or `Declined`). It needs the `patch` on `problems` that the actions already have (#935) |
@@ -3734,7 +3743,7 @@ field, and by RBAC for anything else:
 | Crew | `PATCH`, JSON patch | **Only as a person signed in**, by the same two questions: `spec.inheritedApproval`, a `test` of the whole list as the page read it, then an `add` of what is left of it. It only takes entries away: another one, a changed one or another order is refused. An empty list takes the field away |
 | Crew | `PATCH`, JSON patch | **Only as a person signed in** who may change the project's settings, as which agents work is one: `spec.triager`, `spec.specWriter`, `spec.specApproval`, `spec.verifier` and `spec.routes`, whole, one or more in one write: first a `test` of each as the page read it, null for none, then an `add` or a `remove` of each. An Agent goes by its name alone, a route has a label and at least one Agent. A stale page is refused as a `409`, as above. With `?dryRun=All` the API server only judges it, for a choice made for all of an app's Crews (#994) |
 | Crew | `PATCH`, merge patch | `spec.taskBudgetUSD`, a whole number, or null to take it away, and nothing else (#994) |
-| Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
+| Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`). Another repository or token Secret takes a person signed in who may change the project's settings, by the same two questions; the page shows the two read only to who may not |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/run-schedule` |
 | Crew | `PATCH`, JSON patch | one schedule appended to `spec.schedules`: a person's own, or a Standard's proposal taken |

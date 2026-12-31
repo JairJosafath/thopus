@@ -139,17 +139,18 @@ ui:
 | say [what waits for a person](../guides/approvals.md) before it merges, and who reviews, verifies and triages | – |
 | make a crew from a file | – |
 | say from a file what a change must pass: a part's Standard, its checks and its Git host, and a Standard itself | – |
+| say from a file [where an app's stored tokens go](../advanced/deploys.md#publish-releases-on-github): releases, requests, alerts and test environments, [`after v0.35.0`](../reference/status.md) | – |
 | remove what they or others made in a project, and a project's namespace that was made in the UI | remove any other namespace |
 | register [an agent of their own](../guides/external-agents.md) in **Account settings** | register or change one that acts for someone else |
 
 To give their own agent work they also need to be in `actionGroups`.
 
-The cluster holds them to the right-hand column with five admission policies. thopus gives the
-rights in a project only while it sees all five enforced, and takes them back within about five
+The cluster holds them to the right-hand column with six admission policies. thopus gives the
+rights in a project only while it sees all six enforced, and takes them back within about five
 minutes when one is gone.
 
 > [!IMPORTANT]
-> Four of the policies hold for **everyone** who can't read a namespace's Secrets, however they write: for a Git host, an environment, a chat, an agent, a project, or an approval rule, who judges a change and what it must pass. Who may create Standards in the namespace may change one too. If someone edits these with a role of their own, let them read Secrets there, or leave such changes to someone who can.
+> Five of the policies hold for **everyone** who can't read a namespace's Secrets, however they write: for a Git host, an environment, a chat, an agent, a project, or an approval rule, who judges a change and what it must pass, and where an app's stored tokens go. Who may create Standards in the namespace may change one too. If someone edits these with a role of their own, let them read Secrets there, or leave such changes to someone who can.
 
 Each form lists the rights its token needs, with a link to where you make it. Good to know:
 

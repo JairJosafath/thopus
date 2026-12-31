@@ -17,6 +17,9 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
+/** A person who may change the project's settings. */
+const MAY = { can: 'act' as const, project: undefined }
+
 const crew = (resourceVersion: string, secret: string): Crew => ({
   metadata: { name: 'orders-api', namespace: 'webshop', resourceVersion },
   spec: {
@@ -64,9 +67,9 @@ async function savePrefix(code: number) {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  await act(async () => root!.render(createElement(ReleaseForm, { crew: crew('5', 'gh'), writer })))
+  await act(async () => root!.render(createElement(ReleaseForm, { ...MAY, crew: crew('5', 'gh'), writer })))
   await act(async () => type(host!, 'Tag prefix', 'api-'))
-  await act(async () => root!.render(createElement(ReleaseForm, { crew: crew('6', 'gh-renamed'), writer })))
+  await act(async () => root!.render(createElement(ReleaseForm, { ...MAY, crew: crew('6', 'gh-renamed'), writer })))
   const save = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Save release settings')!
   await act(async () => save.click())
   expect(fetchImpl).toHaveBeenCalledTimes(1)
@@ -112,7 +115,7 @@ async function saveSource(c: Crew, steps: ((page: HTMLElement) => void)[]) {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  await act(async () => root!.render(createElement(ReleaseForm, { crew: c, writer })))
+  await act(async () => root!.render(createElement(ReleaseForm, { ...MAY, crew: c, writer })))
   for (const step of steps) await act(async () => step(host!))
   const shown = host.textContent ?? ''
   const save = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Save release settings')!
@@ -159,5 +162,44 @@ describe("a Crew's published source", () => {
   it('is removed by unticking it, still publishing the release', async () => {
     const { publish } = await saveSource(withSource({ path: 'engine' }), [(p) => tick(p, 'Publish the source')])
     expect(publish).toEqual({ github })
+  })
+})
+
+describe('the release settings of who may only act', () => {
+  const input = (page: HTMLElement, label: string) =>
+    page.querySelector<HTMLInputElement>(
+      `[id="${[...page.querySelectorAll('label')].find((l) => l.textContent?.startsWith(label))!.htmlFor}"]`,
+    )!
+  const box = (page: HTMLElement, label: string) =>
+    [...page.querySelectorAll('label.crew-check')]
+      .find((l) => l.textContent?.startsWith(label))!
+      .querySelector<HTMLInputElement>('input')!
+  async function show(c: Crew) {
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    const writer = new LiveCrewWriter('k8s', vi.fn())
+    const props = { crew: c, writer, can: 'refused' as const, project: undefined }
+    await act(async () => root!.render(createElement(ReleaseForm, props)))
+    return host
+  }
+
+  it('show the repository and the token, say why they are a setting, and take the rest', async () => {
+    const page = await show(crew('5', 'gh'))
+    expect(input(page, 'Repository').disabled).toBe(true)
+    expect(input(page, 'Token').disabled).toBe(true)
+    expect(input(page, 'Tag prefix').disabled).toBe(false)
+    expect(box(page, 'Latest on GitHub').disabled).toBe(false)
+    expect(box(page, 'Publish releases to GitHub').disabled).toBe(false)
+    expect(page.textContent).toContain('Where releases go, and with which token, is a setting.')
+    expect(page.textContent).toContain('You may still change the rest here, or stop publishing.')
+  })
+
+  it('don’t start publishing', async () => {
+    const c = crew('5', 'gh')
+    const page = await show({ ...c, spec: { ...c.spec, publishReleases: undefined } })
+    expect(box(page, 'Publish releases to GitHub').disabled).toBe(true)
+    expect(box(page, 'Tag releases').disabled).toBe(false)
+    expect(page.textContent).not.toContain('stop publishing')
   })
 })

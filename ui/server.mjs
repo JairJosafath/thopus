@@ -745,13 +745,21 @@ function testsVersion(check, guarded) {
   }
 }
 
+/** Where a Problem's `spec.releases` or a Crew's `spec.publishReleases` sends which token: a key for each, of the part too. */
+const releasePlaces = (value) =>
+  (Array.isArray(value) ? value : [value])
+    .filter((entry) => isObject(entry) && entry.github !== undefined)
+    .map(({ unit, github }) => JSON.stringify([unit, github?.repository, github?.tokenSecretRef?.name]))
+
 /**
  * Forwards a patch checked by testsVersion. With a test of its
  * resourceVersion, an object of `kind` that has changed since is refused as a
  * Conflict saying so; the test goes upstream too, so a change landing between
- * the read and the write is refused by the API server.
+ * the read and the write is refused by the API server. A repository or token
+ * Secret in the patch's `field` that the stored object doesn't have there is a
+ * setting (refuseGuard); policy tokens-go-where-settings-say decides again.
  */
-function writeTested(kind) {
+function writeTested(kind, resource, field) {
   return async (args) => {
     const { res, upstream, apiPath, namespace, name, body } = args
     if (body[0].op === 'test') {
@@ -766,6 +774,12 @@ function writeTested(kind) {
           `${kind} ${namespace}/${name} changed since this page showed it, so nothing was saved: ` +
             'check its settings as they are now and make the change again',
         )
+      }
+      const kept = new Set(releasePlaces(current.body?.spec?.[field.split('/').pop()]))
+      const next = body.filter((op) => op.path === field).flatMap((op) => releasePlaces(op.value))
+      if (next.some((place) => !kept.has(place))) {
+        const refused = await refuseGuard(args, resource, 'where releases go')
+        if (refused) return sendAnswer(res, refused)
       }
     }
     return forwardPatch(args)
@@ -1336,7 +1350,7 @@ const ACTIONS = [
     path: resourcePath('problems', true),
     type: JSON_PATCH,
     check: testsVersion(addsFields(PROBLEM_SETTINGS, [DAILY_BUDGET_PATH]), [RELEASES_PATH]),
-    write: writeTested('Problem'),
+    write: writeTested('Problem', 'problems', RELEASES_PATH),
   },
   {
     what: `add a change of its open context (an object of ${CONTEXT_CHANGE_FIELDS.join(', ')}, each a string) to a Problem at ${CONTEXT_CHANGE_PATH}`,
@@ -1457,7 +1471,7 @@ const ACTIONS = [
       ),
       [PUBLISH_PATH],
     ),
-    write: writeTested('Crew'),
+    write: writeTested('Crew', 'crews', PUBLISH_PATH),
   },
   {
     what: 'set annotation factory.thopus.io/rerun-release on a Crew',

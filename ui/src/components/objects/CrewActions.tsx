@@ -17,6 +17,7 @@ import {
   publishValue,
   releasePatch,
   releaseSettings,
+  samePlace,
   settledEdits,
   sourceTagPrefix,
   takenSchedule,
@@ -24,14 +25,19 @@ import {
   type CrewReleaseSettings,
   type CrewWriter,
 } from '../../k8s/crews'
-import type { Problem, Crew, CrewSchedule, PublishSource } from '../../k8s/types'
+import type { Problem, Project, Crew, CrewSchedule, PublishSource } from '../../k8s/types'
 import { pauseRunsAction } from '../../model/problem'
+import { docs } from '../../model/versions'
 import { usePlain } from '../../lib/prefs'
 import { CantAct } from '../WhoActs'
 import { writeError, type WriteError } from '../problems/errors'
 import { FormError } from '../problems/PromptForm'
+import { CantChange } from '../settings/MayChange'
+import type { MayChange as May } from '../settings/useSettings'
 import '../problems.css'
 import { Button } from '../ui/kit'
+
+const RELEASES_GUIDE = docs('guides/deploys.md#publish-to-github-or-gitlab')
 
 /** Says that acting on the Crew needs a person signed in, with the link. */
 export function SignInToAct() {
@@ -171,11 +177,16 @@ export function ParallelForm({ crew, writer }: { crew: Crew; writer: CrewWriter 
 export function ReleaseForm({
   crew,
   writer,
+  can,
+  project,
   problem,
   problemWriter,
 }: {
   crew: Crew
   writer: CrewWriter
+  /** Whether the person may change the project's settings: the repository and the token are among them. */
+  can: May
+  project: Project | undefined
   problem?: Problem
   problemWriter?: ProblemWriter
 }) {
@@ -206,6 +217,7 @@ export function ReleaseForm({
     if ('publish' in next && !('publish' in edits)) setPublishFrom(rv)
     setEdits({ ...edits, ...next })
   }
+  const places = can === 'act'
   // Publishing is the Crew's own unless its Problem sets it.
   const own = !target
   const ops = releasePatch(crew, own ? form : { ...form, publish: releaseSettings(crew).publish }, publishFrom)
@@ -268,7 +280,8 @@ export function ReleaseForm({
           label="Publish releases to GitHub"
           hint="Copy each tagged release to a GitHub repository once its runs succeed."
           checked={Boolean(form.publish)}
-          disabled={sending}
+          // Who may only act stops it, and starts nothing the crew hasn't got.
+          disabled={sending || (!places && !crew.spec.publishReleases)}
           onChange={(on) => setForm({ publish: on ? (releaseSettings(crew).publish ?? publish) : undefined })}
         />
       )}
@@ -281,7 +294,7 @@ export function ReleaseForm({
               value={publish.repository}
               spellCheck={false}
               onChange={(e) => setPublish({ repository: e.target.value })}
-              disabled={sending}
+              disabled={sending || !places}
             />
           </Text>
           <Text
@@ -297,7 +310,7 @@ export function ReleaseForm({
               value={publish.tokenSecret}
               spellCheck={false}
               onChange={(e) => setPublish({ tokenSecret: e.target.value })}
-              disabled={sending}
+              disabled={sending || !places}
             />
           </Text>
           <Text id={`${id}-prefix`} label="Tag prefix" hint="Optional, such as cli- for cli-v0.2.0.">
@@ -336,6 +349,16 @@ export function ReleaseForm({
           ) : null}
         </div>
       ) : null}
+      {own || entry ? (
+        <CantChange
+          can={can}
+          project={project}
+          to="change where releases go"
+          why="Where releases go, and with which token, is a setting."
+          also={crew.spec.publishReleases ? 'You may still change the rest here, or stop publishing.' : undefined}
+          guide={RELEASES_GUIDE}
+        />
+      ) : null}
       <div className="form-row">
         <Button variant="secondary" type="submit" disabled={sending || (!ops.length && !problemOps)}>
           {sending ? 'Saving…' : 'Save release settings'}
@@ -345,6 +368,7 @@ export function ReleaseForm({
       {error ? <FormError error={error} /> : null}
       {target?.held ? (
         <HeldTarget
+          places={places}
           crew={crew}
           target={target}
           writer={writer}
@@ -360,15 +384,18 @@ export function ReleaseForm({
  * The two ways to settle a Crew changed under its Problem: take the Crew's
  * target into the Problem's spec.releases entry (removing the entry when the
  * Crew publishes nowhere), or put the Problem's back on the Crew. Each write
- * tests the resourceVersion of what it was worked out from.
+ * tests the resourceVersion of what it was worked out from. Without `places`,
+ * only a way that sends no token anywhere new.
  */
 function HeldTarget({
+  places,
   crew,
   target,
   writer,
   problem,
   problemWriter,
 }: {
+  places: boolean
   crew: Crew
   target: ProblemTarget
   writer: CrewWriter
@@ -380,10 +407,11 @@ function HeldTarget({
   const own = crew.spec.publishReleases
   const releases = problem && problemReleases(problem, crew.spec.unitRef.name, own)
   const back = target.target
+  const mayMove = places || samePlace(own, back)
   return (
     <div className="crew-held" role="group" aria-label="Settle the release target">
       <div className="form-row">
-        {releases && problem && problemWriter ? (
+        {releases && problem && problemWriter && (mayMove || !own) ? (
           <Button
             variant="secondary"
             disabled={sending}
@@ -403,7 +431,7 @@ function HeldTarget({
               : `Publish nowhere: remove app ${problem.metadata.name}’s entry`}
           </Button>
         ) : null}
-        {back ? (
+        {back && mayMove ? (
           <Button
             variant="secondary"
             disabled={sending}
