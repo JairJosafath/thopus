@@ -38,7 +38,7 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
-// The settings grant (#939; docs/plans/settings-in-the-ui.md, step 8, "Credentials
+// The settings grant (#939; docs/plans/done/settings-in-the-ui.md, step 8, "Credentials
 // in a project" and decisions 2 and 4), as the user thopus:owner, whom the suite's
 // operator binds to config/ui's ClusterRole in each project namespace.
 

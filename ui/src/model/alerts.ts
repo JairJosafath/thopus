@@ -1,4 +1,4 @@
-// The tools whose alerts a project takes (#994; docs/plans/everyday-settings-in-the-ui.md, step 11), in words: which
+// The tools whose alerts a project takes (#994; docs/plans/done/everyday-settings-in-the-ui.md, step 11), in words: which
 // tools there are, whether anything has come in yet, what somebody set by hand, what an alert sets going and who pays,
 // and what a write that stopped halfway left behind. The word is made here, in the browser, and kept nowhere.
 

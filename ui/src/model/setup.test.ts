@@ -3,7 +3,7 @@ import { emptyFactory } from '../k8s/sources'
 import type { Agent, AgentExternal, AgentHarness, GitProvider, Problem } from '../k8s/types'
 import { setupReport, setupTitle, type SetupInput, type SetupKey } from './setup'
 
-// docs/plans/settings-in-the-ui.md, "What a fresh install says": each row, not
+// docs/plans/done/settings-in-the-ui.md, "What a fresh install says": each row, not
 // done and done, and what its button is while it is not.
 
 const ns = 'webshop'

@@ -66,8 +66,9 @@ filled box is what the drawing is about. Colours mean the same everywhere:
 For anything the reader can set:
 
 1. A heading with the goal: *Require your approval*.
-2. Where to click, in the UI's own words, with its picture or a table of the fields. If there is no form yet, say so in
-   one sentence and link to the page in `docs/advanced/` that has the file.
+2. Where to click, in the UI's own words, with its picture or a table of the fields. Never say that there is no form:
+   an everyday setting has one, and what stays with whoever runs the cluster is on a list (`noForm` in
+   `docs/site/site.yaml`). For that, say in one sentence who does it, and link to its page in `docs/advanced/`.
 3. What they then see.
 4. **What overrules it.**
 

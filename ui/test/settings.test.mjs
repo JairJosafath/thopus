@@ -168,7 +168,7 @@ describe('the writes of Settings (#940)', () => {
       'accessKeyId,secretAccessKey',
     ],
     ['a Slack', 'chats', 'chats', 'chat', SLACK, 'https.443.slack.com', 'appToken,botToken'],
-    ['a Matrix', 'chats', 'chats', 'chat', MATRIX, 'https.8448.matrix.example.com', 'accessToken'],
+    ['a Matrix', 'chats', 'chats', 'chat', MATRIX, 'https.8448.matrix.example.com', 'accessToken,homeserver'],
   ])
     it(`connects ${what}: the note on the project, then the token, then the entry, each as the person`, async () => {
       const body = make()
@@ -190,7 +190,7 @@ describe('the writes of Settings (#940)', () => {
       assert.equal(secret.metadata.name.slice(secret.metadata.name.indexOf('.') + 1), origin)
       assert.equal(Object.keys(secret.data).sort().join(), keys)
       for (const [key, value] of Object.entries(secret.data))
-        assert.equal(Buffer.from(value, 'base64').toString().trim(), body.credential[key].trim())
+        assert.equal(Buffer.from(value, 'base64').toString().trim(), (body.credential[key] ?? body[key]).trim())
       assert.equal(api.get(plural, name).spec.credentialsSecretRef.name, secret.metadata.name)
       const annotations = api.get('projects', NS).metadata.annotations
       assert.equal(annotations[`${SECRET_NOTE_PREFIX}${secret.metadata.name.split('.')[0]}`], secret.metadata.name)
@@ -210,6 +210,29 @@ describe('the writes of Settings (#940)', () => {
       slack: { people: [{ slackID: 'U012AB3CD', user: ME }] },
     })
     assert.notEqual(a.name, b.name)
+  })
+
+  it('says in a Matrix token which server it is for, so that thopus uses it nowhere else (#1027)', async () => {
+    const saidFor = () => made1().map((s) => s.data.homeserver && Buffer.from(s.data.homeserver, 'base64').toString())
+    const body = MATRIX()
+    // Only the server says it: the token of a request has no such part.
+    const tried = await post('chats', { ...body, credential: { ...body.credential, homeserver: 'https://b.example' } })
+    assert.equal(tried.status, 400)
+    assert.equal(made1().length, 0)
+
+    assert.equal((await post('chats', body)).status, 201)
+    assert.deepEqual(saidFor(), [body.homeserver])
+    const seen = { host: 'matrix', homeserver: body.homeserver }
+    const got = await post('chats/chat/token', { seen, credential: { accessToken: made() } })
+    assert.equal(got.status, 200, got.text)
+    assert.deepEqual(saidFor(), [body.homeserver, body.homeserver])
+  })
+
+  it('names no server in the token of a chat on the server of the install, which this page doesn’t know', async () => {
+    const body = MATRIX()
+    delete body.homeserver
+    assert.equal((await post('chats', body)).status, 201)
+    assert.deepEqual(Object.keys(made1()[0].data), ['accessToken'])
   })
 
   it('stores no token for an entry the cluster refuses', async () => {

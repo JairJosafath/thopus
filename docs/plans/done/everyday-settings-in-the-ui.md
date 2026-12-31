@@ -173,7 +173,7 @@ Always: what goes, what stays, what stops now, and a second click. For an app or
   made.
 - **An app** goes as one delete of its Problem: parts and crews follow, and the operator takes its account off the Git
   host.
-- **A project** goes in order, as [uninstall.md](../install/uninstall.md) says: apps, parts and rented test machines,
+- **A project** goes in order, as [uninstall.md](../../install/uninstall.md) says: apps, parts and rented test machines,
   wait until they are gone, since the operator needs the tokens to clean up outside, then the namespace. The page can be
   closed; opened again, it goes on.
 
@@ -288,16 +288,16 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 9 | The project's house rules, and a yes after a no (**done**) | 6 | – |
 | 10 | Linear and Jira (**done**) | 8, 9 | – |
 | 11 | Alerts (**done**) | 9 | – |
-| 12 | The operator adopts a repository for an app | 3 | `dist/chart/` |
+| 12 | The operator adopts a repository for an app (**done**) | 3 | `dist/chart/` |
 | 13 | *I have a repository* (**done**) | 10, 12 | – |
 | 14 | The proxy and the operator read a list of model servers (**done**) | 12 | `internal/modelproxy/`, `dist/chart/` |
 | 15 | *Model servers* (**done**) | 11, 14 | – |
 | 16 | What a part promises (**done**) | 8 | – |
-| 17 | No guide says "no form" | all, #993 | – |
+| 17 | No guide says "no form" (**done**) | all, #993 | – |
 
 **At once:** 1 and 3. **Chains:** the app's, part's and crew's pages with `ui/server.mjs`: 1, 2, 4, 7, 8, 10, 13, and 16
 after 8; *Settings* with `ui/settings*.mjs`: 5, 6, 9, 11, 15; the operator and chart: 3, 12, 14. 6 and 10 touch both UI
-chains. Steps 9 and 10 of [plan-with-your-own-ai.md](done/plan-with-your-own-ai.md) share `ui/server.mjs` and `problems/`,
+chains. Steps 9 and 10 of [plan-with-your-own-ai.md](plan-with-your-own-ai.md) share `ui/server.mjs` and `problems/`,
 and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 1. Where an app goes
@@ -455,7 +455,7 @@ and its step 1 the CRDs: each goes in where the chain is free.
   - A crew's own rules take the same right as the app's. So do who helps and the labels, as agents are a setting. Cost
     per attempt takes the right to act, as the daily budget beside it.
   - *Use the app's again* counts at once. A crew without rules has the app's ([rules hold for every
-    change](done/rules-hold-for-every-change.md)), and one without a limit now has the app's too, before the operator
+    change](rules-hold-for-every-change.md)), and one without a limit now has the app's too, before the operator
     writes it on the crew.
   - *Use the app's again* shows the app's rules first, and names the changes that wait now and would merge. The forms
     count work that a person started too, by the rules of its part (`ui/src/model/changeRules.ts`, as `RulesFor`), also
@@ -495,8 +495,8 @@ and its step 1 the CRDs: each goes in where the chain is free.
     operator does then: every day at 18:00 UTC. On a crew that an app made it is read only, with the link.
   - A request gets its name from its first words. Its issues are called by it, so the page shows it, and it stays when
     the words change.
-- **Left:** a proposal of a quality standard still asks for its time zone, as [design.md](../design.md) says. The words
-  of the guides, and the picture of [schedules](../guides/schedules.md), are step 17's.
+- **Left:** a proposal of a quality standard still asks for its time zone, as [design.md](../../design.md) says. The words
+  of the guides, and the picture of [schedules](../../guides/schedules.md), are step 17's.
 
 ### 9. House rules
 
@@ -573,6 +573,8 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 12. The operator adopts
 
+**Done.**
+
 - **What:** `Problem.spec.adopt`, immutable, not with `idea`; the Unit and Crew as `thopus-session adopt` writes them; a
   condition for "the file isn't there yet" and one for the checks it proposes.
 - **Names, for step 13:**
@@ -586,7 +588,7 @@ and its step 1 the CRDs: each goes in where the chain is free.
     repository is adopted. A person takes the proposal by a patch of the Unit's `spec.checkContexts`.
 - **Decisions:** the operator doesn't take its own proposal, since that chooses what guards somebody's `main`. A missing
   repository, an empty one and another project's all read `WaitingForFile`, so a Problem tells nobody which private
-  repositories an owner has. The rest is in [the design](../design.md), "Adopting from the Problem".
+  repositories an owner has. The rest is in [the design](../../design.md), "Adopting from the Problem".
 - **Files:** `api/v1beta1/problem_types.go`, `config/crd/`, new `internal/controller/problem_adopt.go`,
   `internal/model/`, `dist/chart/templates/crd/` (a copy), `docs/design.md`.
 - **Done when:** envtest goes from the Problem to a Unit that waits for the file, then works; a repository without the
@@ -620,7 +622,7 @@ and its step 1 the CRDs: each goes in where the chain is free.
 - **Files:** `internal/modelproxy/`, `cmd/model-proxy/`, `cmd/main.go`, `internal/model/prices.go`,
   `dist/chart/templates/{model-proxy,manager,ui}/`, `config/ui/`, `test/chart/`.
 - **Done when:** the proxy's row of the tests passes, and an install that has no entries behaves as before.
-- **Status: done.** The rules are in [the design](../design.md#model-servers).
+- **Status: done.** The rules are in [the design](../../design.md#model-servers).
 - **Chosen while building:**
   - *One key of the ConfigMap per server, in JSON.* Adding, changing and removing one is a merge patch of that key, so two
     people who change two servers don't undo each other, and a broken entry breaks itself alone.
@@ -652,7 +654,7 @@ and its step 1 the CRDs: each goes in where the chain is free.
   `ui/test/`. [models, cost]
 - **Done when:** the e2e test adds a server without a key and one with, and an agent chooses it; a changed address asks
   for the key again.
-- **Status: done.** The rules are in [the design](../design.md#model-servers).
+- **Status: done.** The rules are in [the design](../../design.md#model-servers).
 - **Chosen while building:**
   - *A module of its own,* `ui/model-servers.mjs`; the Secret's reads and writes stay in `ui/credentials.mjs`, for both.
   - *The entry first, then the key.* A key without its entry would be left where nobody looks. The other way round the page
@@ -695,9 +697,20 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 17. The guides
 
+**Done.**
+
 - **What:** the last sentences that say "no form"; a check in `docs/site` that the words stand only in Advanced and on a
   list with the items below; `docs/reference/status.md`; the evidence, `docs/screenshots/994-everyday-settings.txt`.
 - **Done when:** the list of the check holds only [what stays](#not-in-this-plan).
+- **Chosen while building:**
+  - The check (`docs/site/internal/noform`) reads whole paragraphs, since such a sentence often runs over two lines. The
+    words pass only beside a link to a page on the list, and an entry that no page for users links to is a warning.
+  - No page for users has the words now, not even for what stays: a guide says who does it, in one sentence. *Configuration*
+    has that list in one table.
+  - A page for users links to the same thing from a file at most once, and only where it helps someone who runs the
+    cluster.
+- **Left:** see the pull request.
+- **Evidence:** [994-everyday-settings.txt](../../screenshots/994-everyday-settings.txt).
 
 ## Needs the owner
 
@@ -705,7 +718,7 @@ A yes to both frees every step; nobody has to ask again.
 
 | # | What | My choice, and why |
 | --- | --- | --- |
-| O1 | **Who may do what** (reserved by [GOVERNANCE.md](../../GOVERNANCE.md)). (a) Whoever may set a project up may also remove what is in it, and the project. (b) With company sign-in, changing an approval rule takes the right to change settings; approving stays as it is. (c) Whoever may set the model keys may also add a model server and its price | **Yes to all.** (a) Removing needs a command today; the right reaches only projects made in the UI, and is off by default with company sign-in. (b) It is stricter than now. (c) It is the same trust: whoever holds the keys decides who gets paid |
+| O1 | **Who may do what** (reserved by [GOVERNANCE.md](../../../GOVERNANCE.md)). (a) Whoever may set a project up may also remove what is in it, and the project. (b) With company sign-in, changing an approval rule takes the right to change settings; approving stays as it is. (c) Whoever may set the model keys may also add a model server and its price | **Yes to all.** (a) Removing needs a command today; the right reaches only projects made in the UI, and is off by default with company sign-in. (b) It is stricter than now. (c) It is the same trust: whoever holds the keys decides who gets paid |
 | O2 | **Reserved paths.** `dist/chart/` in steps 3, 12 and 14: the UI's rights and one address, the copies of policies and of two CRDs, the model servers' list. `internal/modelproxy/` in step 14: it reads the list, and refuses a key for another address | **Yes, for these three steps.** Everything else is `ui/`, `docs/` and unreserved Go. If the proxy is a no, only 14 and 15 fall away, and those two items stay with whoever runs the cluster |
 
 No step needs `hack/`, `Makefile`, `.github/`, `.claude/`, `internal/agentrunner/` or the fence.

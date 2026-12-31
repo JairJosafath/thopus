@@ -31,7 +31,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// #994 (docs/plans/everyday-settings-in-the-ui.md, step 12): a Problem names a
+// #994 (docs/plans/done/everyday-settings-in-the-ui.md, step 12): a Problem names a
 // repository somebody has, and the operator makes the Unit and the Crew.
 var _ = Describe("Problem that adopts a repository", func() {
 	const repo = "orders-api"

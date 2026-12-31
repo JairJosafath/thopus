@@ -4,7 +4,7 @@ description: >-
   word means, the [Glossary](docs/concepts/glossary.md) is quicker.
 pages:
   - source: docs/reference/status.md
-    limit: 1210
+    limit: 1570
     menu: Feature status
     description: Which features have run for real, which with scripted agents, and which only in tests.
     type: reference

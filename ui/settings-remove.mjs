@@ -1,4 +1,4 @@
-// Removing an entry of Settings (#983, #994; docs/plans/everyday-settings-in-the-ui.md, Remove). Served
+// Removing an entry of Settings (#983, #994; docs/plans/done/everyday-settings-in-the-ui.md, Remove). Served
 // by settings.mjs, to a person signed in, and made as them:
 //
 //   POST /ui/settings/<project>/<kind>/<name>/remove   { uid, generation } of what the page showed

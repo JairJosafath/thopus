@@ -22,7 +22,7 @@ in an issue.
 | Is it highly available? | No: [Gitea is one pod](../getting-started/operations.md#when-a-node-goes-away) |
 | Without internet? | Not as it is: agents need their model, builds fetch packages. You can name [your own registry](../getting-started/dedicated.md#use-your-own-registry) and [a model you host](../guides/models.md#a-model-you-host) |
 | Gitea's admin password? | After the quickstart, `bash quickstart.sh --open git` prints it. Else [ask whoever runs the cluster](../operate/gitea.md#the-admin-password) |
-| Do I need to know Kubernetes? | No. The UI and the installers do it. Some rare settings [are only in files](../concepts/configure-it.md#if-two-settings-disagree) |
+| Do I need to know Kubernetes? | No. The UI and the installers do it. A few things [stay with whoever runs the cluster](../concepts/configure-it.md#what-stays-with-whoever-runs-the-cluster) |
 | Can agents use MCP servers? | Yes, from `.mcp.json`, which a person commits. Not with `lean` |
 | Add or remove a project? | [Change the list of projects](../getting-started/operations.md#add-or-remove-a-project) |
 | I deleted a repository | It isn't made again. Delete the part too |

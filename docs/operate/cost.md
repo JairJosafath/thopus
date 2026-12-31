@@ -9,13 +9,13 @@ until you set one.
 | --- | --- | --- |
 | [A day of a project](#limit-the-day-of-a-whole-project) | All its apps together | **Settings**, **Projects & budgets** |
 | [A day of an app](#limit-the-cost-of-a-day) | One app | The same page, or the app's |
-| [An attempt](#limit-the-cost-of-an-attempt) | One try at one issue | [A file](../advanced/crew.md#limits) |
+| [An attempt](#limit-the-cost-of-an-attempt) | One try at one issue | The app's *Settings*, or the crew's page |
 
 ## Limit the cost of a day
 
 On the app's page, tab *Settings*, type an amount and press *Set budget*:
 
-![An app's settings: autopilot, how many issues at once, and a budget of 20 dollars a day of which 13.73 are spent](../guides/images/crop-app-settings.webp "The settings of an app. Demo data.")
+![An app's settings: autopilot, how many issues at once, and a budget of 20 dollars a day of which 13.73 are spent, and no limit for an attempt yet](../guides/images/crop-app-settings.webp "The settings of an app. Demo data.")
 
 Everything counts: every crew, second attempts, the planner, comparisons and scorers. Once the budget is spent, no new
 work starts, and *Decisions* asks you once. Work goes on by itself the next day, at 00:00 UTC, or as soon as you raise
@@ -45,8 +45,10 @@ budget by what is still running: with four agents at once, by less than four run
 ## Limit the cost of an attempt
 
 This stops one try at an issue once its runs have cost, say, 20 dollars. An issue gets up to three tries, so it can cost
-about 60. At the limit the work waits in *Decisions*, and only you raise it. It has no form yet: [set it in a
-file](../advanced/crew.md#limits).
+about 60. At the limit the work waits in *Decisions*, and only you raise it.
+
+[`after v0.34.1`](../reference/status.md) On the app's page, tab *Settings*, type an amount under *Cost per attempt* and press *Set limit*. A crew can
+have a limit of its own, on its page: *Use the app's again* takes that away.
 
 The run that crosses the limit still finishes: thopus looks before a run, not during it. The planner, comparisons and
 scorers work outside an issue. For those, use the limit of a day.
@@ -111,8 +113,8 @@ does, for all apps at once.
 | --- | --- |
 | `OverDailyBudget` | Wait until 00:00 UTC, or raise the app's budget |
 | `OverProjectDailyBudget` | The same, for the project's |
-| `OverBudget` | One attempt is at its limit: [raise it](../advanced/crew.md#limits) |
-| `ModelNotPriced` | Its model server [has no price](../advanced/agents.md#give-a-model-a-price): give it one, or take the budget away |
+| `OverBudget` | One attempt is at its limit: [raise it](#limit-the-cost-of-an-attempt) |
+| `ModelNotPriced` | Its model server [has no price](../guides/models.md#give-a-model-a-price): give it one, or take the budget away |
 | An app costs nothing, though agents work | Their model has no price |
 
 ## Next steps

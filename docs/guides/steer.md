@@ -57,7 +57,7 @@ An issue with three failed tasks isn't tried again as it is.
 
 On the app's page, open *Settings* and choose under *Autopilot*:
 
-![The app's settings: Autopilot with Off, Ask and On, how many issues at once, the budget per day, and releases to GitHub](images/crop-app-settings.webp "The settings of an app. Demo data.")
+![The app's settings: Autopilot with Off, Ask and On, how many issues at once, the budget per day, and the cost per attempt](images/crop-app-settings.webp "The settings of an app. Demo data.")
 
 With `On` the planner does what it proposes. With `Ask` it waits for your yes.
 Each look at a failed issue is a planner run, on Opus by default, at most once an
@@ -91,5 +91,15 @@ The app's page shows the round, and *Decisions* what needs you.
 | A prompt, but no round | The app is paused, or a round still runs |
 | `NeedsInput` | Answer the question. If the page says that its setup needs a fix, whoever runs thopus makes what it names |
 | The 51st wish is refused | [Take the oldest out](../advanced/day-to-day.md#make-room-for-more-wishes) |
+
+## Remove an app
+
+[`after v0.34.1`](../reference/status.md) Open the app, tab *Settings*, and press *Remove* with the app's name, at the bottom. The page says what stops,
+what is lost and what stays. Type the name and press the button. **This can't be undone.**
+
+| Stops at once | Stays |
+| --- | --- |
+| Its agents, and work under way | Every repository, with its issues and changes |
+| Its plans and crews are gone | What was released keeps running, and costs what it costs |
 
 Next: [take requests from your users](requests.md).

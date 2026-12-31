@@ -104,9 +104,17 @@ nothing else: turn on CloudTrail, GuardDuty, Security Hub, AWS Config and a budg
 
 ## Say what the app promises
 
-You can say how much data you may lose, and how fast it must be back. thopus writes the rest into the app, by pull
-request: backups, alarms, and copies in a second region. The part's page shows what it promises. It has no form yet: [set it
-from a file](../advanced/aws.md#say-what-the-app-promises).
+[`after v0.34.1`](../reference/status.md) Open the part, *Backups and recovery*, and press *Change what it promises*:
+
+| Field | What it does |
+| --- | --- |
+| *How much data may be lost*, *How fast it must be back* | Goals, written in the part's guide for emergencies. They switch nothing |
+| *Who is told when something is wrong* | One email address for every alarm. AWS first sends it a link to confirm. The address stands in the part's code |
+| *How long daily backups are kept* | Production can always go back to any moment of the last 35 days. Longer reaches further, and costs more |
+| *Copy them to another AWS region* | Costs more too. [Prepare that region first](../advanced/aws.md#copy-the-backups-to-a-second-region), or production gets no new version |
+
+**It doesn't count at once.** thopus opens a pull request and merges it once its checks pass. The promise holds from the
+next version that ships to production, and the panel says where that is.
 
 ## See that it worked
 

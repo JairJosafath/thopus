@@ -1,7 +1,7 @@
 # Connect an alert tool
 
-For people who know Kubernetes, at your own risk. [Alerts](../guides/alerts.md) says what becomes of an alert. Connecting the tool has no
-form in the UI yet. It is an `AlertSource` object, and a port for the sender.
+For people who know Kubernetes, at your own risk. [Alerts](../guides/alerts.md) connects a tool in the UI, once the port is open: [that part](#open-the-port-to-the-sender)
+is yours. A tool is an `AlertSource` object, and here it is from a file.
 
 ## File bugs from your alerts
 

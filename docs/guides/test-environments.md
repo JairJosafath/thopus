@@ -21,7 +21,7 @@ At most 2 runs at once, 180 minutes each. The reviewer gets none.
 
 ## Add an environment of your own
 
-Whoever runs the cluster adds it [with a file](../advanced/test-environments.md): there is no form in the UI yet.
+Whoever runs the cluster [adds it](../advanced/test-environments.md). Tell them what your tests need:
 
 | The tests need | Use | It costs |
 | --- | --- | --- |

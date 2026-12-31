@@ -66,8 +66,8 @@ With `monorepo`, parts share a repository if they have the same Git host, coding
 and way to deploy. The storefront is TypeScript with other rules, so it gets a second
 one. On v0.33.0 to v0.33.2, TypeScript, Python and AWS parts [need
 `multirepo`](../advanced/day-to-day.md#on-v0332-or-older), set before the first plan.
-A part that exists stays where it is. [Change
-`layout`](../advanced/crew.md#use-fewer-repositories).
+A part that exists stays where it is. You choose it for new repositories in [the house
+rules](../guides/better-results.md#set-the-house-rules).
 
 ## Describe the parts yourself
 

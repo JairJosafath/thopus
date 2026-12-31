@@ -36,8 +36,8 @@ This alone gives nobody access: a role has to name the caller too.
 
 ## 2. Name the issuer
 
-The environment that `orders-api` ships to needs the same address. It has no form yet: [name it in a
-file](../advanced/cluster-to-aws.md#name-the-issuer).
+The environment that `orders-api` ships to needs the same address. The issuer belongs to the cluster, so whoever runs it
+[names it there](../advanced/cluster-to-aws.md#name-the-issuer), once.
 
 ## 3. Say who calls whom
 

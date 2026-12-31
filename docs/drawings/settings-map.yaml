@@ -1,18 +1,18 @@
 alt: >-
-  What you can set, and on what. A project holds apps, an app holds parts, each part has a crew, and the
-  crew names its agents. The project has a daily budget, its Git hosts, environments and chat. The app has
-  a daily budget, how many issues at once, and what happens to failed issues. The part has when the full
-  checks run, and which version goes live. The crew has schedules, releases and a pause. The agent has its
-  tool, model and limits.
+  What you can set, and on what. A project holds apps, an app holds parts, each part has a crew, which
+  names its agents. The project has a budget, house rules, Git hosts, environments, chat and alerts. The
+  app has where it goes, what waits for you, releases and a budget. The part has its full checks, the
+  version that goes live and its promises. The crew has who helps, labels, and work on a timer. The agent
+  has its tool, model and limits.
 draw:
   - row:
-      - {box: Project, role: operator, icon: folder, text: "Daily budget, Git hosts, environments, chat."}
-      - {box: App, role: operator, icon: boxes, text: "Daily budget, issues at once, failed issues."}
-      - {box: Part, role: operator, icon: box, text: "Full checks, version that goes live."}
+      - {box: Project, role: operator, icon: folder, text: "Budget, house rules, Git hosts, environments, chat, alerts."}
+      - {box: App, role: operator, icon: boxes, text: "Where it goes, what waits for you, releases, budget."}
+      - {box: Part, role: operator, icon: box, text: "Full checks, version that goes live, promises."}
     gap: 90
   - row:
       - {box: Agent, role: agent, icon: agent, text: "Tool, model, limits."}
-      - {box: Crew, role: operator, icon: people, text: "Schedules, releases, pause."}
+      - {box: Crew, role: operator, icon: people, text: "Who helps, labels, work on a timer."}
     gap: 90
 links:
   - Project -> App: holds
@@ -21,10 +21,10 @@ links:
   - Crew -> Agent: names
 phone:
   draw:
-    - {box: Project, role: operator, icon: folder, text: "Daily budget, Git hosts, environments, chat."}
-    - {box: App, role: operator, icon: boxes, text: "Daily budget, issues at once, failed issues."}
-    - {box: Part, role: operator, icon: box, text: "Full checks, version that goes live."}
-    - {box: Crew, role: operator, icon: people, text: "Schedules, releases, pause."}
+    - {box: Project, role: operator, icon: folder, text: "Budget, house rules, Git hosts, environments, chat, alerts."}
+    - {box: App, role: operator, icon: boxes, text: "Where it goes, what waits for you, releases, budget."}
+    - {box: Part, role: operator, icon: box, text: "Full checks, version that goes live, promises."}
+    - {box: Crew, role: operator, icon: people, text: "Who helps, labels, work on a timer."}
     - {box: Agent, role: agent, icon: agent, text: "Tool, model, limits."}
   links:
     - Project -> App: holds

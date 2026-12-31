@@ -6,7 +6,7 @@ field already uses. Nobody keeps a drawing up to date by hand.
 ![The webshop as a C4 container diagram: the customer and the shop owner, the storefront, catalog-api, orders-api and payments-worker with the technology of each, and the payment provider outside.](../examples/webshop/pictures/software.svg "The software, in C4. This page's webshop is made up; thopus drew every picture from it.")
 
 > **Status:** [`after v0.33.2`](../reference/status.md). Agents ask for them with a command, and you can [run
-> it too](#draw-one-yourself). The web UI doesn't show them yet.
+> it too](#draw-one-yourself). They are files, not a page of the web UI.
 
 ## The data
 

@@ -1,7 +1,7 @@
 # Plan an app with the AI you already have
 
 Issue [#962](https://github.com/JairJosafath/thopus/issues/962). It extends [external-agents.md](external-agents.md),
-whose decision 4 kept the planner inside, and stands beside [settings-in-the-ui.md](../settings-in-the-ui.md),
+whose decision 4 kept the planner inside, and stands beside [settings-in-the-ui.md](settings-in-the-ui.md),
 [harnesses.md](../harnesses.md) and [existing-software.md](../existing-software.md).
 
 ## Goal

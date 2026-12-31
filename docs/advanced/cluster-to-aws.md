@@ -1,7 +1,7 @@
 # Call AWS from a cluster, by hand
 
 For people who know Kubernetes, at your own risk. [Call AWS from a cluster](../guides/aws-from-cluster.md) has the whole story. These are
-its steps on the cluster, which have no form in the UI yet.
+its steps on the cluster itself.
 
 ## Find the cluster's issuer
 

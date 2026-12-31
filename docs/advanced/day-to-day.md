@@ -1,8 +1,8 @@
 # Day to day with kubectl
 
 For people who know Kubernetes, at your own risk. The UI does what most people need:
-[Day to day](../getting-started/operations.md). These are the same jobs as commands, and a few that the UI doesn't
-have yet.
+[Day to day](../getting-started/operations.md). These are the same jobs as commands, and a few for the
+cluster itself.
 
 | To | Go to |
 | --- | --- |

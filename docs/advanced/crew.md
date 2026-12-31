@@ -1,7 +1,7 @@
 # Crews from files
 
 For people who know Kubernetes, at your own risk. The planner makes a crew for each part, and [the UI changes what most
-people need](../concepts/crews.md#change-a-crew). These are the same settings as files, and those without a form.
+people need](../concepts/crews.md#change-a-crew). These are the same settings as files, and a few for the cluster.
 
 | To | Go to |
 | --- | --- |

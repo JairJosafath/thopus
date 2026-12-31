@@ -1,4 +1,4 @@
-// Removing a whole project in Settings (#994; docs/plans/everyday-settings-in-the-ui.md, Remove). Served
+// Removing a whole project in Settings (#994; docs/plans/done/everyday-settings-in-the-ui.md, Remove). Served
 // by settings-projects.mjs, to a person signed in, and made as them:
 //
 //   POST /ui/settings/<project>/remove   { uid, name, apps }  begins: the name as the person typed it, and

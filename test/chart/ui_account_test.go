@@ -49,7 +49,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 )
 
-// The built-in account (#936; docs/plans/settings-in-the-ui.md, "The first
+// The built-in account (#936; docs/plans/done/settings-in-the-ui.md, "The first
 // key"; ui/account.mjs).
 const (
 	uiOwner        = "thopus:owner"

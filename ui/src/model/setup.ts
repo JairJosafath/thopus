@@ -1,5 +1,5 @@
 // What a fresh install still lacks before a first real app (#933;
-// docs/plans/settings-in-the-ui.md, "What a fresh install says"): worked out
+// docs/plans/done/settings-in-the-ui.md, "What a fresh install says"): worked out
 // from the resources each time, as decisions.ts is; nothing stores it. Pure:
 // Settings' Set up and the line on each home show the same report.
 //

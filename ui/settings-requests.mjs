@@ -1,4 +1,4 @@
-// Linear and Jira as a source of an app's requests (#994; docs/plans/everyday-settings-in-the-ui.md, step 10;
+// Linear and Jira as a source of an app's requests (#994; docs/plans/done/everyday-settings-in-the-ui.md, step 10;
 // docs/design.md, Settings and Account settings). Served by settings.mjs, to a person signed in, made as them:
 //
 //   POST /ui/settings/<project>/apps/<app>/requests       connects a team or a project: { uid, linear | jira, credential }

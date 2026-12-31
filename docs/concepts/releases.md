@@ -32,7 +32,7 @@ thopus tags the merged code, and CI builds the files or the image. A tag never m
 repair a release, make the next one.
 
 A planned part has releases only if the plan says so: [turn them on](../guides/deploys.md#turn-releases-on). To release each
-week instead, [change the schedule](../guides/schedules.md#set-a-release-schedule).
+week instead, [change the schedule](../guides/schedules.md#choose-when-releases-go-out).
 
 **What overrules it:** with `Day` or `Week`, the label `release/now` on an issue in a
 release's milestone. That release goes out as soon as the issue is merged. Without a

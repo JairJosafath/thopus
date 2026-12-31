@@ -1,4 +1,4 @@
-// A round planned by a person's own AI (docs/plans/plan-with-your-own-ai.md, #962), as the app's page, its story and
+// A round planned by a person's own AI (docs/plans/done/plan-with-your-own-ai.md, #962), as the app's page, its story and
 // Decisions say it: how far the offer is, and what the plan that waits for a person would do. thopus can neither start
 // that AI nor see it, so nothing here says that it runs, only what it was last seen to do.
 //

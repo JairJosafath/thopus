@@ -1,4 +1,4 @@
-{"thopus": {"drawing":"go-back","source":"535f174b7114a0657592263c8cf1525a6ad0a88f5c0d338d51a77f8df510cb13","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"b13992353df44cbd73186ffdd50782abf1fdfcc96551552f3bcc745e0eafc89b","self":"53426ce8f6f98556ec0b39df3d795a0f96f83ad7a40e801c0780e746cff695e2","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/check.svg","icons/cloud.svg","icons/pause.svg","icons/tag.svg","icons/user.svg","icons/x.svg"]},
+{"thopus": {"drawing":"go-back","source":"67961191a0607b62694a27711607c94a300a019b6cd1af757317b8d21147e8cb","kit":"c401d353a2afee9d2d2c47cddbb1df2e66435e53164c8f684989724f890c8c85","look":"b13992353df44cbd73186ffdd50782abf1fdfcc96551552f3bcc745e0eafc89b","self":"d0cfe887a1568d837119042faf26a8fd9821b09b7375005d1a3ff969afe617ea","files":[".excalidraw",".svg","-dark.svg","-phone.svg","-phone-dark.svg"],"art":["icons/check.svg","icons/cloud.svg","icons/pause.svg","icons/tag.svg","icons/user.svg","icons/x.svg"]},
  "type": "excalidraw",
  "version": 2,
  "source": "thopus",
@@ -29,7 +29,7 @@
    "x": -14,
    "y": -14,
    "width": 728,
-   "height": 369
+   "height": 389
   },
   {
    "id": "k1",
@@ -62,7 +62,7 @@
    "x": 0,
    "y": 0,
    "width": 318,
-   "height": 340.65
+   "height": 360.9
   },
   {
    "id": "k2",
@@ -174,7 +174,7 @@
    "x": 16,
    "y": 56.98,
    "width": 286,
-   "height": 81.22
+   "height": 101.48
   },
   {
    "id": "k5",
@@ -282,10 +282,10 @@
    "type": "text",
    "x": 32,
    "y": 101.95,
-   "width": 247.4,
-   "height": 20.25,
-   "text": "Waits until you remove the version.",
-   "originalText": "Waits until you remove the version.",
+   "width": 247.59,
+   "height": 40.5,
+   "text": "Waits until you follow new versions\nagain.",
+   "originalText": "Waits until you follow new versions\nagain.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -323,7 +323,7 @@
    "locked": false,
    "type": "rectangle",
    "x": 16,
-   "y": 150.2,
+   "y": 170.45,
    "width": 286,
    "height": 81.22
   },
@@ -353,7 +353,7 @@
    "locked": false,
    "type": "image",
    "x": 32,
-   "y": 166.69,
+   "y": 186.94,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -390,7 +390,7 @@
    "locked": false,
    "type": "text",
    "x": 64,
-   "y": 166.2,
+   "y": 186.45,
    "width": 56.95,
    "height": 24.98,
    "text": "v0.3.0",
@@ -432,7 +432,7 @@
    "locked": false,
    "type": "text",
    "x": 32,
-   "y": 195.18,
+   "y": 215.43,
    "width": 191.15,
    "height": 20.25,
    "text": "The one you go back from.",
@@ -479,7 +479,7 @@
    "locked": false,
    "type": "rectangle",
    "x": 16,
-   "y": 243.43,
+   "y": 263.67,
    "width": 286,
    "height": 81.22
   },
@@ -509,7 +509,7 @@
    "locked": false,
    "type": "image",
    "x": 32,
-   "y": 259.91,
+   "y": 280.16,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -546,7 +546,7 @@
    "locked": false,
    "type": "text",
    "x": 64,
-   "y": 259.42,
+   "y": 279.67,
    "width": 57.56,
    "height": 24.98,
    "text": "v0.2.0",
@@ -588,7 +588,7 @@
    "locked": false,
    "type": "text",
    "x": 32,
-   "y": 288.4,
+   "y": 308.65,
    "width": 153.15,
    "height": 20.25,
    "text": "The one that ran well.",
@@ -641,7 +641,7 @@
    "x": 382,
    "y": 0,
    "width": 318,
-   "height": 148.32
+   "height": 158.45
   },
   {
    "id": "k17",
@@ -749,10 +749,10 @@
    "type": "text",
    "x": 398,
    "y": 44.98,
-   "width": 162.6,
-   "height": 40.5,
-   "text": "• Set version to v0.2.0.\n• Approve it.",
-   "originalText": "• Set version to v0.2.0.\n• Approve it.",
+   "width": 203.97,
+   "height": 20.25,
+   "text": "You press Go back to v0.2.0.",
+   "originalText": "You press Go back to v0.2.0.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -795,9 +795,9 @@
    "locked": false,
    "type": "rectangle",
    "x": 382,
-   "y": 192.33,
+   "y": 202.45,
    "width": 318,
-   "height": 148.32
+   "height": 158.45
   },
   {
    "id": "k21",
@@ -825,7 +825,7 @@
    "locked": false,
    "type": "image",
    "x": 398,
-   "y": 208.81,
+   "y": 218.94,
    "width": 24,
    "height": 24,
    "status": "saved",
@@ -862,7 +862,7 @@
    "locked": false,
    "type": "text",
    "x": 430,
-   "y": 208.33,
+   "y": 218.45,
    "width": 97.74,
    "height": 24.98,
    "text": "Production",
@@ -904,11 +904,11 @@
    "locked": false,
    "type": "text",
    "x": 398,
-   "y": 237.3,
-   "width": 282.57,
-   "height": 40.5,
-   "text": "Runs v0.2.0 for as long as the version is\nset.",
-   "originalText": "Runs v0.2.0 for as long as the version is\nset.",
+   "y": 247.43,
+   "width": 106.94,
+   "height": 20.25,
+   "text": "Kept on v0.2.0.",
+   "originalText": "Kept on v0.2.0.",
    "fontSize": 15,
    "fontFamily": 6,
    "textAlign": "left",
@@ -941,9 +941,9 @@
    "locked": false,
    "type": "arrow",
    "x": 307,
-   "y": 284.04,
+   "y": 304.29,
    "width": 70,
-   "height": 172.79,
+   "height": 185.45,
    "points": [
     [
      0,
@@ -955,11 +955,11 @@
     ],
     [
      42,
-     -172.79
+     -185.45
     ],
     [
      70,
-     -172.79
+     -185.45
     ]
    ],
    "elbowed": true,
@@ -1012,7 +1012,7 @@
    "locked": false,
    "type": "arrow",
    "x": 541,
-   "y": 153.32,
+   "y": 163.45,
    "width": 0,
    "height": 34,
    "points": [

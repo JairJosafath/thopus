@@ -10,7 +10,7 @@ Deploys and publishing are [Tested against fakes](../reference/status.md).
 ## Turn releases on
 
 On the app's page, under *Ask for a change*, write "Release the orders API." The planner turns its releases on. From
-then on merged work goes out [once a day](schedules.md#set-a-release-schedule), at 18:00 UTC.
+then on merged work goes out [once a day](schedules.md#choose-when-releases-go-out), at 18:00 UTC.
 
 A crew that you wrote yourself has *Tag releases* and *Prepare releases* on its own page. Turn on both, and put its issues in
 a [milestone](../concepts/releases.md#a-release-is-a-milestone) with a due date and a version as its title, such as
@@ -41,7 +41,10 @@ On the app's page, tab *Settings*, press *Stop publishing* beside the part, if i
 The repository or project needs a first commit. For the container image of a part, GitHub also takes a *Token for images*:
 a **classic** one with `write:packages` and `read:packages`.
 
-A cluster through Argo CD has no form: whoever runs the cluster [adds it](../advanced/deploys.md#deploy-to-a-cluster-with-argo-cd).
+Whoever runs the cluster [adds one that ships through Argo CD](../advanced/deploys.md#deploy-to-a-cluster-with-argo-cd). It
+then stands in this list too.
+
+*Remove* takes an environment away, once no part goes there. What runs there keeps running, and costs.
 
 ### Choose who approves
 
@@ -87,10 +90,20 @@ Open *Decisions*, or the part's page, and press *Release to production*. In [cha
 
 You can always ask for a repair: "Reorder charges twice since v0.3.0, undo that change." It ships as the next version.
 
-To put the old version itself back, someone sets it on the part, [from a file](../advanced/deploys.md#go-back-to-an-earlier-version).
-There is no form for it yet:
+To put the old version itself back ([`after v0.34.1`](../reference/status.md)):
 
-![Going back in production from v0.3.0 to v0.2.0. You set the entry's version to v0.2.0 and approve it, and production runs v0.2.0. The newer release v0.4.0 waits for as long as that version is set. Once you remove it, v0.4.0 can ship again.](../drawings/go-back.svg)
+1. Open the part. Under *Where it ships*, press *Go back to v0.2.0* at the place that has the bad version. The button names the
+   version that ran there before.
+2. Choose another version if you want one, and read what it means.
+3. Press the button again. In production, this is your yes for it.
+
+![Going back in production from v0.3.0 to v0.2.0. You press Go back to v0.2.0, and production runs v0.2.0. The newer release v0.4.0 waits until you press Follow new versions again.](../drawings/go-back.svg)
+
+**Your data is not put back.** A version that can't read today's data may fail.
+
+**Newer versions wait** at that place, and at each place that comes after it, until you press *Follow new versions again*. In
+production the newest one then waits for your yes. A page of releases, on GitHub or GitLab, has no such button: it keeps
+every version.
 
 ## Publish to GitHub or GitLab
 

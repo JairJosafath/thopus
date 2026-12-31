@@ -1,4 +1,4 @@
-// Who plans an app (docs/plans/plan-with-your-own-ai.md, #962): the agents of a project that can, in the words New
+// Who plans an app (docs/plans/done/plan-with-your-own-ai.md, #962): the agents of a project that can, in the words New
 // idea and the app's page name them with. An agent outside can when it is let, isn't stopped and its connection wasn't
 // refused. The CRD takes any name, so the server asks once more what it is given (planner.mjs).
 

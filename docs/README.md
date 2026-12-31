@@ -154,7 +154,7 @@ For people who know Kubernetes, at your own risk. thopus needs none of this from
 
 ### Configure from files
 
-What the UI sets, as files, and what has no form there yet.
+What the UI sets, as files, and what belongs to the cluster: templates, scorers and test environments.
 
 - [Approval rules](advanced/rules.md): Hold a change, a file or a spec for a person, for an app or for one part.
 - [Crews](advanced/crew.md): Name a triager, a spec writer or a verifier, and set routes, limits and schedules.

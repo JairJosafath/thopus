@@ -1,4 +1,4 @@
-// The tools whose alerts a project takes (#994; docs/plans/everyday-settings-in-the-ui.md, step 11;
+// The tools whose alerts a project takes (#994; docs/plans/done/everyday-settings-in-the-ui.md, step 11;
 // docs/design.md, Settings and Account settings). Served by settings.mjs, to a person signed in, made as them:
 //
 //   POST /ui/settings/<project>/alerts               connects one: { name, type, credential }

@@ -74,8 +74,9 @@ What you may change follows your account: [who may do what](../operate/access.md
 
 ## Settings
 
-[`after v0.34.1`](../reference/status.md) *Settings*, at the bottom of the menu, is for the whole project: model keys,
-budgets, agents, Git hosts, environments, chat and access. Your own things, such as your password and your agents, are in
+[`after v0.34.1`](../reference/status.md) *Settings*, at the bottom of the menu, is for the whole project: model keys and
+servers, budgets, agents, Git hosts, environments, chat, alerts and access. To [add or remove a
+project](../getting-started/operations.md#add-or-remove-a-project), look under *Projects & budgets*. Your own things, such as your password and your agents, are in
 **Account settings**, behind your name.
 
 ![Settings, Agents: planner and reviewer on claude-opus-5-5, implementer on claude-sonnet-5-5, each with a Change button](images/crop-agents.webp "One of the settings pages. Demo data.")

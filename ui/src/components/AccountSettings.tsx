@@ -1,4 +1,4 @@
-// Account settings (#933; docs/plans/settings-in-the-ui.md, "The two pages"):
+// Account settings (#933; docs/plans/done/settings-in-the-ui.md, "The two pages"):
 // for the person alone. Every section is on the page, each a component in
 // ./account; area=account&tab=<its key in model/areas.ts> goes to one.
 

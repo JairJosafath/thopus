@@ -1,4 +1,4 @@
-// Connecting an AI of one's own (#962; docs/plans/plan-with-your-own-ai.md, step 10): the form that makes it, the steps
+// Connecting an AI of one's own (#962; docs/plans/done/plan-with-your-own-ai.md, step 10): the form that makes it, the steps
 // on the person's machine with the one-time code, how the connection stands, and connecting it again.
 //
 // The code is in the memory of the page that made it and in one request. It is in no address, no field and nothing the

@@ -57,7 +57,7 @@ var uiSecretNames = regexp.MustCompile(`^` + factoryv1beta1.UISecretPrefix + `[a
 
 // UISecretReconciler removes the Secrets that people made with the settings grant
 // and that nothing names any more: a token that was replaced, or one whose form was
-// never finished (docs/plans/settings-in-the-ui.md, "Credentials in a project").
+// never finished (docs/plans/done/settings-in-the-ui.md, "Credentials in a project").
 //
 // The operator may not list Secrets, and this gives it no such right. So the Project
 // lists them, in annotations (AnnotationUISecretPrefix): the UI adds one before it

@@ -36,31 +36,44 @@ you one. Without it:
 3. In the organization `webshop`, make a team `builders` with *Write* on all repositories, and add your account. Keep it
    out of `Owners`, who can pass every guard.
 
-## Require your approval
+## Choose what waits for you
 
 A rule says which changes wait. With the strictest one, every change of the app does:
 
 ![One change on its way to main, with approval required. The implementer writes it, the checks run, the reviewer judges it. Then it waits for you, and thopus merges it after your yes.](../drawings/one-change.svg)
 
-Rules have no form in the UI yet: whoever runs the cluster [sets them from a file](../advanced/rules.md). A crew's page
-shows the ones it has, under *What waits for you*. A rule on the app holds for every part, also later ones. A
-rule on one crew replaces the app's for that part. Both hold for work you start by hand too
-([`after v0.34.1`](../reference/status.md)).
+[`after v0.34.1`](../reference/status.md) Open the app, tab *Settings*, and press *Change what waits* under *What waits for you*:
+
+![The form What waits for you, with switches for everything, dependencies, risky and big changes under Wait for me, and Documentation under Needs nobody](images/crop-what-waits.webp "The rules of an app. Demo data.")
+
+*Save* counts at once, also for work under way. **With fewer rules, a change that waits may be merged at once:** the
+form names those changes, and you press again.
+
+It takes the right to [change the project's settings](../operate/access.md#who-can-do-what). Everybody else sees the rules,
+and may still approve. Where nobody signs in, whoever runs the cluster [sets them from a file](../advanced/rules.md).
+
+### Other rules for one part
+
+A rule on the app holds for every part, also later ones. For one part, open its crew's page and press *Choose something
+else here* under *What waits for you*. From then on the app's rules don't count there. *Use the app's again* takes the
+crew's own away.
 
 ## Require approval for risky changes
 
-Most teams let the ordinary change through and hold what is costly to get wrong. Four rules that work well together:
+Most teams let the ordinary change through and hold what is costly to get wrong. Four switches that work well together:
 
-| Rule | What it holds |
+| Turn on | What it holds |
 | --- | --- |
-| The files with your dependencies | a new package, or a new version of one |
-| The label `risk/high` | sign-in, money, data: what you or a triager put it on |
-| More than 400 changed lines | a change too big to trust a quick look |
-| Documentation needs nobody | nothing: it merges on green checks alone |
+| *New or updated dependencies* | a change to the files that name your packages |
+| *What is called risky* | sign-in, money, data: an issue that you or an agent gave the label `risk/high` |
+| *Big changes* | more than 400 lines, or your own number |
+| *Documentation* | nothing: a change to `.md` files alone merges on green checks |
 
 ![When a change waits for you. After the checks and the reviewer, thopus looks at the files and the labels of the change. If a rule calls it risky, it waits for you, and is merged after your yes. If not, it is merged at once.](../drawings/one-change-risky.svg)
 
-[The file with these four rules](../advanced/rules.md#require-approval-for-risky-changes) is ready to copy.
+For a folder, a kind of file or another label, press *Add a rule*. A label that asks for a person holds: once it was on
+the issue, the change waits until a person approves it, or one with write access takes the label off. A label that asks for *less*
+counts only if a person with write access put it on.
 
 A change often touches files of several rules. [The strictest answer](../concepts/configure-it.md#rules-that-hold-a-change-for-you)
 then holds for all of it.
@@ -78,8 +91,9 @@ A spec is a written plan for one issue. You approve it before an agent writes co
 Put the label `status/needs-spec` on the issue, beside its part's label, such as `unit/orders-api`. The plan comes as a
 pull request with one page in `docs/specs/`, and waits in *Decisions*.
 
-The crew needs a spec writer for this. The planner's crews have none, and there is no form for it yet: [name one from a
-file](../advanced/rules.md#review-a-spec-before-the-code).
+The crew needs an agent that writes the plan, and a new crew has none. Choose one on the crew's page: *Who helps*,
+*Change who helps*, *Writes a plan first*. Under it you choose who approves the plan: you, or the reviewer alone. For all crews
+at once, it is on the app's *Settings*, *The app's crews* ([`after v0.34.1`](../reference/status.md)).
 
 ## Approve a deploy
 
@@ -95,8 +109,8 @@ starts. To stop the agents that are running too, press *Pause runs* after it:
 
 ![What a pause does to an app. The next issue stays where it is, and a running agent saves its work. When you resume, an agent takes the issue, and the saved run goes on.](../drawings/one-change-paused.svg)
 
-*Resume* starts it again. One crew has *Pause crew*, on its own page, and stays paused when the app resumes. A repository
-that [you brought](adopt.md) belongs to no app: pause its crew.
+*Resume* starts it again. One crew has *Pause crew*, on its own page, and stays paused when the app resumes. An app in a
+[repository that you brought](adopt.md) has only that one.
 
 ## When it doesn't work
 

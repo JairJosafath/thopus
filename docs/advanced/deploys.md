@@ -1,8 +1,8 @@
 # Deploys from files
 
 For people who know Kubernetes, at your own risk. [Release and deploy an app](../guides/deploys.md) is the way through the UI:
-releases, environments, where an app goes, and approvals. What it can't do yet is here: go back to an earlier version, and
-add an Argo CD as an environment.
+releases, environments, where an app goes, approvals, and going back. This is the same from files, and how to add an Argo CD as
+an environment, which is only done here.
 
 ## Ship each release to its targets
 

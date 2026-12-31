@@ -1,5 +1,5 @@
 // The projects a person makes in Settings and what each may spend a day (#945;
-// docs/plans/settings-in-the-ui.md, decisions 2 and 3; docs/design.md, Settings and
+// docs/plans/done/settings-in-the-ui.md, decisions 2 and 3; docs/design.md, Settings and
 // Account settings). Served by settings.mjs, to a person signed in:
 //
 //   POST  /ui/settings                  makes a project: its name, the name to show, its daily budget

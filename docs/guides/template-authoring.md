@@ -148,8 +148,7 @@ Tag the templates, so that thopus always copies the same files:
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-Whoever runs the cluster then [names them in the catalog](../advanced/templates.md#install-your-own-template). That has no
-form in the UI yet.
+Whoever runs the cluster then [names them in the catalog](../advanced/templates.md#install-your-own-template).
 
 The planner reads each entry's description, and can now choose your template for a new part. A repository that exists
 keeps its files. Only a Standard's new version [follows, by pull request](../concepts/scaffolding.md#standards-keep-following).

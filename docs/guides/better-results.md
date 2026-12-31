@@ -10,7 +10,7 @@ Your coding rules tell agents how you want the code written. Where you write a r
 | one job | `docs/agents/reviewer.md`, `implementer.md` and others | the next run |
 | what a machine can check | the linter's settings | the merge |
 | several repositories | a Standard that they share | the Standard's update |
-| the choice of parts and tools | `preferences` | the planner's next round |
+| how thopus plans every app of a project | [the house rules](#set-the-house-rules) | the next plan of each app |
 
 ## Tell the agents how you work
 
@@ -29,8 +29,8 @@ With one of thopus's Standards, agents can't change these files. You can, and on
 ## Share rules between repositories
 
 A quality standard (a `Standard`) holds the linter, the checks and the agents' guides that new repositories start with.
-thopus brings some along. [Write a template](template-authoring.md) shows how to make your own, and whoever runs the
-cluster [adds it to the catalog](../advanced/templates.md#a-standard): there is no form in the UI yet.
+thopus brings some along. [Write a template](template-authoring.md) shows how to make your own. Whoever runs the
+cluster [adds it to the catalog](../advanced/templates.md#a-standard).
 
 Parts that exist keep their standard. When yours has a new version, [press *Bump the ref* on its
 page](../concepts/scaffolding.md#standards-keep-following). Each repository on it gets a pull request with the difference. Your own edits stay, where the two don't touch the
@@ -48,24 +48,35 @@ request:
 The server needs a public HTTPS address: the [fence](../concepts/fence.md#what-an-agent-can-reach) closes private
 ones. Don't put a key in the file. **What overrules it:** `approach: lean` on the agent, which loads no MCP server. Codex doesn't read this file.
 
-## Set preferences for new apps
+## Set the house rules
 
-Tell the planner what you like to build with, in your idea or under *Ask for a change*:
+[`after v0.34.1`](../reference/status.md) House rules hold for every app of a project. Go to **Settings**, **Projects & budgets**, and
+press *Change the house rules* under the project:
+
+| Field | What it does |
+| --- | --- |
+| *How code is written here* | One sentence a line, at most 20. The planner follows them when it chooses parts and tools |
+| *Licence, for new repositories* | Each gets a `LICENSE` |
+| *Where code goes, for new repositories* | One repository for all parts of an app, or one for each |
+| *Draft a missing template* | Off: the app stops and asks you instead |
 
 ```text
-Use TypeScript for anything with a UI, and keep dependencies few.
+Use TypeScript for anything with a UI.
+Keep dependencies few.
 ```
 
-Only the planner reads these, when it chooses parts and tools. Preferences for every app of a project, and [a
-licence](../advanced/templates.md#preferences-and-a-licence) for its new repositories, have no form yet.
+They count from the next plan of each app. Repositories that you have stay as they are. **What overrules it:** a list of the app's
+own. The app's *Settings* then says so.
+
+For one app alone, say it in your idea or under [*Ask for a change*](steer.md#ask-for-a-change).
 
 ## Teach agents your terms
 
 A `Domain` is a guide to your field, in Markdown: your words, your practices, common mistakes. Each new repository of an
 app that names it has it in `docs/agents/domain/`. A repository that exists doesn't get it.
 
-thopus also learns your words by itself, in [*What thopus knows*](explorer.md). A guide that you wrote is [added with a
-file](../advanced/templates.md#a-domain).
+thopus also learns your words by itself, in [*What thopus knows*](explorer.md). A guide that you wrote is one more
+template of your own: whoever runs the cluster [adds it](../advanced/templates.md#a-domain).
 
 ## When it doesn't work
 

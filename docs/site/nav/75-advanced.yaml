@@ -63,7 +63,7 @@ pages:
   - group: Configure from files
     slug: configure
     description: >-
-      What the UI sets, as files, and what has no form there yet.
+      What the UI sets, as files, and what belongs to the cluster: templates, scorers and test environments.
     pages:
       - source: docs/advanced/rules.md
         limit: 850

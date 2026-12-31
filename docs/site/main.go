@@ -40,6 +40,7 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/kubernetes"
 	"github.com/JairJosafath/thopus/docs/site/internal/logo"
 	"github.com/JairJosafath/thopus/docs/site/internal/manifests"
+	"github.com/JairJosafath/thopus/docs/site/internal/noform"
 	notes "github.com/JairJosafath/thopus/docs/site/internal/releases"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
 	"github.com/JairJosafath/thopus/docs/site/internal/settings"
@@ -66,8 +67,8 @@ const usage = `The docs site of thopus.
                     a bad anchor, raw HTML, a diagram without a title, a
                     manifest that no schema takes, a guide without a place
                     a page without the parts that each one has, a drawing
-                    that is not what its source says or kubectl on a page for
-                    users. It prints warnings too, and passes with them
+                    that is not what its source says, or kubectl or "no form"
+                    on a page for users. It prints warnings too, and passes with them
   go run . build    build every published version, next and the root's files
   go run . draw     draw docs/drawings/NAME.yaml, or all of them, and fail on
                     a bad drawing. It needs Node
@@ -145,8 +146,8 @@ func run(args []string) error {
 	return fmt.Errorf("no command %q\n\n%s", args[0], usage)
 }
 
-// shapes looks at the pages, at the drawings on them, and at what takes
-// Kubernetes: last, because the check prints many warnings about length.
+// shapes looks at the pages, at the drawings on them, at what takes Kubernetes
+// and at what the UI is said to lack: last, because the check prints many warnings about length.
 func shapes(dir, repository string) func([]*content.Page) []content.Problem {
 	return func(pages []*content.Page) []content.Problem {
 		problems, err := drawings.Check(repository)
@@ -158,7 +159,8 @@ func shapes(dir, repository string) func([]*content.Page) []content.Problem {
 		if err != nil {
 			return append(problems, content.Problem{Where: kubernetes.File, What: err.Error()})
 		}
-		return append(problems, kubernetes.Check(pages, s.Kubernetes)...)
+		problems = append(problems, kubernetes.Check(pages, s.Kubernetes)...)
+		return append(problems, noform.Check(pages, s.NoForm)...)
 	}
 }
 

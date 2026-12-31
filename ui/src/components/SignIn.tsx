@@ -1,5 +1,5 @@
 // Signing in with the built-in account (ui/account.mjs, #934;
-// docs/plans/settings-in-the-ui.md, "The first key"): the first time with the
+// docs/plans/done/settings-in-the-ui.md, "The first key"): the first time with the
 // installer's setup code and a password of the person's own, later with that
 // password. What was typed is sent once and kept nowhere.
 

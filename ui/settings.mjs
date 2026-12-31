@@ -1,5 +1,5 @@
 // The Git hosts, environments and chats a person sets up in Settings (#940;
-// docs/plans/settings-in-the-ui.md, "Credentials in a project"; docs/design.md, Settings and
+// docs/plans/done/settings-in-the-ui.md, "Credentials in a project"; docs/design.md, Settings and
 // Account settings). Only where people sign in (UI_ACTIONS=oidc or account):
 //
 //   GET   /ui/settings                                the projects whose settings the person may change, and whether they may make one
@@ -378,6 +378,9 @@ function chatCredential(host, homeserver) {
         credential: { accessToken: token },
         needs: ['accessToken'],
         origin: homeserver ? originOf(homeserver) : 'default',
+        // The Secret says which server its token is for, and the operator sends it to no other (#1027). The
+        // address of the install's own server isn't known here, so nothing is said of that one.
+        beside: homeserver ? { homeserver } : {},
       }
 }
 
@@ -504,7 +507,10 @@ export function createSettings({
               type: 'Opaque',
               immutable: true,
               data: Object.fromEntries(
-                Object.entries(values).map(([key, value]) => [key, Buffer.from(value, 'utf8').toString('base64')]),
+                Object.entries({ ...values, ...plan.beside }).map(([key, value]) => [
+                  key,
+                  Buffer.from(value, 'utf8').toString('base64'),
+                ]),
               ),
             },
             as,

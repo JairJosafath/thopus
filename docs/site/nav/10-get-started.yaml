@@ -40,7 +40,7 @@ pages:
     type: tutorial
   - source: docs/guides/ui.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 400
+    limit: 480
     menu: Tour of the UI
     description: What each screen of the web UI is for, and where you approve, ask and pause.
     url: guides/ui
@@ -54,13 +54,13 @@ pages:
     pages:
       - source: docs/guides/write-issues.md
         # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-        limit: 500
+        limit: 520
         menu: Write a good issue
         description: What a Crew needs in an issue, with weak and strong examples side by side.
         url: guides/write-issues
         type: how-to
       - source: docs/guides/steer.md
-        limit: 530
+        limit: 600
         menu: Change a running app
         description: Ask for a change in your own words, answer questions, and handle suggestions and failed issues.
         url: guides/steer

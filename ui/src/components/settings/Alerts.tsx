@@ -1,4 +1,4 @@
-// Alerts in Settings (#994; docs/plans/everyday-settings-in-the-ui.md, step 11): the tools whose alerts each project
+// Alerts in Settings (#994; docs/plans/done/everyday-settings-in-the-ui.md, step 11): the tools whose alerts each project
 // takes, whether anything has come in from them yet, and the forms that connect one, give it a new word or
 // disconnect it. The word is made in this page and shown once, after the server stored it: it is in this
 // component's memory alone, and gone with the card that shows it.

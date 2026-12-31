@@ -1,7 +1,7 @@
 # Approval rules from files
 
-For people who know Kubernetes, at your own risk. [Approvals](../guides/approvals.md) says what waits for you
-without any of this, and how you answer. The rules below have no form in the UI yet.
+For people who know Kubernetes, at your own risk. [Approvals](../guides/approvals.md) sets these rules in the UI, and says
+how you answer. Here they are as files.
 
 The examples use a made-up app, `webshop`. A patch replaces a whole list: name every rule you want to keep.
 

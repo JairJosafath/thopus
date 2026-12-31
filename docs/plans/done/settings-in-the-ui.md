@@ -238,8 +238,8 @@ The two commands that exist grow. There is no third tool.
    `docs/getting-started/agent-setup.md`, makes one and runs `install.sh`. That person is the advanced user.
 
 **What it can't do.** There is no hosted thopus to sign up for: that needs the owner's accounts, prices and terms
-([hosted-dedicated.md](hosted-dedicated.md)). And thopus doesn't run without a cluster: the owner took that out
-([remove-no-cluster.md](done/remove-no-cluster.md)), and this plan leaves it so. The page says both.
+([hosted-dedicated.md](../hosted-dedicated.md)). And thopus doesn't run without a cluster: the owner took that out
+([remove-no-cluster.md](remove-no-cluster.md)), and this plan leaves it so. The page says both.
 
 ## The docs, and the check
 
@@ -263,22 +263,22 @@ exists. "Owner" is what of [Needs the owner](#needs-the-owner) the step waits fo
 
 | # | Issue | Step | Needs | Owner |
 | --- | --- | --- | --- | --- |
-| 1 | #932 | The check for `kubectl` in pages and UI texts | – | – |
+| 1 | #932 | The check for `kubectl` in pages and UI texts (**done**) | – | – |
 | 2 | #933 | The two pages, *Set up*, preferences moved (**done**) | – | – |
-| 3 | #934 | The built-in account in the UI's server, and its sign-in page | 2 | – |
-| 4 | #935 | No dead ends: every step has a button | 1, 3 | – |
+| 3 | #934 | The built-in account in the UI's server, and its sign-in page (**done**) | 2 | – |
+| 4 | #935 | No dead ends: every step has a button (**done**) | 1, 3 | – |
 | 5 | #936 | The chart turns the account on (**done**) | 3 | O1, O2 |
 | 6 | #937 | The quickstart's link, `--open`, `--new-code`, `--upgrade` (**done**) | 5 | O1, O2 |
-| 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall (**done**, `settingsGroups` waits for 8) | 5 | O1 |
-| 8 | #939 | The settings grant and its policies | 5 | O1, O2 |
+| 7 | #938 | `deploy/dedicated`: questions, setup code, uninstall (**done**) | 5 | O1 |
+| 8 | #939 | The settings grant and its policies (**done**) | 5 | O1, O2 |
 | 9 | #940 | Git hosts, environments and chat in Settings (**done**) | 4, 8 | – |
-| 10 | #941 | Agents: the release's image, and choices that survive an upgrade | 8 | O2 |
+| 10 | #941 | Agents: the release's image, and choices that survive an upgrade (**done**) | 8 | O2 |
 | 11 | #942 | Agents in Settings, and yours in Account settings (**done**) | 9, 10 | – |
 | 12 | #943 | A project's daily budget (**done**) | 10 | O2 |
-| 13 | #944 | A project's starter | 12 | O1, O2 |
-| 14 | #945 | Projects and budgets in Settings | 11, 13 | – |
+| 13 | #944 | A project's starter (**done**) | 12 | O1, O2 |
+| 14 | #945 | Projects and budgets in Settings (**done**) | 11, 13 | – |
 | 15 | #946 | Docs: get started, install and *Where can I run it?* (**done**) | 1, 6, 7, 9 | – |
-| 16 | #947 | Docs: the guides and *Advanced: Kubernetes* | 14, 15 | – |
+| 16 | #947 | Docs: the guides and *Advanced: Kubernetes* (**done**) | 14, 15 | – |
 
 **Start at once:** 1 and 2. **Chains:** the UI's 2, 3, 4, 9, 11, 14 share `ui/server.mjs` and the pages; the
 operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 1, 15, 16 the docs.
@@ -314,7 +314,7 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Done when:** a test for each threat T1 to T7 and T9: no write without a session; one winner of two claims; a used
   or day-old code refused; a wrong `Host` or `Origin` refused; no cookie set; a new Secret ends sessions; no answer
   or log line holds the code, the password or a key; OIDC mode has no account route. Passwords in tests are made at
-  run time ([the secrets skill](../../.claude/skills/secrets/SKILL.md)).
+  run time ([the secrets skill](../../../.claude/skills/secrets/SKILL.md)).
 
 ### 4. No dead ends
 
@@ -384,7 +384,7 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   decisions 2 and 4; the removal of unused Secrets.
 - **Stricter than the text above:** a Secret's name says which address it is for, as the rule for a change alone lets a
   person name a stored Secret in a new entry. An `argoCD` target, a GitProvider's `ci` and `packages` and the address of
-  one that has them, and the host of a Chat that is there stay with who can read Secrets. The names are in [design.md](../design.md).
+  one that has them, and the host of a Chat that is there stay with who can read Secrets. The names are in [design.md](../../design.md).
 - **Files:** `config/policy/settings_*.yaml`, `config/ui/`, `config/rbac/`, `internal/controller/project_ui_settings.go` and
   `project_ui_secrets.go`, `dist/chart/` (the UI's templates and the generated copies).
 - **Done when:** envtest has each refused case (another type of Secret, a changed address with the old Secret, an image, an environment variable, a
@@ -397,7 +397,7 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Files:** `ui/server.mjs`, `ui/src/components/settings/`, `ui/src/k8s/`, `ui/src/demo/`, `ui/test/`.
 - **Done when:** server tests refuse every other field and path; no answer holds a token; the e2e test connects one of
   each against the fake API.
-- **After it:** a new app chooses its Git host in the form of *New idea* (#982); [design.md](../design.md#settings-and-account-settings)
+- **After it:** a new app chooses its Git host in the form of *New idea* (#982); [design.md](../../design.md#settings-and-account-settings)
   says which is chosen first.
 
 ### 10. Agents that keep their choices
@@ -410,7 +410,7 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   and the edit stays; `test/compat` passes.
 - **Settled:** `status.image` says what the next run gets. The chart's Agents keep naming their image, so a rollback
   finds it. Each has the release's `spec` in the annotation `factory.thopus.io/release-spec`, and
-  [design.md](../design.md#settings-and-account-settings) says what *Back to the release's choice* sends.
+  [design.md](../../design.md#settings-and-account-settings) says what *Back to the release's choice* sends.
 
 ### 11. Agents in the UI
 
@@ -420,7 +420,7 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
 - **Done when:** an outside agent's `delegateOf` is always the signed-in person; `thopus` reads the downloaded file in
   a Go test.
 - **Settled:** the file is made in the browser and holds no token. *Stop its work* takes the agent out of its crews; a
-  Task under way then goes on or ends as [outside-agent-left.md](done/outside-agent-left.md) says (#985), and the form
+  Task under way then goes on or ends as [outside-agent-left.md](outside-agent-left.md) says (#985), and the form
   says so first.
 
 ### 12. A project's budget
@@ -432,7 +432,7 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   envtest shows a run waiting and going on once the budget is raised.
 - **Settled:** a start sees only what ended runs cost, so the day passes the budget by less than what the runs under way
   at the last start cost. A cost nobody knows is free and counted apart. With both budgets spent the wait names the
-  project's. [design.md](../design.md#problems-an-idea-in-plain-words) has the rules; until step 14 the item in
+  project's. [design.md](../../design.md#problems-an-idea-in-plain-words) has the rules; until step 14 the item in
   *Decisions* links to the docs.
 
 ### 13. A project's starter
@@ -444,7 +444,7 @@ operator's and chart's 5, 8, 10, 12, 13 share the RBAC, the CRDs and the chart; 
   `Started`; `make seed-local` makes a second project; the operator's code names no admin Secret.
 - **Settled:** a name of over 40 characters, with `--`, or of an organization that is there fails in `Started`, so step
   14's form asks for another. Its namespace needs the labels `made-in=ui` and `shared-secrets=true`. *Try again* sets the
-  annotation `factory.thopus.io/retry`. [design.md](../design.md#settings-and-account-settings) has the rest.
+  annotation `factory.thopus.io/retry`. [design.md](../../design.md#settings-and-account-settings) has the rest.
 
 ### 14. Projects and budgets in the UI
 
@@ -477,7 +477,7 @@ Each has the answer I would give. A yes to O1 and O2 frees every step.
 
 | # | What | My choice, and why |
 | --- | --- | --- |
-| O1 | **Access** (reserved by [GOVERNANCE.md](../../GOVERNANCE.md)): a built-in account on by default where there is no OIDC, `thopus:owner`, that may approve, set keys and change settings; a settings grant, given to no OIDC group by default; the operator may start the seed's Job in Gitea's namespace; thopus-chat, which may impersonate people, runs in both one-command installs | **Yes.** It closes a door that is open today, since every write now needs a sign-in, and an OIDC install gains no way in |
+| O1 | **Access** (reserved by [GOVERNANCE.md](../../../GOVERNANCE.md)): a built-in account on by default where there is no OIDC, `thopus:owner`, that may approve, set keys and change settings; a settings grant, given to no OIDC group by default; the operator may start the seed's Job in Gitea's namespace; thopus-chat, which may impersonate people, runs in both one-command installs | **Yes.** It closes a door that is open today, since every write now needs a sign-in, and an OIDC install gains no way in |
 | O2 | **Reserved paths.** `dist/chart/`: steps 5, 8, 10, 12, 13, as the values, the UI's RBAC and the copies of CRDs, roles and policies are there. `hack/`: `hack/quickstart.sh` in 6, `hack/seed/` in 10 and 13 | **Yes, for these steps and paths.** Step 5 needs no change of `Makefile`: its Job makes the Secrets, so the chart still renders none. No step needs `.github/`, `.claude/`, `internal/agentrunner/` or the fence |
 | O3 | **One try on a real cluster**, once steps 5 and 6 are in: run the quickstart, open the link, set a key, enter an idea | **Yes, as a line in [#361](https://github.com/JairJosafath/thopus/issues/361)**, about 30 minutes. It blocks no step and no release. Agents may not touch a cluster, and it costs a little on the owner's key |
 
@@ -507,7 +507,7 @@ Steps 1 to 4 wait for none of these. The steps that follow a chart step wait onl
 
 - **Several people without a provider.** One built-in account; more people is what OIDC is for.
 - **Container images on the built-in Git host.** They need an image runner, which weakens the runner's isolation and is
-  untested ([gitea.md](../operate/gitea.md#build-container-images)). *Set up* says so when an app needs one, and
+  untested ([gitea.md](../../operate/gitea.md#build-container-images)). *Set up* says so when an app needs one, and
   names GitHub and GitLab, where it works. Until that is solved, such an app on the built-in Git host needs an
   advanced user for its release.
 - **Reads behind a sign-in** on a port-forward, and a hosted thopus.

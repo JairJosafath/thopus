@@ -990,7 +990,7 @@ environment pods.
 #### Model servers
 
 Whoever may set the model keys may add a model server without the installer
-(#994, [plan](plans/everyday-settings-in-the-ui.md), step 14). The list is the
+(#994, [plan](plans/done/everyday-settings-in-the-ui.md), step 14). The list is the
 ConfigMap `thopus-models` in the release namespace: a key per server, named for
 it, whose value is JSON.
 
@@ -3430,7 +3430,7 @@ file and Unit and a line for each link.
 
 ### Settings and Account settings
 
-Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
+Built step by step (#924, #926; [plans/done/settings-in-the-ui.md](plans/done/settings-in-the-ui.md)).
 The two pages and *What is missing* are there (#933), and the built-in account
 (#934, #936), with the forms for model keys, Git hosts, environments and chat (#940), agents (#942),
 and projects and budgets (#945); the other forms are *planned*. What stands elsewhere
@@ -3922,7 +3922,9 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   `homeserver`. While that is another than the Chat is on, neither the operator nor
   `thopus-chat` sends the token anywhere, and the Chat is not Ready,
   `SecretForAnotherServer`. So the token and its address change together,
-  before or after the address of the Chat. A Secret without it is used as
+  before or after the address of the Chat. The one that *Settings* makes says
+  it when a person gave an address, and says nothing for the install's own
+  homeserver, whose address the UI doesn't know. A Secret without it is used as
   it is, since nothing tells which server a token is of.
 - **`thopus-chat` waits until the operator has read a changed Chat.** It
   connects only while `Ready` is of the Chat's current generation, so the

@@ -1,7 +1,7 @@
 # Agents from files
 
-For people who know Kubernetes, at your own risk. [Models](../guides/models.md) changes and adds agents in the UI. Here is the same from
-files, and what has no form yet: a model server of yours, prices, and a key for one project alone.
+For people who know Kubernetes, at your own risk. [Models](../guides/models.md) changes agents and adds model servers in the UI. Here is the
+same from files, with the prices of the big providers' models, and a key that one project alone can use.
 
 ## What you need
 
@@ -102,7 +102,7 @@ shared one.
 ### Add a model server without an upgrade
 
 The ConfigMap `thopus-models` in `thopus-system` holds more servers, one key each. Whoever may set the model keys may
-change it. It has no form yet:
+change it. This is what [the form](../guides/models.md#a-model-you-host) writes:
 
 ```yaml {filename="model-server.yaml"}
 data:
@@ -114,8 +114,8 @@ kubectl patch configmap thopus-models -n thopus-system --type merge --patch-file
 ```
 
 After about a minute an agent can use `upstream: local`. An entry with `null` instead of the text removes the server.
-The prices are US dollars per million tokens. A server that takes a key needs `"auth": "bearer"`; until the
-form is there, set such a server up in the values instead.
+The prices are US dollars per million tokens. A server that takes a key needs `"auth": "bearer"`: add that one with
+the form, which stores its key too, or in the values.
 
 A server inside your cluster or network has to be allowed once, in the values:
 
