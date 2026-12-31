@@ -66,6 +66,12 @@ string
 
 The toolchain image a scaffolded GitHub check on the go toolchain runs in when the repository's `THOPUS_CI_IMAGE_GO` Actions variable is empty, pinned to a tag or digest, such as the release's go image. None: the go image of the operator's own release on ghcr.io/jairjosafath/thopus.
 
+### `-ci-runner-start-limit`
+
+duration, default `30m0s`
+
+How long a pod of a project's CI runner pool may take to start its runner, its image pull and the copy of its build cache included, before it is replaced. Longer for a node with a slow line.
+
 ### `-closed-range`
 
 value

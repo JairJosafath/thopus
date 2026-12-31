@@ -743,6 +743,22 @@ var _ = Describe("The settings grant without its policies (#939)", Serial, func(
 		Expect(binding.Subjects).To(BeEmpty())
 	})
 
+	It("holds up nobody's project once its ClusterRole is gone, as when the UI's sign-in is turned off (#1022)", func() {
+		ns := newNamespace()
+		// The chart takes away the ClusterRole, and the operator's bind on it, with
+		// the last of the grant's people. The binding stays.
+		gone := "test-gone-" + strings.ToLower(rand.Text()[:10])
+		mustCreate(&rbacv1.RoleBinding{ObjectMeta: metav1.ObjectMeta{Name: gone, Namespace: ns,
+			Labels: map[string]string{labelUISettings: labelIsSet}},
+			RoleRef:  rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: "ClusterRole", Name: gone},
+			Subjects: []rbacv1.Subject{{Kind: rbacv1.UserKind, APIGroup: rbacv1.GroupName, Name: testOwner}}})
+		as := asUser(managerUser)
+		r := &ProjectReconciler{Client: as, Scheme: k8sClient.Scheme(), APIReader: as}
+		c, _, err := r.ensureUISettings(ctx, ns, nil)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(c).To(BeNil())
+	})
+
 	It("says that its ClusterRole is missing, and is never bound to another", func() {
 		ns := settingsNamespace()
 		subjects, err := SettingsSubjects([]string{settingsReader}, nil)

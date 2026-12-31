@@ -1118,7 +1118,12 @@ job ends, and a dropped block takes the pool's Secret, ConfigMap and
 NetworkPolicy with it (#1700). A pod
 that failed on its own (its registration or its runner ended non-zero) is
 replaced only after a backoff, 10s doubling per failure in a row up to 5
-minutes, until a pod runs its job; a GitProvider whose host gives no
+minutes, until a pod runs its job. So is a pod that holds its place without a
+runner that takes jobs (#1023): one whose runner hasn't started within
+`--ci-runner-start-limit` (30 minutes, for a slow image pull), and one whose
+started runner the Git host hasn't listed for 5 minutes. A pod whose runner has
+a job is never replaced, and a list the host didn't give changes nothing;
+`CIRunners` says what a pool waits for. A GitProvider whose host gives no
 registration token keeps its pods, gets none added or replaced, and the
 Project's `CIRunners` condition says `ProviderUnavailable` until the host
 answers (#1699). The pods

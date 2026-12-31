@@ -468,7 +468,7 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `StartFailed` | Project `Started` False. The message says why and what to do. |
 | `NotAvailable` | Project `Started` False: this install sets no projects up. Add it to `gitea.projects` or `catalog.projects`. |
 | `NotMadeForIt` | Project `Started` False: a starter is only for a namespace made for the project, with the label `factory.thopus.io/made-in=ui`. |
-| `PoolKept` | Project `CIRunners` True. The runners are there. |
+| `PoolKept` | Project `CIRunners` True. The runners are there, or the message says what one waits for, such as `ImagePullBackOff`. |
 | `ProviderUnavailable` | Project `CIRunners` False. No answer from the host. Waits. |
 | `UnsupportedCI` | Project `CIRunners` False: none for this host's CI. |
 | `ImagePoolRefused` | Project `CIRunners` False: a project gets no pool for the label `image`. Take it out of the `ci` block and [register a runner](../operate/gitea.md#build-container-images). |

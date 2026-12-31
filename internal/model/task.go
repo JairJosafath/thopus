@@ -1182,7 +1182,7 @@ func CommitRunState(runs []WorkflowRun) (string, WorkflowRun) {
 
 // The messages of a Task that waits for checks, by the state of its run.
 const (
-	waitingQueued    = "Waiting for checks: queued behind other jobs since "
+	waitingQueued    = "Waiting for checks: queued until a runner takes them, since "
 	waitingNoRunner  = "Waiting for checks: queued with no runner online since "
 	waitingRunning   = "Waiting for checks: running since "
 	waitingNoRun     = "Waiting for checks: no CI run has started yet"

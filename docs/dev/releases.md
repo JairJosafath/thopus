@@ -255,7 +255,9 @@ own: requests from a fake Linear, an agent outside the cluster (the client, then
 scripted model), approval, chat and uninstall; an image
 runner, and a backup restored on a new cluster; shared storage on three nodes; upgrade and rollback; an upgrade
 across an API break, which the chart must refuse. A
-failure reddens the run and files no issue. To run it alone: `gh workflow run cluster-checks.yml -f
+failure reddens the run and files no issue. A check that fails saves what the cluster was doing at that moment into
+the run's artifact, in `CHECK-failed`: the operator's and the CI runners' logs, the pods, the events, the project's
+objects and Gitea's queue, without a Secret's values. To run it alone: `gh workflow run cluster-checks.yml -f
 tag=vX.Y.Z`. On a pull request that changes the checks, and on main every Monday, it checks the code itself: one
 job builds it as the next release, into a registry of the run's own (`hack/checkout-release.sh`), and
 nothing is published. What needs a real account, model or screen is a [sitting](manual-checks.md).
