@@ -40,6 +40,13 @@ export const PROBLEM_PUBLISH_RELEASES = 'factory.thopus.io/problem-publish-relea
 /** Where a Crew publishes its releases; undefined publishes nowhere. */
 export type PublishReleases = NonNullable<Crew['spec']['publishReleases']>
 
+/** Whether both send the same token to the same repository: another of either is a setting, the rest is not. */
+export function samePlace(a: PublishReleases | undefined, b: PublishReleases | undefined): boolean {
+  return (
+    a?.github.repository === b?.github.repository && a?.github.tokenSecretRef.name === b?.github.tokenSecretRef.name
+  )
+}
+
 /**
  * A Crew whose Problem sets where it publishes, as its ReleaseTarget condition
  * says: `set` while the two agree; `held` while the Crew was changed under the

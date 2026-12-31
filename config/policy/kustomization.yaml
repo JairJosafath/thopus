@@ -9,3 +9,4 @@ resources:
 - settings_agent_policy.yaml
 - settings_project_policy.yaml
 - settings_approval_policy.yaml
+- settings_token_policy.yaml

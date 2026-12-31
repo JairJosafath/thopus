@@ -692,6 +692,7 @@ var _ = Describe("The settings grant without its policies (#939)", Serial, func(
 		Entry("the Agents'", "agents-keep-image-and-secrets"),
 		Entry("the projects'", "projects-in-their-own-namespaces"),
 		Entry("the approval rules'", "approval-rules-by-settings"),
+		Entry("the tokens'", "tokens-go-where-settings-say"),
 	)
 
 	It("is taken back by an operator that finds the policy of an older release, and not given (#994)", func() {

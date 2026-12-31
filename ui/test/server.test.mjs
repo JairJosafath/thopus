@@ -101,6 +101,9 @@ const SHIPS = [
   { target: 'prod', after: 'staging', approved: 'v1.1.0' },
 ]
 
+/** Where the fake API's Crew orders-api and its app's entry send their releases, by a made-up Secret's name. */
+const GITHUB = { repository: 'webshop-co/orders-api', tokenSecretRef: { name: 'orders-api-github' } }
+
 describe('server.mjs', () => {
   /** Requests the fake API server has seen. */
   const seen = []
@@ -229,7 +232,7 @@ describe('server.mjs', () => {
         return json(200, {
           kind: 'Problem',
           metadata: { name: 'lens', resourceVersion: '7' },
-          spec: { prompts: ['a'] },
+          spec: { prompts: ['a'], releases: [{ unit: 'orders-api', github: GITHUB }] },
         })
       }
       if (url.pathname === `${problems}full`) {
@@ -288,7 +291,8 @@ describe('server.mjs', () => {
         return json(200, { kind: 'Task', metadata: { name: 'orders-api-5', resourceVersion: '22' }, status })
       }
       if (url.pathname === '/apis/factory.thopus.io/v1beta1/namespaces/webshop/crews/orders-api') {
-        return json(200, { kind: 'Crew', metadata: { name: 'orders-api', resourceVersion: '7' }, spec: {} })
+        const spec = { publishReleases: { github: GITHUB } }
+        return json(200, { kind: 'Crew', metadata: { name: 'orders-api', resourceVersion: '7' }, spec })
       }
       if (url.pathname === '/apis/factory.thopus.io/v1beta1/namespaces/webshop/crews/timed') {
         const schedules = [{ name: 'flakes', cron: '0 2 * * *', timeZone: 'UTC', goal: 'Find the flaky tests.' }]
@@ -1533,7 +1537,7 @@ describe('server.mjs', () => {
       )
     })
 
-    const publish = add('/spec/publishReleases', { github: { repository: 'webshop-co/orders-api' } })
+    const publish = add('/spec/publishReleases', { github: GITHUB, tagPrefix: 'api-' })
 
     it("sets a Crew's publishing worked out from the Crew as it is, test and all", async () => {
       for (const body of [
@@ -1552,6 +1556,21 @@ describe('server.mjs', () => {
         )
         assert.deepEqual(seen[1].body, body)
       }
+    })
+
+    it('sends no token anywhere new where nobody signs in, and says so', async () => {
+      seen.length = 0
+      const body = [
+        tested('7'),
+        add('/spec/publishReleases', { github: { ...GITHUB, repository: 'webshop-co/other' } }),
+      ]
+      const res = await write('PATCH', '/crews/orders-api', body, JP)
+      assert.equal(res.status, 403)
+      assert.equal((await res.json()).message, 'Only a person signed in says where releases go')
+      assert.deepEqual(
+        seen.map((r) => r.method),
+        ['GET'],
+      )
     })
 
     it("refuses a Crew's publishing worked out from a stale Crew as a Conflict, and writes nothing", async () => {
@@ -2831,6 +2850,67 @@ describe('server.mjs', () => {
       it('lists it on /ui/session with OIDC', async () => {
         const answer = await (await fetch(`${oidcBase}/ui/session`)).json()
         assert.ok(answer.writes.some((w) => w.method === 'PATCH' && w.what.includes(approve)))
+      })
+    })
+
+    describe('where releases go', () => {
+      const JP = 'application/json-patch+json'
+      const put = (at, cookie, value, path) =>
+        fetch(`${at}${api}${path}`, {
+          method: 'PATCH',
+          headers: { 'content-type': JP, ...(cookie ? { cookie } : {}) },
+          body: JSON.stringify([
+            { op: 'test', path: '/metadata/resourceVersion', value: '7' },
+            value === undefined
+              ? { op: 'remove', path: '/spec/publishReleases' }
+              : { op: 'add', path: path.includes('/crews/') ? '/spec/publishReleases' : '/spec/releases', value },
+          ]),
+        })
+      const [CREW, APP] = ['/crews/orders-api', '/problems/lens']
+      const token = { repository: GITHUB.repository, tokenSecretRef: { name: 'another' } }
+      const elsewhere = { ...GITHUB, repository: 'webshop-co/other' }
+      const entry = { unit: 'orders-api', github: GITHUB }
+      const asked = () => seen.filter((r) => r.method === 'POST').map((r) => r.body.spec.resourceAttributes.resource)
+      const written = () => seen.filter((r) => r.method === 'PATCH').length
+      const moved = [
+        ['a crew’s other repository', { github: elsewhere }, CREW],
+        ['a crew’s other token', { github: token }, CREW],
+        ['an app’s other repository', [{ ...entry, github: elsewhere }], APP],
+        ['an app’s other token', [{ ...entry, github: token }], APP],
+        ['another part of an app', [entry, { ...entry, unit: 'storefront' }], APP],
+      ]
+      for (const [what, value, path] of moved)
+        it(`asks whether the person may change the settings for ${what}`, async () => {
+          const { cookie } = await signIn()
+          for (const mayNot of [[], ['ui.thopus.io/settings/use']]) {
+            seen.length = 0
+            ruled = { mayNot }
+            const res = await put(oidcBase, cookie, value, path)
+            assert.deepEqual(asked(), ['settings', path === CREW ? 'crews' : 'problems'])
+            assert.equal(res.status, mayNot.length ? 403 : 200)
+            assert.equal(written(), mayNot.length ? 0 : 1)
+            if (mayNot.length)
+              assert.equal(
+                (await res.json()).message,
+                'Only someone who may change the settings of this project says where releases go, so nothing was saved. Whoever installed thopus gives that right',
+              )
+          }
+        })
+
+      it('asks nothing for the rest of an entry, or to take it away', async () => {
+        const { cookie } = await signIn()
+        for (const [value, path] of [
+          [{ github: GITHUB, tagPrefix: 'api-', latest: false, source: { path: '.' } }, CREW],
+          [undefined, CREW],
+          [[{ ...entry, requests: { mode: 'On', authors: ['ada'] } }], APP],
+          [[], APP],
+        ]) {
+          seen.length = 0
+          ruled = { mayNot: ['ui.thopus.io/settings/use'] }
+          assert.equal((await put(oidcBase, cookie, value, path)).status, 200)
+          assert.deepEqual(asked(), [])
+          assert.equal(written(), 1)
+        }
       })
     })
 

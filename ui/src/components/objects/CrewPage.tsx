@@ -30,6 +30,7 @@ import { ObjectHeader, type OutLink } from '../ObjectHeader'
 import { CrewChoices, CrewCost } from '../crews/CrewChoices'
 import { Schedules } from '../crews/Schedules'
 import { CrewReleases } from '../crews/WhenReleases'
+import { useSettingsAccess } from '../settings/useSettings'
 import { CantAct, OwnRisk } from '../WhoActs'
 import {
   CrewPauseButton,
@@ -102,7 +103,7 @@ export function CrewPage({
       outside={outside}
     />
   )
-  const activity = <CrewReleasePanel crew={crew} writer={writer} problems={problems} problemWriter={problemWriter} />
+  const activity = <CrewReleasePanel {...{ crew, writer, problems, problemWriter, project, settings }} />
   return (
     <div className="shell-page object-page">
       <ObjectHeader
@@ -498,13 +499,18 @@ function CrewReleasePanel({
   writer,
   problems,
   problemWriter,
+  project,
+  settings,
 }: {
   crew: Crew
   writer: CrewWriter
   problems: Problem[]
   problemWriter?: ProblemWriter
+  project: Project | undefined
+  settings: SettingsWriter
 }) {
   const acts = useActs()
+  const can = useSettingsAccess(settings, project ? [project] : []).may(crew.metadata.namespace)
   const [advanced] = useAdvanced()
   const ns = crew.metadata.namespace ?? ''
   const release = crew.status?.lastRelease
@@ -551,9 +557,7 @@ function CrewReleasePanel({
         <p className="muted small">No release yet.</p>
       )}
       <CrewReleases crew={crew} problems={problems} writer={writer} />
-      {acts === 'act' ? (
-        <ReleaseForm crew={crew} writer={writer} problem={setBy} problemWriter={problemWriter} />
-      ) : null}
+      {acts === 'act' ? <ReleaseForm {...{ crew, writer, can, project, problemWriter }} problem={setBy} /> : null}
     </section>
   )
 }

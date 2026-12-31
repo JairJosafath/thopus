@@ -8,17 +8,7 @@ import { Button } from '../ui/kit'
 import { HowToChange } from './layout'
 import { whoMay, type MayChange as May } from './useSettings'
 
-export function MayChange({
-  can,
-  project,
-  to,
-  why,
-  also,
-  guide,
-  onOpen,
-  children,
-  more,
-}: {
+interface CantProps {
   can: May
   project: Project | undefined
   /** Ends "Sign in to …". */
@@ -28,22 +18,34 @@ export function MayChange({
   /** What who is refused may do. */
   also?: string
   guide: string
+}
+
+export function MayChange({
+  onOpen,
+  children,
+  more,
+  ...cant
+}: CantProps & {
   onOpen: () => void
   /** The button's words. */
   children: ReactNode
   /** More buttons beside it. */
   more?: ReactNode
 }) {
+  if (cant.can !== 'act') return <CantChange {...cant} />
+  return (
+    <div className="form-row where-buttons">
+      <Button variant="secondary" size="s" onClick={onOpen}>
+        {children}
+      </Button>
+      {more}
+    </div>
+  )
+}
+
+/** What stands in the place of a change that the person may not make; nothing where they may. */
+export function CantChange({ can, project, to, why, also, guide }: CantProps) {
   switch (can) {
-    case 'act':
-      return (
-        <div className="form-row where-buttons">
-          <Button variant="secondary" size="s" onClick={onOpen}>
-            {children}
-          </Button>
-          {more}
-        </div>
-      )
     case 'signIn':
       return (
         <div className="cant-act">
@@ -64,6 +66,7 @@ export function MayChange({
         </HowToChange>
       )
     case 'asking':
+    case 'act':
       return null
   }
 }

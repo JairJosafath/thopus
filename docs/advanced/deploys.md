@@ -143,6 +143,9 @@ spec:
 kubectl patch problem webshop -n webshop --type merge --patch-file releases.yaml
 ```
 
+[`after v0.35.0`](../reference/status.md) Another repository or token takes the right to [change the project's
+settings](../operate/access.md#let-people-change-settings), or to read its Secrets.
+
 **The patch replaces the whole list.** If the Crew names another target, thopus publishes nothing until the two agree. An
 entry that you take out stays in the Crew's `publishReleases`, and is published on: remove that too. *Stop publishing* on
 the app's page does both.

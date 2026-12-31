@@ -48,8 +48,8 @@ const labelUISettings = "factory.thopus.io/ui-settings"
 // labelIsSet is the value of a label that says all by being there.
 const labelIsSet = "true"
 
-// These the operator needs for its dry runs, and to be let through by the policy
-// approval-rules-by-settings. What the ClusterRole has beyond them, a delete above all,
+// These the operator needs for its dry runs, and to be let through by the policies
+// approval-rules-by-settings and tokens-go-where-settings-say. What the ClusterRole has beyond them, a delete above all,
 // it doesn't hold: the install gives it bind on that one ClusterRole
 // (<ui>-settings-operator).
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=agents;chats;gitproviders,verbs=create
@@ -107,6 +107,10 @@ func settingsProbes(namespace string) []settingsProbe {
 		{"approval-rules-by-settings", "probe of approval-rules-by-settings 4",
 			&factoryv1beta1.Crew{ObjectMeta: at, Spec: factoryv1beta1.CrewSpec{
 				UnitRef: ref, Implementer: ref, Reviewer: ref}}},
+		// The one kind of its four that no other policy holds: a refusal names one policy.
+		{"tokens-go-where-settings-say", "probe of tokens-go-where-settings-say 1",
+			&factoryv1beta1.TestEnvironment{ObjectMeta: at, Spec: factoryv1beta1.TestEnvironmentSpec{
+				Local: &factoryv1beta1.TestEnvironmentLocal{Image: settingsProbeName + ":v1"}}}},
 	}
 }
 

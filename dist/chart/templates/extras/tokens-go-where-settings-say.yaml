@@ -1,0 +1,61 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: {{ include "thopus.resourceName" (dict "suffix" "tokens-go-where-settings-say" "context" $) }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["factory.thopus.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["alertsources", "crews", "problems", "testenvironments"]
+  variables:
+    - name: kind
+      expression: "request.resource.resource"
+    - name: may
+      expression: >-
+        authorizer.group('ui.thopus.io').resource('settings').namespace(request.namespace).check('use').allowed() ||
+        authorizer.group('').resource('secrets').namespace(request.namespace).check('get').allowed()
+    # Each entry with a Secret, as the words that say which token is used where: those of
+    # the object, and then those it had.
+    - name: uses
+      expression: >-
+        [object, oldObject].map(o, o == null ? [] :
+        variables.kind == 'problems' ?
+        (has(o.spec.releases) ? o.spec.releases : []).map(r,
+        [dyn('release'), r.unit, r.github.tokenSecretRef.name, r.github.repository]) +
+        (has(o.spec.requestSources) ? o.spec.requestSources : []).map(s,
+        has(s.jira) ? [dyn('jira'), s.name, s.credentialsSecretRef.name, s.jira.site, s.jira.cloudID, s.jira.project] :
+        [dyn('linear'), s.name, s.credentialsSecretRef.name, s.linear.team]) :
+        variables.kind == 'crews' ?
+        (has(o.spec.publishReleases) ? [[o.spec.publishReleases.github.tokenSecretRef.name,
+        o.spec.publishReleases.github.repository]] : []) :
+        variables.kind == 'alertsources' ? [[o.spec.secretRef.name]] :
+        has(o.spec.aws) ? [[dyn('aws'), o.spec.aws.credentialsSecretRef.name, o.spec.aws.region,
+        has(o.spec.aws.account) ? o.spec.aws.account : '', o.spec.aws.subnetId]] :
+        has(o.spec.deviceFarm) ? [[dyn('deviceFarm'), o.spec.deviceFarm.credentialsSecretRef.name,
+        o.spec.deviceFarm.projectArn, has(o.spec.deviceFarm.account) ? o.spec.deviceFarm.account : '']] : [])
+    - name: kept
+      expression: "variables.uses[0].all(u, u in variables.uses[1])"
+  validations:
+    # Only on the kind that no other policy holds: a refusal names one policy, and a probe
+    # of a Crew is for approval-rules-by-settings.
+    - expression: >-
+        variables.kind != 'testenvironments' ||
+        !(has(object.metadata.labels) && 'factory.thopus.io/policy-probe' in object.metadata.labels)
+      message: "probe of tokens-go-where-settings-say 1"
+      reason: Forbidden
+    - expression: "variables.kind != 'problems' || variables.kept || variables.may"
+      message: "a new entry of spec.releases or spec.requestSources, and the Secret, repository, team, site or project of one, are written only by someone who may change settings here, or can read the namespace's Secrets: they say where the token goes"
+      reason: Forbidden
+    - expression: "variables.kind != 'crews' || variables.kept || variables.may"
+      message: "the repository and the Secret of spec.publishReleases are set and changed only by someone who may change settings here, or can read the namespace's Secrets: it says where the token goes"
+      reason: Forbidden
+    - expression: "variables.kind != 'alertsources' || variables.kept || variables.may"
+      message: "spec.secretRef is set and changed only by someone who may change settings here, or can read the namespace's Secrets: it says whose alerts are believed"
+      reason: Forbidden
+    - expression: "variables.kind != 'testenvironments' || variables.kept || variables.may"
+      message: "the credentialsSecretRef, region, subnetId, projectArn and account of a TestEnvironment are set and changed only by someone who may change settings here, or can read the namespace's Secrets: they say in which account the credential is used"
+      reason: Forbidden
