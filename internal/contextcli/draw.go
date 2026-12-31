@@ -20,7 +20,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 
@@ -45,7 +44,11 @@ func (c CLI) draw(g *ontology.Graph, args []string) (string, error) {
 	}
 	var set *aws.Icons
 	if icons != "" {
-		if set, err = aws.ReadIcons(os.DirFS(c.at(icons))); err != nil {
+		folder, err := c.folder(icons)
+		if err == nil {
+			set, err = aws.ReadIcons(folder)
+		}
+		if err != nil {
 			return "", errQuestion{err}
 		}
 	}

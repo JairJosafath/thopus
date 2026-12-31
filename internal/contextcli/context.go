@@ -17,8 +17,9 @@ limitations under the License.
 // Package contextcli is the subcommand context of the programs that agents run:
 // it asks a Problem's context a question, in text, with the calls of
 // internal/ontology (docs/dev/ontology.md). thopus-agent offers it in a sandbox
-// (#807); thopus is to offer the same to an agent outside the cluster (#962).
-// It reads files and prints; it writes nothing.
+// (#807), and thopus to an agent outside the cluster, who reads no file outside
+// one folder with it (CLI.Root, #962). It reads files and prints; it writes
+// nothing.
 package contextcli
 
 import (
@@ -26,6 +27,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -42,18 +44,11 @@ const Command = "context"
 type CLI struct {
 	// Program is what the texts tell an agent to type before context.
 	Program string
-	// Dir is the folder a relative path starts from, that of context/ and
-	// plan/. Empty, it is the one the process runs in, as in a sandbox.
-	Dir string
-}
-
-// at is where a path that an agent names, or a default, lies on the disk. The
-// texts say the path as it was named.
-func (c CLI) at(path string) string {
-	if c.Dir == "" || filepath.IsAbs(path) {
-		return path
-	}
-	return filepath.Join(c.Dir, path)
+	// Root is the folder of context/ and plan/, and all that a question reaches:
+	// a path out of it, by its name or by a link, is refused. nil reads any file
+	// from the folder the process runs in, as a shell does: that is for an agent
+	// in a sandbox, where the sandbox is what holds it.
+	Root *os.Root
 }
 
 // contextUsage is the help; its two %[1]s are the program.
@@ -132,23 +127,23 @@ func (c CLI) Main(args []string, out, errOut io.Writer) int {
 
 // flags parses a command's flags, wherever they stand between its words.
 func flags(name string, args []string, define func(*flag.FlagSet)) ([]string, error) {
-	fs := flag.NewFlagSet(name, flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
+	set := flag.NewFlagSet(name, flag.ContinueOnError)
+	set.SetOutput(io.Discard)
 	if define != nil {
-		define(fs)
+		define(set)
 	}
 	var words []string
 	for {
-		if err := fs.Parse(args); err != nil {
+		if err := set.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
 				return nil, err
 			}
 			return nil, errFlags{fmt.Errorf("%s: %w", name, err)}
 		}
-		if fs.NArg() == 0 {
+		if set.NArg() == 0 {
 			return words, nil
 		}
-		words, args = append(words, fs.Arg(0)), fs.Args()[1:]
+		words, args = append(words, set.Arg(0)), set.Args()[1:]
 	}
 }
 
@@ -228,7 +223,7 @@ func commandNames(commands map[string]command) []string {
 // it nothing was seen yet, which is an answer too.
 func (c CLI) seenWorking(in string, units []ontology.Unit, args []string, warnings io.Writer) (string, error) {
 	from := filepath.Join(filepath.Dir(filepath.Clean(in)), model.SeenDir)
-	words, err := flags("seen", args, func(fs *flag.FlagSet) { fs.StringVar(&from, "from", from, "") })
+	words, err := flags("seen", args, func(set *flag.FlagSet) { set.StringVar(&from, "from", from, "") })
 	if err != nil {
 		return "", err
 	}
@@ -241,24 +236,23 @@ func (c CLI) seenWorking(in string, units []ontology.Unit, args []string, warnin
 	}
 	c.warn(warnings, in, wrong)
 	files := ontology.Files{}
-	folder, err := os.OpenRoot(c.at(from))
-	if errors.Is(err, os.ErrNotExist) {
-		return g.SeenText(), nil
-	} else if err != nil {
-		return "", errQuestion{err}
-	}
-	defer func() { _ = folder.Close() }()
-	entries, err := os.ReadDir(c.at(from))
+	folder, err := c.folder(from)
 	if err != nil {
 		return "", errQuestion{err}
+	}
+	entries, err := fs.ReadDir(folder, ".")
+	if errors.Is(err, fs.ErrNotExist) {
+		return g.SeenText(), nil
+	} else if err != nil {
+		return "", errQuestion{pathIn(from, err)}
 	}
 	for _, e := range entries {
 		if e.IsDir() || filepath.Ext(e.Name()) != ".yaml" {
 			continue
 		}
-		text, err := folder.ReadFile(e.Name())
+		text, err := fs.ReadFile(folder, e.Name())
 		if err != nil {
-			return "", errQuestion{err}
+			return "", errQuestion{pathIn(from, err)}
 		}
 		files[filepath.Join(from, e.Name())] = string(text)
 	}
@@ -275,13 +269,14 @@ func (c CLI) warn(to io.Writer, folder string, wrong ontology.Errors) {
 }
 
 func (c CLI) open(folder string, units []ontology.Unit) (*ontology.Graph, ontology.Errors, error) {
-	folder = c.at(folder)
-	// Stat, as a folder that isn't there is a wrong question.
-	_, err := os.Stat(folder) //nolint:gosec // G703: reading the folder the agent names is the command's job
+	files, err := c.folder(folder)
 	if err != nil {
 		return nil, nil, errQuestion{err}
 	}
-	files := os.DirFS(folder)
+	// Stat, as a folder that isn't there is a wrong question.
+	if _, err = fs.Stat(files, "."); err != nil {
+		return nil, nil, errQuestion{pathIn(folder, err)}
+	}
 	if len(units) == 0 {
 		if units, err = ontology.UnitsNamed(files); err != nil {
 			return nil, nil, errQuestion{err}
@@ -324,9 +319,9 @@ func choices(g *ontology.Graph, args []string) (string, error) {
 
 func route(g *ontology.Graph, args []string) (string, error) {
 	account, people := false, model.DefaultClusterPeople
-	words, err := flags("route", args, func(fs *flag.FlagSet) {
-		fs.BoolVar(&account, "aws", false, "")
-		fs.IntVar(&people, "people", people, "")
+	words, err := flags("route", args, func(set *flag.FlagSet) {
+		set.BoolVar(&account, "aws", false, "")
+		set.IntVar(&people, "people", people, "")
 	})
 	if err != nil {
 		return "", err
@@ -342,11 +337,11 @@ func route(g *ontology.Graph, args []string) (string, error) {
 
 func list(g *ontology.Graph, args []string) (string, error) {
 	var q ontology.Query
-	words, err := flags("list", args, func(fs *flag.FlagSet) {
-		fs.StringVar((*string)(&q.Class), "class", "", "")
-		fs.StringVar(&q.Kind, "kind", "", "")
-		fs.StringVar(&q.Scope, "scope", "", "")
-		fs.StringVar(&q.Standing, "standing", "", "")
+	words, err := flags("list", args, func(set *flag.FlagSet) {
+		set.StringVar((*string)(&q.Class), "class", "", "")
+		set.StringVar(&q.Kind, "kind", "", "")
+		set.StringVar(&q.Scope, "scope", "", "")
+		set.StringVar(&q.Standing, "standing", "", "")
 	})
 	if err != nil {
 		return "", err
@@ -393,7 +388,7 @@ func get(g *ontology.Graph, args []string) (string, error) {
 
 func trace(g *ontology.Graph, d ontology.Direction, args []string) (string, error) {
 	depth := ontology.DefaultDepth
-	words, err := flags(string(d), args, func(fs *flag.FlagSet) { fs.IntVar(&depth, "depth", depth, "") })
+	words, err := flags(string(d), args, func(set *flag.FlagSet) { set.IntVar(&depth, "depth", depth, "") })
 	if err != nil {
 		return "", err
 	}
@@ -417,7 +412,7 @@ func trace(g *ontology.Graph, d ontology.Direction, args []string) (string, erro
 
 func slice(g *ontology.Graph, args []string) (string, error) {
 	budget := 16 << 10
-	words, err := flags("slice", args, func(fs *flag.FlagSet) { fs.IntVar(&budget, "budget", budget, "") })
+	words, err := flags("slice", args, func(set *flag.FlagSet) { set.IntVar(&budget, "budget", budget, "") })
 	if err != nil {
 		return "", err
 	}
@@ -434,7 +429,7 @@ func slice(g *ontology.Graph, args []string) (string, error) {
 
 func gaps(g *ontology.Graph, args []string) (string, error) {
 	var all bool
-	words, err := flags("gaps", args, func(fs *flag.FlagSet) { fs.BoolVar(&all, "all", false, "") })
+	words, err := flags("gaps", args, func(set *flag.FlagSet) { set.BoolVar(&all, "all", false, "") })
 	if err != nil {
 		return "", err
 	}
@@ -488,9 +483,9 @@ func (c CLI) compare(in string, units []ontology.Unit, args []string, warnings i
 // it takes them. It writes nothing.
 func (c CLI) plan(in string, units []ontology.Unit, args []string) (string, error) {
 	changes, fresh := "plan/changes.yaml", "plan/context"
-	words, err := flags("plan", args, func(fs *flag.FlagSet) {
-		fs.StringVar(&changes, "changes", changes, "")
-		fs.StringVar(&fresh, "files", fresh, "")
+	words, err := flags("plan", args, func(set *flag.FlagSet) {
+		set.StringVar(&changes, "changes", changes, "")
+		set.StringVar(&fresh, "files", fresh, "")
 	})
 	if err != nil {
 		return "", err
@@ -498,9 +493,9 @@ func (c CLI) plan(in string, units []ontology.Unit, args []string) (string, erro
 	if err := none("plan", words); err != nil {
 		return "", err
 	}
-	now, noContext := contextFiles(c.at(in))
-	text, noChanges := os.ReadFile(c.at(changes)) //nolint:gosec // G304: reading the file the agent names is the command's job
-	files, noFiles := contextFiles(c.at(fresh))
+	now, noContext := c.contextFiles(in)
+	text, noChanges := c.readFile(changes)
+	files, noFiles := c.contextFiles(fresh)
 	// A first round has no context yet, and a round needn't have both others.
 	for _, err := range []error{noContext, noChanges, noFiles} {
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -525,19 +520,23 @@ func (c CLI) plan(in string, units []ontology.Unit, args []string) (string, erro
 }
 
 // contextFiles are the files of a folder as they stand in context/.
-func contextFiles(folder string) (ontology.Files, error) {
-	entries, err := os.ReadDir(folder)
+func (c CLI) contextFiles(folder string) (ontology.Files, error) {
+	dir, err := c.folder(folder)
 	if err != nil {
 		return nil, err
+	}
+	entries, err := fs.ReadDir(dir, ".")
+	if err != nil {
+		return nil, pathIn(folder, err)
 	}
 	out := ontology.Files{}
 	for _, e := range entries {
 		if e.IsDir() || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
-		text, err := os.ReadFile(filepath.Join(folder, e.Name())) //nolint:gosec // G304: a file of the folder the agent names
+		text, err := fs.ReadFile(dir, e.Name())
 		if err != nil {
-			return nil, err
+			return nil, pathIn(folder, err)
 		}
 		out["context/"+e.Name()] = string(text)
 	}

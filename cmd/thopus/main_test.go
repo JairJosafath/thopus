@@ -180,6 +180,7 @@ func TestImports(t *testing.T) {
 	for _, p := range pkg.Imports {
 		switch rel := strings.TrimPrefix(p, module); {
 		case rel == "internal/buildinfo", rel == "internal/outside", rel == "internal/ports", rel == "internal/model",
+			rel == "internal/contextcli",
 			rel == "internal/templatelist": // for a person, not an agent (#816)
 		// The host adapters and plain Git; an adapter that needs a cluster
 		// (client-go) fails the dependency check below.

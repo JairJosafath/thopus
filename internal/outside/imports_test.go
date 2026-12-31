@@ -36,6 +36,7 @@ func TestImports(t *testing.T) {
 	for _, p := range pkg.Imports {
 		switch rel := strings.TrimPrefix(p, module); {
 		case rel == "api/v1beta1", rel == "internal/model", rel == "internal/modelfacts", rel == "internal/ports",
+			rel == "internal/scaffold",
 			p == "sigs.k8s.io/yaml", strings.HasPrefix(p, "k8s.io/apimachinery/"):
 		case strings.HasPrefix(p, module), strings.Contains(p, "k8s.io/"):
 			t.Errorf("internal/outside imports %s", p)

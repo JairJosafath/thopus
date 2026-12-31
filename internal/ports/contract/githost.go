@@ -218,6 +218,8 @@ func (s suite) readsFiles(t *testing.T) {
 		t.Errorf("ReadFiles() read at %s, want %s", commit, head)
 	}
 	wantTree(t, files, pick(seedFiles, readme, docsA, docsB, runSh))
+	all, _ := must2(h.ReadFiles(s.ctx, repo, ports.DefaultBranch, []string{"/"}))(t)
+	wantTree(t, all, seedFiles)
 	if _, _, err := h.ReadFiles(s.ctx, repo, "no-such-branch", []string{readme}); !errors.Is(err,
 		ports.ErrBranchNotFound) {
 		t.Errorf("ReadFiles() of a missing branch = %v, want ErrBranchNotFound", err)
