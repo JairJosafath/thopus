@@ -228,13 +228,14 @@ func (r *UISecretReconciler) writeEntries(ctx context.Context, project *factoryv
 
 // uiSecretsNamed is every ui- name that a string anywhere in the spec or status of
 // an object in the namespace is. all looks in each kind of the factory and in the
-// pods; otherwise only in the kinds the settings grant writes, which tells a Project
+// pods; otherwise only in the kinds a form points at a Secret, which tells a Project
 // without a list whether it needs one. It compares whole strings and knows no
 // field, so a kind or a field that comes later counts too.
 func uiSecretsNamed(ctx context.Context, c client.Reader, scheme *runtime.Scheme, namespace string,
 	all bool) (map[string]bool, error) {
 	lists := []client.ObjectList{&factoryv1beta1.GitProviderList{}, &factoryv1beta1.DeployTargetList{},
-		&factoryv1beta1.ChatList{}, &factoryv1beta1.AgentList{}}
+		&factoryv1beta1.ChatList{}, &factoryv1beta1.AgentList{}, &factoryv1beta1.ProblemList{},
+		&factoryv1beta1.AlertSourceList{}}
 	if all {
 		lists = []client.ObjectList{&corev1.PodList{}}
 		for kind := range scheme.KnownTypes(factoryv1beta1.SchemeGroupVersion) {
@@ -307,6 +308,8 @@ func (r *UISecretReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&factoryv1beta1.DeployTarget{}, toProject, specChanged()).
 		Watches(&factoryv1beta1.Chat{}, toProject, specChanged()).
 		Watches(&factoryv1beta1.Agent{}, toProject, specChanged()).
+		Watches(&factoryv1beta1.Problem{}, toProject, specChanged()).
+		Watches(&factoryv1beta1.AlertSource{}, toProject, specChanged()).
 		Named("ui-secrets").
 		Complete(r)
 }

@@ -54,6 +54,8 @@ const REFUSE = {
   problems: (obj) => {
     if (obj.spec?.crewDefaults?.taskBudgetUSD < 1)
       return 'spec.crewDefaults.taskBudgetUSD in body should be greater than or equal to 1'
+    const sources = requestSourceRule(obj.spec ?? {})
+    if (sources) return `Problem.factory.thopus.io "${obj.metadata.name}" is invalid: ${sources}`
     const i = (obj.spec?.releases ?? []).findIndex(
       (r) => r.requests && r.requests.mode !== 'Off' && !r.requests.authors?.length && !r.requests.teams?.length,
     )
@@ -73,6 +75,26 @@ const REFUSE = {
     typeof obj.spec?.template?.ref === 'string' && obj.spec.template.ref.length < 1
       ? `Standard.factory.thopus.io "${obj.metadata.name}" is invalid: spec.template.ref: Invalid value: "": spec.template.ref in body should be at least 1 chars long`
       : undefined,
+}
+
+/** What the CRD refuses of an app's request sources (#994), as its message, or undefined. */
+function requestSourceRule({ idea, requestSources: sources }) {
+  if (sources === undefined) return undefined
+  const lower = (text) => String(text).toLowerCase()
+  const twice = (kind, same) =>
+    sources.some((a, i) => a[kind] && sources.some((b, j) => i !== j && b[kind] && same(a[kind], b[kind])))
+  if (!idea) return 'spec: requestSources need an idea: a Problem written by hand has no planner'
+  if (sources.length > 10) return 'spec.requestSources: Too many: must have at most 10 items'
+  if (new Set(sources.map((s) => s.name)).size < sources.length) return 'spec.requestSources: Duplicate value'
+  if (sources.some((s) => !/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(s.name))) return 'name must be a DNS label'
+  if (sources.some((s) => Boolean(s.linear) === Boolean(s.jira)))
+    return 'a request source names exactly one of linear and jira'
+  if (sources.some((s) => !s.credentialsSecretRef?.name)) return 'credentialsSecretRef: Required value'
+  if (twice('linear', (a, b) => lower(a.team) === lower(b.team))) return 'at most one request source per Linear team'
+  const sameSite = (a, b) => lower(a.site) === lower(b.site) || lower(a.cloudID) === lower(b.cloudID)
+  return twice('jira', (a, b) => sameSite(a, b) && lower(a.project) === lower(b.project))
+    ? 'at most one request source per Jira site and project'
+    : undefined
 }
 
 /** The address a settings entry's token goes to, as config/policy/settings_address_policy.yaml reads it. */
@@ -336,6 +358,8 @@ export function fakeApi(namespace) {
     refusing = undefined
     return message
   }
+  // Who may not act on the apps, set by keepApps(); everybody else signed in may.
+  const lookers = new Set()
   // Who may change settings, set by grantSettings().
   const settlers = new Set()
   // The namespaces beside the fake's own: name -> { labels, open }, open once who may change settings is let in.
@@ -501,6 +525,8 @@ export function fakeApi(namespace) {
     }
     const refused = REFUSE[plural]?.(obj)
     if (refused) return status(res, 422, 'Invalid', refused)
+    if (plural === 'problems' && lookers.has(as))
+      return status(res, 403, 'Forbidden', `User "${as}" cannot patch resource "problems"`)
     const policy = as && settingsPolicy(plural, obj, before, as, mayIn(as, ns))
     if (policy) return status(res, 403, 'Forbidden', policy)
     const created = req.method === 'POST'
@@ -599,7 +625,7 @@ export function fakeApi(namespace) {
           right === 'ui.thopus.io/projects/use'
             ? settlers.has(as)
             : ['factory.thopus.io/problems/patch', 'factory.thopus.io/crews/patch'].includes(right) // Everybody signed in may act here.
-              ? Boolean(as)
+              ? Boolean(as) && !lookers.has(as)
               : ['ui.thopus.io/settings/use', 'factory.thopus.io/projects/create'].includes(right) && mayIn(as, ns)
         res.writeHead(201, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ ...body, status: { allowed } }))
@@ -732,6 +758,11 @@ export function fakeApi(namespace) {
     /** What the operator does for a namespace made for a project: lets who may change settings in. */
     letIn(name) {
       spaces.get(name).open = true
+    },
+    /** Takes the right to act on apps from a person, or gives it back. */
+    keepApps(who, on = true) {
+      if (on) lookers.add(who)
+      else lookers.delete(who)
     },
     /** Makes a project somebody else's: nobody of grantSettings() may change it. */
     keepProject(ns) {

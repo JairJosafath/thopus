@@ -16,6 +16,8 @@ export type MayChange = 'act' | 'signIn' | 'refused' | 'asking' | 'off'
 export interface SettingsAccess {
   writer: SettingsWriter
   may: (project: string | undefined) => MayChange
+  /** Whether they may act on the project's apps, once the server answered. */
+  acts: (project: string | undefined) => boolean
   /** Whether they may make a project. */
   mayMake: MayChange
 }
@@ -37,7 +39,7 @@ export function useSettingsAccess(writer: SettingsWriter, projects: Project[]): 
     writer.rights().then(
       (rights) => live && setGranted({ user, ...rights }),
       // Unread is no right: the server decides either way.
-      () => live && setGranted({ user, projects: [], newProject: false }),
+      () => live && setGranted({ user, projects: [], acts: [], newProject: false }),
     )
     return () => {
       live = false
@@ -52,6 +54,7 @@ export function useSettingsAccess(writer: SettingsWriter, projects: Project[]): 
     return {
       writer,
       may: (project) => ask((rights) => Boolean(project) && rights.projects.includes(project!)),
+      acts: (project) => ask((rights) => Boolean(project) && rights.acts.includes(project!)) === 'act',
       mayMake: ask((rights) => rights.newProject),
     }
   }, [writer, state, user, granted])

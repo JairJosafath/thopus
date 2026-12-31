@@ -29,6 +29,7 @@ import { leftOf, usesOf } from '../../settings-uses.mjs'
 import { releaseOf } from '../model/agentSettings'
 import { compareText } from '../model/order'
 import { REMOVING } from '../model/removing'
+import { sourceTitle, type Tracker } from '../model/requestSources'
 import type {
   ApprovalRule,
   Chat,
@@ -38,6 +39,8 @@ import type {
   K8sObject,
   Problem,
   ProblemContextChange,
+  ProblemRequestSource,
+  ProblemRequestsMode,
   Project,
   Unit,
   ReleaseCadence,
@@ -261,6 +264,12 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
+  /** Changes where an app's requests come from (#994), as DemoSettings does in the factory's data. */
+  setSources(name: string, next: (sources: ProblemRequestSource[]) => ProblemRequestSource[]): void {
+    const { data } = this.snapshot
+    this.update({ ...data, problems: data.problems.map((b) => (b.metadata.name === name ? withSources(b, next) : b)) })
+  }
+
   /** Takes an app away with its parts; the demo has no Git host to end any access on. */
   removeApp(name: string): void {
     const { data } = this.snapshot
@@ -410,6 +419,16 @@ function checkParallel(parallel: number | string | undefined, invalid: (detail: 
     )
 }
 
+/** An app with other request sources, not looked at since. */
+function withSources(app: Problem, next: (sources: ProblemRequestSource[]) => ProblemRequestSource[]): Problem {
+  const requestSources = next(app.spec.requestSources ?? [])
+  return {
+    ...app,
+    metadata: { ...app.metadata, generation: (app.metadata.generation ?? 1) + 1 },
+    spec: { ...app.spec, requestSources: requestSources.length ? requestSources : undefined },
+  }
+}
+
 /** Each settings kind's list in the factory's data. */
 const DEMO_LISTS = {
   'git-hosts': 'gitProviders',
@@ -431,7 +450,7 @@ export class DemoSettings implements SettingsWriter {
 
   async rights(): Promise<SettingsRights> {
     const projects = this.factory.getSnapshot().data.projects.map((p) => p.metadata.namespace ?? p.metadata.name)
-    return { projects, newProject: true }
+    return { projects, acts: projects, newProject: true }
   }
 
   async makeProject({ name, displayName, dailyBudgetUSD }: NewProject): Promise<void> {
@@ -520,6 +539,45 @@ export class DemoSettings implements SettingsWriter {
   async removeApp({ metadata: { namespace, name } }: Problem): Promise<void> {
     this.story?.removeApp(name)
     this.dropApps((app) => app.metadata.namespace === namespace && app.metadata.name === name)
+  }
+
+  async connectRequests(app: Problem, tracker: Tracker, at: Record<string, string>): Promise<void> {
+    const short = tracker === 'jira' ? at.project : at.team
+    const made = {
+      name: `${tracker}-${short}`.toLowerCase().replaceAll('_', '-'),
+      [tracker]: at,
+      credentialsSecretRef: { name: 'ui-demo' },
+      mode: 'Ask',
+    } as ProblemRequestSource
+    if (app.spec.requestSources?.some((s) => sourceTitle(s).toLowerCase() === sourceTitle(made).toLowerCase()))
+      throw new SettingsError(409, `This app takes requests from ${short} already`, 'form')
+    this.sources(app, (sources) => [...sources, made])
+  }
+
+  /** The demo drops the key where it arrives, as every token. */
+  async replaceRequestsKey(app: Problem): Promise<void> {
+    this.sources(app, (sources) => sources)
+  }
+
+  async setRequestsMode(app: Problem, { name }: ProblemRequestSource, mode: ProblemRequestsMode): Promise<void> {
+    this.sources(app, (sources) => sources.map((s) => (s.name === name ? { ...s, mode } : s)))
+  }
+
+  async stopRequests(app: Problem, { name }: ProblemRequestSource): Promise<void> {
+    this.sources(app, (sources) => sources.filter((s) => s.name !== name))
+  }
+
+  private sources(
+    { metadata: { namespace, name } }: Problem,
+    next: (sources: ProblemRequestSource[]) => ProblemRequestSource[],
+  ): void {
+    this.story?.setSources(name, next)
+    this.factory.change((d) => ({
+      ...d,
+      problems: d.problems.map((b) =>
+        b.metadata.namespace === namespace && b.metadata.name === name ? withSources(b, next) : b,
+      ),
+    }))
   }
 
   private dropApps(goes: (app: Problem) => boolean): void {
