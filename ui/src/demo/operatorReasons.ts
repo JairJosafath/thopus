@@ -23,9 +23,11 @@ export const OPERATOR_REASONS: Record<string, readonly string[]> = {
     'Merged',
     'NextRound',
     'Running',
+    'RunningOutside',
     'Triaged',
     'Verifying',
     'Waiting',
+    'WaitingForAgent',
     'WaitingForApproval',
     'WaitingForEnvironment',
     'WaitingForSlot',
@@ -48,6 +50,9 @@ export const OPERATOR_REASONS: Record<string, readonly string[]> = {
   Paused: ['Paused'],
   Planned: ['Applied', 'PlannerNeedsInput'],
   WithinDailyBudget: ['OverDailyBudget', 'WithinBudget'],
+
+  // Agents: internal/controller/agent_connect.go.
+  Connected: ['Connected'],
 
   // Units: api/v1beta1/shared_types.go and, for Deployed, internal/model/deploy_ship.go.
   Applied: ['AddedAfterScaffold', 'WaitingForScaffold'],

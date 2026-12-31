@@ -32,7 +32,9 @@ import { time } from './factory'
 import { hasPage, STANDARD_FIX_REASONS, standardKeepCommand, standardTakeCommand, standardWaits } from './lifecycle'
 import type { NeedKind, Place } from './needs'
 import { compareText } from './order'
+import { lateOffer, proposalSize, strangers } from './planOutside'
 import { setupFaultOf, templateToRead } from './problem'
+import { httpUrl } from './requests'
 import { docs } from './versions'
 import { capitalized, KIND_WORDS } from './words'
 
@@ -44,6 +46,8 @@ const PART = KIND_WORDS.Unit.one
 export type DecisionKind =
   /** The planner asks the person something (NeedsInput, reason PlannerNeedsInput), or the Problem says only they decide and lists nothing. */
   | 'question'
+  /** A plan that a person's own AI wrote waits for a person, or its offer waits for that AI for too long (#962). */
+  | 'planReview'
   /** A Spec Task waits at its review point for a person's approval. */
   | 'specReview'
   /** A change its Crew's approval rules hold for a person. */
@@ -70,6 +74,7 @@ export type DecisionKind =
 /** The order Decisions' kinds are listed in, the approver's daily ones first. */
 export const DECISION_KINDS: DecisionKind[] = [
   'question',
+  'planReview',
   'specReview',
   'heldChange',
   'deploy',
@@ -964,6 +969,46 @@ function deployDecisions(
 
 // --- Tasks ------------------------------------------------------------------
 
+/**
+ * A round that a person's own AI plans (#962), when it waits for a person: the plan it wrote, or its offer, which
+ * nobody took for as long as a claim lasts. Both are settled on the app's page, where all of the plan is shown.
+ */
+function planDecision(task: Task, ctx: Ctx): Decision | undefined {
+  const waits = task.status?.phase === 'AwaitingApproval'
+  const name = task.spec.problemRef?.name
+  if (!name || !(waits || lateOffer(task))) return undefined
+  const ns = nsOf(task)
+  const problem = ctx.problemOf(ns, name)
+  const app = appName(problem, name)
+  const shown = problem?.status?.proposal
+  const proposal = shown?.commit === task.status?.commit ? shown : undefined
+  const place = placeOf('Problem', ns, name, { label: 'Open its Problem', to: { area: 'problems', project: ns } })
+  const text = httpUrl(proposal?.url)
+  return {
+    key: keyOf('Task', ns, task.metadata.name, waits ? 'AwaitingApproval' : 'WaitingForAgent'),
+    kind: 'planReview',
+    namespace: ns,
+    app: name,
+    subject: { kind: 'Task', name: task.metadata.name },
+    risk: 'routine',
+    place,
+    title: waits ? `Approve the plan for ${app}` : `Nobody has taken the plan for ${app}`,
+    phrase: waits ? 'waits for you to approve its plan' : 'waits for an AI outside thopus to take it',
+    ...why(findCondition(task.status?.conditions, 'NeedsYou'), waits ? 'WaitingForApproval' : 'WaitingForAgent'),
+    evidence: {
+      links: waits && text ? [{ label: 'All of its text', url: text }] : [],
+      fields: waits
+        ? [
+            ...field('Summary', proposal?.summary && strangers(proposal.summary)),
+            ...field('What it would make', proposal && proposalSize(proposal)),
+          ]
+        : [],
+    },
+    verb: waits ? 'Read the plan' : 'See what to do',
+    done: { elsewhere: `On the ${APP}’s page`, at: place.to },
+  }
+}
+
 function taskDecisions(task: Task, input: DecisionsInput, ctx: Ctx): Decision[] {
   const ns = nsOf(task)
   const name = task.metadata.name
@@ -999,6 +1044,10 @@ function taskDecisions(task: Task, input: DecisionsInput, ctx: Ctx): Decision[] 
         done: { elsewhere: 'On the Git host: the change it waits for' },
       },
     ]
+  }
+  if (task.spec.kind === 'Plan') {
+    const plan = planDecision(task, ctx)
+    if (plan) return [plan]
   }
   // AwaitingApproval is the phase of a spec at its review point, or a change
   // its Crew's approval rules hold: both wait for a person (design.md, Spec),

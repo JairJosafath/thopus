@@ -65,6 +65,7 @@ import { createCredentials, credentialsFromEnv } from './credentials.mjs'
 import { createExplorer } from './explorer.mjs'
 import { componentsFromEnv, createHealthHandler } from './health.mjs'
 import { createOIDC, oidcFromEnv } from './oidc.mjs'
+import { PLANNER_PATH, plannerOps, setsPlanner, whyNotPlanner } from './planner.mjs'
 import { createSettings } from './settings.mjs'
 
 const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount'
@@ -1100,6 +1101,33 @@ async function writeApproval(args) {
 }
 
 /**
+ * Why no app of the namespace can be planned by the agent named so, as a status and a body, or undefined when one can.
+ */
+async function refusePlanner(upstream, namespace, name, nothing) {
+  const agents = await requestJson(upstream, `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/agents`)
+  if (agents.status !== 200) return agents
+  const why = whyNotPlanner(agents.body?.items ?? [], name, namespace)
+  if (!why) return undefined
+  const message = `${why}, so nothing was ${nothing}: choose an agent that can plan`
+  return {
+    status: 422,
+    body: { kind: 'Status', apiVersion: 'v1', status: 'Failure', reason: 'Invalid', code: 422, message },
+  }
+}
+
+/** Names another planner for an app, as the person signed in: the agents an app works with are its settings. */
+async function writePlanner(args) {
+  const { res, upstream, namespace, name, body } = args
+  const [{ value: seen }, { value: wanted }] = body
+  const refused =
+    (await refuseGuard(args, 'problems', 'which agent plans')) ??
+    (await refusePlanner(upstream, namespace, wanted.name, 'saved'))
+  if (refused) return sendAnswer(res, refused)
+  const doing = `Setting the planner of Problem ${namespace}/${name} to ${wanted.name}`
+  return writeAsRead(args, ({ spec }) => plannerOps(spec, seen, wanted), doing, `Who plans ${name}`)
+}
+
+/**
  * Writes one Crew's own approval rules, as the person signed in. An empty list
  * takes them away: a Crew that an app made then follows the app's again.
  */
@@ -1231,6 +1259,17 @@ const ACTIONS = [
     type: JSON_PATCH,
     check: setsApproval(APPROVAL_PATH),
     write: writeApproval,
+  },
+  {
+    what:
+      `name another agent that plans a Problem (a test of ${PLANNER_PATH} as it was read, then an add of another ` +
+      'one, each exactly a name), only as a person signed in who may change the project’s settings',
+    personOnly: true,
+    method: 'PATCH',
+    path: resourcePath('problems', true),
+    type: JSON_PATCH,
+    check: setsPlanner,
+    write: writePlanner,
   },
   {
     what: 'set what one attempt at an issue may cost in all of a Problem’s Crews (a merge patch of spec.crewDefaults.taskBudgetUSD, a whole number, or null for no limit)',
@@ -1480,8 +1519,8 @@ async function actionWrite(req, res, apiPath, search, upstream, log, table, mode
 
 /**
  * Creates a Problem, once the namespace is known to hold a Project and, when it
- * names a Git host, that host (#982): the CRD takes any name, and the operator
- * would only find it missing later.
+ * names a Git host or a planner, that host (#982) and an agent that can plan
+ * (#962): the CRD takes any name, and the operator would only find it missing later.
  */
 async function createProblem({ res, upstream, log, apiPath, namespace, body, as }) {
   const projects = await requestJson(upstream, `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/projects`)
@@ -1507,6 +1546,11 @@ async function createProblem({ res, upstream, log, apiPath, namespace, body, as 
         `Project ${namespace} has no Git host${named}, so nothing was made: choose one of its Git hosts`,
       )
     }
+  }
+  const planner = body.spec?.agents?.planner
+  if (planner !== undefined) {
+    const refused = await refusePlanner(upstream, namespace, isRef(planner) ? planner.name : '', 'made')
+    if (refused) return sendAnswer(res, refused)
   }
   log(`Creating a Problem in ${namespace}${by(as)}`)
   return forwardWrite(res, upstream, 'POST', apiPath, JSON_MEDIA, body, as)

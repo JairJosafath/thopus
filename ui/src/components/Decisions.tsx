@@ -359,7 +359,7 @@ function AppQueue({
 /** A decision's glyph: the eye of one to approve, a speech bubble of one to answer, an alert of trouble. */
 function Glyph({ d }: { d: Decision }) {
   if (d.kind === 'trouble' || d.risk === 'production') return <AlertIcon size={16} />
-  if (d.kind === 'specReview' || d.kind === 'heldChange' || d.kind === 'deploy') return <EyeIcon size={16} />
+  if (['planReview', 'specReview', 'heldChange', 'deploy'].includes(d.kind)) return <EyeIcon size={16} />
   if (d.kind === 'failedIssue') return <ClockIcon size={16} />
   return <MessageIcon size={16} />
 }

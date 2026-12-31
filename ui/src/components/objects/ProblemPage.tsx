@@ -23,6 +23,8 @@ import { ProblemUnits } from '../problems/ProblemUnits'
 import { ContextTab } from '../problems/ContextTab'
 import { describeProblem, type ProblemView } from '../../model/problem'
 import { problemNextStep } from '../../model/lifecycle'
+import { planStory } from '../../model/story'
+import { usePlanPhase } from '../problems/PlanOutside'
 import { ProblemBody, PauseMenu, PausedBanner } from '../Problems'
 import { plannerLimit } from './rows'
 import { FormError } from '../problems/PromptForm'
@@ -33,6 +35,7 @@ import { ProblemRounds } from '../problems/ProblemRounds'
 import { ProblemAside } from '../problems/ProblemAside'
 import { madeBy } from '../problems/made'
 import { problemTimeline } from './rows'
+import type { AppPlan } from './appPlan'
 import { problemsHref, pageHref, projectCrumb } from './links'
 import '../problems.css'
 import { useAdvanced, usePlain } from '../../lib/prefs'
@@ -57,6 +60,7 @@ export function ProblemPage({
   sessionTroubles = [],
   goes,
   waits,
+  planned,
   crews,
   writer,
 }: {
@@ -72,6 +76,8 @@ export function ProblemPage({
   goes?: ReactNode
   /** What waits for a person (#994, WhatWaits), after it. */
   waits?: ReactNode
+  /** A round that a person's own AI plans, and who plans it (#962). */
+  planned?: AppPlan
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
   writer: ProblemWriter
@@ -81,6 +87,25 @@ export function ProblemPage({
   const say = usePlain()
   const view = describeProblem(problem, plannerLimit(agents, problem))
   const made = madeBy(problem, units)
+  // While its round is planned outside, that says more than the phase does (#962); a pause and a setup fault come first.
+  const plan = view.paused || view.setupFault ? undefined : planned?.plan
+  const now = usePlanPhase(plan, agents)
+  const said = plan && planStory(plan)
+  const next = said
+    ? {
+        text: `${said.now} ${said.next}`,
+        ...(said.yours
+          ? {
+              page: {
+                kind: 'Problem',
+                name: problem.metadata.name,
+                tab: 'overview',
+                label: plan?.proposal ? 'Read the plan' : 'See what you can do',
+              },
+            }
+          : { rest: true as const }),
+      }
+    : problemNextStep(problem, units)
   const spec = problem.spec
   const [pauseError, setPauseError] = useState<WriteError>()
   const groups = useMemo(() => repositoryGroups(problem, units, sessions), [problem, units, sessions])
@@ -100,7 +125,8 @@ export function ProblemPage({
         title={spec.displayName}
         breadcrumb={[projectCrumb(ns), { label: 'Problems', href: problemsHref(ns) }]}
         phase={problem.status?.phase}
-        next={problemNextStep(problem, units)}
+        now={now}
+        next={next}
         conditions={problem.status?.conditions ?? []}
         timeline={problemTimeline(problem)}
         childrenTitle="Its units, and what else it made"
@@ -146,6 +172,7 @@ export function ProblemPage({
           overview: (
             <div className="problem-page-grid">
               <div className="problem-page-main">
+                {planned?.waits}
                 <ProblemBody
                   view={view}
                   namespace={ns}
@@ -209,10 +236,11 @@ export function ProblemPage({
                 </section>
                 {goes}
                 {waits}
+                {planned?.setting}
                 {crews}
                 <ProblemSettings problem={problem} writer={writer} />
               </div>
-              <ProblemAside view={view} problem={problem} made={made} namespace={ns} />
+              <ProblemAside view={view} problem={problem} made={made} namespace={ns} first={planned?.by} />
             </div>
           ),
         }}

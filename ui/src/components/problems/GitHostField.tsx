@@ -72,7 +72,7 @@ export function GitHostField({
 }
 
 /** Words without a link: following one would lose the idea that is being typed. `status` reads it out when it changes. */
-function Note({ children, status }: { children: ReactNode; status?: boolean }) {
+export function Note({ children, status }: { children: ReactNode; status?: boolean }) {
   return (
     <p className="git-host-note" role={status ? 'status' : undefined}>
       <WarningIcon size={14} />

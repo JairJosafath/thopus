@@ -5,11 +5,13 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import { nameFromIdea, type ProblemWriter } from '../../k8s/problems'
-import type { GitProvider, Layout, ProblemAutopilot } from '../../k8s/types'
+import type { Agent, GitProvider, Layout, ProblemAutopilot } from '../../k8s/types'
 import { firstHost } from '../../model/appHost'
+import { firstPlanner, USUAL_PLANNER } from '../../model/planners'
 import { AUTOPILOT_MODES, DEFAULT_AUTOPILOT_HINT } from '../../model/problem'
 import { writeError, type WriteError } from './errors'
 import { GitHostField } from './GitHostField'
+import { PlannerField } from './PlannerField'
 import { FormError } from './PromptForm'
 import { isSendKey } from './keys'
 import { AgentIcon, ArrowUpIcon, ChevronDownIcon, HumanIcon } from '../icons'
@@ -27,6 +29,7 @@ export function NewProblem({
   writer,
   hosts,
   hostsLoading = false,
+  planners,
   bare,
 }: {
   namespace: string
@@ -36,6 +39,8 @@ export function NewProblem({
   hosts?: GitProvider[]
   /** They are still being read: no app is made until it is known where it goes. */
   hostsLoading?: boolean
+  /** The project's agents that can plan (planners.ts); unset while they can't be read. */
+  planners?: Agent[]
   bare?: boolean
 }) {
   const id = useId()
@@ -51,6 +56,9 @@ export function NewProblem({
   // Until the person picks one that is still there, it follows the project's first choice.
   const [pickedHost, setPickedHost] = useState<string>()
   const host = hosts?.find((h) => h.metadata.name === pickedHost) ?? firstHost(hosts ?? [])
+  // Who plans follows the project's first choice in the same way.
+  const [pickedPlanner, setPickedPlanner] = useState<string>()
+  const planner = planners?.find((a) => a.metadata.name === pickedPlanner) ?? firstPlanner(planners ?? [])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<WriteError>()
   const [created, setCreated] = useState<string>()
@@ -67,6 +75,8 @@ export function NewProblem({
         parallel: parallelValue(parallel),
         layout: layout || undefined,
         gitHost: host?.metadata.name,
+        // The usual one is who plans when nothing is said.
+        planner: planner?.metadata.name === USUAL_PLANNER ? undefined : planner?.metadata.name,
       })
       setCreated(name)
       setIdea('')
@@ -75,6 +85,7 @@ export function NewProblem({
       setParallel('')
       setLayout('')
       setPickedHost(undefined)
+      setPickedPlanner(undefined)
     } catch (err) {
       setError(writeError(err))
     } finally {
@@ -175,6 +186,7 @@ export function NewProblem({
             <span className="mono">problem-{name || '…'}</span>
           </p>
           {hostsLoading ? null : <GitHostField hosts={hosts} host={host} onPick={setPickedHost} disabled={sending} />}
+          <PlannerField planners={planners} planner={planner} onPick={setPickedPlanner} disabled={sending} />
           <label className="field" htmlFor={`${id}-layout`}>
             <span className="field-label">Repositories</span>
           </label>

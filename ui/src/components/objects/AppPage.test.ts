@@ -20,6 +20,7 @@ const writer: ProblemWriter = {
   answerSourceRequest: async () => {},
   answerTemplate: async () => undefined,
   setApproval: async () => undefined,
+  setPlanner: async () => undefined,
   setTaskBudget: async () => undefined,
   addContextChange: async () => {},
 }
