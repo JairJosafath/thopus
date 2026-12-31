@@ -17,6 +17,7 @@ import {
   type ProblemAutopilot,
   type ProblemContextChange,
   type ProblemRelease,
+  type ReleaseCadence,
 } from './types'
 import type { SourceAnswer } from '../model/requests'
 import { ApiError, errorFromResponse, PATCH_REJECTED } from './watch'
@@ -231,6 +232,15 @@ export function nameFromIdea(idea: string, taken: string[]): string {
   }
 }
 
+/** The JSON patch that sets how often releases go out, on a Problem or a Crew, from what the page read. */
+export function cadencePatch(was: ReleaseCadence | undefined, next: ReleaseCadence) {
+  const path = '/spec/releaseCadence'
+  return [
+    { op: 'test', path, value: was ?? null },
+    { op: 'add', path, value: next },
+  ]
+}
+
 /** Creates Problems, adds prompts to them, pauses or resumes them and sets their settings; rejects with the API's message when it refuses. */
 export interface ProblemWriter {
   /** Each unset option leaves the factory's default. */
@@ -260,6 +270,8 @@ export interface ProblemWriter {
   setApproval(namespace: string, name: string, was: ApprovalRule[], rules: ApprovalRule[]): Promise<void>
   /** Sets what one attempt at an issue may cost in all its crews, sent as given; null takes the limit off. */
   setTaskBudget(namespace: string, name: string, usd: number | string | null): Promise<void>
+  /** Sets how often the releases of the crews it made go out, from what the page read (`was`). */
+  setCadence(namespace: string, name: string, was: ReleaseCadence | undefined, next: ReleaseCadence): Promise<void>
   /** Asks for a change of the open context (spec.contextChanges); the UI server refuses it with actions off. */
   addContextChange(namespace: string, name: string, change: ProblemContextChange): Promise<void>
 }
@@ -319,6 +331,15 @@ export class LiveProblemWriter implements ProblemWriter {
 
   async setTaskBudget(namespace: string, name: string, usd: number | string | null): Promise<void> {
     await this.patch(namespace, name, appTaskBudgetPatch(usd), 'application/merge-patch+json')
+  }
+
+  async setCadence(
+    namespace: string,
+    name: string,
+    was: ReleaseCadence | undefined,
+    next: ReleaseCadence,
+  ): Promise<void> {
+    await this.patch(namespace, name, cadencePatch(was, next))
   }
 
   async answerTemplate(namespace: string, name: string, digest: string, answer: TemplateAnswer): Promise<void> {

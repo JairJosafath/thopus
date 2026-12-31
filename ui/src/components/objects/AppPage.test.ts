@@ -21,6 +21,7 @@ const writer: ProblemWriter = {
   answerTemplate: async () => undefined,
   setApproval: async () => undefined,
   setTaskBudget: async () => undefined,
+  setCadence: async () => undefined,
   addContextChange: async () => {},
 }
 const NOW = Date.parse('2026-12-08T12:00:00Z')

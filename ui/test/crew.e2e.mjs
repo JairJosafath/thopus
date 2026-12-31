@@ -282,7 +282,7 @@ describe('a Crew page’s actions', () => {
   const RUN_SCHEDULE = 'factory.thopus.io/run-schedule'
   const JSON_PATCH = 'application/json-patch+json'
   const proposalsPanel = () => page.getByRole('region', { name: 'Schedules its quality standard proposes' })
-  const schedulesPanel = () => page.getByRole('region', { name: 'Work on a timer' })
+  const schedulesPanel = () => page.getByRole('region', { name: 'Ask for something regularly' })
   /** What taking the Standard's proposal `name` in `timeZone` adds: its name, cron and goal as the fake API has them. */
   const taken = (name, timeZone) => {
     const proposal = api.get('standards', 'python-standard').spec.schedules.find((s) => s.name === name)
@@ -326,11 +326,15 @@ describe('a Crew page’s actions', () => {
       .filter({ hasText: 'flaky-tests' })
       .getByText('Europe/Amsterdam', { exact: true })
       .waitFor()
-    await schedulesPanel().getByText('(Europe/Amsterdam)').waitFor()
+    await schedulesPanel()
+      .getByRole('listitem')
+      .filter({ hasText: 'flaky-tests' })
+      .getByText('in Europe/Amsterdam')
+      .waitFor()
   })
 
   it('takes the first schedule of a Crew that has none, again after the Crew changed under the first try', async () => {
-    // A Crew nobody gave a schedule: both proposals are offered, and there is no timer panel.
+    // A Crew nobody gave a schedule: both proposals are offered, and it is asked for nothing.
     const bare = structuredClone(crew())
     delete bare.spec.schedules
     delete bare.status.schedules
@@ -341,7 +345,7 @@ describe('a Crew page’s actions', () => {
     const zone = panel.getByLabel('Time zone for dependencies')
     await zone.waitFor()
     await panel.getByLabel('Time zone for flaky-tests').waitFor()
-    assert.equal(await schedulesPanel().count(), 0, 'no schedules panel yet')
+    await schedulesPanel().getByText('Nothing yet.').waitFor()
 
     // The operator's status write lands between the UI server's read of the Crew and its patch.
     api.changeBeforeNextWrite('crews', CREW)
@@ -372,9 +376,9 @@ describe('a Crew page’s actions', () => {
 
     await zone.waitFor({ state: 'detached' })
     await panel.getByText('Added dependencies to the Crew’s schedules.').waitFor()
-    await panel.getByText(/has the proposal’s cron and goal, and is in UTC/).waitFor()
+    await panel.getByText(/has the proposal’s times and goal, and is in UTC/).waitFor()
     // The schedules panel is there now, and the other proposal is still offered.
-    await schedulesPanel().getByText('(UTC)').waitFor()
+    await schedulesPanel().getByText('Every Monday at').first().waitFor()
     await panel.getByLabel('Time zone for flaky-tests').waitFor()
   })
 
@@ -399,6 +403,7 @@ describe('a Crew page’s actions', () => {
     assert.equal(await schedulesPanel().getByRole('listitem').count(), 2)
     const count = api.writes.length
     await run.click()
+    await row.getByRole('button', { name: 'Start one now', exact: true }).click()
 
     const [write] = await writesAfter(count, 1)
     assert.equal(write.method, 'PATCH')
@@ -418,7 +423,7 @@ describe('a Crew page’s actions', () => {
     const at = new Date(NOW).toISOString()
     filed.status.schedules = [{ name: 'flaky-tests', since: at, lastFiled: at, lastIssue: 19 }]
     api.modify('crews', filed)
-    await row.getByText(/last filed issue #19/).waitFor()
+    await row.getByText(/Last asked in issue #19/).waitFor()
     await run.waitFor()
     assert.equal(await run.isEnabled(), true)
     assert.deepEqual(errors, [])

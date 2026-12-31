@@ -24,6 +24,7 @@ const writer: ProblemWriter = {
   answerTemplate: async () => undefined,
   setApproval: async () => undefined,
   setTaskBudget: async () => undefined,
+  setCadence: async () => undefined,
   addContextChange: async () => {},
 }
 
