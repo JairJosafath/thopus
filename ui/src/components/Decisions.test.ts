@@ -66,6 +66,7 @@ const writer = {
   setChecks: async () => undefined,
   approveDeploy: async () => undefined,
   setDeploy: async () => undefined,
+  setPromises: async () => undefined,
   setVersion: async () => undefined,
   startTask: async () => 'api-x7k2p',
   startBenchmark: async () => 'api-b4n7q',

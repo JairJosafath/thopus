@@ -33,7 +33,7 @@
 // or adds a boolean at /spec/paused, /spec/pauseRuns or both. With UI_ACTIONS=service-account (over port-forward) the table
 // also takes design.md's UI actions: a Problem's and a Crew's settings, a
 // change to a Problem's open context, a release re-run, a Unit's scaffold retry, its answer to the Standard's
-// files left out (take or keep), where a Unit ships, a Task from a goal, a Benchmark and a
+// files left out (take or keep), where a Unit ships, what it promises, a Task from a goal, a Benchmark and a
 // Standard's ref.
 // With UI_ACTIONS=oidc every write needs a person signed in, and is made as them: Impersonate-User and Impersonate-Group, names the
 // server takes from their ID token. Reads stay the UI's own. With
@@ -1021,22 +1021,33 @@ const CREW_CHOICES = {
   '/spec/routes': isRoutes,
 }
 
+const isWord = (v) => typeof v === 'string' && v !== ''
+
+/** What a page chooses of what a Unit promises (#994): every field the CRD has in spec.operations, and no other. */
+const PROMISES = {
+  '/spec/operations/backups/retentionDays': Number.isInteger,
+  '/spec/operations/backups/copyToRegion': isWord,
+  '/spec/operations/recovery/rpo': isWord,
+  '/spec/operations/recovery/rto': isWord,
+  '/spec/operations/alerts/email': isWord,
+}
+
 /**
- * A JSON patch of who helps a Crew and who takes which label (#994): for each
- * path of CREW_CHOICES it changes a `test` of the value the page read, null for
- * none, and then an `add` of another value or a `remove`. All the tests come
- * first, then the changes, in the same order; no path twice, and no other path.
- * Returns the patch, or undefined.
+ * A JSON patch of some of `choices`, a table of paths and what each may be,
+ * such as who helps a Crew (#994): for each path it changes a `test` of the
+ * value the page read, null for none, and then an `add` of another value or a
+ * `remove`. All the tests come first, then the changes, in the same order; no
+ * path twice, and no other path. Returns the patch, or undefined.
  */
-function setsHelpers(body) {
+const setsChoices = (choices) => (body) => {
   if (!Array.isArray(body) || !body.length || body.length % 2) return undefined
   const half = body.length / 2
   const paths = body.slice(0, half).map((op) => (isObject(op) ? op.path : undefined))
-  if (new Set(paths).size !== half || !paths.every((p) => typeof p === 'string' && Object.hasOwn(CREW_CHOICES, p)))
+  if (new Set(paths).size !== half || !paths.every((p) => typeof p === 'string' && Object.hasOwn(choices, p)))
     return undefined
   const pair = (path, i) => {
     const [test, set] = [body[i], body[half + i]]
-    const is = CREW_CHOICES[path]
+    const is = choices[path]
     if (test.op !== 'test' || Object.keys(test).sort().join() !== 'op,path,value') return false
     if (test.value !== null && !is(test.value)) return false
     if (!isObject(set) || set.path !== path) return false
@@ -1190,6 +1201,38 @@ async function writeHelpers(args) {
 }
 
 /**
+ * Writes what a Unit promises. The page sends the fields it changed, each with
+ * what it read, so two people who change different ones both keep theirs. The
+ * whole block goes upstream, as a JSON patch can't add a field to an object
+ * that isn't there; what the page didn't change stays as it is stored. A Unit
+ * that is being removed takes no change.
+ */
+async function writePromises(args) {
+  const { res, upstream, apiPath, namespace, name, body } = args
+  const current = await requestJson(upstream, apiPath)
+  if (current.status === 200 && current.body?.metadata?.deletionTimestamp)
+    return sendStatus(res, 409, 'Conflict', `${name} is being removed, so nothing was saved`)
+  const half = body.length / 2
+  const at = (path) => path.split('/').slice(3)
+  const change = ({ spec }) => {
+    const block = structuredClone(spec?.operations ?? {})
+    // An empty text written by hand says the same as none.
+    const stored = ([group, field]) => (block[group]?.[field] === '' ? null : (block[group]?.[field] ?? null))
+    if (!body.slice(0, half).every(({ path, value }) => stored(at(path)) === value)) return undefined
+    for (const { op, path, value } of body.slice(half)) {
+      const [group, field] = at(path)
+      block[group] ??= {}
+      if (op === 'add') block[group][field] = value
+      else delete block[group][field]
+      if (!Object.keys(block[group]).length) delete block[group]
+    }
+    const path = '/spec/operations'
+    return [Object.keys(block).length ? { op: 'add', path, value: block } : { op: 'remove', path }]
+  }
+  return writeAsRead(args, change, `Setting what Unit ${namespace}/${name} promises`, `What ${name} promises`)
+}
+
+/**
  * A merge patch of exactly the budget of one attempt, a whole number or null for
  * none, at the end of `keys`. A merge patch makes the objects above it, and
  * leaves what else they have. Returns the patch, or undefined.
@@ -1320,7 +1363,7 @@ const ACTIONS = [
     method: 'PATCH',
     path: resourcePath('crews', true),
     type: JSON_PATCH,
-    check: setsHelpers,
+    check: setsChoices(CREW_CHOICES),
     write: writeHelpers,
     dryRun: true,
   },
@@ -1430,6 +1473,16 @@ const ACTIONS = [
     check: setsDeploy,
     write: writeDeploy,
     dryRun: true,
+  },
+  {
+    what:
+      `set what a Unit promises (${Object.keys(PROMISES).join(', ')}: a test of each as it was read, null for none, ` +
+      'then an add or a remove of each)',
+    method: 'PATCH',
+    path: resourcePath('units', true),
+    type: JSON_PATCH,
+    check: setsChoices(PROMISES),
+    write: writePromises,
   },
   {
     what: 'create a Task of kind Implement with unitRef, agentRef, reviewerRef and goal',
