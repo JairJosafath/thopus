@@ -117,6 +117,15 @@ function CrewWaits({
       ) : (
         <RulesInWords rules={rules} />
       )}
+      {crew.spec.inheritedApproval?.map((from) => (
+        <div key={from.crew}>
+          <p className="field-hint">
+            This part was split from the one of crew {from.crew}, so the rules that crew had then hold too. The
+            strictest answer counts:
+          </p>
+          <RulesInWords rules={from.approval} />
+        </div>
+      ))}
       {open === 'back' && app ? (
         <UseTheApps
           crew={crew}

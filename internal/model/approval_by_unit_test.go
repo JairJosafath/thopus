@@ -26,6 +26,11 @@ import (
 func TestRulesFor(t *testing.T) {
 	t.Parallel()
 	app := []ApprovalRule{{Require: ApprovalPerson}}
+	shop := []InheritedRules{{Crew: "shop", Rules: app}}
+	from := func(c UnitCrew, inherited []InheritedRules) UnitCrew {
+		c.Inherited = inherited
+		return c
+	}
 	own := []ApprovalRule{{Paths: []string{"docs/"}, Require: ApprovalNone}}
 	crew := func(name string, rules []ApprovalRule, verifier string) UnitCrew {
 		return UnitCrew{Name: name, Rules: rules, Reviewer: "opus", Verifier: verifier}
@@ -68,6 +73,18 @@ func TestRulesFor(t *testing.T) {
 		"by hand, where two Crews have other rules": {
 			crews: []UnitCrew{crew("docs", own, ""), crew("web", nil, "")}, judges: Judges{Reviewer: "opus"},
 			want: ChangeRules{
+				Person: "a person started it, and Crews docs and web of its Unit have different approval rules"}},
+		"a Crew's own Task, in a part split from another": {started: "web",
+			crews: []UnitCrew{from(crew("web", nil, ""), shop)}, app: own, judges: Judges{Reviewer: "opus"},
+			want: ChangeRules{Rules: own, Inherited: shop}},
+		"by hand, in a part split from another": {crews: []UnitCrew{from(crew("web", own, ""), shop)},
+			judges: Judges{Reviewer: "opus"}, want: ChangeRules{Rules: own, Inherited: shop}},
+		"by hand, where one of two Crews has a split's rules": {
+			crews: []UnitCrew{crew("docs", own, ""), from(crew("web", own, ""), shop)}, judges: Judges{Reviewer: "opus"},
+			want: ChangeRules{Rules: own, Inherited: shop}},
+		"by hand, where two Crews have other rules and a split's": {
+			crews: []UnitCrew{crew("docs", own, ""), from(crew("web", nil, ""), shop)}, judges: Judges{Reviewer: "opus"},
+			want: ChangeRules{Inherited: shop,
 				Person: "a person started it, and Crews docs and web of its Unit have different approval rules"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -116,5 +133,107 @@ func TestChangeRulesNeed(t *testing.T) {
 	}
 	if (ChangeRules{Rules: same}).Key() == (ChangeRules{Rules: same, Person: why}).Key() {
 		t.Error("the key doesn't say that a person is asked for")
+	}
+}
+
+// TestInheritedRules: a part that was split from another has the stricter of its own
+// rules and the ones its old Crew had, change by change, and says whose asked.
+func TestInheritedRules(t *testing.T) {
+	t.Parallel()
+	list := func(rules ...ApprovalRule) []ApprovalRule { return rules }
+	person, reviewer, none := ApprovalRule{Require: ApprovalPerson}, ApprovalRule{Require: ApprovalReviewer},
+		ApprovalRule{Require: ApprovalNone}
+	pay := ApprovalRule{Paths: []string{"pay/"}, Require: ApprovalPerson}
+	const of = ", by the rules of Crew shop, which this part was split from"
+	for name, c := range map[string]struct {
+		rules  []ApprovalRule
+		shop   []ApprovalRule
+		person string
+		files  []string
+		want   ApprovalNeed
+	}{
+		"the old Crew's are stricter": {rules: list(none), shop: list(person), want: ApprovalNeed{
+			Require: ApprovalPerson, Why: "approval rule 1 (every change) asks for a person" + of}},
+		"its own are stricter": {rules: list(person), shop: list(none), want: ApprovalNeed{
+			Require: ApprovalPerson, Rule: 1, Why: "approval rule 1 (every change) asks for a person"}},
+		"both ask the same: its own say it": {rules: list(reviewer), shop: list(reviewer), want: ApprovalNeed{
+			Require: ApprovalReviewer, Rule: 1, Why: "approval rule 1 (every change) asks for the reviewer"}},
+		"both ask for nobody": {rules: list(none), shop: list(none), want: ApprovalNeed{
+			Require: ApprovalNone, Rule: 1, Why: "approval rule 1 (every change) asks for no review"}},
+		"no rules of its own, and a file of the old one's": {shop: list(pay), files: []string{"pay/card.go"},
+			want: ApprovalNeed{Require: ApprovalPerson,
+				Why: "approval rule 1 (paths pay/) asks for a person for pay/card.go" + of}},
+		"no rules of its own, and nothing the old one asks more for": {shop: list(none), want: ApprovalNeed{
+			Require: ApprovalReviewer, Why: "neither the Crew nor its app has approval rules"}},
+		"each file by both lists: a file its own let through waits by the old one's": {
+			rules: list(ApprovalRule{Paths: []string{"pay/"}, Require: ApprovalNone}, reviewer), shop: list(pay, none),
+			files: []string{"pay/card.go", "docs/a.md"}, want: ApprovalNeed{Require: ApprovalPerson,
+				Why: "approval rule 1 (paths pay/) asks for a person for pay/card.go" + of}},
+		"another judge, where the old one's leave it to the reviewer": {rules: list(reviewer), shop: list(reviewer),
+			person: "another reviewer", want: ApprovalNeed{Require: ApprovalPerson, Why: "another reviewer"}},
+		"another judge, where only the old one's want a review": {rules: list(none), shop: list(reviewer),
+			person: "another reviewer", want: ApprovalNeed{Require: ApprovalPerson, Why: "another reviewer"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			files := c.files
+			if files == nil {
+				files = []string{"app.py"}
+			}
+			r := ChangeRules{Rules: c.rules, Person: c.person, Inherited: []InheritedRules{{Crew: "shop", Rules: c.shop}}}
+			if r.None() {
+				t.Error("None() with an old Crew's rules")
+			}
+			if got := r.Need(ApprovalChange{Files: files}); got != c.want {
+				t.Errorf("Need()\n got %+v\nwant %+v", got, c.want)
+			}
+		})
+	}
+
+	labelled := ApprovalRule{Labels: []string{"risk/high"}, Require: ApprovalPerson}
+	r := ChangeRules{Rules: list(none), Inherited: []InheritedRules{{Crew: "shop", Rules: list(labelled)}}}
+	if got := PersonLabels(r.All()); !reflect.DeepEqual(got, []string{"risk/high"}) {
+		t.Errorf("the labels that ask for a person = %v, want the old Crew's too", got)
+	}
+	keys := map[string]bool{}
+	for _, r := range []ChangeRules{{Rules: list(none)}, r, {Rules: r.All()}, {Rules: list(none), Person: "x"},
+		{Rules: list(none), Person: "x", Inherited: r.Inherited}} {
+		if key := r.Key(); keys[key] || len(key) > 33 {
+			t.Errorf("Key() = %q, taken or too long for the status", key)
+		} else {
+			keys[key] = true
+		}
+	}
+}
+
+// TestInherit: the new part of a split has the rules that were the old Crew's own, and
+// those that Crew had from a split before, each once.
+func TestInherit(t *testing.T) {
+	t.Parallel()
+	person, docs := []ApprovalRule{{Require: ApprovalPerson}}, []ApprovalRule{{Paths: []string{"docs/"}, Require: ApprovalNone}}
+	early := InheritedRules{Crew: "mall", Rules: docs}
+	for name, c := range map[string]struct {
+		crews []UnitCrew
+		want  []InheritedRules
+	}{
+		"no Crew":                     {},
+		"a Crew that follows its app": {crews: []UnitCrew{{Name: "shop", Rules: person, FollowsApp: true}}},
+		"a Crew without rules":        {crews: []UnitCrew{{Name: "shop"}}},
+		"a Crew's own": {crews: []UnitCrew{{Name: "shop", Rules: person}},
+			want: []InheritedRules{{Crew: "shop", Rules: person}}},
+		"and those of a split before": {crews: []UnitCrew{{Name: "shop", Rules: person, Inherited: []InheritedRules{early}}},
+			want: []InheritedRules{{Crew: "shop", Rules: person}, early}},
+		"a Crew that follows its app, split before": {
+			crews: []UnitCrew{{Name: "shop", Rules: person, FollowsApp: true, Inherited: []InheritedRules{early}}},
+			want:  []InheritedRules{early}},
+		"the same rules twice": {crews: []UnitCrew{{Name: "a", Rules: docs, Inherited: []InheritedRules{early}}},
+			want: []InheritedRules{{Crew: "a", Rules: docs}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			if got := Inherit(c.crews); !reflect.DeepEqual(got, c.want) {
+				t.Errorf("Inherit()\n got %+v\nwant %+v", got, c.want)
+			}
+		})
 	}
 }

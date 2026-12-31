@@ -38,9 +38,7 @@ less than the settings say? The policy `approval-rules-by-settings` holds those 
 
 ## Left
 
-- **A split part and the old Crew's own rules.** The new Unit gets the app's rules, also where the old Unit's Crew has
-  stricter ones of its own. It should get those. Rules are lists where the first match counts, so "the stricter of the
-  two" is not one list after the other; it needs a design of its own.
+- **A split part and the old Crew's own rules.** Done since, in [a-split-keeps-its-rules.md](a-split-keeps-its-rules.md).
 
 ## Done when
 

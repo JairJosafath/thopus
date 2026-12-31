@@ -238,3 +238,22 @@ func (r *ProblemReconciler) endReshape(ctx context.Context, problem *factoryv1be
 	logf.FromContext(ctx).Info("Deleted a merged Unit", "unit", rec.Unit, "into", rec.Into, "round", rec.Round)
 	return nil
 }
+
+// splitRules are the approval rules that the Crew of c inherits when the round makes c
+// by a split: those of the Crews of the Unit its code comes from. The Problem's record
+// says which Unit that is, as it is written before c is made.
+func (r *ProblemReconciler) splitRules(ctx context.Context, problem *factoryv1beta1.Problem, c *factoryv1beta1.Unit) (
+	[]factoryv1beta1.InheritedApproval, error) {
+	i := slices.IndexFunc(problem.Status.Reshapes, func(s factoryv1beta1.ProblemReshape) bool {
+		return s.Kind == model.ReshapeSplit && s.Into == c.Name && s.Phase == model.ReshapeCarrying
+	})
+	if i < 0 {
+		return nil, nil
+	}
+	var from factoryv1beta1.CrewList
+	if err := r.List(ctx, &from, client.InNamespace(c.Namespace),
+		client.MatchingFields{indexUnit: problem.Status.Reshapes[i].Unit}); err != nil {
+		return nil, err
+	}
+	return inheritedApproval(from.Items), nil
+}

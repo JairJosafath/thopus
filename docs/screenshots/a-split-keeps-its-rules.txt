@@ -1,0 +1,51 @@
+A split keeps its rules: docs/plans/done/a-split-keeps-its-rules.md
+
+$ go test ./internal/model -run 'TestInherit|TestRulesFor' -v   # the result lines
+--- PASS: TestInheritedChecks (0.00s)
+--- PASS: TestInherit (0.00s)
+--- PASS: TestInheritedRules (0.00s)
+--- PASS: TestRulesFor (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/model	0.019s
+
+$ go test ./internal/adapters/git -run TestFetchTemplateOfItsOwnRepository -v   # the result lines
+--- PASS: TestFetchTemplateOfItsOwnRepository (0.00s)
+    --- PASS: TestFetchTemplateOfItsOwnRepository/a_host_that_sends_any_commit (0.11s)
+    --- PASS: TestFetchTemplateOfItsOwnRepository/a_host_that_sends_whole_branches (0.11s)
+ok  	github.com/JairJosafath/thopus/internal/adapters/git	0.118s
+
+$ go test ./internal/controller -run TestControllers -ginkgo.focus "Approval rules, by the Unit|crew's are refused to who only acts|splits a one-unit"   # the state and name of each spec, from its JSON report
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: a rule made looser
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: a rule taken away
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the rules in another order
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the list taken away
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the rules it has from a split, taken away
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the rules it has from a split, made looser
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: who approves a plan
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: who approves a plan, taken away
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the app it follows
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: that it follows an app
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the record that makes its own rules look like the app's
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: an owner that isn't there, which deletes it
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: another reviewer
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: another verifier
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: no verifier
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: another triager
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: no triager
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: another reviewer for a label
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: another verifier for a label
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: a route with a reviewer, taken away
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the label of a route with a reviewer
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: a reviewer on a route that had none
+passed Approval rules, by who may change settings (#994) a crew's are refused to who only acts: the routes with a judge in another order
+passed Approval rules, by the Unit a change is for: holds a Task made by hand to the app's rules, until a person approves it
+passed Approval rules, by the Unit a change is for: holds a Task made by hand to its Unit's Crew's own rules
+passed Approval rules, by the Unit a change is for: merges a Task made by hand where the Crew's own rules leave it to the reviewer, whatever the app's say
+passed Approval rules, by the Unit a change is for: holds the Tasks of a Crew without rules to the app's, also of one the app didn't make
+passed Approval rules, by the Unit a change is for: holds a Task whose label names the Crew of another Unit to its own Unit's rules
+passed Approval rules, by the Unit a change is for: holds a Task whose Crew is gone to the app's rules
+passed Approval rules, by the Unit a change is for: merges a Task made by hand on the Crew's reviewer where nobody set a rule
+passed Approval rules, by the Unit a change is for: holds a Task made by hand that another Agent reviews than the Crew's
+passed Approval rules, by the Unit a change is for: holds a Task made by hand that the Crew's verifier doesn't verify
+passed Approval rules, by the Unit a change is for: holds a change of a split's new part to what the old part's Crew had, until that is taken away
+passed Approval rules, by the Unit a change is for: leaves the Crew's cost cap and pause to the Crew's own Tasks
+passed Problem reshape: splits a one-unit webshop into two units through issues, the operator writing no code (#503)

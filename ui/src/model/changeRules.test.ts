@@ -77,6 +77,15 @@ describe('which rules hold', () => {
 })
 
 describe('what another choice lets go', () => {
+  it('promises no merge in a part that has rules from a split beside its own', () => {
+    const has = crew('web', app)
+    const waits = [task('web')]
+    const after = (c: Crew) => crewOutlook(c, enough, { crews: [c], app: [] }, waits)
+    expect(after(has)).toMatchObject({ merges: waits, maybe: [] })
+    const split = { ...has, spec: { ...has.spec, inheritedApproval: [{ crew: 'shop', approval: app }] } }
+    expect(after(split)).toMatchObject({ merges: [], maybe: waits })
+  })
+
   const byHand = task(undefined)
   const its = task('web')
   const unit = { metadata: { name: 'part' }, spec: { problemRef: { name: 'shop' } } } as unknown as Unit

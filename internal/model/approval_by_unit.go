@@ -36,6 +36,42 @@ type UnitCrew struct {
 	Rules    []ApprovalRule
 	Reviewer string
 	Verifier string
+	// FollowsApp says that Rules are its app's, which the operator keeps in step.
+	FollowsApp bool
+	// Inherited are the rules it has beside its own since its Unit was split from
+	// another.
+	Inherited []InheritedRules
+}
+
+// InheritedRules are the approval rules that Crew had of its own when a Unit was split
+// from its Unit. They hold for the new Unit beside its own: what either list asks.
+type InheritedRules struct {
+	Crew  string
+	Rules []ApprovalRule
+}
+
+// Inherit is what the Crew of a Unit split from another inherits, where crews are the
+// Crews of the Unit it was split from: the rules they have of their own, and what they
+// inherited, each list once. Rules that follow the app hold for the new Crew as they
+// are, by its app.
+func Inherit(crews []UnitCrew) []InheritedRules {
+	var out []InheritedRules
+	add := func(in InheritedRules) {
+		if len(in.Rules) > 0 && !slices.ContainsFunc(out, func(o InheritedRules) bool {
+			return ApprovalRulesKey(o.Rules) == ApprovalRulesKey(in.Rules)
+		}) {
+			out = append(out, in)
+		}
+	}
+	for _, c := range crews {
+		if !c.FollowsApp {
+			add(InheritedRules{Crew: c.Name, Rules: c.Rules})
+		}
+		for _, in := range c.Inherited {
+			add(in)
+		}
+	}
+	return out
 }
 
 // Judges are the Agents that review and verify a Task's change; Verifier is empty
@@ -44,12 +80,13 @@ type Judges struct {
 	Reviewer, Verifier string
 }
 
-// ChangeRules are what holds for a Task's change: the approval rules and, when
-// Person is set, that a person approves what they leave to the change's judges, and
-// why.
+// ChangeRules are what holds for a Task's change: the approval rules, those the Unit's
+// Crew inherited in a split and, when Person is set, that a person approves what they
+// leave to the change's judges, and why.
 type ChangeRules struct {
-	Rules  []ApprovalRule
-	Person string
+	Rules     []ApprovalRule
+	Inherited []InheritedRules
+	Person    string
 }
 
 // RulesFor says what holds for a change of a Unit whose Crews are crews, in an app
@@ -57,7 +94,7 @@ type ChangeRules struct {
 // judges it. A Crew without rules of its own has the app's. A Task none of crews
 // started, a person's or one whose Crew is gone, has the rules of the Unit's Crew,
 // and needs a person where its judges are not that Crew's, or where the Unit's
-// Crews don't agree on the rules. A Unit without a Crew has the app's rules, and
+// Crews don't agree on the rules. What a Crew inherited holds beside its rules. A Unit without a Crew has the app's rules, and
 // nobody said who judges its changes.
 func RulesFor(started string, crews []UnitCrew, app []ApprovalRule, judges Judges) ChangeRules {
 	rulesOf := func(c UnitCrew) []ApprovalRule {
@@ -70,12 +107,16 @@ func RulesFor(started string, crews []UnitCrew, app []ApprovalRule, judges Judge
 		return ChangeRules{Rules: app}
 	}
 	if i := slices.IndexFunc(crews, func(c UnitCrew) bool { return c.Name == started }); i >= 0 {
-		return ChangeRules{Rules: rulesOf(crews[i])}
+		return ChangeRules{Rules: rulesOf(crews[i]), Inherited: crews[i].Inherited}
+	}
+	var inherited []InheritedRules
+	for _, c := range crews {
+		inherited = append(inherited, c.Inherited...)
 	}
 	rules := rulesOf(crews[0])
 	for _, c := range crews[1:] {
 		if ApprovalRulesKey(rulesOf(c)) != ApprovalRulesKey(rules) {
-			return ChangeRules{Person: fmt.Sprintf(
+			return ChangeRules{Inherited: inherited, Person: fmt.Sprintf(
 				"a person started it, and Crews %s and %s of its Unit have different approval rules", crews[0].Name, c.Name)}
 		}
 	}
@@ -83,13 +124,13 @@ func RulesFor(started string, crews []UnitCrew, app []ApprovalRule, judges Judge
 	for _, c := range crews {
 		other := c.otherJudge(judges)
 		if other == "" {
-			return ChangeRules{Rules: rules}
+			return ChangeRules{Rules: rules, Inherited: inherited}
 		}
 		if why == "" {
 			why = "a person started it, and " + other
 		}
 	}
-	return ChangeRules{Rules: rules, Person: why}
+	return ChangeRules{Rules: rules, Inherited: inherited, Person: why}
 }
 
 // otherJudge says which of the Crew's judges doesn't judge a change that judges
@@ -106,12 +147,33 @@ func (c UnitCrew) otherJudge(judges Judges) string {
 }
 
 // None reports whether nothing holds: the reviewer merges the change.
-func (r ChangeRules) None() bool { return len(r.Rules) == 0 && r.Person == "" }
+func (r ChangeRules) None() bool { return len(r.Rules) == 0 && len(r.Inherited) == 0 && r.Person == "" }
 
-// Need is what the change c needs (ApprovalFor): a person in place of its reviewer
-// where Person says so. A rule that asks for a person or for nobody has decided it.
+// All are the rules of every list, for what they name; which of them decides a change
+// is Need's to say.
+func (r ChangeRules) All() []ApprovalRule {
+	all := slices.Clone(r.Rules)
+	for _, in := range r.Inherited {
+		all = append(all, in.Rules...)
+	}
+	return all
+}
+
+// Need is what the change c needs: the strictest of what each list asks (ApprovalFor),
+// and a person in place of its reviewer where Person says so. A rule that asks for a
+// person, or lists that all ask for nobody, have decided it. Rule is a number in Rules:
+// an inherited list that decides says whose it is in Why alone.
 func (r ChangeRules) Need(c ApprovalChange) ApprovalNeed {
 	need := ApprovalFor(r.Rules, c)
+	if len(r.Rules) == 0 && len(r.Inherited) > 0 {
+		need = ApprovalNeed{Require: ApprovalReviewer, Why: "neither the Crew nor its app has approval rules"}
+	}
+	for _, in := range r.Inherited {
+		if got := ApprovalFor(in.Rules, c); approvalRank(got.Require) > approvalRank(need.Require) {
+			need = ApprovalNeed{Require: got.Require, Why: fmt.Sprintf(
+				"%s, by the rules of Crew %s, which this part was split from", got.Why, in.Crew)}
+		}
+	}
 	if r.Person == "" || need.Require == ApprovalPerson || need.Require == ApprovalNone {
 		return need
 	}
@@ -122,6 +184,14 @@ func (r ChangeRules) Need(c ApprovalChange) ApprovalNeed {
 // rules alone it is their ApprovalRulesKey.
 func (r ChangeRules) Key() string {
 	key := ApprovalRulesKey(r.Rules)
+	if len(r.Inherited) > 0 {
+		h := sha256.New()
+		_, _ = fmt.Fprintf(h, "%q\n", key)
+		for _, in := range r.Inherited {
+			_, _ = fmt.Fprintf(h, "%q %q\n", in.Crew, ApprovalRulesKey(in.Rules))
+		}
+		key = hex.EncodeToString(h.Sum(nil))[:16]
+	}
 	if r.Person == "" {
 		return key
 	}
