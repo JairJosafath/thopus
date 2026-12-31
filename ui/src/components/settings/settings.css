@@ -371,7 +371,8 @@
   max-width: none;
 }
 
-.settings-how + .settings-entry {
+.settings-how + .settings-entry,
+.panel-text + .settings-entry {
   margin-top: var(--space-16);
 }
 

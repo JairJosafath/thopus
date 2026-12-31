@@ -60,6 +60,7 @@ export function ProblemPage({
   waits,
   remove,
   crews,
+  requests,
   written,
   writer,
 }: {
@@ -79,6 +80,8 @@ export function ProblemPage({
   remove?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
+  /** Linear and Jira as a source of requests (#994, RequestSources), after its settings. */
+  requests?: ReactNode
   /** How its code is written (#994, HowWritten), after its settings. */
   written?: ReactNode
   writer: ProblemWriter
@@ -219,6 +222,7 @@ export function ProblemPage({
                 {waits}
                 {crews}
                 <ProblemSettings problem={problem} writer={writer} />
+                {requests}
                 {written}
                 {remove}
               </div>

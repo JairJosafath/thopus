@@ -134,6 +134,7 @@ const (
 	// uiSettingsGroup is served by no API: a right on it says who holds the grant.
 	uiSettingsGroup = "ui.thopus.io"
 	githubOrigin    = "https.443.github.com"
+	linearOrigin    = "https.443.api.linear.app"
 	refusedAddress  = "a stored token never goes to a new address"
 	refusedNS       = "a namespace made with the settings grant"
 )
@@ -893,5 +894,64 @@ var _ = Describe("A Secret made in the UI that nothing names (#939)", func() {
 		Consistently(gone, "1s").WithArguments(fresh).Should(BeFalse())
 		Eventually(gone).WithArguments(fresh).Should(BeTrue())
 		Expect(gone(Default, inPod)).To(BeFalse())
+	})
+
+	It("stays while an app's request source names it, and goes once another key or none is there (#994)", func() {
+		ns := settingsNamespace()
+		owner := asUser(testOwner)
+		first, next := uiSecret(ns, uiSecretName(linearOrigin)), uiSecret(ns, uiSecretName(linearOrigin))
+		Expect(owner.Create(ctx, first)).To(Succeed())
+		// No Project lists it: the source alone brings it into the list.
+		source := linearSource("eng", "ENG")
+		source.CredentialsSecretRef.Name = first.Name
+		problem := newProblem(ns, "shop")
+		problem.Spec.RequestSources = []factoryv1beta1.ProblemRequestSource{source}
+		mustCreate(problem)
+		Eventually(entry).WithArguments(ns, first.Name).Should(Equal(first.Name))
+		Consistently(gone, testUISecretKept+time.Second).WithArguments(first).Should(BeFalse())
+
+		By("a new key takes its place")
+		Expect(owner.Create(ctx, next)).To(Succeed())
+		Expect(patchAs(k8sClient, problem, func() {
+			problem.Spec.RequestSources[0].CredentialsSecretRef.Name = next.Name
+		})).To(Succeed())
+		Eventually(gone).WithArguments(first).Should(BeTrue())
+		Consistently(gone, testUISecretKept+time.Second).WithArguments(next).Should(BeFalse())
+
+		By("the source is taken away")
+		Expect(patchAs(k8sClient, problem, func() { problem.Spec.RequestSources = nil })).To(Succeed())
+		Eventually(gone).WithArguments(next).Should(BeTrue())
+	})
+
+	It("stays while a source of alerts names it (#994)", func() {
+		ns := settingsNamespace()
+		used := uiSecret(ns, uiSecretName(""))
+		Expect(asUser(testOwner).Create(ctx, used)).To(Succeed())
+		source := &factoryv1beta1.AlertSource{ObjectMeta: objectMeta(ns, "alerts"), Spec: factoryv1beta1.AlertSourceSpec{
+			Type: factoryv1beta1.AlertSourceAlertmanager, SecretRef: factoryv1beta1.LocalRef{Name: used.Name}}}
+		mustCreate(source)
+		Eventually(entry).WithArguments(ns, used.Name).Should(Equal(used.Name))
+		Consistently(gone, testUISecretKept+time.Second).WithArguments(used).Should(BeFalse())
+		Expect(k8sClient.Delete(ctx, source)).To(Succeed())
+		Eventually(gone).WithArguments(used).Should(BeTrue())
+	})
+
+	It("stays between the moment it is made and the moment its request source is written (#994)", func() {
+		ns := settingsNamespace()
+		problem := newProblem(ns, "shop")
+		mustCreate(problem)
+		// As the UI does it: the note, the Secret, and only then the entry.
+		made := uiSecret(ns, uiSecretName(linearOrigin))
+		list(asUser(testOwner), ns, made.Name)
+		Expect(asUser(testOwner).Create(ctx, made)).To(Succeed())
+		Eventually(entry).WithArguments(ns, made.Name).Should(HavePrefix(made.Name+" "), "seen unused")
+		Expect(gone(Default, made)).To(BeFalse())
+		source := linearSource("eng", "ENG")
+		source.CredentialsSecretRef.Name = made.Name
+		Expect(patchAs(k8sClient, problem, func() {
+			problem.Spec.RequestSources = []factoryv1beta1.ProblemRequestSource{source}
+		})).To(Succeed())
+		Eventually(entry).WithArguments(ns, made.Name).Should(Equal(made.Name), "in use, so its wait is over")
+		Consistently(gone, testUISecretKept+time.Second).WithArguments(made).Should(BeFalse())
 	})
 })

@@ -119,6 +119,10 @@ export function createProjectRoutes({ request, write, answer, fail, log, wait = 
   const mayChange = (as, namespace) =>
     allowed(as, { group: 'ui.thopus.io', resource: 'settings', verb: 'use', namespace })
 
+  /** Whether the person may act on the project's apps. */
+  const mayAct = (as, namespace) =>
+    allowed(as, { group: 'factory.thopus.io', resource: 'problems', verb: 'patch', namespace })
+
   /** Whether the person may make a project: the policy projects-in-their-own-namespaces knows them by it. */
   const mayMake = (as) => allowed(as, { group: 'ui.thopus.io', resource: 'projects', verb: 'use' })
 
@@ -318,6 +322,7 @@ export function createProjectRoutes({ request, write, answer, fail, log, wait = 
   return {
     mayMake,
     mayChange,
+    mayAct,
     /** The one method and handler of a path of at most two parts, or undefined. */
     route(parts) {
       if (!parts.length) return { method: 'POST', run: make }

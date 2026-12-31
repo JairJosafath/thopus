@@ -64,6 +64,7 @@ export function AppPage({
   goes,
   waits,
   crews,
+  requests,
   written,
   remove,
 }: {
@@ -86,6 +87,8 @@ export function AppPage({
   waits?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
+  /** Linear and Jira as a source of requests (#994, RequestSources), after its settings. */
+  requests?: ReactNode
   /** How its code is written (#994, HowWritten), after them. */
   written?: ReactNode
   /** Its removal (#994, RemoveApp), the last of its settings, and the only thing once it is going. */
@@ -186,6 +189,7 @@ export function AppPage({
                       <p className="panel-text">It is written by hand, so it has no planner to set.</p>
                     </section>
                   )}
+                  {requests}
                   {written}
                   {remove}
                 </div>

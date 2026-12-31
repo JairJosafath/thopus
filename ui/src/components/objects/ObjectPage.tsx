@@ -19,6 +19,7 @@ import { PartGoes, WhereItGoes } from '../problems/WhereItGoes'
 import { AppCrews } from '../problems/AppCrews'
 import { HowWritten } from '../problems/HowWritten'
 import { RemoveApp } from '../problems/RemoveApp'
+import { RequestSources } from '../problems/RequestSources'
 import { WhatWaits } from '../problems/WhatWaits'
 import { AgentPage } from './AgentPage'
 import { BundlePage, CatalogPage, DomainPage, GitProviderPage } from './CatalogPages'
@@ -197,6 +198,9 @@ function pageFor(
       settings={settingsWriter}
     />
   )
+  const appRequests = (problem: Problem) => (
+    <RequestSources problem={problem} project={data.project} settings={settingsWriter} />
+  )
   const appRemove = (problem: Problem) => (
     <RemoveApp
       problem={problem}
@@ -220,6 +224,7 @@ function pageFor(
             goes={appGoes(problem)}
             waits={appWaits(problem)}
             crews={appCrews(problem)}
+            requests={appRequests(problem)}
             written={<HowWritten problem={problem} project={data.project} />}
             remove={appRemove(problem)}
             shipped={
@@ -244,6 +249,7 @@ function pageFor(
             goes={appGoes(problem)}
             waits={appWaits(problem)}
             crews={appCrews(problem)}
+            requests={appRequests(problem)}
             written={<HowWritten problem={problem} project={data.project} />}
             remove={appRemove(problem)}
             writer={writer}

@@ -13,6 +13,7 @@
 //   PATCH /ui/settings/<project>/chats/<name>           how long the news waits
 //   POST  /ui/settings/<project>/chats/<name>/me        the person's own entry among a chat's people
 //   ...   /ui/settings/<project>/agents, outside-agents   settings-agents.mjs (#942); neither takes a token
+//   POST  /ui/settings/<project>/apps/<name>/requests, requests-key, -mode, -stop  settings-requests.mjs (#994): Linear and Jira
 //   POST  /ui/settings/<project>/<kind>/<name>/remove   settings-remove.mjs (#983): removes one that nothing uses; with apps, an app (#994)
 //
 // <kind> is git-hosts, environments or chats. A request says what a person chose, never a
@@ -36,6 +37,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { createAgentRoutes } from './settings-agents.mjs'
 import { createProjectRoutes } from './settings-projects.mjs'
 import { createRemoval } from './settings-remove.mjs'
+import { createRequestRoutes } from './settings-requests.mjs'
 import { invalid, isObject, matching, NAME, oneOf, read, REASONS, Refused, statusOf } from './settings-read.mjs'
 
 /** The Project's annotations that name the Secrets made here (api/v1beta1, AnnotationUISecretPrefix). */
@@ -43,6 +45,7 @@ export const SECRET_NOTE_PREFIX = 'ui-secrets.factory.thopus.io/'
 
 const API = '/apis/factory.thopus.io/v1beta1'
 const MERGE_PATCH = 'application/merge-patch+json'
+const JSON_PATCH = 'application/json-patch+json'
 const FIELD_MANAGER = 'thopus-ui'
 const JSON_TYPE = { 'content-type': 'application/json', 'cache-control': 'no-store' }
 const METADATA = 'application/json;as=PartialObjectMetadata;g=meta.k8s.io;v=v1,application/json'
@@ -396,10 +399,11 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
       details: { step, ...(done?.length ? { done } : {}) },
     })
 
+  /** A write as the person. A patch that is a list is a JSON patch, any other a merge patch. */
   const write = (method, apiPath, body, as, { dryRun = false, accept, manager = FIELD_MANAGER } = {}) =>
     request(apiPath, {
       method,
-      contentType: method === 'POST' ? 'application/json' : MERGE_PATCH,
+      contentType: method === 'POST' ? 'application/json' : Array.isArray(body) ? JSON_PATCH : MERGE_PATCH,
       search: `?${new URLSearchParams({ fieldManager: manager, ...(dryRun ? { dryRun: 'All' } : {}) })}`,
       body,
       as,
@@ -409,19 +413,23 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
   const agents = createAgentRoutes({ request, write, answer, fail, log, credentials })
   const newProjects = createProjectRoutes({ request, write, answer, fail, log, wait })
   const removal = createRemoval({ request, answer, fail, log })
+  const { mayChange, mayAct } = newProjects
+  const requests = createRequestRoutes({ request, write, answer, fail, log, store, mayChange, mayAct })
 
-  /** The projects whose settings the person may change: the question the policies ask, asked for each as them. */
+  /**
+   * The projects whose settings the person may change, the question the policies ask, and those whose apps they
+   * may act on: asked for each as them.
+   */
   async function projects(res, as) {
     const listed = await request(`${API}/projects`)
     if (listed.status !== 200) return fail(res, 'read', statusOf(listed))
     const names = [...new Set((listed.body?.items ?? []).map((p) => p?.metadata?.namespace))].filter(
       (ns) => typeof ns === 'string' && NAME.test(ns),
     )
-    const [newProject, ...may] = await Promise.all([
-      newProjects.mayMake(as),
-      ...names.map((namespace) => newProjects.mayChange(as, namespace)),
-    ])
-    answer(res, 200, { projects: names.filter((_, i) => may[i]).sort(), newProject })
+    const all = (ask) => Promise.all(names.map((namespace) => ask(as, namespace)))
+    const [newProject, may, acts] = await Promise.all([newProjects.mayMake(as), all(mayChange), all(mayAct)])
+    const where = (yes) => names.filter((_, i) => yes[i]).sort()
+    answer(res, 200, { projects: where(may), acts: where(acts), newProject })
   }
 
   /** The entry as it is now, read as the UI; undefined once the refusal is sent. */
@@ -433,8 +441,11 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     return undefined
   }
 
-  /** Stores the credential and writes the entry that names it, in the order at the top of this file. */
-  async function store(res, { type, namespace, name, as, what, plan, given, make }) {
+  /**
+   * Stores the credential and writes the entry that names it, in the order at the top of this file. The entry is
+   * an object of `type`, or what `entry(credentialsSecretRef, options)` writes, `where` it is and `made` whether it is new.
+   */
+  async function store(res, { namespace, name, as, what, plan, given, ...to }) {
     const values = read(given ?? {}, 'the token', plan.credential, plan.needs)
     const some = (plan.together ?? []).filter((key) => values[key] !== undefined)
     if (some.length && some.length < plan.together.length) throw invalid(`Give ${plan.together.join(' and ')} together`)
@@ -443,24 +454,8 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     const held = Object.keys(values)
       .filter((key) => key !== 'username' && key !== 'appId')
       .map((key) => values[key])
-    const where = `${type.kind} ${namespace}/${name}`
-    const spec = { ...plan.spec, credentialsSecretRef: { name: secret } }
-    const entries = `${API}/namespaces/${namespace}/${type.plural}`
-    const entry = (options) =>
-      make
-        ? write(
-            'POST',
-            entries,
-            {
-              apiVersion: 'factory.thopus.io/v1beta1',
-              kind: type.kind,
-              metadata: { name, namespace },
-              spec,
-            },
-            as,
-            options,
-          )
-        : write('PATCH', `${entries}/${name}`, { spec }, as, options)
+    const { where, made, entry: writeEntry } = to.entry ? to : ofType({ ...to, namespace, name, as, plan })
+    const entry = (options) => writeEntry({ name: secret }, options)
     const steps = [
       ['check', () => entry({ dryRun: true })],
       [
@@ -502,6 +497,11 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
       try {
         got = await run()
       } catch (err) {
+        if (err instanceof Refused) {
+          log(`Settings write refused: ${what} ${where}, at ${step}, as ${as.user}: ${err.code}`)
+          if (step === 'entry') err.message += '. thopus removes the key you typed after a day, as nothing uses it'
+          throw err
+        }
         // No answer: the write may have been made. The error is the connection's, and still checked for a value.
         const message = held.some((v) => err.message.includes(v)) ? 'no answer' : err.message
         log(`Settings write unanswered: ${what} ${where}, at ${step}, as ${as.user}: ${message}`)
@@ -518,7 +518,23 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
       }
     }
     log(`Settings write: ${what} ${where}, with Secret ${secret}, as ${as.user}`)
-    answer(res, make ? 201 : 200, { name })
+    answer(res, made ? 201 : 200, { name })
+  }
+
+  /** How store() writes an entry that is an object of its own: a new one with `make`, else by a merge patch. */
+  function ofType({ type, namespace, name, as, plan, make }) {
+    const entries = `${API}/namespaces/${namespace}/${type.plural}`
+    return {
+      where: `${type.kind} ${namespace}/${name}`,
+      made: make,
+      entry: (credentialsSecretRef, options) => {
+        const spec = { ...plan.spec, credentialsSecretRef }
+        if (!make) return write('PATCH', `${entries}/${name}`, { spec }, as, options)
+        const metadata = { name, namespace }
+        const made = { apiVersion: 'factory.thopus.io/v1beta1', kind: type.kind, metadata, spec }
+        return write('POST', entries, made, as, options)
+      },
+    }
   }
 
   /** A change that needs no token. */
@@ -591,7 +607,8 @@ export function createSettings({ request, who, log, send, sendStatus, isCrossSit
     const [namespace, plural, name, verb] = parts
     const type = Object.hasOwn(KINDS, plural ?? '') ? KINDS[plural] : undefined
     const removes = verb === 'remove' && removal.takes(plural)
-    const other = agents.route(plural, name, verb) ?? newProjects.route(parts)
+    const other =
+      agents.route(plural, name, verb) ?? requests.route(plural, name, verb, token) ?? newProjects.route(parts)
     const run =
       !(type || other || removes) ||
       parts.length > 4 ||

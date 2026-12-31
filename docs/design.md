@@ -3578,6 +3578,15 @@ Advanced, with a sentence that says it is at the reader's own risk.
   carries the `resourceVersion` it read. A sentence of several lines, which only a person at the YAML writes, is
   shown apart and kept. A licence and a layout count for repositories made from then on. An app that has a list of its own
   is named beside the project's, as its own replaces it.
+- **Linear and Jira on an app** (#994, `ui/settings-requests.mjs`) are entries of its Problem's
+  `spec.requestSources`. A person connects one, replaces its key, changes its `mode` or takes it away. Each takes two
+  rights, which the server asks the API server about as that person: to change the project's settings, and to `patch`
+  Problems. The page says which is missing. A key is a Secret made as above, named for the tracker's one
+  address (`https.443.api.linear.app`, `https.443.api.atlassian.com`), which is where the operator sends it; the entry
+  passes a dry run before the Secret is made, and is written after it. A new entry has `mode: Ask`. Every
+  write names the Problem's UID, the entry and the team or project it reads, as the page showed them, and one that is
+  another by now is a `409`. The JSON patch carries a `test` of the UID and the `generation` it read, and
+  the server reads again when another field moved that. It never writes `accepted`, `declined` or `close`.
 - ***Set a daily budget*** is a row of *Set up*: done with a budget on the Project, or *No limit*, which only the
   browser remembers. Once an app is under way without one, the row no longer counts as missing.
 - **A project made in the UI** is a namespace and a Project with
@@ -3653,7 +3662,7 @@ field, and by RBAC for anything else:
 | Problem | `POST` | a new Problem |
 | Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.dailyBudgetUSD` (or its `remove`), `spec.releases` (after a `test` of the `resourceVersion`) |
 | Problem | `PATCH`, JSON patch | one change appended to `spec.contextChanges`: its `id`, `read` and `text`. The server adds `by`, the signed-in user, refuses one from the browser, and takes away the answered changes in the same write ([Changing it](#changing-it)) |
-| Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
+| Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved: those are the forms of [Settings](#settings-and-account-settings) (#994) |
 | Problem | `PATCH`, merge patch | **Only as a person signed in**, with OIDC or the built-in account: `spec.templateAnswer`, whole, its `digest` and its `answer`, Yes or No, and nothing else. The server reads the Problem first and refuses as a `409` a digest that isn't `status.draft`'s, or a draft that takes no answer now (it takes one while `Waiting` or `Declined`). It needs the `patch` on `problems` that the actions already have (#935) |
 | Problem | `PATCH`, JSON patch | **Only as a person signed in**, with OIDC or the built-in account: the whole `spec.crewDefaults.approval`, after a `test` of the list as the page read it. The server asks the API server as that person whether they may `use` `settings` of `ui.thopus.io` and `patch` the Problem, and refuses who may not in words; the policy `approval-rules-by-settings` decides again. It refuses a list that isn't the stored one any more as a `409`, writes after a `test` of the `generation` it just read, and looks again when another field moved that. An empty list takes the field away (#994) |
 | Problem | `PATCH`, merge patch | `spec.crewDefaults.taskBudgetUSD`, a whole number, or null to take it away, and nothing else (#994) |

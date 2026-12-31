@@ -45,7 +45,7 @@ the explorer is then the plain graph. `THOPUS_UI_SHOTS=<folder>` saves the pictu
   it, `oidc.mjs` and `account.mjs` sign people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
   sets a model key without ever reading one back. `settings.mjs` takes the forms of _Settings_
   (`/ui/settings`), with `settings-agents.mjs` for agents and `settings-projects.mjs` for projects, their budgets
-  and house rules.
+  and house rules. `settings-requests.mjs` connects Linear and Jira to an app.
   `settings-remove.mjs` removes an app, or an entry that nothing uses, as `settings-uses.mjs` says, and
   `settings-remove-project.mjs` a whole project, step by step.
   `explorer.mjs` asks the ontology engine, a Go program in `bin/` (`cmd/thopus-explorer`), for the explorer.
