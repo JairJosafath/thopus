@@ -8,7 +8,8 @@ import type { SettingsWriter } from '../../k8s/settings'
 import type { Agent, Crew, Problem, Project, Task, Unit } from '../../k8s/types'
 import { ApiError } from '../../k8s/watch'
 import { dependencyFiles } from '../../model/approvalRules'
-import { crewOutlook, type Guard } from '../../model/changeRules'
+import { crewOutlook, inheritedOutlook, type Guard } from '../../model/changeRules'
+import type { Outlook } from '../../model/approvalOutlook'
 import { appOf, crewRules, hasOwnBudget, hasOwnRules, rulesAppOf } from '../../model/crewHelpers'
 import { plural, titleOf } from '../../model/describe'
 import { findAgent } from '../../model/factory'
@@ -78,7 +79,7 @@ function CrewWaits({
   can,
 }: CrewChoicesProps & { can: May }) {
   const { namespace: ns = '', name } = crew.metadata
-  const { open, show, close, done, doneRef } = useOpenForm<number | 'back'>()
+  const { open, show, close, done, doneRef } = useOpenForm<number | 'back' | { away: string }>()
   const app = rulesAppOf(crew, units, problems)
   const apps = app?.spec.crewDefaults?.approval ?? []
   const own = hasOwnRules(crew)
@@ -147,38 +148,140 @@ function CrewWaits({
           {app && !own ? 'Choose something else here' : 'Change what waits'}
         </MayChange>
       ) : null}
+      {crew.spec.inheritedApproval?.map((from, at) => (
+        <Inherited
+          key={JSON.stringify(from)}
+          crew={crew}
+          at={at}
+          guard={guard}
+          changes={changes}
+          writer={writer}
+          may={can === 'act' && open === undefined}
+          open={typeof open === 'object' && open.away === from.crew + at}
+          onOpen={() => show({ away: from.crew + at })}
+          onDone={close}
+          onCancel={() => close()}
+        />
+      ))}
       <Done form={{ done, doneRef }} />
     </section>
   )
 }
 
-/** Takes a crew's own rules away, after saying what the app's are and what they let go. */
-function UseTheApps({
+/** A list of rules that came with another part's code, and the way to take it away. */
+function Inherited({
   crew,
+  at,
   guard,
   changes,
   writer,
+  may,
+  open,
+  onOpen,
   onDone,
   onCancel,
-}: {
+}: LessProps & { at: number; may: boolean; open: boolean; onOpen: () => void }) {
+  const lists = crew.spec.inheritedApproval ?? []
+  const { crew: from, approval } = lists[at]
+  return (
+    <div className="crew-inherited">
+      <p className="panel-text">
+        Code of this part came from the part of the crew {from}. What waited for you there waits here too, and the
+        strictest answer counts:
+      </p>
+      <RulesInWords rules={approval} />
+      {may ? (
+        <Button variant="secondary" size="s" onClick={onOpen}>
+          Take away the rules from {from}
+        </Button>
+      ) : null}
+      {open ? (
+        <TakeAway
+          label={`Take away the rules from ${from}`}
+          after={inheritedOutlook(crew, at, guard, changes)}
+          verb="Take away"
+          save={({ metadata, spec: { inheritedApproval: was = [] } }) =>
+            writer.setInherited(
+              metadata.namespace ?? '',
+              metadata.name,
+              was,
+              was.filter((_, i) => i !== at),
+            )
+          }
+          crew={crew}
+          said={`Saved. The rules from ${from} don’t count here any more.`}
+          onDone={onDone}
+          onCancel={onCancel}
+        >
+          <p className="panel-text">Then only what else is said here counts.</p>
+        </TakeAway>
+      ) : null}
+    </div>
+  )
+}
+
+interface LessProps {
   crew: Crew
   guard: Guard
   changes: Task[] | undefined
   writer: CrewWriter
   onDone: (said: string) => void
   onCancel: () => void
+}
+
+/** Takes a crew's own rules away, after saying what the app's are and what they let go. */
+function UseTheApps({ crew, guard, changes, writer, onDone, onCancel }: LessProps) {
+  return (
+    <TakeAway
+      label="Use the app’s again"
+      after={crewOutlook(crew, [], guard, changes)}
+      verb="Use the app’s"
+      save={(was) => writer.setApproval(crew.metadata.namespace ?? '', crew.metadata.name, was.spec.approval ?? [], [])}
+      crew={crew}
+      said="Saved. What the app says counts here too, from now on."
+      onDone={onDone}
+      onCancel={onCancel}
+    >
+      <p className="panel-text">Then this counts here, and changes when the app’s does:</p>
+      <RulesInWords rules={guard.app} />
+    </TakeAway>
+  )
+}
+
+/** Asks once more before rules go, with what that lets go. */
+function TakeAway({
+  label,
+  after,
+  verb,
+  save,
+  crew,
+  said,
+  onDone,
+  onCancel,
+  children,
+}: {
+  label: string
+  after: Outlook
+  /** The button's words. */
+  verb: string
+  /** Saves it, from the crew as it was when this opened. */
+  save: (was: Crew) => Promise<void>
+  crew: Crew
+  said: string
+  onDone: (said: string) => void
+  onCancel: () => void
+  children: ReactNode
 }) {
-  const [was] = useState(crew.spec.approval ?? [])
+  const [was] = useState(crew)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<WriteError>()
   const [stale, setStale] = useState(false)
-  const after = crewOutlook(crew, [], guard, changes)
   async function send() {
     setSending(true)
     setError(undefined)
     try {
-      await writer.setApproval(crew.metadata.namespace ?? '', crew.metadata.name, was, [])
-      onDone('Saved. What the app says counts here too, from now on.')
+      await save(was)
+      onDone(said)
     } catch (err) {
       setStale(err instanceof ApiError && err.code === 409)
       setError(writeError(err))
@@ -187,17 +290,16 @@ function UseTheApps({
   }
   const lets = after.merges.length + after.maybe.length > 0 || after.unread
   return (
-    <div className="where-form" role="group" aria-label="Use the app’s again">
-      <p className="panel-text">Then this counts here, and changes when the app’s does:</p>
-      <RulesInWords rules={guard.app} />
+    <div className="where-form" role="group" aria-label={label}>
+      {children}
       {lets ? <Lets after={after} /> : null}
       <div className="form-row where-buttons">
         <Button variant="primary" size="s" disabled={sending || stale} onClick={() => void send()}>
           {sending
             ? 'Saving…'
             : after.merges.length
-              ? `Use the app’s, and merge ${plural(after.merges.length, 'change')}`
-              : 'Use the app’s'}
+              ? `${verb}, and merge ${plural(after.merges.length, 'change')}`
+              : verb}
         </Button>
         <Button variant="ghost" size="s" disabled={sending} onClick={onCancel}>
           {stale ? 'Look again' : 'Cancel'}

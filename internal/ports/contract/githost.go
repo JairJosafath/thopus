@@ -48,6 +48,8 @@ type GitHostEnv struct {
 	Release func(t *testing.T, repo ports.Repository, tag, commit, body, asset, content string)
 	// Accounts makes the accounts whose access the suite gives and reads.
 	Accounts AccountsEnv
+	// RunsCI reads from the host whether repo runs CI.
+	RunsCI func(t *testing.T, repo ports.Repository) bool
 	// Cannot names the subtests the host can't run, with why; they are
 	// skipped.
 	Cannot map[string]string
@@ -124,6 +126,7 @@ var gitHostTests = []subtest[suite]{
 	{"reads an administrator as one", suite.readsAdministrator},
 	{"reads a level it does not know as administration", suite.readsUnknownLevel},
 	{"names an account the host does not have", suite.namesMissingAccount},
+	{"turns a repository's CI off", suite.disablesCI},
 	{"opens and merges a pull request", suite.mergesPullRequest},
 	{"refuses a merge past the rule and forces it", suite.forcesMerge},
 	{"updates a pull request, or reports a conflict", suite.updatesPullRequest},

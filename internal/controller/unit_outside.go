@@ -184,11 +184,11 @@ func (r *UnitReconciler) outsideAccess(ctx context.Context, unit *factoryv1beta1
 		})
 		if i >= 0 && ours(status.OutsideAccounts[i]) {
 			if status.OutsideAccounts[i].State == factoryv1beta1.OutsideAccessNotInvited {
-				again = r.readInvited(gitCtx, provider, repo, &status.OutsideAccounts[i]) || again
+				again = readInvited(gitCtx, provider, repo, &status.OutsideAccounts[i]) || again
 			}
 			continue
 		}
-		entry, give := r.judgeAccount(gitCtx, provider, repo, want, operator, unit.Namespace, all)
+		entry, give := judgeAccount(gitCtx, provider, repo, want, operator, unit.Namespace, all)
 		if !give && entry.Reason == "" {
 			log.Info("Could not read an outside account's access; trying again", "account", want.Account,
 				"error", entry.Message)
@@ -200,7 +200,7 @@ func (r *UnitReconciler) outsideAccess(ctx context.Context, unit *factoryv1beta1
 				r.outsideEvent(unit, corev1.EventTypeWarning, eventOutsideAccessRefused, "GiveAccess",
 					entry.Message)
 			}
-			setOutsideAccount(status, entry)
+			setOutsideAccount(&status.OutsideAccounts, entry)
 			continue
 		}
 		// Recorded before it is given, the finalizer on before the record.
@@ -208,7 +208,7 @@ func (r *UnitReconciler) outsideAccess(ctx context.Context, unit *factoryv1beta1
 			return ctrl.Result{}, err
 		}
 		entry.State, entry.Message = factoryv1beta1.OutsideAccessNotInvited, "Giving the account write access"
-		setOutsideAccount(status, entry)
+		setOutsideAccount(&status.OutsideAccounts, entry)
 		if err := r.recordOutside(ctx, unit, status); err != nil {
 			return ctrl.Result{}, err
 		}
@@ -221,7 +221,7 @@ func (r *UnitReconciler) outsideAccess(ctx context.Context, unit *factoryv1beta1
 		j := slices.IndexFunc(status.OutsideAccounts, func(o factoryv1beta1.UnitOutsideAccount) bool {
 			return o.Agent == want.Agent
 		})
-		again = r.readInvited(gitCtx, provider, repo, &status.OutsideAccounts[j]) || again
+		again = readInvited(gitCtx, provider, repo, &status.OutsideAccounts[j]) || again
 		r.outsideEvent(unit, corev1.EventTypeNormal, eventOutsideAccessGiven, "GiveAccess",
 			fmt.Sprintf("Gave account %s of external Agent %s write access to %s", want.Account, want.Agent, repo.Name))
 	}
@@ -288,7 +288,7 @@ func givenByAnother(units []factoryv1beta1.Unit, unit *factoryv1beta1.Unit, repo
 // the record of it: refused for decision 7's reasons, with nothing given.
 // A host that fails the read refuses nothing yet: give is false, with no
 // reason, and the message says what failed.
-func (r *UnitReconciler) judgeAccount(ctx context.Context, provider ports.GitHost, repo ports.Repository,
+func judgeAccount(ctx context.Context, provider ports.GitHost, repo ports.Repository,
 	want model.OutsideAccount, operator, project string,
 	all []model.OutsideAccount) (factoryv1beta1.UnitOutsideAccount, bool) {
 	entry := factoryv1beta1.UnitOutsideAccount{Agent: want.Agent, Account: want.Account,
@@ -317,7 +317,7 @@ func (r *UnitReconciler) judgeAccount(ctx context.Context, provider ports.GitHos
 // readInvited reads the access the operator gave a: write makes it Given;
 // none, an invitation not accepted yet (GitHub), NotInvited. It reports
 // whether to look again.
-func (r *UnitReconciler) readInvited(ctx context.Context, provider ports.GitHost, repo ports.Repository,
+func readInvited(ctx context.Context, provider ports.GitHost, repo ports.Repository,
 	a *factoryv1beta1.UnitOutsideAccount) bool {
 	access, err := provider.AccountAccess(ctx, repo, a.Account)
 	switch {
@@ -333,15 +333,15 @@ func (r *UnitReconciler) readInvited(ctx context.Context, provider ports.GitHost
 }
 
 // setOutsideAccount puts entry in the list, in its Agent's place.
-func setOutsideAccount(status *factoryv1beta1.UnitStatus, entry factoryv1beta1.UnitOutsideAccount) {
-	for i := range status.OutsideAccounts {
-		if status.OutsideAccounts[i].Agent == entry.Agent {
-			status.OutsideAccounts[i] = entry
+func setOutsideAccount(list *[]factoryv1beta1.UnitOutsideAccount, entry factoryv1beta1.UnitOutsideAccount) {
+	for i := range *list {
+		if (*list)[i].Agent == entry.Agent {
+			(*list)[i] = entry
 			return
 		}
 	}
-	status.OutsideAccounts = append(status.OutsideAccounts, entry)
-	slices.SortFunc(status.OutsideAccounts, func(a, b factoryv1beta1.UnitOutsideAccount) int {
+	*list = append(*list, entry)
+	slices.SortFunc(*list, func(a, b factoryv1beta1.UnitOutsideAccount) int {
 		return strings.Compare(a.Agent, b.Agent)
 	})
 }

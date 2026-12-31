@@ -963,6 +963,41 @@ function setsApproval(path) {
   }
 }
 
+const INHERITED_PATH = '/spec/inheritedApproval'
+/** Most lists of rules a Crew inherits: the CRD's cap, held here too. */
+const MAX_INHERITED = 32
+
+/** Whether `list` is what a Crew has of the rules that came with other parts' code, each with the Crew they were of. */
+function isInherited(list) {
+  const entry = (e) =>
+    isObject(e) &&
+    Object.keys(e).sort().join() === 'approval,crew' &&
+    typeof e.crew === 'string' &&
+    isApproval(e.approval) &&
+    e.approval.length > 0
+  return Array.isArray(list) && list.length <= MAX_INHERITED && list.every(entry)
+}
+
+/**
+ * A JSON patch that takes away rules a Crew inherited: a `test` of the whole
+ * list as the page read it, then an `add` of what is left of it, in the same
+ * order. A page never adds one, nor changes one. Returns the patch, or undefined.
+ */
+function takesInherited(body) {
+  if (!Array.isArray(body) || body.length !== 2) return undefined
+  const is = (op, name) =>
+    isObject(op) &&
+    op.op === name &&
+    op.path === INHERITED_PATH &&
+    Object.keys(op).sort().join() === 'op,path,value' &&
+    isInherited(op.value)
+  const [test, set] = body
+  if (!is(test, 'test') || !is(set, 'add') || set.value.length >= test.value.length) return undefined
+  let kept = 0
+  for (const entry of test.value) if (isDeepStrictEqual(entry, set.value[kept])) kept++
+  return kept === set.value.length ? body : undefined
+}
+
 /** Most labels a Crew sends to other agents: the CRD's cap, held here too. */
 const MAX_ROUTES = 20
 const ROUTE_AGENTS = ['implementer', 'reviewer', 'verifier']
@@ -1120,6 +1155,20 @@ async function writeCrewApproval(args) {
   return writeAsRead(args, change, doing, `What waits for you in ${name}`)
 }
 
+/** Takes away rules that came to a Crew with another part's code, as the person signed in. */
+async function writeInherited(args) {
+  const { res, namespace, name, body } = args
+  const [{ value: seen }, { value: left }] = body
+  const refused = await refuseGuard(args, 'crews', 'what waits for a person')
+  if (refused) return sendAnswer(res, refused)
+  const change = ({ spec }) => {
+    if (!isDeepStrictEqual(spec?.inheritedApproval ?? [], seen)) return undefined
+    return [left.length ? { op: 'add', path: INHERITED_PATH, value: left } : { op: 'remove', path: INHERITED_PATH }]
+  }
+  const doing = `Taking away inherited rules of Crew ${namespace}/${name}`
+  return writeAsRead(args, change, doing, `What waits for you in ${name}`)
+}
+
 /**
  * Writes who helps a Crew and who takes which label, as the person signed in:
  * the agents an app works with are its settings. The API server judges the
@@ -1250,6 +1299,17 @@ const ACTIONS = [
     type: JSON_PATCH,
     check: setsApproval(CREW_APPROVAL_PATH),
     write: writeCrewApproval,
+  },
+  {
+    what:
+      `take away rules that came to a Crew with another part’s code (a test of the whole list at ${INHERITED_PATH} as ` +
+      'it was read, then an add of what is left of it), only as a person signed in who may change the project’s settings',
+    personOnly: true,
+    method: 'PATCH',
+    path: resourcePath('crews', true),
+    type: JSON_PATCH,
+    check: takesInherited,
+    write: writeInherited,
   },
   {
     what:

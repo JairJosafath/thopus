@@ -3008,6 +3008,41 @@ describe('server.mjs', () => {
         assert.deepEqual(ruled.set, [remove(at)])
       })
 
+      it('takes away rules that came with another part’s code, one list or all, and never adds or changes one', async () => {
+        const { cookie } = await signIn()
+        const path = '/spec/inheritedApproval'
+        const [shop, mall] = [
+          { crew: 'shop', approval: was },
+          { crew: 'mall', approval: next },
+        ]
+        store({ inheritedApproval: [shop, mall] })
+        assert.equal((await put(cookie, [test(path, [shop, mall]), add(path, [mall])])).status, 200)
+        assert.deepEqual(ruled.set, [add(path, [mall])])
+        store({ inheritedApproval: [shop] })
+        assert.equal((await put(cookie, [test(path, [shop]), add(path, [])])).status, 200)
+        assert.deepEqual(ruled.set, [remove(path)])
+        store({ inheritedApproval: [mall] })
+        assert.equal((await put(cookie, [test(path, [shop]), add(path, [])])).status, 409)
+        for (const [why, seenThere, wanted] of [
+          ['a list more', [shop], [shop, mall]],
+          ['a looser list', [shop], [{ crew: 'shop', approval: [{ require: 'None' }] }]],
+          ['a looser list in place of two', [shop, mall], [{ crew: 'shop', approval: [{ require: 'None' }] }]],
+          ['another order', [shop, mall], [mall, shop]],
+          ['the same', [shop], [shop]],
+          ['a list twice', [shop, mall, mall], [shop, shop]],
+          ['another field', [{ ...shop, note: 'x' }], []],
+          ['no crew', [{ approval: was }], []],
+          ['no text', [shop], null],
+        ]) {
+          store({ inheritedApproval: seenThere })
+          assert.equal((await put(cookie, [test(path, seenThere), add(path, wanted)])).status, 403, why)
+          assert.equal(seen.length, 0, why)
+        }
+        store({ inheritedApproval: [shop] }, { mayNot: ['ui.thopus.io/settings/use'] })
+        assert.equal((await put(cookie, [test(path, [shop]), add(path, [])])).status, 403)
+        assert.ok(seen.every((r) => r.method === 'POST'))
+      })
+
       it('sets, changes and takes away who helps and the labels in one write, after a test of the generation', async () => {
         const { cookie } = await signIn()
         store({ specWriter: ada, specApproval: 'Reviewer', routes: [] })

@@ -484,6 +484,10 @@ type GitHost interface {
 	// some other way, such as through a team, stays. An account that is no
 	// collaborator, or that the host does not have, is no error.
 	RemoveAccountAccess(ctx context.Context, repo Repository, account string) error
+	// DisableCI has repo run no CI, whatever is pushed to it: a repository of
+	// plans needs none (#962). It is nil only once the host reports CI as
+	// off, also when it was off already.
+	DisableCI(ctx context.Context, repo Repository) error
 	// CombinedStatus returns the combined state of the checks on ref, and the
 	// latest state of each check by its context.
 	CombinedStatus(ctx context.Context, repo Repository, ref string) (CheckStatus, error)

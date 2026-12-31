@@ -196,7 +196,12 @@ func (t *taskTurn) readFacts(ctx context.Context, facts model.TaskFacts) (model.
 	if err != nil {
 		return read, err
 	}
-	return read, t.agents.reread(ctx, t.r.Client, t.r.AgentImage)
+	if err := t.agents.reread(ctx, t.r.Client, t.r.AgentImage); err != nil {
+		return read, err
+	}
+	read.NoPrice, err = t.notPriced(ctx, read)
+	t.facts = read
+	return read, err
 }
 
 // offers reports whether the engine carries out action: a turn's start,

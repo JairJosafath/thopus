@@ -135,6 +135,12 @@ func (r *ProblemReconciler) applyReshapes(ctx context.Context, run *roundApply, 
 		if err := r.Get(ctx, client.ObjectKey{Namespace: unit.Namespace, Name: want.From.Unit}, &source); err != nil {
 			return fmt.Errorf("reading Unit %s, where Unit %s's code comes from: %w", want.From.Unit, name, err)
 		}
+		if want.Kind == model.ReshapeMerge {
+			// Before the Unit names the reshape, which is what a restart goes by.
+			if err := r.mergeRules(ctx, run.problem, want.From.Unit, name); err != nil {
+				return err
+			}
+		}
 		orig := unit.DeepCopy()
 		unit.Spec.Reshape = &factoryv1beta1.UnitReshape{Round: int32(round), Kind: want.Kind,
 			From: factoryv1beta1.UnitReshapeSource{Unit: want.From.Unit, Repository: want.From.Place.Repository,
@@ -208,10 +214,15 @@ func (r *ProblemReconciler) finishReshapes(ctx context.Context, problem *factory
 	return errors.Join(errs...)
 }
 
-// endReshape deletes a merge's Unit, and clears the reshape from the Unit
-// that names it.
+// endReshape deletes a merge's Unit, once its Crews' rules hold for the one that
+// is kept, and clears the reshape from the Unit that names it.
 func (r *ProblemReconciler) endReshape(ctx context.Context, problem *factoryv1beta1.Problem,
 	rec *factoryv1beta1.ProblemReshape) error {
+	if rec.Kind == model.ReshapeMerge {
+		if err := r.mergeRules(ctx, problem, rec.Unit, rec.Into); err != nil {
+			return err
+		}
+	}
 	target := rec.Into
 	if rec.Kind == model.ReshapeMove {
 		target = rec.Unit
@@ -237,4 +248,63 @@ func (r *ProblemReconciler) endReshape(ctx context.Context, problem *factoryv1be
 	}
 	logf.FromContext(ctx).Info("Deleted a merged Unit", "unit", rec.Unit, "into", rec.Into, "round", rec.Round)
 	return nil
+}
+
+// splitRules are the approval rules that crew inherits when the round makes its Unit by
+// a split: those of the Crews of the Unit its code comes from. The Problem's record says
+// which Unit that is, as it is written before the new one is made.
+func (r *ProblemReconciler) splitRules(ctx context.Context, problem *factoryv1beta1.Problem, crew *factoryv1beta1.Crew) (
+	[]factoryv1beta1.InheritedApproval, error) {
+	i := slices.IndexFunc(problem.Status.Reshapes, func(s factoryv1beta1.ProblemReshape) bool {
+		return s.Kind == model.ReshapeSplit && s.Into == crew.Spec.UnitRef.Name && s.Phase == model.ReshapeCarrying
+	})
+	if i < 0 {
+		return nil, nil
+	}
+	from, err := r.crewsOfUnit(ctx, crew.Namespace, problem.Status.Reshapes[i].Unit)
+	if err != nil {
+		return nil, err
+	}
+	return inheritedApproval(crew, from, problem)
+}
+
+// mergeRules has the Crews of the Unit a merge keeps inherit the approval rules of the
+// Crews of the Unit that goes away. A Crew that has them already isn't written, so it
+// is safe to do again. It is done before any code comes over and once more before the
+// Unit is deleted, for rules set in between.
+func (r *ProblemReconciler) mergeRules(ctx context.Context, problem *factoryv1beta1.Problem, away, into string) error {
+	from, err := r.crewsOfUnit(ctx, problem.Namespace, away)
+	if err != nil {
+		return err
+	}
+	kept, err := r.crewsOfUnit(ctx, problem.Namespace, into)
+	if err != nil {
+		return err
+	}
+	for i := range kept {
+		crew := &kept[i]
+		inherited, err := inheritedApproval(crew, from, problem)
+		if err != nil {
+			return err
+		}
+		if len(inherited) == len(crew.Spec.InheritedApproval) {
+			continue
+		}
+		orig := crew.DeepCopy()
+		crew.Spec.InheritedApproval = inherited
+		// The lock: a list that a person takes away meanwhile isn't written back unseen.
+		if err := r.Patch(ctx, crew, client.MergeFromWithOptions(orig, client.MergeFromWithOptimisticLock{})); err != nil {
+			return fmt.Errorf("giving Crew %s the approval rules of Unit %s: %w", crew.Name, away, err)
+		}
+		logf.FromContext(ctx).Info("Gave a Crew the approval rules of a merged Unit", "crew", crew.Name, "from", away,
+			"lists", len(inherited))
+	}
+	return nil
+}
+
+// crewsOfUnit are the Crews of a Unit.
+func (r *ProblemReconciler) crewsOfUnit(ctx context.Context, namespace, unit string) ([]factoryv1beta1.Crew, error) {
+	var list factoryv1beta1.CrewList
+	err := r.List(ctx, &list, client.InNamespace(namespace), client.MatchingFields{indexUnit: unit})
+	return list.Items, err
 }

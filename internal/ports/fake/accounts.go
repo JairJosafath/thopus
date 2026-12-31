@@ -39,12 +39,17 @@ type accountStore struct {
 	// removeFails, when set, is what RemoveAccountAccess fails with
 	// (FailAccessRemoval).
 	removeFails error
+	// ciOff are the repositories that run no CI, and ciStays what turning it off
+	// in one fails with (ci_off.go).
+	ciOff   map[string]bool
+	ciStays map[string]error
 }
 
 func (s *state) accountState() *accountStore {
 	if s.accounts == nil {
 		s.accounts = &accountStore{known: map[string]bool{}, granted: map[string]map[string]bool{},
-			words: map[string]map[string]string{}, archived: map[string]bool{}, outside: map[string]*outsideAccount{}}
+			words: map[string]map[string]string{}, archived: map[string]bool{}, outside: map[string]*outsideAccount{},
+			ciOff: map[string]bool{}, ciStays: map[string]error{}}
 	}
 	return s.accounts
 }

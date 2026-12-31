@@ -4,8 +4,8 @@
 # guard. Whatever way a write comes, only someone who may change settings in the
 # namespace (use on settings.ui.thopus.io, which only RBAC knows) or can read its
 # Secrets changes:
-# - a Problem's spec.crewDefaults.approval, and a Crew's spec.approval and
-#   specApproval: set, change, reorder and take away, in a new object too;
+# - a Problem's spec.crewDefaults.approval, and a Crew's spec.approval,
+#   inheritedApproval and specApproval: set, change, reorder and take away, in a new object too;
 # - who judges: a Crew's reviewer, verifier and triager, whose labels a rule may ask
 #   for, the same on its routes, with their labels and order, and a Problem's
 #   spec.agents.reviewer, which its later Crews get. A new Crew names its reviewer, so
@@ -121,7 +121,7 @@ spec:
       expression: "oldObject != null && has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []"
   validations:
     - expression: "!('factory.thopus.io/policy-probe' in variables.labels)"
-      message: "probe of approval-rules-by-settings 3"
+      message: "probe of approval-rules-by-settings 4"
       reason: Forbidden
     - expression: >-
         request.resource.resource != 'problems' ||
@@ -139,6 +139,13 @@ spec:
         (oldObject != null && has(oldObject.spec.specApproval) ? oldObject.spec.specApproval : '')) ||
         variables.may
       message: "spec.approval and spec.specApproval are set and changed only by someone who may change settings here, or can read the namespace's Secrets: they say which changes wait for a person"
+      reason: Forbidden
+    - expression: >-
+        !variables.crew ||
+        (has(object.spec.inheritedApproval) ? object.spec.inheritedApproval : []) ==
+        (oldObject != null && has(oldObject.spec.inheritedApproval) ? oldObject.spec.inheritedApproval : []) ||
+        variables.may
+      message: "spec.inheritedApproval is set and changed only by someone who may change settings here, or can read the namespace's Secrets: they say which changes wait for a person, beside its own rules, since code of another Unit came to its Unit"
       reason: Forbidden
     - expression: >-
         !variables.crew || oldObject == null ||

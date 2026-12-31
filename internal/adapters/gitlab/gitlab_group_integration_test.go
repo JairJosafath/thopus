@@ -282,7 +282,14 @@ func TestGitHostContractIntegration(t *testing.T) {
 		SetStatus: e.setStatus,
 		Release:   e.release,
 		Accounts:  accounts,
-		Cannot:    cannot,
+		RunsCI: func(t *testing.T, repo ports.Repository) bool {
+			var project struct {
+				Builds string `json:"builds_access_level"`
+			}
+			e.call(t, http.MethodGet, projectPath(repo), nil, &project, http.StatusOK)
+			return project.Builds != "disabled"
+		},
+		Cannot: cannot,
 	})
 }
 

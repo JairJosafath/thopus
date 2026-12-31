@@ -29,7 +29,7 @@ export const USED_BY = {
   chats: [],
   environments: ['units'],
   'git-hosts': ['problems', 'units'],
-  agents: ['problems', 'crews', 'benchmarks', 'tasks'],
+  agents: ['problems', 'crews', 'benchmarks', 'scorers', 'tasks'],
 }
 
 const use = (kind, what, object, as = []) => ({
@@ -43,8 +43,8 @@ const use = (kind, what, object, as = []) => ({
 /** The jobs in which `spec` names the agent. */
 const jobsOf = (spec, name) => Object.keys(JOBS).flatMap((job) => (spec?.[job]?.name === name ? [JOBS[job]] : []))
 
-/** The apps, crews, comparisons and tasks that name an agent; a comparison or task that is over doesn't count. */
-function agentUses(name, { problems, crews, benchmarks, tasks }) {
+/** The apps, crews, comparisons, Scorers and tasks that name an agent; a comparison or task that is over doesn't count. */
+function agentUses(name, { problems, crews, benchmarks, scorers, tasks }) {
   const open = benchmarks.filter(
     (b) =>
       !b.status?.conditions?.some((c) => c.type === 'Done' && STOPPED.includes(c.reason)) &&
@@ -63,6 +63,9 @@ function agentUses(name, { problems, crews, benchmarks, tasks }) {
       ]),
     ),
     ...open.map((b) => use('Benchmark', 'comparison', b)),
+    ...scorers
+      .filter((s) => s.spec.judgeRef?.name === name)
+      .map((s) => use('Scorer', 'Scorer', s, ['judges finished work'])),
     ...tasks
       .filter((t) => !ENDED.includes(t.status?.phase))
       .filter((t) => [t.spec.agentRef, t.spec.reviewerRef, t.spec.verifierRef].some((r) => r?.name === name))

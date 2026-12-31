@@ -50,6 +50,10 @@ var problemReaders = map[string]string{
 	"taskTurn.kindFacts":           "the Plan Task's run",
 	"taskTurn.prepareKind":         "the Plan Task's run",
 	"taskTurn.buildKind":           "the Plan Task's run",
+	"TaskReconciler.planOutside":   "the Plan Task's run, offered outside",
+	"TaskReconciler.planRefused":   "the Plan Task's run, offered outside",
+	"taskTurn.planOutsideFor":      "the Plan Task's run, offered outside",
+	"taskTurn.prepareOutsidePlan":  "the Plan Task's run, offered outside",
 	// A Problem's spec.pauseRuns pauses the Tasks it labels.
 	"TaskReconciler.SetupWithManager": "watches a Problem's pause",
 	"problemPause":                    "a Problem's pause",

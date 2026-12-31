@@ -162,6 +162,96 @@ spec:
                 required:
                 - name
                 type: object
+              inheritedApproval:
+                description: |-
+                  inheritedApproval are the approval rules that hold for the Crew's Unit
+                  beside approval, or its Problem's, since the Unit got code of another,
+                  split from it or merged into this one: the ones the other Unit's Crew
+                  had then, of its own or, where this Crew has its own, its app's. Each list is asked of a change, and the strictest
+                  answer counts, so an entry never lets a change through that approval
+                  holds. The operator writes them at the split or the merge; taking an
+                  entry away ends it.
+                items:
+                  description: |-
+                    InheritedApproval are the approval rules a Crew had when code of its Unit went
+                    to another, in a split or a merge.
+                  properties:
+                    approval:
+                      description: approval are its rules, in order, as they were
+                        then.
+                      items:
+                        description: |-
+                          ApprovalRule is one rule of a Crew's approval: the changes it is for, the
+                          files of those it matches, and what it asks of them. A rule with labels is
+                          for a change whose issue has one of them; one with changedLinesOver, for a
+                          pull request that adds and deletes more lines than that; with both, for a
+                          change that is both; with neither, for every change. It matches the files
+                          under one of its paths, or every file when it has none.
+                        properties:
+                          changedLinesOver:
+                            description: |-
+                              changedLinesOver makes the rule for a pull request that adds and
+                              deletes more lines than this, counted together. Unset, the size
+                              doesn't matter.
+                            format: int32
+                            minimum: 1
+                            type: integer
+                          labels:
+                            description: |-
+                              labels are issue labels, matched exactly: the rule is for a change
+                              whose issue has one of them. Unset, the issue's labels don't matter.
+                            items:
+                              maxLength: 100
+                              minLength: 1
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: set
+                          paths:
+                            description: |-
+                              paths are the files the rule matches: a file, a folder ending in "/"
+                              for everything in it, as a Standard's protectedPaths are, or a pattern
+                              in which * stands for any run of characters, slashes included (*.md,
+                              docs/*). Unset, the rule matches every file.
+                            items:
+                              maxLength: 256
+                              minLength: 1
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: set
+                            x-kubernetes-validations:
+                            - message: 'paths are relative to the repository''s root:
+                                no leading /'
+                              rule: self.all(p, !p.startsWith('/'))
+                          require:
+                            description: |-
+                              require is what the files the rule matches need before the change
+                              merges: Person, Reviewer or None.
+                            enum:
+                            - Person
+                            - Reviewer
+                            - None
+                            type: string
+                        required:
+                        - require
+                        type: object
+                      maxItems: 16
+                      minItems: 1
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    crew:
+                      description: crew is the Crew whose rules they were.
+                      maxLength: 253
+                      minLength: 1
+                      type: string
+                  required:
+                  - approval
+                  - crew
+                  type: object
+                maxItems: 32
+                type: array
+                x-kubernetes-list-type: atomic
               parallel:
                 default: 1
                 description: |-

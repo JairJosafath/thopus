@@ -1,0 +1,13 @@
+{{- if .Values.agents.enabled }}
+# The list of model servers a person adds to, besides agents.modelProxy.upstreams
+# (docs/design.md, "Model servers"): a key per server, whose value is JSON. It
+# renders without data on purpose, so an upgrade leaves the entries alone, and it
+# holds no key: those are in the Secret agents.credentialsSecret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: thopus-models
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "thopus.modelProxyLabels" . | nindent 4 }}
+{{- end }}

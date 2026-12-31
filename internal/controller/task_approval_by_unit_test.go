@@ -161,6 +161,19 @@ var _ = Describe("Approval rules, by the Unit a change is for", func() {
 		waits("a person started it, and claude, the verifier of Crew orders-api, doesn't verify it")
 	})
 
+	It("holds a change of a split's new part to what the old part's Crew had, until that is taken away", func() {
+		crew := crewWith(unit, reviewer)
+		crew.Spec.InheritedApproval = []factoryv1beta1.InheritedApproval{{Crew: "shop", Approval: person}}
+		mustCreate(crew)
+		reviewed("reviewer", map[string]string{LabelCrew: unit})
+		waits(everyChange + ", by the rules of Crew shop, which came here with its code")
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, unit), crew)).To(Succeed())
+			g.Expect(patch(crew, func() { crew.Spec.InheritedApproval = nil })).To(Succeed())
+		}).Should(Succeed())
+		merges()
+	})
+
 	It("leaves the Crew's cost cap and pause to the Crew's own Tasks", func() {
 		crew := crewWith(unit, person)
 		crew.Spec.TaskBudgetUSD, crew.Spec.Paused, crew.Spec.PauseRuns = 1, true, true

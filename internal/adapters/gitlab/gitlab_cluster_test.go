@@ -66,6 +66,7 @@ func gitHostEnv(gl *gitlabtest.Host) contract.GitHostEnv {
 				t.Fatal(err)
 			}
 		},
+		RunsCI: func(_ *testing.T, repo ports.Repository) bool { return gl.RunsCI(repo.Owner + "/" + repo.Name) },
 		Accounts: contract.AccountsEnv{
 			Add: func(t *testing.T, prefix string) string {
 				accounts++

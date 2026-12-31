@@ -804,8 +804,8 @@ func heldProblem(t *testing.T, objs ...client.Object) (c client.Client, r *Probl
 	t.Helper()
 	scheme := problemScheme(t)
 	b := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens"),
-		Spec: factoryv1beta1.ProblemSpec{Idea: "A linter.", Agents: factoryv1beta1.ProblemAgents{
-			Planner: factoryv1beta1.LocalRef{Name: "planner"}}}}
+		Spec: factoryv1beta1.ProblemSpec{Idea: "A linter.", GitProviderRef: factoryv1beta1.LocalRef{Name: "forge"},
+			Agents: factoryv1beta1.ProblemAgents{Planner: factoryv1beta1.LocalRef{Name: "planner"}}}}
 	c = fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&factoryv1beta1.Problem{}).
 		WithObjects(append(objs, b)...).Build()
 	r = &ProblemReconciler{Client: c, Scheme: scheme}
@@ -839,8 +839,10 @@ func TestWriteStatusLocksOnTheVersionTheReconcileLastWrote(t *testing.T) {
 // so the first reconcile of a Problem doesn't conflict with its own finalizer.
 func TestStartRoundLocksOnTheVersionTheReconcileLastWrote(t *testing.T) {
 	t.Parallel()
-	c, r, problem, orig := heldProblem(t, &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "planner")},
-		&factoryv1beta1.Framework{ObjectMeta: objectMeta("apps", "python-fastapi")})
+	c, r, problem, orig := heldProblem(t, append(forgeObjects("apps"),
+		&factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "planner")},
+		&factoryv1beta1.Framework{ObjectMeta: objectMeta("apps", "python-fastapi")})...)
+	r.APIReader, r.Git = c, fakeGitClient{portsfake.New()}
 	if err := r.startRound(context.Background(), problem, orig, false); err != nil {
 		t.Fatalf("startRound after holdForBot = %v, want round 1 started", err)
 	}
@@ -1068,7 +1070,7 @@ func TestMakingThePlanTaskMeetsOneInTheWay922(t *testing.T) {
 			scheme := problemScheme(t)
 			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(task).Build()
 			r := &ProblemReconciler{Client: c, APIReader: c, Scheme: scheme}
-			err := r.ensureRoundTask(t.Context(), problem.DeepCopy())
+			err := r.ensureRoundTask(t.Context(), problem.DeepCopy(), problem.DeepCopy())
 			if _, waits := errors.AsType[errWaitsForRemoval](err); waits != tt.waits || (!tt.waits && err != nil) {
 				t.Errorf("ensureRoundTask() = %v, want a wait for its removal: %v", err, tt.waits)
 			}

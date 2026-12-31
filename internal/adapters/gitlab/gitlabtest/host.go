@@ -18,6 +18,7 @@ package gitlabtest
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -105,10 +106,12 @@ type Host struct {
 
 // hostProject is what the fake keeps of a project beside its Git.
 type hostProject struct {
-	id                  int64
-	namespace, name     string
-	description         string
-	onlyIfPipelinePass  bool
+	id                 int64
+	namespace, name    string
+	description        string
+	onlyIfPipelinePass bool
+	// builds is the access level of CI/CD, "" for the default, enabled.
+	builds              string
 	protectedBranches   map[string]protectedBranch
 	protectedTags       map[string][]tagAccess
 	statuses            map[string][]hostStatus
@@ -455,6 +458,7 @@ func (h *Host) projectJSON(p *hostProject) map[string]any {
 	return map[string]any{"id": p.id, keyPath: p.name, keyFullPath: full, keyDescription: p.description,
 		keyWebURL: h.URL() + "/" + full, "http_url_to_repo": h.URL() + "/" + full + ".git", "default_branch": "main",
 		"only_allow_merge_if_pipeline_succeeds": p.onlyIfPipelinePass, "visibility": "private",
+		"builds_access_level":             cmp.Or(p.builds, "enabled"),
 		"container_registry_image_prefix": h.imagePrefix(p)}
 }
 
@@ -559,6 +563,18 @@ func (h *Host) commitOf(p *hostProject, names ...string) string {
 // commitName is a commit's full name, as git prints it.
 var commitName = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
+// ciDisabled is the access level of CI/CD that is off.
+const ciDisabled = "disabled"
+
+// RunsCI reports whether the project full runs CI/CD, as every one does until it is
+// turned off.
+func (h *Host) RunsCI(full string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	p := h.projects[full]
+	return p != nil && p.builds != ciDisabled
+}
+
 // resolve is the commit ref names (a SHA, a branch or a tag), "" when none.
 func (h *Host) resolve(p *hostProject, ref string) string {
 	if !validRef(ref) {
@@ -590,7 +606,8 @@ func (h *Host) project(w http.ResponseWriter, r *http.Request, p *hostProject, r
 		reply(w, http.StatusOK, h.projectJSON(p))
 	case put && n == 0:
 		var body struct {
-			OnlyIfPipeline *bool `json:"only_allow_merge_if_pipeline_succeeds"`
+			OnlyIfPipeline *bool  `json:"only_allow_merge_if_pipeline_succeeds"`
+			Builds         string `json:"builds_access_level"`
 		}
 		if !decodeBody(r, &body) {
 			reply(w, http.StatusBadRequest, msg("unreadable body"))
@@ -599,6 +616,7 @@ func (h *Host) project(w http.ResponseWriter, r *http.Request, p *hostProject, r
 		if body.OnlyIfPipeline != nil {
 			p.onlyIfPipelinePass = *body.OnlyIfPipeline
 		}
+		p.builds = cmp.Or(body.Builds, p.builds)
 		reply(w, http.StatusOK, h.projectJSON(p))
 	case get && n == 2 && rest[0] == "ci" && rest[1] == "lint":
 		h.lint(w, p)

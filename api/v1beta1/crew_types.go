@@ -172,6 +172,18 @@ type CrewSpec struct {
 	// +optional
 	Approval []ApprovalRule `json:"approval,omitempty"`
 
+	// inheritedApproval are the approval rules that hold for the Crew's Unit
+	// beside approval, or its Problem's, since the Unit got code of another,
+	// split from it or merged into this one: the ones the other Unit's Crew
+	// had then, of its own or, where this Crew has its own, its app's. Each list is asked of a change, and the strictest
+	// answer counts, so an entry never lets a change through that approval
+	// holds. The operator writes them at the split or the merge; taking an
+	// entry away ends it.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=32
+	// +optional
+	InheritedApproval []InheritedApproval `json:"inheritedApproval,omitempty"`
+
 	// publishReleases copies each release the Crew tags to another repository
 	// once its release runs succeed: the same tag, notes and files. It only adds
 	// releases there, never a commit. It needs tagReleases. Removing it stops
@@ -273,6 +285,23 @@ type ApprovalRule struct {
 	// merges: Person, Reviewer or None.
 	// +required
 	Require ApprovalRequirement `json:"require"`
+}
+
+// InheritedApproval are the approval rules a Crew had when code of its Unit went
+// to another, in a split or a merge.
+type InheritedApproval struct {
+	// crew is the Crew whose rules they were.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Crew string `json:"crew"`
+
+	// approval are its rules, in order, as they were then.
+	// +listType=atomic
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=16
+	// +required
+	Approval []ApprovalRule `json:"approval"`
 }
 
 // CrewPublishReleases is where a Crew publishes its releases.

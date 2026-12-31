@@ -2421,8 +2421,8 @@ spec:
                   outsideAccounts are the Git accounts of the external Agents that plan the
                   Problem, each with the write access the operator gave it on the Problem's
                   repository, waits for, or refused, as a Unit's are. An account is listed
-                  before its access is given and dropped after it is taken away. Planned
-                  (#962): nothing sets it yet.
+                  before its access is given and dropped after it is taken away. It has the
+                  access while a round is planned outside, and not between rounds.
                 items:
                   description: |-
                     UnitOutsideAccount is an external Agent's account on the Unit's
@@ -2443,8 +2443,8 @@ spec:
                     reason:
                       description: |-
                         reason is why it was refused, or waits: AccountIsOperators,
-                        AccountInUse, AccountAlreadyWrites, AccountAdministers or
-                        AccountNotInvited.
+                        AccountInUse, AccountAlreadyWrites, AccountAdministers,
+                        AccountNotInvited, or CINotOff on a Problem, whose repository runs no CI.
                       maxLength: 64
                       type: string
                     state:
@@ -2685,6 +2685,48 @@ spec:
                 - Failed
                 - HandWritten
                 type: string
+              planChanges:
+                description: |-
+                  planChanges are the changes a person asked of a round's plan before its
+                  planner was replaced: the other planner starts with them.
+                properties:
+                  feedback:
+                    description: feedback is the request, as the planner reads it.
+                    maxLength: 65536
+                    type: string
+                  round:
+                    description: round is the round the plan was of.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                required:
+                - feedback
+                - round
+                type: object
+              planIssue:
+                description: |-
+                  planIssue is the issue in the Problem's repository on which the round's
+                  plan is offered to an agent outside the cluster, while it is open. It is
+                  recorded before the round's Task names it, and dropped once it is closed.
+                properties:
+                  number:
+                    description: number is the issue's number in the Problem's repository.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  round:
+                    description: round is the round the issue is for.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  url:
+                    description: url is the issue's web address.
+                    maxLength: 2048
+                    type: string
+                required:
+                - number
+                - round
+                type: object
               preferenceProposals:
                 description: |-
                   preferenceProposals are the preferences the planner proposed that wait

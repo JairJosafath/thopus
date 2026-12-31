@@ -88,6 +88,7 @@ func TestRunStatePriced(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		run       RunState
+		server    *Price
 		milli     int64
 		without   int32
 		estimated bool
@@ -103,6 +104,16 @@ func TestRunStatePriced(t *testing.T) {
 		{name: "a free model costs nothing, whatever its agent reports (#601)", run: run("qwen3-coder",
 			&RunResult{Tokens: tokens, CostReported: true, CostMilliUSD: 1234}), estimated: true},
 		{name: "no price: without a cost", run: run("o3", &RunResult{Tokens: tokens}), without: 1},
+		{name: "its server's price counts when its model has none (#994)", run: run("o3", &RunResult{Tokens: tokens}),
+			server: &Price{Input: 2, Output: 20}, milli: 4000, estimated: true},
+		{name: "and when the Agent names no model (#994)", run: run("", &RunResult{Tokens: tokens}),
+			server: &Price{Input: 2, Output: 20}, milli: 4000, estimated: true},
+		{name: "a server that costs nothing has a price: no run without a cost (#994)", run: run("o3",
+			&RunResult{Tokens: tokens}), server: &Price{}, estimated: true},
+		{name: "the model's price wins over its server's (#994)", run: run("gpt-5.1-codex", &RunResult{Tokens: tokens}),
+			server: &Price{Input: 2, Output: 20}, milli: 2000, estimated: true},
+		{name: "a server's price needs tokens too (#994)", run: run("o3", &RunResult{}), server: &Price{Input: 2},
+			without: 1},
 		{name: "no model: without a cost", run: run("", &RunResult{Tokens: tokens}), without: 1},
 		{name: "no tokens: without a cost", run: run("gpt-5.1-codex", &RunResult{}), without: 1},
 		{name: "no result: without a cost", run: run("gpt-5.1-codex", nil), without: 1},
@@ -115,7 +126,7 @@ func TestRunStatePriced(t *testing.T) {
 			if before != nil {
 				was = *before
 			}
-			got := tc.run.Priced(prices)
+			got := tc.run.Priced(prices, tc.server)
 			milli, without := got.Cost()
 			if milli != tc.milli || without != tc.without {
 				t.Errorf("Cost = %d, %d, want %d, %d", milli, without, tc.milli, tc.without)
@@ -133,5 +144,72 @@ func TestRunStatePriced(t *testing.T) {
 					tc.milli, tc.estimated)
 			}
 		})
+	}
+}
+
+// A run a budget limits waits for the price of its model server, a resumed
+// one too; one without such a run, and a step that starts none, goes on
+// (#994).
+func TestNextTaskStepWaitsForAPrice994(t *testing.T) {
+	t.Parallel()
+	pending := TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true, Round: 1, MaxRounds: 3, NoPrice: "local"}
+	with := func(change func(*TaskFacts)) TaskFacts {
+		f := pending
+		change(&f)
+		return f
+	}
+	for _, tt := range []struct {
+		name   string
+		facts  TaskFacts
+		want   TaskAction
+		reason string
+	}{
+		{"no price: starts no run", pending, ActionWait, ReasonModelNotPriced},
+		{"a price: starts", with(func(f *TaskFacts) { f.NoPrice = "" }), ActionStartImplement, ""},
+		{"starts no review", TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3, Checks: "success", NoPrice: "local"},
+			ActionWait, ReasonModelNotPriced},
+		{"resumes no run", TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3, NoPrice: "local",
+			Run: RunState{Started: true, Done: true, Interrupted: true, Suspended: true, Checkpoint: true}},
+			ActionWait, ReasonModelNotPriced},
+		{"a run underway goes on", TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3, NoPrice: "local",
+			Run: RunState{Started: true}}, ActionWait, ""},
+		{"a spent budget says less: raising it starts nothing", with(func(f *TaskFacts) {
+			f.CostMilliUSD, f.BudgetMilliUSD = 1000, 1000
+		}), ActionWait, ReasonModelNotPriced},
+		{"a pause comes first", with(func(f *TaskFacts) { f.Pause = "maintenance" }), ActionWait, ReasonPaused},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			tt.facts.Unit = "photo-editor"
+			got := NextTaskStep(tt.facts)
+			if got.Action != tt.want || got.Reason != tt.reason {
+				t.Fatalf("NextTaskStep() = %+v, want %s, reason %q", got, tt.want, tt.reason)
+			}
+			if tt.reason != ReasonModelNotPriced {
+				return
+			}
+			if !got.Recheck || !strings.Contains(got.Message, "The model server local has no price") {
+				t.Errorf("NextTaskStep() = %+v, want a message that names the server, and another look", got)
+			}
+			task := WatchedTask{Name: "add-crop", Reason: got.Reason, Message: got.Message}
+			if healing, needs := taskAttention(task, budgetToday()); healing != nil || needs == nil ||
+				!strings.Contains(needs.Recommend, "0 when it costs nothing") {
+				t.Errorf("taskAttention() = %+v, %+v, want one item for a person", healing, needs)
+			}
+		})
+	}
+}
+
+// An app without a budget of its own is limited by its project's before that
+// is spent too, so its runs need a price (#994).
+func TestHoldingBudgetIsTheProjectsWithoutTheApps994(t *testing.T) {
+	t.Parallel()
+	project := DailyBudget{Project: "Webshop", BudgetMilliUSD: 5000, SpentMilliUSD: 1000}
+	if got := HoldingBudget(DailyBudget{}, project); got != project {
+		t.Errorf("HoldingBudget() = %+v, want the project's, %+v", got, project)
+	}
+	app := DailyBudget{BudgetMilliUSD: 1000}
+	if got := HoldingBudget(app, project); got != app {
+		t.Errorf("HoldingBudget() = %+v, want the app's, %+v", got, app)
 	}
 }

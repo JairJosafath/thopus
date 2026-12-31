@@ -182,7 +182,8 @@ func crewBudgetOrPauseChanges() builder.WatchesOption {
 // problemPauseOrBudgetChanges passes a change of a Problem's pause of its runs
 // (spec.paused with spec.pauseRuns), which pauses or resumes its planner's,
 // and of its daily budget (spec.dailyBudgetUSD), which stops its app's Tasks
-// or lets them go on (#755).
+// or lets them go on (#755). A change of its planner, or of the access it gave an
+// outside one's account, passes too: its Plan Task waits for that (#962).
 func problemPauseOrBudgetChanges() builder.WatchesOption {
 	return builder.WithPredicates(predicate.Funcs{
 		CreateFunc:  func(event.CreateEvent) bool { return false },
@@ -192,7 +193,9 @@ func problemPauseOrBudgetChanges() builder.WatchesOption {
 			oldProblem, ok1 := e.ObjectOld.(*factoryv1beta1.Problem)
 			newProblem, ok2 := e.ObjectNew.(*factoryv1beta1.Problem)
 			return !ok1 || !ok2 || problemPause(oldProblem) != problemPause(newProblem) ||
-				oldProblem.Spec.DailyBudgetUSD != newProblem.Spec.DailyBudgetUSD
+				oldProblem.Spec.DailyBudgetUSD != newProblem.Spec.DailyBudgetUSD ||
+				oldProblem.Spec.Agents.Planner != newProblem.Spec.Agents.Planner ||
+				!slices.Equal(oldProblem.Status.OutsideAccounts, newProblem.Status.OutsideAccounts)
 		},
 	})
 }

@@ -19,6 +19,7 @@ package controller
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -63,24 +64,26 @@ func (r *TaskReconciler) reconcilePlan(ctx context.Context, task *factoryv1beta1
 		}
 		return ctrl.Result{}, r.writeStatus(ctx, task, status)
 	}
-	agent, err := r.taskAgent(ctx, task, status, task.Spec.AgentRef.Name)
+	agent, err := r.planAgent(ctx, task, status)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
 	if agent == nil {
 		return ctrl.Result{}, r.writeStatus(ctx, task, status)
 	}
-	if stop, _, err := r.stopsOutside(ctx, task, status, nil); stop != nil || err != nil {
-		if err != nil {
-			return ctrl.Result{}, err
-		}
-		return ctrl.Result{}, r.writeStatus(ctx, task, status)
+	if asked := problem.Status.PlanChanges; asked != nil && int(asked.Round) == round && status.Round == 0 &&
+		task.Labels[factoryv1beta1.LabelProblemStep] == "" {
+		// What a person asked of the plan before this planner took the round over.
+		status.Feedback = asked.Feedback
 	}
 
 	// The engine's Task tick reads the facts, decides and carries out the
 	// step; what it says in the status is the reconciler's (task_kinds.go).
 	turn := r.newTaskTurn(task, status, nil, taskAgents{implementer: agent, reviewer: agent})
 	turn.problem, turn.problemRound = &problem, round
+	if stop, err := r.planOutside(ctx, turn, agent); stop || err != nil {
+		return ctrl.Result{}, errors.Join(r.writeStatus(ctx, task, status), err)
+	}
 	return r.tickKind(ctx, turn)
 }
 
@@ -159,9 +162,16 @@ func planHarnesses(status *factoryv1beta1.TaskStatus) []string {
 
 // plannedOutside reports whether an agent outside the cluster had a part in a
 // Plan Task's plan (#962), from the Task's record and never from its Agent, whose
-// edit would free the plan.
+// edit would free the plan. A Plan Task names an issue only to be offered on it,
+// and keeps it for life.
 func plannedOutside(task *factoryv1beta1.Task) bool {
-	return model.PlannedOutside(planHarnesses(&task.Status))
+	return task.Spec.Issue != 0 || model.PlannedOutside(planHarnesses(&task.Status))
+}
+
+// outsideApproval is the approval that a plan written outside needs, at commit.
+func outsideApproval(commit string) *factoryv1beta1.TaskApproval {
+	return &factoryv1beta1.TaskApproval{Require: factoryv1beta1.ApprovalPerson, Commit: commit,
+		Reason: "an agent outside the cluster wrote the plan"}
 }
 
 // outsideFacts adds what holds an outside agent's plan for a person: that it was
@@ -170,13 +180,12 @@ func plannedOutside(task *factoryv1beta1.Task) bool {
 // facts, so in the same write as the step it decides, and applying the plan reads
 // it there. Nothing on the Git host counts: the agent has an account there.
 func outsideFacts(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, facts *model.TaskFacts) {
-	if !model.PlannedOutside(planHarnesses(status)) {
+	if task.Spec.Issue == 0 && !model.PlannedOutside(planHarnesses(status)) {
 		return
 	}
 	facts.PlanOutside = true
 	if a := status.Approval; a == nil || a.Commit != status.Commit {
-		status.Approval = &factoryv1beta1.TaskApproval{Require: factoryv1beta1.ApprovalPerson, Commit: status.Commit,
-			Reason: "an agent outside the cluster wrote the plan"}
+		status.Approval = outsideApproval(status.Commit)
 	}
 	if status.Phase != factoryv1beta1.TaskAwaitingApproval {
 		return

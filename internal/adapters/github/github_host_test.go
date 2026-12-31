@@ -57,6 +57,7 @@ func TestGitHostContract(t *testing.T) {
 			}
 			return h
 		},
+		RunsCI: func(_ *testing.T, repo ports.Repository) bool { return gh.RunsActions(repo.Owner, repo.Name) },
 		// The token's account, whatever the Secret's username says.
 		Login: "ada",
 		Refused: func(t *testing.T) ports.GitHost {

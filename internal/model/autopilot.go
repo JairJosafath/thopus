@@ -417,6 +417,12 @@ func taskAttention(t WatchedTask, now time.Time) (*Healing, *NeedsYou) {
 			fmt.Sprintf("Task `%s` reached its Crew's cost cap: %s.", t.Name, strings.TrimSuffix(t.Message, ".")),
 			"Raise the Crew's taskBudgetUSD, or delete the Task.",
 			"It starts no run until the cap is raised.", t.Since}
+	case t.Reason == ReasonModelNotPriced:
+		// Only a person knows what a model server costs (#994).
+		return nil, &NeedsYou{AttentionTask, t.Name,
+			fmt.Sprintf("Task `%s` waits for the price of its model server.", t.Name),
+			"Give the server a price in the list of model servers, 0 when it costs nothing, or take the budget away.",
+			sentence(t.Message, "a run without a price would count as free in the budget"), t.Since}
 	case t.Reason == ReasonWaitingForEnvironment:
 		return environmentAttention(t, now, waited)
 	case t.Stage == StageChecks:

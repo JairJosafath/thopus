@@ -89,6 +89,7 @@ entry of it, changed since the page read it.
 | Problem   | JSON patch  | `releaseCadence`, whole (tested): when the releases of its crews go out                                                                                          |
 | Problem   | merge patch | `crewDefaults.taskBudgetUSD`, or null for none: what one attempt at an issue may cost in its crews                                                               |
 | Crew      | JSON patch  | only as a person signed in who may change settings, `approval`, whole (tested); an empty list takes it away, and the app's count again                           |
+| Crew      | JSON patch  | only as a person signed in who may change settings, `inheritedApproval` (tested): only takes entries away                                                        |
 | Crew      | JSON patch  | only as a person signed in who may change settings, `triager`, `specWriter`, `specApproval`, `verifier`, `routes` (each tested); a dry run too                   |
 | Crew      | merge patch | `taskBudgetUSD`, or null for none                                                                                                                                |
 | Crew      | JSON patch  | `paused`, `pauseRuns`, `parallel`, `tagReleases`, `prepareReleases`; `publishReleases`, which is tested and may also be removed                                  |

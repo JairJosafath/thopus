@@ -99,6 +99,34 @@ the planner, the reviewer, the verifier, the spec writer and the triager. This i
 fakes](../reference/status.md). **What overrules it:** a Secret of the agent's own. `upstream` works only with the
 shared one.
 
+### Add a model server without an upgrade
+
+The ConfigMap `thopus-models` in `thopus-system` holds more servers, one key each. Whoever may set the model keys may
+change it. It has no form yet:
+
+```yaml {filename="model-server.yaml"}
+data:
+  local: '{"url": "http://ollama.models.svc:11434/v1", "price": {"input": 0, "output": 0}}'
+```
+
+```sh
+kubectl patch configmap thopus-models -n thopus-system --type merge --patch-file model-server.yaml
+```
+
+After about a minute an agent can use `upstream: local`. An entry with `null` instead of the text removes the server.
+The prices are US dollars per million tokens. A server that takes a key needs `"auth": "bearer"`; until the
+form is there, set such a server up in the values instead.
+
+A server inside your cluster or network has to be allowed once, in the values:
+
+```yaml
+agents:
+  modelProxy:
+    privateServers: [ollama.models.svc]   # or 192.168.1.20, 192.168.1.0/24, *.models.svc
+```
+
+**What overrules it:** a server of the same name in `upstreams`.
+
 ## Give a model a price
 
 Claude Code reports its cost, and OpenCode does on a key of the agent's own. Without a price, other runs count as
@@ -110,6 +138,9 @@ manager:
   modelPrices:      # US dollars per million tokens; example numbers
     gpt-5.1-codex: {input: 1.25, output: 10, cacheRead: 0.125}
 ```
+
+A server on the [list](#add-a-model-server-without-an-upgrade) has its own price. Without one, and with a budget, work on
+it waits and says `ModelNotPriced`.
 
 ## Give one project its own credential
 
@@ -156,5 +187,5 @@ kubectl patch crew orders-api -n webshop --type merge --patch-file own-credentia
 | --- | --- |
 | `401`, `403` | [Replace the key](../getting-started.md#replace-or-remove-it) |
 | `404` | Check the agent's `upstream` |
-| `502` | Check the server's `url`, and your network policies |
-| `503` | Add the key to the shared Secret |
+| `502` | Check the server's `url`, and your network policies. When it says so, allow a private address in `privateServers` |
+| `503` | Add the key to the shared Secret, or repair the server's entry in `thopus-models` |

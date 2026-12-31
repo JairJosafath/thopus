@@ -77,6 +77,8 @@ type outsideHost interface {
 type outsideWorkers struct {
 	t     *taskTurn
 	agent *factoryv1beta1.Agent
+	// at is where the work is done.
+	at outsidePlace
 	// host, repo and operator are resolved on first use: the host's view as
 	// the operator, the Unit's repository, and the operator's login,
 	// whose offers and endeds alone count.
@@ -92,10 +94,27 @@ var (
 	_ ports.Preparer = (*outsideWorkers)(nil)
 )
 
+// outsidePlace is where an outside run works: a Unit's repository, or the one a
+// planner plans in (task_plan_outside.go).
+type outsidePlace struct {
+	// name is what the work order calls it.
+	name string
+	// provider is the GitProvider that has its repository.
+	provider   string
+	repository func(ports.GitHost) (ports.Repository, error)
+	// branch is the branch the work goes on, "" for the Task's own.
+	branch string
+	// other says what a person may do instead when the Agent doesn't come.
+	other string
+}
+
 // goOutside runs the implementer's turns of the Task outside, for agent: a
 // Triage Task's triager's (outsideRole).
 func (t *taskTurn) goOutside(agent *factoryv1beta1.Agent) {
-	t.outside = &outsideWorkers{t: t, agent: agent}
+	unit := t.unit
+	t.outside = &outsideWorkers{t: t, agent: agent, at: outsidePlace{name: unit.Name, provider: unit.Spec.GitProviderRef.Name,
+		repository: func(host ports.GitHost) (ports.Repository, error) { return unitRepository(host, unit) },
+		other:      "name another Agent in the Crew"}}
 }
 
 // reach resolves the host, the repository and the operator's login.
@@ -103,17 +122,17 @@ func (w *outsideWorkers) reach(ctx context.Context) error {
 	if w.host != nil {
 		return nil
 	}
-	r, unit := w.t.r, w.t.unit
-	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, unit.Namespace, unit.Spec.GitProviderRef.Name)
+	r := w.t.r
+	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, w.t.task.Namespace, w.at.provider)
 	if err != nil {
 		return err
 	}
 	host, ok := git.provider.(outsideHost)
 	if !ok {
 		return fmt.Errorf("the Git host of GitProvider %s reads no issue comments, which an outside run is read from",
-			unit.Spec.GitProviderRef.Name)
+			w.at.provider)
 	}
-	repo, err := unitRepository(host, unit)
+	repo, err := w.at.repository(host)
 	if err != nil {
 		return err
 	}
@@ -135,9 +154,9 @@ func (w *outsideWorkers) grace() time.Duration {
 }
 
 // branch is the branch the work goes on: an earlier try's the Task continues,
-// else its own.
+// else its own; a planner's is its Problem round's.
 func (w *outsideWorkers) branch() string {
-	return cmp.Or(w.t.status.Branch, model.TaskBranch(w.t.task.Name))
+	return cmp.Or(w.at.branch, w.t.status.Branch, model.TaskBranch(w.t.task.Name))
 }
 
 // rules are what the run's markers count by.
@@ -179,6 +198,7 @@ func (w *outsideWorkers) read(ctx context.Context) (model.RunState, error) {
 	}
 	run := model.RunFromMarkers(model.RunFacts{Comments: comments, Head: head, Rules: w.rules(), Now: w.t.r.now()})
 	run.Config = model.RunConfig{Agent: w.agent.Name, Harness: model.HarnessExternal}
+	w.t.r.signed(ctx, w.agent, run.Markers, w.lease())
 	return run, nil
 }
 
@@ -208,6 +228,9 @@ func (w *outsideWorkers) Prepare(ctx context.Context, order ports.WorkOrder) (bo
 	}
 	if order.Role == model.RoleTriager {
 		return w.t.prepareKind(ctx, order.Role, true)
+	}
+	if order.Role == model.RolePlanner {
+		return w.t.prepareOutsidePlan(), nil
 	}
 	return w.t.prepareOutside(ctx, order)
 }
@@ -253,7 +276,7 @@ func (w *outsideWorkers) Offer(ctx context.Context, order ports.WorkOrder) error
 			envs = append(envs, e.name)
 		}
 	}
-	body := line + "\n\n" + method.OutsideWorkOrder(order, w.t.unit.Name, w.account(), w.operator, envs)
+	body := line + "\n\n" + method.OutsideWorkOrder(order, w.at.name, w.account(), w.operator, envs)
 	if _, err := w.host.PostIssueComment(gitCtx, w.repo, int(w.t.task.Spec.Issue), body); err != nil {
 		return err
 	}
@@ -297,6 +320,11 @@ func (w *outsideWorkers) End(ctx context.Context, task string, round int, role, 
 	if run.Done {
 		return nil
 	}
+	return w.postEnded(ctx, why, round)
+}
+
+// postEnded posts the operator's ended marker, why its word.
+func (w *outsideWorkers) postEnded(ctx context.Context, why string, round int) error {
 	line, err := model.EndedMarker(why)
 	if err != nil {
 		return err
@@ -391,8 +419,8 @@ func (t *taskTurn) waitedOutside(step model.TaskStep) {
 	if offered := run.Markers.Offer.Comment.Created; run.Markers.Unclaimed && !offered.IsZero() &&
 		t.r.now().Sub(offered) >= w.lease() {
 		t.needsYou = fmt.Sprintf("Nobody has claimed the offer to Agent %s (account %s) on issue #%d for %s: "+
-			"start the agent with thopus, or name another Agent in the Crew", w.agent.Name, w.account(),
-			t.task.Spec.Issue, w.lease())
+			"start the agent with thopus, or %s", w.agent.Name, w.account(),
+			t.task.Spec.Issue, w.lease(), w.at.other)
 	}
 }
 
@@ -438,10 +466,12 @@ var (
 )
 
 // outsideRole reports whether role's turns run outside: the implementer's
-// (a spec writer's is the implementer's role of a Spec Task) and a Triage
-// Task's triager's (#311). Only a Task whose Agent stands outside has
-// taskWorkers at all.
-func outsideRole(role string) bool { return role == model.RoleImplementer || role == model.RoleTriager }
+// (a spec writer's is the implementer's role of a Spec Task), a Triage
+// Task's triager's (#311) and a Plan Task's planner's (#962). Only a Task whose
+// Agent stands outside has taskWorkers at all.
+func outsideRole(role string) bool {
+	return role == model.RoleImplementer || role == model.RoleTriager || role == model.RolePlanner
+}
 
 func (w *taskWorkers) Prepare(ctx context.Context, order ports.WorkOrder) (bool, error) {
 	if outsideRole(order.Role) {

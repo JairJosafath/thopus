@@ -34,6 +34,7 @@ const writer: CrewWriter = {
   addSchedule: async () => {},
   setChoices: async () => {},
   setApproval: async () => {},
+  setInherited: async () => {},
   setTaskBudget: async () => {},
   setCadence: async () => {},
   setSchedule: async () => {},
@@ -249,6 +250,15 @@ describe('the Crew page’s approval rules', () => {
     const at = ['internal/auth/', 'A change of more than 400 lines'].map((t) => html.indexOf(t))
     expect(at[0]).toBeGreaterThan(-1)
     expect(at[1]).toBeGreaterThan(at[0])
+  })
+
+  it('says which rules came with the code of another part', () => {
+    const c = crew()
+    expect(render(undefined, c)).not.toContain('came from')
+    c.spec.inheritedApproval = [{ crew: 'shop', approval: [{ paths: ['pay/'], require: 'Person' }] }]
+    const html = render(undefined, c)
+    expect(html).toContain('came from')
+    expect(html).toContain('pay/')
   })
 })
 

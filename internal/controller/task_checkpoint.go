@@ -108,12 +108,12 @@ func runConfigAnnotations(agent *factoryv1beta1.Agent) map[string]string {
 		annotationRunModel: agent.Spec.Model, annotationRunApproach: approach(agent)}
 }
 
-// runConfigOf is the Agent configuration sandbox records; zero for one made
-// before it was recorded.
+// runConfigOf is the Agent configuration sandbox records, with the model
+// proxy's upstream its pod calls; zero for one made before it was recorded.
 func runConfigOf(sandbox *unstructured.Unstructured) model.RunConfig {
 	a := sandbox.GetAnnotations()
 	return model.RunConfig{Agent: a[annotationRunAgent], Harness: a[annotationRunHarness], Model: a[annotationRunModel],
-		Approach: a[annotationRunApproach]}
+		Approach: a[annotationRunApproach], Upstream: sandboxUpstream(sandbox, a[annotationRunHarness])}
 }
 
 // suspension is why a run's sandbox is suspended, when its run was not

@@ -191,6 +191,19 @@ var (
 // million input tokens and ten per million output of testPricedModel.
 var testPrices = model.Prices{testPricedModel: {Input: 1, Output: 10}}
 
+// suiteServer is the one model server of the suite's list, which has a price
+// once suiteServerPriced is set (#994).
+const suiteServer = "suite-server"
+
+var suiteServerPriced atomic.Bool
+
+func suiteServers(name string) (*model.Price, bool) {
+	if name != suiteServer || !suiteServerPriced.Load() {
+		return nil, name == suiteServer
+	}
+	return &model.Price{}, true
+}
+
 // The operator's namespace in the suite, and the Secrets it shares from there.
 const (
 	operatorNamespace = "thopus-system"
@@ -587,7 +600,7 @@ func setupReconcilers(mgr ctrl.Manager) error {
 		&TaskReconciler{Client: taskAgentReads.wrap(taskStatusFaults.wrap(c)), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake}, ChecksRecheck: time.Second, SecretRecheck: time.Second,
 			StandardChangeRecheck: time.Second, PullRequestRecheck: time.Second, Recorder: mgr.GetEventRecorder("task"),
 			SharedSecrets: []string{sharedToken}, SourceNamespace: operatorNamespace, ModelProxyURL: testModelProxyURL,
-			Prices: testPrices, Now: taskNow, GitEvents: gitEvents,
+			Prices: testPrices, ModelServers: suiteServers, Now: taskNow, GitEvents: gitEvents,
 			TestEnvironments: ports.TestEnvironmentProviders{model.TestEnvMemberLocal: envFake,
 				model.TestEnvMemberAWS: envAWSFake, model.TestEnvMemberDeviceFarm: envDeviceFarmFake},
 			EnvironmentRecheck: time.Second, ExternalRecheck: time.Second, Fence: suiteFence, AgentImage: testAgentImage},
