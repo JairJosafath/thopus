@@ -148,7 +148,11 @@ export function appStory(problem: Problem, input: StoryInput): AppStory {
  * A round that a person's own AI plans (#962). It says what thopus saw last, never that the AI is at work: who starts
  * it is a person.
  */
-export function planStory({ stage, round }: OutsidePlan): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'> {
+export function planStory({
+  stage,
+  round,
+  stopped,
+}: OutsidePlan): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'> {
   const NOTHING_YET = 'Nothing is made until you approve the plan.'
   const waits = { yours: false, tone: 'progress' as const, next: 'Nothing to do now: the plan comes to this page.' }
   const yours = { yours: true, tone: 'waiting' as const }
@@ -188,8 +192,8 @@ export function planStory({ stage, round }: OutsidePlan): Pick<AppStory, 'now' |
       }
     case 'nobody':
       return {
-        now: `Nobody can plan round ${round}.`,
-        means: 'The AI that plans it was stopped.',
+        now: `Nobody can plan round ${round || 1}.`,
+        means: stopped ? 'The AI that plans it was stopped.' : 'The AI that plans it may not, as it is set up now.',
         next: 'Let another agent plan.',
         ...yours,
       }
@@ -198,6 +202,13 @@ export function planStory({ stage, round }: OutsidePlan): Pick<AppStory, 'now' |
         now: `Round ${round} waits for its AI’s account.`,
         means: 'The account was invited on the Git host, and hasn’t accepted yet.',
         next: 'Accept the invitation as that account, or let another agent plan.',
+        ...yours,
+      }
+    case 'refused':
+      return {
+        now: `The AI of round ${round || 1} gets no access to it.`,
+        means: 'thopus refuses the account it has on the Git host.',
+        next: 'Give it another account, or let another agent plan.',
         ...yours,
       }
     case 'claimed':

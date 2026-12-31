@@ -442,7 +442,8 @@ What the step settled, for steps 6, 10 and 11:
 | Who can plan | An agent inside, or an outside one that lists `planner`, isn't stopped and wasn't refused. One that isn't connected yet can be chosen, and the list says so. The page offers no other, and the server refuses it |
 | *Planned by* in *New idea* | A question when several agents can plan, a line when one can, and a plain word when none can. The usual planner is chosen first, else one inside: an outside one waits for somebody to start it. *Your AI* is only the AI of who is signed in |
 | Chat | One post per commit in `specs`, without a thread, so `approve` there answers nothing. It has none of the plan's words, and it is said on a new Chat's first pass too |
-| For step 6 | The page tells the states by the Task's reasons `WaitingForAgent`, `RunningOutside`, `DoneNotHead` and `AccountNotInvited`, and *offered too long* by `NeedsYou`. It finds *moved on* and why building waits by the operator's sentences; `ui/src/model/planOutside.test.ts` fails when one changes |
+| A planner that is stopped, or an account that is refused | Not a setup fault, though the Problem says `NeedsInput`: the page and *Decisions* say that nobody can plan it and offer another agent, also before the round has a Task. The page finds it by the operator's sentence about the Agent. A refused account is said with its reason, never as an offer on its way |
+| For step 6 | The page tells the states by the Task's reasons `WaitingForAgent`, `RunningOutside`, `DoneNotHead`, `AccountNotInvited`, `ExternalNotAllowed` and those that refuse an account, and *offered too long* by `NeedsYou`. It finds *moved on* and why building waits by the operator's sentences; `ui/src/model/planOutside.test.ts` fails when one changes |
 | For step 10 | *How to start it* says "Plan what thopus has for me", and links to *Account settings*, the AIs that act for you |
 
 ### 10. Connect

@@ -33,7 +33,7 @@ import { hasPage, STANDARD_FIX_REASONS, standardKeepCommand, standardTakeCommand
 import type { NeedKind, Place } from './needs'
 import { compareText } from './order'
 import { lateOffer, proposalSize, strangers } from './planOutside'
-import { setupFaultOf, templateToRead } from './problem'
+import { plannerLost, setupFaultOf, templateToRead } from './problem'
 import { httpUrl } from './requests'
 import { docs } from './versions'
 import { capitalized, KIND_WORDS } from './words'
@@ -422,6 +422,17 @@ function problemDecisions(problem: Problem, own: Decision[], ctx: Ctx): Decision
         elsewhere: 'In your cluster, by whoever runs thopus; Set up says what is missing',
         at: { area: 'settings', tab: 'setup' },
       },
+    })
+  } else if (plannerLost(status.conditions)) {
+    items.push({
+      ...base('NeedsInput'),
+      kind: 'planReview',
+      title: `Nobody can plan ${app}`,
+      phrase: 'waits for another agent to plan it',
+      ...why(input, 'NeedsInput'),
+      evidence: NO_EVIDENCE(),
+      verb: 'See what to do',
+      done: { elsewhere: `On the ${APP}’s page`, at: place.to },
     })
   } else if (input?.status === 'True') {
     items.push({

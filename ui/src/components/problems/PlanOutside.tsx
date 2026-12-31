@@ -34,6 +34,16 @@ import './planOutside.css'
 /** What a person says to their AI, which its connection knows. */
 const START_WORDS = 'Plan what thopus has for me'
 
+/** Why an account gets no access (outside_run.go), and what to do about it. */
+const REFUSALS: Record<string, string> = {
+  AccountIsOperators: 'thopus itself uses its account on the Git host: give it one of its own.',
+  AccountInUse: 'Another agent uses its account on the Git host: give it one of its own.',
+  AccountAlreadyWrites:
+    'Its account can already change this app’s repository, and thopus didn’t let it: take that access away on the Git host.',
+  AccountAdministers: 'Its account is an administrator on the Git host: give it one that isn’t.',
+  AccountNotFound: 'The Git host has no account of that name.',
+}
+
 export interface PlanOutsideProps {
   problem: Problem
   plan: OutsidePlan
@@ -75,6 +85,7 @@ export function usePlanPhase(plan: OutsidePlan | undefined, agents: Agent[]): Ph
     case 'silent':
     case 'invited':
       return waiting(`Waiting for ${who}`)
+    case 'refused':
     case 'nobody':
       return waiting('Nobody can plan it')
     case 'claimed':
@@ -88,7 +99,7 @@ export function usePlanPhase(plan: OutsidePlan | undefined, agents: Agent[]): Ph
 
 export function PlanOutside(props: PlanOutsideProps) {
   // Another round is another plan, which nobody has read here.
-  return <Planned key={props.plan.task.metadata.name} {...props} />
+  return <Planned key={props.plan.task?.metadata.name ?? ''} {...props} />
 }
 
 /**
@@ -130,7 +141,16 @@ function Offered({ problem, plan, agents, project, writer, settings }: PlanOutsi
       more: 'Its account was invited on the Git host, and hasn’t accepted. Sign in there as that account and accept.',
       stuck: true,
     },
-    nobody: { lead: `${who} was stopped, so nobody plans this.`, more: 'Nothing is lost.', stuck: true },
+    refused: {
+      lead: `${who} can’t have this plan.`,
+      more: `${REFUSALS[plan.refused ?? ''] ?? 'thopus refuses its account on the Git host.'} thopus looks again by itself.`,
+      stuck: true,
+    },
+    nobody: {
+      lead: plan.stopped ? `${who} was stopped, so nobody plans this.` : `${who} can’t plan this, as it is set up now.`,
+      more: 'Nothing is lost.',
+      stuck: true,
+    },
     offered: {
       lead: `${who} hasn’t taken this plan yet.`,
       more: (
@@ -311,7 +331,7 @@ function Decide({
     setSending(what)
     setError(undefined)
     try {
-      await writer.say(problem.metadata.namespace ?? '', plan.task.metadata.name, commit, word)
+      await writer.say(problem.metadata.namespace ?? '', plan.task?.metadata.name ?? '', commit, word)
       setSaid(what)
     } catch (err) {
       setError(

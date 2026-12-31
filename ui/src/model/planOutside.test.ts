@@ -14,6 +14,7 @@ import {
   strangers,
   type PlanStage,
 } from './planOutside'
+import { appStory } from './story'
 
 const NOW = Date.parse('2026-06-01T12:00:00Z')
 const plan = (stage?: DemoPlanStage) => demoPlan(NOW, 'webshop', 'https://git.example.com', stage)
@@ -67,6 +68,36 @@ describe('how far a plan outside is (#962)', () => {
         return it
       },
       'nobody',
+    ],
+    ...['AccountIsOperators', 'AccountInUse', 'AccountAlreadyWrites', 'AccountAdministers', 'AccountNotFound'].map(
+      (reason): [string, () => ReturnType<typeof plan>, PlanStage] => [
+        `its account is refused: ${reason}`,
+        () => {
+          const it = plan('offered')
+          it.task.status!.conditions![0].reason = reason
+          return it
+        },
+        'refused',
+      ],
+    ),
+    [
+      'its agent may not plan, as it is set up',
+      () => {
+        const it = plan('offered')
+        it.task.status!.conditions![0].reason = 'ExternalNotAllowed'
+        return it
+      },
+      'nobody',
+    ],
+    [
+      'another planner was chosen, and the round starts again',
+      () => {
+        const it = plan('offered')
+        it.task.status!.conditions![0].reason = 'ExternalNotAllowed'
+        it.problem.spec.agents!.planner!.name = 'claude-implementer'
+        return it
+      },
+      'preparing',
     ],
     [
       'the round failed',
@@ -206,6 +237,45 @@ describe('the operator’s sentences that the page knows (#962)', () => {
     const moved = 'branch p moved on after the plan at commit 4be19f2, so nothing of that plan can be made'
     expect(waits(moved)).toBeUndefined()
     expect(planMoved({ ...plan().problem.status!.proposal!, waits: moved })).toBe(true)
+  })
+})
+
+describe('a planner that is lost (#962)', () => {
+  const rest = 'connect it again, or name another Agent in spec.agents.planner, so the Problem has its planner'
+  const said = (message: string) => {
+    const it = plan('offered')
+    it.agent.spec.external!.stopped = true
+    it.problem.status!.phase = 'NeedsInput'
+    it.problem.status!.conditions = [{ type: 'NeedsInput', status: 'True', reason: 'NeedsInput', message }]
+    const story = demoStory(NOW)
+    const put = <T extends { metadata: { name: string } }>(list: T[], obj: T) =>
+      list.map((o) => (o.metadata.name === obj.metadata.name ? obj : o))
+    story.problems = put(story.problems, it.problem)
+    story.agents = put(story.agents, it.agent)
+    story.tasks = story.tasks.filter((t) => t.metadata.name !== it.task.metadata.name)
+    const all = decisions(story)
+    return {
+      app: appStory(it.problem, { ...story, decisions: all }),
+      own: all.filter((d) => d.app === it.problem.metadata.name),
+    }
+  }
+
+  it.each([
+    `Agent my-ai is stopped: ${rest}`,
+    `Agent my-ai is external and its spec.external.roles do not list planner: ${rest}`,
+    `Agent my-ai has no account webshop-my-ai that the operator made for it; its condition Connected says why: ${rest}`,
+    'Agent my-ai plans outside the cluster, and round 2 can’t go there: it tends. Name an Agent of the cluster',
+  ])('is no setup fault and no question, also before the round has a Task: %s', (message) => {
+    const { app, own } = said(message)
+    expect(app.setupFault).toBe(false)
+    expect(app).toMatchObject({ now: 'Nobody can plan round 1.', next: 'Let another agent plan.', yours: true })
+    expect(own.map((d) => [d.kind, d.title])).toEqual([['planReview', 'Nobody can plan wish-lists']])
+  })
+
+  it('leaves what whoever runs thopus must mend a setup fault', () => {
+    const { app, own } = said('Agent my-ai is missing: create it, so the Problem has its planner')
+    expect(app.setupFault).toBe(true)
+    expect(own.map((d) => d.title)).toEqual(['Fix the setup of wish-lists'])
   })
 })
 

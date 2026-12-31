@@ -17,6 +17,7 @@ import {
 import { isFinal, time } from './factory'
 import { HARNESS_EXTERNAL, outsideOf } from './outside'
 import { plannerOf } from './planners'
+import { plannerLost } from './problem'
 
 /** Where a round that is planned outside stands. */
 export type PlanStage =
@@ -24,7 +25,9 @@ export type PlanStage =
   | 'preparing'
   /** The account was invited on the Git host and hasn't accepted. */
   | 'invited'
-  /** Its agent is stopped or gone, so nobody can take it. */
+  /** The Git host's account of its agent may not get access, for the reason in `refused`. */
+  | 'refused'
+  /** Its agent is stopped, gone or not let, so nobody can take it. */
   | 'nobody'
   | 'offered'
   /** Offered again, as the AI that had taken it went silent. */
@@ -41,7 +44,8 @@ export type PlanStage =
 
 export interface OutsidePlan {
   stage: PlanStage
-  task: Task
+  /** Its Task; none while the round waits for a planner before it has one. */
+  task?: Task
   round: number
   /** The agent's name, and the agent when it is there. */
   agent: string
@@ -49,6 +53,10 @@ export interface OutsidePlan {
   since?: string
   /** The last sign of its AI, once it was seen. */
   lastSign?: string
+  /** Why its agent's account is refused, by the operator's reason. */
+  refused?: string
+  /** Its agent was stopped, or is gone: else `nobody` is for how it is set up. */
+  stopped?: boolean
   /** A person asked for changes, which the next plan answers. */
   asked: boolean
   /** Nobody took the offer for as long as a claim lasts. */
@@ -61,6 +69,8 @@ export interface OutsidePlan {
 
 const SEEN = ['RunningOutside', 'DoneNotHead']
 const OFFERED = 'WaitingForAgent'
+/** Why the operator gives an account no access (outside_run.go). */
+const REFUSED = ['AccountIsOperators', 'AccountInUse', 'AccountAlreadyWrites', 'AccountAdministers', 'AccountNotFound']
 
 const inNamespaceOf = (a: K8sObject, b: K8sObject) => (a.metadata.namespace ?? '') === (b.metadata.namespace ?? '')
 
@@ -97,7 +107,9 @@ function planTask(problem: Problem, tasks: Task[]): Task | undefined {
 /** What an app's round that is planned outside waits for; undefined for a round planned inside, or none. */
 export function outsidePlan(problem: Problem, tasks: Task[], agents: Agent[] = []): OutsidePlan | undefined {
   const task = planTask(problem, tasks)
-  if (!task || problem.metadata.deletionTimestamp) return undefined
+  if (problem.metadata.deletionTimestamp) return undefined
+  const lost = plannerLost(problem.status?.conditions)
+  if (!task) return lost ? without(problem, lost, agents) : undefined
   const status = task.status ?? {}
   const proposal = problem.status?.proposal
   const name = proposal?.agent ?? task.spec.agentRef.name
@@ -127,11 +139,24 @@ export function outsidePlan(problem: Problem, tasks: Task[], agents: Agent[] = [
     return { ...plan, stage: planMoved(same) ? 'moved' : 'review', proposal: same, since: same.since ?? plan.since }
   }
   if (reason === 'AccountNotInvited') return { ...plan, stage: 'invited' }
-  if (agent?.spec.external?.stopped || (agents.length && !agent)) return { ...plan, stage: 'nobody' }
+  if (REFUSED.includes(reason)) return { ...plan, stage: 'refused', refused: reason }
+  const stopped = isStopped(name, agent, agents)
+  if (stopped || lost === name || (reason === 'ExternalNotAllowed' && plannerOf(problem) === name))
+    return { ...plan, stage: 'nobody', stopped }
   if (SEEN.includes(reason)) return { ...plan, stage: 'claimed', since: claims.at(-1)?.at }
   if (reason === OFFERED) return { ...plan, stage: SEEN.includes(before(history)?.reason ?? '') ? 'silent' : 'offered' }
   return { ...plan, stage: SEEN.includes(last?.reason ?? '') || status.phase === 'Checking' ? 'checking' : 'preparing' }
 }
+
+/** A round that has no Task yet, as its planner outside can't plan. */
+function without(problem: Problem, name: string, agents: Agent[]): OutsidePlan {
+  const agent = agents.find((a) => a.metadata.name === name && inNamespaceOf(a, problem))
+  const stopped = isStopped(name, agent, agents)
+  return { stage: 'nobody', stopped, round: problem.status?.round ?? 0, agent: name, asked: false, late: false }
+}
+
+const isStopped = (name: string, agent: Agent | undefined, agents: Agent[]) =>
+  Boolean(name && (agent ? agent.spec.external?.stopped : agents.length))
 
 /** Whether an offer of a Plan Task waits for longer than a claim lasts, as the operator says it. */
 export function lateOffer(task: Task): boolean {

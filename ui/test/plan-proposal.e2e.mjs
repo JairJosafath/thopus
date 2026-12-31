@@ -274,10 +274,11 @@ for (const [size, device] of SIZES)
       ))
 
     /** The demo's plan at another stage. */
-    const at = (stage) => (data) => {
+    const at = (stage, more) => (data) => {
       if (!data.problems) return
       const { agent, problem, task } = demoPlan(NOW, data.namespace, 'http://localhost:3000', stage)
       agent.spec.external.delegateOf = PERSON
+      more?.({ agent, problem, task })
       const put = (list, obj) => (list[list.findIndex((o) => o.metadata.name === obj.metadata.name)] = obj)
       put(data.agents, agent)
       put(data.problems, problem)
@@ -303,6 +304,35 @@ for (const [size, device] of SIZES)
             await shot(page, `plan-${stage}`)
           },
           { change: at(stage) },
+        ))
+
+    for (const [name, words, change] of [
+      [
+        'its AI was stopped',
+        'Your AI was stopped, so nobody plans this.',
+        ({ agent, problem }) => {
+          agent.spec.external.stopped = true
+          problem.status.phase = 'NeedsInput'
+          const message = 'Agent my-ai is stopped: connect it again, or name another Agent in spec.agents.planner'
+          problem.status.conditions = [{ type: 'NeedsInput', status: 'True', reason: 'NeedsInput', message }]
+        },
+      ],
+      [
+        'its account is refused',
+        'Your AI can’t have this plan.',
+        ({ task }) => (task.status.conditions[0].reason = 'AccountInUse'),
+      ],
+    ])
+      it(`says that another agent has to plan: ${name}`, () =>
+        run(
+          async (page) => {
+            await the(page).getByText(words).waitFor()
+            await button(page, 'Let another agent plan').waitFor()
+            assert.equal(await page.getByText(/setup needs a fix|spec\.agents/).count(), 0)
+            assert.ok((await wide(page)) <= 0, 'nothing goes over the side')
+            await shot(page, name.includes('stopped') ? 'plan-nobody' : 'plan-account')
+          },
+          { change: at('offered', change) },
         ))
 
     it('says who plans a new app, where several agents can, and creates it with the one chosen', () =>

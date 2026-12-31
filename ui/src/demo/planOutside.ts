@@ -245,7 +245,7 @@ export function demoPlan(now: number, namespace: string, gitWeb: string, stage: 
                 'NeedsYou',
                 'True',
                 'WaitingForAgent',
-                `Nobody has claimed the offer to Agent ${MY_AI} (account ${account}) on issue #1 for 1h0m0s: start the agent with thopus, or name another Agent in the Crew`,
+                `Nobody has claimed the offer to Agent ${MY_AI} (account ${account}) on issue #1 for 1h0m0s: start the agent with thopus, or let another agent plan`,
                 ago(15),
               ),
             ]

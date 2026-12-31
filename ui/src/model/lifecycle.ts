@@ -17,7 +17,7 @@ import type {
 } from '../k8s/types'
 import { problemTarget } from '../k8s/crews'
 import { findCondition, LABEL_CREW } from '../k8s/types'
-import { describeProblemPhase, SETUP_FIX, setupFaultOf, waitOf } from './problem'
+import { describeProblemPhase, plannerLost, SETUP_FIX, setupFaultOf, waitOf } from './problem'
 import { httpUrl } from './requests'
 import type { Area } from './areas'
 import { choicesOf } from './choices'
@@ -132,7 +132,9 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
         ? 'Nothing: it waits for something to be removed, and goes on by itself.'
         : phase === 'NeedsInput' && setupFaultOf(conditions)
           ? `Read what its setup lacks. ${SETUP_FIX}`
-          : undefined,
+          : phase === 'NeedsInput' && plannerLost(conditions)
+            ? 'Let another agent plan it.'
+            : undefined,
   },
   Unit: {
     path: [
