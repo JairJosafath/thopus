@@ -1,4 +1,4 @@
-// An app whose rounds a person's own AI plans (docs/plans/plan-with-your-own-ai.md, #962), at each stage its page
+// An app whose rounds a person's own AI plans (docs/plans/done/plan-with-your-own-ai.md, #962), at each stage its page
 // tells: nobody took the offer, the AI took it, it went silent, its plan waits, and the plan is being made. The demo
 // shows the plan that waits; the tests ask for the others.
 

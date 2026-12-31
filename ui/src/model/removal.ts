@@ -1,5 +1,5 @@
 // What a person reads before they remove an entry of Settings (#983, #994;
-// docs/plans/everyday-settings-in-the-ui.md, Remove): what stops now, what is lost and what stays. What
+// docs/plans/done/everyday-settings-in-the-ui.md, Remove): what stops now, what is lost and what stays. What
 // uses an entry, and which ones stay, is ui/settings-uses.mjs, which the server asks too.
 
 import type { RemovableKind, Use } from '../../settings-uses.mjs'

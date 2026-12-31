@@ -1,4 +1,4 @@
-// Who plans an app (docs/plans/plan-with-your-own-ai.md, #962): the one write that names another planner, and why an
+// Who plans an app (docs/plans/done/plan-with-your-own-ai.md, #962): the one write that names another planner, and why an
 // agent can't be one. server.mjs passes on only what setsPlanner takes; the CRD takes any name, and the operator would
 // find out only at the next round.
 

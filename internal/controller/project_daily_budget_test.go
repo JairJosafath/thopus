@@ -29,7 +29,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// #943 (docs/plans/settings-in-the-ui.md, step 12): once the agent runs of all
+// #943 (docs/plans/done/settings-in-the-ui.md, step 12): once the agent runs of all
 // apps of a project cost its dailyBudgetUSD in a UTC day, none starts until the
 // next day or a higher budget.
 var _ = Describe("Project daily budget", func() {

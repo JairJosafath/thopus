@@ -1,4 +1,4 @@
-// The house rules of a project (#994; docs/plans/everyday-settings-in-the-ui.md, The project's house rules): how its
+// The house rules of a project (#994; docs/plans/done/everyday-settings-in-the-ui.md, The project's house rules): how its
 // apps are built. What they are now, in words, and what a form changed: only the rules a person touched are sent,
 // each with what the page showed, so that nobody undoes what somebody else set meanwhile.
 

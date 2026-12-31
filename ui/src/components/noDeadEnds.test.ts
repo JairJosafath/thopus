@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-// Every step the UI shows has a way to take it (#935, docs/plans/settings-in-the-ui.md,
+// Every step the UI shows has a way to take it (#935, docs/plans/done/settings-in-the-ui.md,
 // step 4): goes through every decision and every next step of the demo, and of
 // the states the demo has not, with Advanced mode off, and finds for each a
 // button, a link or "Sign in", and no kubectl. With Advanced on, a kubectl line

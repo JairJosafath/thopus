@@ -143,7 +143,7 @@ export interface Section<K extends string = string> {
 export type SettingsSection =
   'setup' | 'keys' | 'servers' | 'projects' | 'agents' | 'git' | 'environments' | 'chat' | 'access'
 
-/** The sections of Settings, in their order; the first opens without a tab= (docs/plans/settings-in-the-ui.md). */
+/** The sections of Settings, in their order; the first opens without a tab= (docs/plans/done/settings-in-the-ui.md). */
 export const SETTINGS_SECTIONS: Section<SettingsSection>[] = [
   { key: 'setup', label: 'Set up', about: 'What is still missing for a first real app' },
   { key: 'keys', label: 'Model keys', about: 'The keys the agents reach their models with' },

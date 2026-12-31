@@ -1,4 +1,4 @@
-// Where an app goes (#994, docs/plans/everyday-settings-in-the-ui.md): one
+// Where an app goes (#994, docs/plans/done/everyday-settings-in-the-ui.md): one
 // ordered list of environments for all its parts. No field holds it: it is
 // what the parts' own lists agree on, and a part that differs is named. Pure;
 // the CRD judges a list, and the operator ships.

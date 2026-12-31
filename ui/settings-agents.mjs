@@ -1,5 +1,5 @@
 // The agents a person sets up in Settings and Account settings (#942;
-// docs/plans/settings-in-the-ui.md, decisions 4 and 5; docs/design.md, Settings and Account
+// docs/plans/done/settings-in-the-ui.md, decisions 4 and 5; docs/design.md, Settings and Account
 // settings). Served by settings.mjs, to a person signed in:
 //
 //   POST  /ui/settings/<project>/agents                 makes one that thopus runs

@@ -28,7 +28,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-// The settings grant (#939; docs/plans/settings-in-the-ui.md, step 8).
+// The settings grant (#939; docs/plans/done/settings-in-the-ui.md, step 8).
 const (
 	settingsRole         = uiName + "-settings"
 	settingsProjectsRole = settingsRole + "-projects"

@@ -27,7 +27,7 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
-// The policy approval-rules-by-settings (#994; docs/plans/everyday-settings-in-the-ui.md,
+// The policy approval-rules-by-settings (#994; docs/plans/done/everyday-settings-in-the-ui.md,
 // "Approval rules"): who may act in a project, and approve a change there, may not say
 // what needs approval.
 const (

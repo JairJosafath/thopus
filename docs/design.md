@@ -990,7 +990,7 @@ environment pods.
 #### Model servers
 
 Whoever may set the model keys may add a model server without the installer
-(#994, [plan](plans/everyday-settings-in-the-ui.md), step 14). The list is the
+(#994, [plan](plans/done/everyday-settings-in-the-ui.md), step 14). The list is the
 ConfigMap `thopus-models` in the release namespace: a key per server, named for
 it, whose value is JSON.
 
@@ -3430,7 +3430,7 @@ file and Unit and a line for each link.
 
 ### Settings and Account settings
 
-Built step by step (#924, #926; [plans/settings-in-the-ui.md](plans/settings-in-the-ui.md)).
+Built step by step (#924, #926; [plans/done/settings-in-the-ui.md](plans/done/settings-in-the-ui.md)).
 The two pages and *What is missing* are there (#933), and the built-in account
 (#934, #936), with the forms for model keys, Git hosts, environments and chat (#940), agents (#942),
 and projects and budgets (#945); the other forms are *planned*. What stands elsewhere

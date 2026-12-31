@@ -1,6 +1,6 @@
 // The built-in account (account.mjs; #934): on a port-forward, a setup code
 // that works once, then a password, and no write without a sign-in. Each group
-// names the threats of docs/plans/settings-in-the-ui.md ("What can go wrong")
+// names the threats of docs/plans/done/settings-in-the-ui.md ("What can go wrong")
 // it covers. The server runs whole against a fake API that holds Secrets.
 // Every code, password and key here is made at run time.
 

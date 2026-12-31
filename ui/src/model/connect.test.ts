@@ -16,7 +16,7 @@ import {
   type ConnectStage,
 } from './connect'
 
-// Connecting a person's own AI (#962, step 10 of docs/plans/plan-with-your-own-ai.md).
+// Connecting a person's own AI (#962, step 10 of docs/plans/done/plan-with-your-own-ai.md).
 
 const ns = 'webshop'
 const NOW = Date.parse('2026-12-30T12:00:00Z')

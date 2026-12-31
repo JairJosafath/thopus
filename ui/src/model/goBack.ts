@@ -1,4 +1,4 @@
-// Going back to a version (#994, docs/plans/everyday-settings-in-the-ui.md):
+// Going back to a version (#994, docs/plans/done/everyday-settings-in-the-ui.md):
 // which versions a place can go back to, what else waits while it is kept on
 // one, and what happens once it follows new versions again. Pure: the CRD
 // judges a version's shape, and the operator says when there is no such release.

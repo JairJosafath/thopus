@@ -1,4 +1,4 @@
-// Settings (#933; docs/plans/settings-in-the-ui.md, "The two pages"): for
+// Settings (#933; docs/plans/done/settings-in-the-ui.md, "The two pages"): for
 // everyone who uses this thopus. One section at a time, each a component in
 // ./settings, at area=settings&tab=<its key in model/areas.ts>.
 

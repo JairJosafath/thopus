@@ -1,4 +1,4 @@
-// The built-in account (docs/plans/settings-in-the-ui.md, "The first key";
+// The built-in account (docs/plans/done/settings-in-the-ui.md, "The first key";
 // docs/design.md, Settings and Account settings; #934): with UI_ACTIONS=account,
 // for a UI reached over a port-forward alone, one person signs in with a
 // password and every write is made as thopus:owner, by impersonation.

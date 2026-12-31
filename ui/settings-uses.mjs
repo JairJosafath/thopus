@@ -1,5 +1,5 @@
 // What still uses an entry of Settings, and which entries are no one's to remove from a page
-// (#983, #994; docs/plans/everyday-settings-in-the-ui.md, Remove). The server asks before it removes
+// (#983, #994; docs/plans/done/everyday-settings-in-the-ui.md, Remove). The server asks before it removes
 // (settings-remove.mjs) and the page before it offers to, so both read it here. So they do what a removal
 // under way still waits for (leftOf), which settings-remove-project.mjs asks.
 //

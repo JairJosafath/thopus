@@ -1,0 +1,48 @@
+The everyday settings in the UI (#994), step 17 of docs/plans/done/everyday-settings-in-the-ui.md
+
+Each thing on the issue's list: the page for users that shows its form, and the test that uses that form in a browser,
+against an API that imitates the cluster. The tests are in ui/test.
+
+An app's way to an environment      docs/guides/deploys.md             where-it-goes.e2e.mjs
+Back to an earlier version          docs/guides/deploys.md             go-back.e2e.mjs
+What waits for a person             docs/guides/approvals.md           what-waits.e2e.mjs, crew-choices.e2e.mjs
+Who sorts, plans and tries          docs/concepts/crews.md             crew-choices.e2e.mjs
+Who takes which label               docs/guides/models.md              crew-choices.e2e.mjs
+The cost of an attempt              docs/operate/cost.md               crew-choices.e2e.mjs
+Work on a timer, release times      docs/guides/schedules.md           schedules.e2e.mjs
+House rules, a yes after a no       docs/guides/better-results.md      house-rules.e2e.mjs
+Linear and Jira                     docs/guides/requests.md            request-sources.e2e.mjs
+Alerts                              docs/guides/alerts.md              alerts.e2e.mjs
+A repository you have               docs/guides/adopt.md               i-have-a-repository.e2e.mjs
+Model servers and prices            docs/guides/models.md              model-servers.e2e.mjs
+What a part promises                docs/guides/aws.md                 what-it-promises.e2e.mjs
+Remove an app                       docs/guides/steer.md               remove.e2e.mjs
+Remove a project                    docs/getting-started/operations.md remove.e2e.mjs
+Remove a chat, a host, an agent     docs/guides/matrix.md, github.md, models.md, deploys.md   settings.e2e.mjs
+
+$ cd docs/site && go run . check | head -1
+next: 147 pages of the working tree, 0 problems, 101 warnings
+
+No page for users says that a setting has no form. What stays with whoever runs the cluster is the check's list:
+
+$ sed -n '/^  stays:/,$p' docs/site/site.yaml
+  stays:
+    - {what: Test environments, page: docs/advanced/test-environments.md}
+    - {what: Your own templates, page: docs/advanced/templates.md#install-your-own-template}
+    - {what: Your own Standard, page: docs/advanced/templates.md#a-standard}
+    - {what: Your own Domain, page: docs/advanced/templates.md#a-domain}
+    - {what: Installing from the list by hand, page: docs/advanced/templates.md#install-from-the-list}
+    - {what: Your own list of templates, page: docs/advanced/templates.md#use-your-own-list-or-none}
+    - {what: Scorers, page: docs/advanced/benchmarks.md#a-scorer}
+    - {what: Argo CD, page: docs/advanced/deploys.md#deploy-to-a-cluster-with-argo-cd}
+    - {what: The AWS issuer of the cluster, page: docs/advanced/cluster-to-aws.md#name-the-issuer}
+    - {what: A Matrix server of your own, page: docs/advanced/chat.md}
+    - {what: The port and the public name for alerts, page: docs/advanced/alerts.md#open-the-port-to-the-sender}
+    - {what: The settings of the built-in Gitea, page: docs/operate/gitea.md}
+    - {what: Monitoring, page: docs/operate/monitoring.md}
+
+$ cd docs/site && go test ./internal/noform -v
+--- PASS: TestAWholePageStays
+--- PASS: TestCheck
+PASS
+ok  	github.com/JairJosafath/thopus/docs/site/internal/noform

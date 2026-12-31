@@ -1,5 +1,5 @@
 // The Git hosts, environments and chats a person sets up in Settings (#940;
-// docs/plans/settings-in-the-ui.md, "Credentials in a project"; docs/design.md, Settings and
+// docs/plans/done/settings-in-the-ui.md, "Credentials in a project"; docs/design.md, Settings and
 // Account settings). Only where people sign in (UI_ACTIONS=oidc or account):
 //
 //   GET   /ui/settings                                the projects whose settings the person may change, and whether they may make one

@@ -1,4 +1,4 @@
-// Connecting a person's own AI (docs/plans/plan-with-your-own-ai.md, step 10; #962): the code, the names, the lines to
+// Connecting a person's own AI (docs/plans/done/plan-with-your-own-ai.md, step 10; #962): the code, the names, the lines to
 // copy, and what the page says of a connection. The code is made here, goes out in one request, and is kept nowhere.
 
 import { ApiError } from '../k8s/watch'

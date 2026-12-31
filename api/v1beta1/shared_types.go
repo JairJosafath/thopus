@@ -379,7 +379,7 @@ const (
 	LabelSharedFrom = "factory.thopus.io/shared-from"
 )
 
-// What the settings grant makes (docs/plans/settings-in-the-ui.md, step 8).
+// What the settings grant makes (docs/plans/done/settings-in-the-ui.md, step 8).
 const (
 	// LabelMadeIn, "ui", is on each Secret and Namespace that a person makes with
 	// the settings grant: the admission policies of config/policy hold them to it.

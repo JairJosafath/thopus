@@ -36,7 +36,7 @@ import (
 )
 
 // labelUISettings is on the RoleBinding of the settings grant
-// (docs/plans/settings-in-the-ui.md, step 8), which lets its people store a token in
+// (docs/plans/done/settings-in-the-ui.md, step 8), which lets its people store a token in
 // a project's namespace and connect a Git host, an environment, a chat and an Agent
 // there. The binding is named after the ClusterRole it binds, <ui>-settings.
 //

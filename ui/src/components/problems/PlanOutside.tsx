@@ -1,4 +1,4 @@
-// A round planned by a person's own AI, on its app's page (docs/plans/plan-with-your-own-ai.md, #962): how far the
+// A round planned by a person's own AI, on its app's page (docs/plans/done/plan-with-your-own-ai.md, #962): how far the
 // offer is and how to start that AI, and the plan that waits, all of what it would do, with Approve plan and Ask for
 // changes. Nothing has judged the plan but thopus's rules, so a person approves exactly what stands here: a plan that
 // changed while it was read is shown anew, and takes another look before it can be approved.

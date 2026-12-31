@@ -1,4 +1,4 @@
-// What waits for a person (#994, "Approval rules" of docs/plans/everyday-settings-in-the-ui.md): a list of
+// What waits for a person (#994, "Approval rules" of docs/plans/done/everyday-settings-in-the-ui.md): a list of
 // approval rules as five switches and rules of one's own. For each file the first rule that fits counts
 // (internal/model/approval.go), so the order is part of the list. A rule nobody touched is never written anew:
 // every step here hands the same object on, so it comes back byte for byte.

@@ -1,5 +1,5 @@
 // Kubernetes only in Advanced, in the texts of src/ (#932,
-// docs/plans/settings-in-the-ui.md): a text with kubectl, helm or a manifest is
+// docs/plans/done/settings-in-the-ui.md): a text with kubectl, helm or a manifest is
 // on the list below, of what only Advanced shows, or fails. test/words.e2e.mjs
 // reads the pages themselves, with Advanced mode off.
 //
