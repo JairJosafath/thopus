@@ -122,6 +122,23 @@ describe('Settings in the demo (#940)', () => {
     expect(app().spec.requestSources ?? []).toEqual(was)
   })
 
+  it('publishes a part’s releases and stops, on the page and in the list (#1046)', async () => {
+    const factory = new DemoFactorySource()
+    const story = new DemoStorySource()
+    const settings = new DemoSettings(factory, story)
+    const app = () => story.getSnapshot().data.problems.find((p) => p.spec.releases?.length)!
+    const listed = () => factory.getSnapshot().data.problems.find((p) => p.metadata.name === app().metadata.name)!
+    const was = app().spec.releases!
+    await expect(settings.publishReleases(app(), { unit: 'web', repository: 'web' })).rejects.toThrow('owner/name')
+    await settings.publishReleases(app(), { unit: 'web', repository: 'acme/web', latest: false })
+    const last = () => app().spec.releases!.at(-1)!
+    expect(last()).toMatchObject({ unit: 'web', github: { repository: 'acme/web' }, latest: false })
+    expect(listed().spec.releases).toEqual(app().spec.releases)
+    await settings.replaceReleaseToken(app())
+    await settings.stopReleases(app(), last())
+    expect(app().spec.releases).toEqual(was)
+  })
+
   it('removes an app from its page and the list, and a project in steps (#994)', async () => {
     const factory = new DemoFactorySource()
     const story = new DemoStorySource()

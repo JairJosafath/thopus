@@ -15,6 +15,7 @@ import type {
   Layout,
   License,
   Problem,
+  ProblemRelease,
   ProblemRequestSource,
   ProblemRequestsMode,
   Project,
@@ -128,6 +129,9 @@ export interface Removing {
   left: Left[]
 }
 
+/** Where a part's releases go, as a person chose it (#1046): an entry of the app without its token. */
+export type ReleaseChoice = Omit<ProblemRelease, 'github'> & { repository: string }
+
 /** Where the settings are written: the UI server, or the demo's own memory. */
 export interface SettingsWriter {
   rights: () => Promise<SettingsRights>
@@ -171,6 +175,12 @@ export interface SettingsWriter {
   replaceRequestsKey: (app: Problem, source: ProblemRequestSource, key: Credential) => Promise<void>
   setRequestsMode: (app: Problem, source: ProblemRequestSource, mode: ProblemRequestsMode) => Promise<void>
   stopRequests: (app: Problem, source: ProblemRequestSource) => Promise<void>
+  /** Publishes a part's releases on GitHub, with a token for that repository. */
+  publishReleases: (app: Problem, to: ReleaseChoice, token: string) => Promise<void>
+  /** `release` is the one the page showed, here and below: one that goes elsewhere by now is refused. */
+  replaceReleaseToken: (app: Problem, release: ProblemRelease, token: string) => Promise<void>
+  /** Takes it from the part's crew, then from the app: a second try finishes one cut short. */
+  stopReleases: (app: Problem, release: ProblemRelease) => Promise<void>
   /** Begins to remove a project with `apps`, those the page showed; another one there refuses it. */
   removeProject: (project: Project, typed: string, apps: Problem[]) => Promise<Removing>
   /** The next step of a removal that began, here or on another page. */
@@ -216,11 +226,12 @@ const removing = (answer: Awaited<ReturnType<typeof send>>): Removing => ({
   left: answer?.left ?? [],
 })
 
-/** A write on an app's request sources (ui/settings-requests.mjs): of the app the page showed. */
-const requests = async ({ metadata: { namespace = '', name, uid } }: Problem, verb: string, body: object) =>
+/** A write on the app the page showed: its request sources (ui/settings-requests.mjs) or releases (settings-releases.mjs). */
+const onApp = async ({ metadata: { namespace = '', name, uid } }: Problem, verb: string, body: object) =>
   void (await send('POST', at(namespace, 'apps', name, verb), { uid, ...body }))
 /** A word by the name the server takes it under (ui/settings-alerts.mjs). */
 const wordOf = (type: AlertTool, word: string): Credential => (type === 'sentry' ? { secret: word } : { token: word })
+const published = ({ unit, github }: ProblemRelease) => ({ unit, seen: github.repository })
 const shown = (source: ProblemRequestSource) => ({ name: source.name, seen: seenOf(source) })
 
 export const LIVE_SETTINGS: SettingsWriter = {
@@ -267,11 +278,15 @@ export const LIVE_SETTINGS: SettingsWriter = {
     })),
   removeApp: async ({ metadata: { namespace = '', name, uid } }, typed) =>
     void (await send('POST', at(namespace, 'apps', name, 'remove'), { uid, name: typed })),
-  connectRequests: (app, tracker, place, credential) => requests(app, 'requests', { [tracker]: place, credential }),
-  replaceRequestsKey: (app, source, credential) => requests(app, 'requests-key', { ...shown(source), credential }),
+  connectRequests: (app, tracker, place, credential) => onApp(app, 'requests', { [tracker]: place, credential }),
+  replaceRequestsKey: (app, source, credential) => onApp(app, 'requests-key', { ...shown(source), credential }),
   setRequestsMode: (app, source, mode) =>
-    requests(app, 'requests-mode', { ...shown(source), was: source.mode ?? 'Ask', mode }),
-  stopRequests: (app, source) => requests(app, 'requests-stop', shown(source)),
+    onApp(app, 'requests-mode', { ...shown(source), was: source.mode ?? 'Ask', mode }),
+  stopRequests: (app, source) => onApp(app, 'requests-stop', shown(source)),
+  publishReleases: (app, to, token) => onApp(app, 'releases', { ...to, credential: { token } }),
+  replaceReleaseToken: (app, release, token) =>
+    onApp(app, 'releases-token', { ...published(release), credential: { token } }),
+  stopReleases: (app, release) => onApp(app, 'releases-stop', published(release)),
   removeProject: async (project, typed, apps) =>
     removing(
       await send('POST', at(place(project), 'remove'), {

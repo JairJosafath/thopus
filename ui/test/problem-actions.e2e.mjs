@@ -139,44 +139,6 @@ describe('the Problem page’s actions', () => {
     assert.equal(await settings().getByRole('button', { name: 'Remove budget' }).count(), 0)
   })
 
-  it('publishes an app’s releases, and stops, keeping the other apps’ entries', async () => {
-    // The demo's Problem already publishes orders-api (it sets that Crew's
-    // target, #989): adding storefront and removing it again leaves that entry.
-    const others = api.get('problems', 'webshop').spec.releases
-    assert.deepEqual(
-      others.map((r) => r.unit),
-      ['orders-api'],
-    )
-    const add = settings().getByRole('form', { name: "Publish an app's releases" })
-    await add.getByLabel('App', { exact: true }).selectOption('storefront')
-    await add.getByLabel(/^GitHub repository/).fill('webshop-co/storefront')
-    await add.getByLabel(/^Token secret/).fill('github-token')
-    await add.getByLabel(/^Tag prefix/).fill('web-')
-    const entry = {
-      unit: 'storefront',
-      github: { repository: 'webshop-co/storefront', tokenSecretRef: { name: 'github-token' } },
-      tagPrefix: 'web-',
-    }
-    // Each releases write tests the resourceVersion of the Problem it was worked out from.
-    const tested = (ops) => {
-      assert.equal(ops[0].op, 'test')
-      assert.equal(ops[0].path, '/metadata/resourceVersion')
-      assert.match(ops[0].value, /^\d+$/)
-      return ops.slice(1)
-    }
-    let ops = await patchOf(() => add.getByRole('button', { name: 'Publish its releases' }).click())
-    assert.deepEqual(tested(ops), [{ op: 'add', path: '/spec/releases', value: [...others, entry] }])
-    const remove = settings().getByRole('button', { name: 'Stop publishing storefront' })
-    await remove.waitFor({ timeout: 5000 })
-    if (process.env.THOPUS_UI_SHOTS) {
-      await page.waitForTimeout(300)
-      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-problem-settings.png'), fullPage: true })
-    }
-    ops = await patchOf(() => remove.click())
-    assert.deepEqual(tested(ops), [{ op: 'add', path: '/spec/releases', value: others }])
-    await remove.waitFor({ state: 'detached', timeout: 5000 })
-  })
-
   it('shows the API server’s message when it refuses a setting', async () => {
     const message =
       'Problem.factory.thopus.io "webshop" is invalid: spec.parallel: Invalid value: 9: spec.parallel in body should be less than or equal to 5'

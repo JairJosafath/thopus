@@ -8,7 +8,7 @@ until you set one.
 | Limit | Holds for | Where |
 | --- | --- | --- |
 | [A day of a project](#limit-the-day-of-a-whole-project) | All its apps together | **Settings**, **Projects & budgets** |
-| [A day of an app](#limit-the-cost-of-a-day) | One app | The same page, or the app's |
+| [A day of an app](#limit-the-cost-of-a-day) | One app, also one in [a repository you brought](../guides/adopt.md) ([`after v0.35.0`](../reference/status.md)) | The same page, or the app's |
 | [An attempt](#limit-the-cost-of-an-attempt) | One try at one issue | The app's *Settings*, or the crew's page |
 
 ## Limit the cost of a day

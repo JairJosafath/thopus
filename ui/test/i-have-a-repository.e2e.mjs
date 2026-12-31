@@ -321,6 +321,48 @@ describe('I have a repository (#994)', () => {
     assert.equal(checks(), undefined)
   })
 
+  it('has Pause, a budget per day, a limit per attempt and parallel work once it has a part (#1046)', async () => {
+    addApp()
+    waitsForFile('NameTaken')
+    const page = await open(`${PAGE}&otab=settings`)
+    await page.getByText('It has no part, so there is nothing to set.').waitFor()
+    assert.equal(await button(page, `Pause ${APP}`).count(), 0)
+
+    makes()
+    adopted('False', 'ChecksFound')
+    const settings = page.getByRole('region', { name: `Settings of ${APP}` })
+    const spec = () => api.get('problems', APP).spec
+    /** Presses it, and waits for the page to say what is so now. */
+    const press = async (at, name, said) => {
+      api.writes.length = 0
+      await button(at, name).click()
+      await said.waitFor()
+      assert.deepEqual(
+        api.writes.map((w) => [w.method, w.path.split('/').slice(-2).join('/'), w.as]),
+        [['PATCH', `problems/${APP}`, ME]],
+      )
+    }
+    await settings.getByLabel(/^Budget per day/).fill('20')
+    await press(settings, 'Set budget', settings.getByText(/a higher budget: \$20/))
+    await settings.getByLabel(/^Cost per attempt/).fill('5')
+    await press(settings, 'Set limit', settings.getByText(/limit is higher: \$5, unless its crew has one of its own/))
+    await settings.getByLabel(/^Parallel/).fill('2')
+    await press(settings, 'Set parallel', settings.getByText('How many issues its crew works on at once: 2.'))
+    assert.deepEqual([spec().dailyBudgetUSD, spec().crewDefaults.taskBudgetUSD, spec().parallel], [20, 5, 2])
+    // No planner works there, so there is none to set, and no plan whose releases go out.
+    assert.equal(await page.getByRole('group', { name: 'Autopilot' }).count(), 0)
+    assert.equal(await page.getByRole('region', { name: `Releases of ${APP} on GitHub` }).count(), 0)
+    assert.doesNotMatch(await settings.innerText(), KUBERNETES)
+
+    await press(page, `Pause ${APP}`, button(page, `Resume ${APP}`))
+    assert.equal(spec().paused, true)
+    await head(page, 'Paused.')
+    await head(page, 'work already running finishes')
+    await press(page, `Resume ${APP}`, button(page, `Pause ${APP}`))
+    assert.ok(!spec().paused)
+    await head(page, `thopus works in ${APP}.`)
+  })
+
   it('takes no change of an app that is being removed', async () => {
     proposes()
     const page = await open(PAGE)
@@ -404,6 +446,10 @@ describe('I have a repository (#994)', () => {
           if (name === 'choose') await button(panel(page), /Guard main/).waitFor()
           await plain(page)
           await look(page, name)
+          if (name !== 'works') continue
+          await page.getByRole('tab', { name: 'Settings' }).click()
+          await page.getByRole('region', { name: `Settings of ${APP}` }).waitFor()
+          await look(page, 'settings')
         }
       })
 })

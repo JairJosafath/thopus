@@ -686,6 +686,10 @@ func requestsKey(problem *factoryv1beta1.Problem, id string) string {
 // takes.
 func (r *ProblemReconciler) requestsTracker(ctx context.Context, ns, name string,
 	source ports.TrackerSource) (ports.IssueTracker, *requestsFailure) {
+	if why := model.StoredForElsewhere(name, source.Tracker); why != "" {
+		return nil, &requestsFailure{model.PublishSecretUnreadable,
+			fmt.Sprintf("Secret %s can't be used: %s", name, why)}
+	}
 	var secret corev1.Secret
 	err := r.APIReader.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, &secret)
 	if err != nil && !apierrors.IsNotFound(err) {

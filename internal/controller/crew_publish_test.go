@@ -239,6 +239,29 @@ var _ = Describe("Crew publishing releases", func() {
 		Expect(rel.makeLatest).To(Equal("false"))
 	})
 
+	It("publishes with a token pasted for GitHub, and never sends one pasted for another address (#1046)", func() {
+		ns := newProjectNamespace()
+		repository := "acme/" + ns
+		token := rand.Text()
+		githubFake.addRepository(repository, token)
+		pasted := func(origin string) *corev1.Secret {
+			secret := publishSecret(ns, token)
+			secret.Name = "ui-0123456789abcdef." + origin
+			return secret
+		}
+		elsewhere, github := pasted("https.443.git.example.com"), pasted("https.443.github.com")
+		mustCreate(elsewhere, github)
+		files := publishingCrew(ns, repository, func(crew *factoryv1beta1.Crew) {
+			crew.Spec.PublishReleases.GitHub.TokenSecretRef.Name = elsewhere.Name
+		})
+		publishFailedWith(ns, "SecretUnreadable",
+			"its token was given for another address, so it is not sent to github.com")
+
+		crew := getCrew(Default, ns)
+		Expect(patch(crew, func() { crew.Spec.PublishReleases.GitHub.TokenSecretRef.Name = github.Name })).To(Succeed())
+		publishedTo(ns, repository, files)
+	})
+
 	It("publishes nothing while its target differs from its Problem's, and publishes once they agree (#991)", func() {
 		ns := newProjectNamespace()
 		repository := "acme/" + ns

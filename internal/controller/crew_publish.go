@@ -384,6 +384,9 @@ func (r *CrewReconciler) dropAccepted(ctx context.Context, crew *factoryv1beta1.
 // App's installation token for repository alone; "" when there is neither. A
 // mint GitHub refuses is a *ports.ReleaseError.
 func (r *CrewReconciler) publishToken(ctx context.Context, ns, name, repository string) (string, error) {
+	if why := model.StoredForElsewhere(name, model.TrackerGitHub); why != "" {
+		return "", errors.New(why)
+	}
 	var secret corev1.Secret
 	err := r.APIReader.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, &secret)
 	if apierrors.IsNotFound(err) {

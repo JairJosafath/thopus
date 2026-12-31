@@ -10,7 +10,6 @@ import {
   httpUrl,
   requestAnswered,
   requestOfName,
-  requestsSummary,
   sourceRequestAnswered,
   splitNames,
   splitRequest,
@@ -181,14 +180,6 @@ describe('the settings helpers', () => {
   it('set or drop an entry’s requests', () => {
     expect(entryWithRequests(lens, undefined)).toEqual({ unit: 'cel-lens', github: lens.github })
     expect(entryWithRequests(cli, { mode: 'On', authors: ['b'] }).requests).toEqual({ mode: 'On', authors: ['b'] })
-  })
-
-  it('sum an entry’s requests up in a line', () => {
-    expect(requestsSummary(undefined)).toBe('takes no requests')
-    expect(requestsSummary({ mode: 'Off', authors: ['a'] })).toBe('takes no requests')
-    expect(requestsSummary({ mode: 'Ask', authors: ['a', 'b'], teams: ['o/t'] })).toBe(
-      'requests Ask, from a, b and o/t',
-    )
   })
 })
 

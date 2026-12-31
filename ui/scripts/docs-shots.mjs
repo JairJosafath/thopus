@@ -302,8 +302,7 @@ const SHOTS = [
     card: 'Settings',
     width: 1100,
     height: 5000,
-    until: 'Releases published to GitHub',
-    phone: { card: 'Settings', until: 'Releases published to GitHub', height: 8000 },
+    phone: { card: 'Settings', height: 8000 },
   },
   {
     name: 'crop-where-it-goes',

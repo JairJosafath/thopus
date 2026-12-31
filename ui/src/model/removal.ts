@@ -11,6 +11,7 @@ import type {
   GitProvider,
   LocalRef,
   Problem,
+  ProblemRelease,
   ProblemRequestSource,
   Project,
   Task,
@@ -144,6 +145,36 @@ export function disconnectSource(source: ProblemRequestSource, name: string): Fa
     sendLabel: 'Disconnect',
     sendingLabel: 'Disconnecting…',
     done: `${name} is disconnected. End its key ${source.jira ? 'at Atlassian' : 'in Linear'} too, if nothing else uses it.`,
+  }
+}
+
+/** The releases of a part on GitHub (#1046). */
+export function stopReleases({ unit, github, requests }: ProblemRelease): Facts {
+  const { repository, tokenSecretRef } = github
+  const reads = (requests?.mode ?? 'Off') !== 'Off'
+  return {
+    title: `Stop publishing ${unit}`,
+    facts: [
+      {
+        label: STOPS,
+        text: `No new release of ${unit} goes to ${repository}.${
+          reads
+            ? ' thopus reads no issue there any more either, and what waits for you from there leaves your list.'
+            : ''
+        }`,
+      },
+      {
+        label: LOST,
+        text: reads
+          ? 'What you set for it here, and which requests you accepted or declined.'
+          : 'What you set for it here.',
+      },
+      { label: STAYS, text: `The releases on GitHub already. ${unit} still gets releases here.` },
+      ...token(tokenSecretRef, 'on GitHub'),
+    ],
+    sendLabel: 'Stop publishing',
+    sendingLabel: 'Stopping…',
+    done: `The releases of ${unit} go to GitHub no more. End the token on GitHub too, if nothing else uses it.`,
   }
 }
 

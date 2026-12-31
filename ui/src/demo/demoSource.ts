@@ -29,6 +29,7 @@ import {
   type SettingsKind,
   type SettingsWriter,
   type Work,
+  type ReleaseChoice,
 } from '../k8s/settings'
 import { leftOf, usesOf } from '../../settings-uses.mjs'
 import { releaseOf } from '../model/agentSettings'
@@ -48,6 +49,7 @@ import type {
   K8sObject,
   Problem,
   ProblemContextChange,
+  ProblemRelease,
   ProblemRequestSource,
   ProblemRequestsMode,
   Project,
@@ -208,6 +210,8 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     const spec = { ...problem.spec }
     if (settings.autopilot !== undefined) spec.autopilot = settings.autopilot
     if (settings.parallel !== undefined) spec.parallel = settings.parallel as number
+    if (settings.dailyBudgetUSD !== undefined)
+      spec.dailyBudgetUSD = (settings.dailyBudgetUSD as number | null) ?? undefined
     if (settings.releases !== undefined) spec.releases = settings.releases
     const changed = { ...problem, spec }
     this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
@@ -298,6 +302,11 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
   setSources(name: string, next: (sources: ProblemRequestSource[]) => ProblemRequestSource[]): void {
     const { data } = this.snapshot
     this.update({ ...data, problems: data.problems.map((b) => (b.metadata.name === name ? withSources(b, next) : b)) })
+  }
+
+  setReleases(name: string, next: (releases: ProblemRelease[]) => ProblemRelease[]): void {
+    const { data } = this.snapshot
+    this.update({ ...data, problems: data.problems.map((b) => (b.metadata.name === name ? withReleases(b, next) : b)) })
   }
 
   /** Takes an app away with its parts; the demo has no Git host to end any access on. */
@@ -456,6 +465,15 @@ function withSources(app: Problem, next: (sources: ProblemRequestSource[]) => Pr
     ...app,
     metadata: { ...app.metadata, generation: (app.metadata.generation ?? 1) + 1 },
     spec: { ...app.spec, requestSources: requestSources.length ? requestSources : undefined },
+  }
+}
+
+function withReleases(app: Problem, next: (releases: ProblemRelease[]) => ProblemRelease[]): Problem {
+  const releases = next(app.spec.releases ?? [])
+  return {
+    ...app,
+    metadata: { ...app.metadata, generation: (app.metadata.generation ?? 1) + 1 },
+    spec: { ...app.spec, releases: releases.length ? releases : undefined },
   }
 }
 
@@ -679,6 +697,36 @@ export class DemoSettings implements SettingsWriter {
 
   async stopRequests(app: Problem, { name }: ProblemRequestSource): Promise<void> {
     this.sources(app, (sources) => sources.filter((s) => s.name !== name))
+  }
+
+  async publishReleases(app: Problem, { repository, ...to }: ReleaseChoice): Promise<void> {
+    const [owner, name, ...rest] = repository.split('/')
+    if (!owner || !name || rest.length)
+      throw new SettingsError(422, 'The repository is its owner and name on GitHub, owner/name', 'form')
+    this.releases(app, (releases) => [
+      ...releases,
+      { ...to, github: { repository, tokenSecretRef: { name: 'ui-demo' } } },
+    ])
+  }
+
+  /** The demo drops the token where it arrives, as every token. */
+  async replaceReleaseToken(app: Problem): Promise<void> {
+    this.releases(app, (releases) => releases)
+  }
+
+  async stopReleases(app: Problem, { unit }: ProblemRelease): Promise<void> {
+    this.releases(app, (releases) => releases.filter((r) => r.unit !== unit))
+  }
+
+  private releases(app: Problem, next: (releases: ProblemRelease[]) => ProblemRelease[]): void {
+    const { namespace, name } = app.metadata
+    this.story?.setReleases(name, next)
+    this.factory.change((d) => ({
+      ...d,
+      problems: d.problems.map((b) =>
+        b.metadata.namespace === namespace && b.metadata.name === name ? withReleases(b, next) : b,
+      ),
+    }))
   }
 
   private sources(

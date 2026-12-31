@@ -112,7 +112,9 @@ describe('a Problem’s requests in the browser', () => {
   })
 
   const list = () => page.getByRole('region', { name: 'Requests from GitHub' })
-  const settings = () => page.getByRole('region', { name: 'Settings of problem lens' })
+  const releases = () => page.getByRole('region', { name: 'Releases of lens on GitHub' })
+  const change = () => releases().getByRole('button', { name: 'Change its requests for cel-lens' })
+  const field = (name) => page.getByLabel(name, { exact: true })
   const button = (name) => page.getByRole('button', { name, exact: true })
 
   /** The Problem as the fake API has it now. */
@@ -151,8 +153,8 @@ describe('a Problem’s requests in the browser', () => {
   })
 
   it('has no WCAG 2.1 AA violation, with the requests settings open', async () => {
-    await settings().getByText('Requests of cel-lens').click()
-    await settings().getByRole('form', { name: 'Requests of cel-lens' }).waitFor()
+    await change().click()
+    await field('Each request').waitFor()
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze()
@@ -160,7 +162,7 @@ describe('a Problem’s requests in the browser', () => {
       violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
       [],
     )
-    await settings().getByText('Requests of cel-lens').click()
+    await button('Cancel').click()
   })
 
   it('accepts a request by adding its number to accepted', async () => {
@@ -210,13 +212,12 @@ describe('a Problem’s requests in the browser', () => {
     assert.equal(await page.locator('.problem-needs-you').count(), 0)
   })
 
-  it('sets an entry’s requests in the settings, keeping the numbers answered', async () => {
-    await settings().getByText('requests Ask, from ada').waitFor({ timeout: 5000 })
-    await settings().getByText('Requests of cel-lens').click()
-    const form = settings().getByRole('form', { name: 'Requests of cel-lens' })
-    await form.getByLabel(/^Requests from its GitHub issues/).selectOption('On')
-    await form.getByLabel(/^Teams/).fill('acme/maintainers')
-    const ops = await patchOf(() => form.getByRole('button', { name: 'Set requests' }).click())
+  it('changes whose issues are requests, keeping the numbers answered', async () => {
+    await releases().getByText('It asks you about each issue there by ada.').waitFor({ timeout: 5000 })
+    await change().click()
+    await field('Each request').selectOption('On')
+    await field('Teams that may ask (optional)').fill('acme/maintainers')
+    const ops = await patchOf(() => button('Save').click())
     assert.deepEqual(ops, [
       {
         op: 'add',
@@ -235,27 +236,21 @@ describe('a Problem’s requests in the browser', () => {
         ],
       },
     ])
-    await settings().getByText('requests On, from ada and acme/maintainers').waitFor({ timeout: 5000 })
+    await releases().getByText('It takes each issue there by ada, the team acme/maintainers.').waitFor()
   })
 
   it('shows the API server’s message when it refuses requests', async () => {
-    // A saved change starts the form again from the entry, folded.
-    await settings().getByText('Requests of cel-lens').click()
-    const form = settings().getByRole('form', { name: 'Requests of cel-lens' })
-    await form.getByLabel(/^Requests from its GitHub issues/).selectOption('Ask')
-    await form.getByLabel(/^Authors/).fill('')
-    await form.getByLabel(/^Teams/).fill('')
-    const writes = api.writes.length
-    await patchOf(() => form.getByRole('button', { name: 'Set requests' }).click())
-    assert.equal(api.writes.length, writes + 1)
-    const alert = settings().getByRole('alert')
+    await change().click()
+    await field('Each request').selectOption('Ask')
+    const message = 'Problem.factory.thopus.io "lens" is invalid: spec.releases[0].requests.authors[0]: Too long'
+    api.refuseNextWrite(message)
+    await patchOf(() => button('Save').click())
+    const alert = page.getByRole('alert')
     await alert.waitFor({ timeout: 5000 })
-    assert.equal(
-      (await alert.textContent()).trim(),
-      'Problem.factory.thopus.io "lens" is invalid: spec.releases[0].requests: Invalid value: "object": requests need authors or teams unless mode is Off',
-    )
+    assert.equal((await alert.textContent()).trim(), message)
     // Nothing changed.
     assert.equal((await current()).spec.releases[0].requests.mode, 'On')
+    await button('Cancel').click()
   })
 
   it('raises no page error', () => {

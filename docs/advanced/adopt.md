@@ -101,8 +101,8 @@ After that, it proposes the checks it sees. [What each condition says](../refere
 
 ## Watch the money
 
-A repository that you brought has no planner. Limit [the day of its
-project](../operate/cost.md#limit-the-day-of-a-whole-project) in the UI, or each attempt (10 dollars is an example):
+The app's page has [a budget per day and a limit per attempt](../guides/adopt.md#4-start-with-one-issue). A Crew that you
+wrote without an app has a limit of its own (10 dollars is an example):
 
 ```bash
 kubectl -n webshop patch crew invoices --type merge -p '{"spec":{"taskBudgetUSD":10}}'

@@ -17,16 +17,6 @@ import {
 } from '../k8s/types'
 import type { Tone } from './describe'
 
-/** Each mode of spec.releases[].requests, as a label and one line on what it does. */
-export const REQUEST_MODES: Record<ProblemRequestsMode, { label: string; explanation: string }> = {
-  Off: { label: 'Off', explanation: 'Reads no issue of the repository.' },
-  Ask: {
-    label: 'Ask',
-    explanation: 'Lists each new request under Needs you; it reaches the planner once you accept it.',
-  },
-  On: { label: 'On', explanation: 'Lets each new request through to the planner when first seen.' },
-}
-
 /**
  * Which request: a GitHub issue by its repository and number, or an item of a
  * spec.requestSources entry by its source and key (and its number, the digits of the key).
@@ -349,12 +339,4 @@ export function entryWithRequests(release: ProblemRelease, requests: ProblemRequ
   if (requests) next.requests = requests
   else delete next.requests
   return next
-}
-
-/** An entry's requests in one line, for the settings: "Ask, from ada and acme/maintainers". */
-export function requestsSummary(requests: ProblemRequests | undefined): string {
-  if (!takesRequests(requests)) return 'takes no requests'
-  const who = [...(requests!.authors ?? []), ...(requests!.teams ?? [])]
-  const names = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : (who[0] ?? 'nobody')
-  return `requests ${requests!.mode}, from ${names}`
 }

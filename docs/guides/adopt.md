@@ -54,8 +54,14 @@ rule can hold it.
 The first pull request is an `AGENTS.md` for later agents: correct it, approve it. Then label your issues
 `status/ready`, each with [a checklist](write-issues.md).
 
-There is no limit in money until you set one: for [a day of the project](../operate/cost.md#limit-the-day-of-a-whole-project), or
-for [each attempt](../operate/cost.md#limit-the-cost-of-an-attempt) on the crew's page. To stop new work, press *Pause crew* there.
+There is no limit in money until you set one. [`after v0.35.0`](../reference/status.md) On the app's page:
+
+| Want to | Do |
+| --- | --- |
+| Limit [a day](../operate/cost.md#limit-the-cost-of-a-day) | Tab *Settings*, *Budget per day* |
+| Limit [each attempt at an issue](../operate/cost.md#limit-the-cost-of-an-attempt) | Tab *Settings*, *Cost per attempt* |
+| Do more | Tab *Settings*, *Parallel* |
+| Start nothing new | [*Pause*](approvals.md#pause-an-app) |
 
 ## Let go over four weeks
 

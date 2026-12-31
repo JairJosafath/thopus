@@ -110,7 +110,7 @@ starts. To stop the agents that are running too, press *Pause runs* after it:
 ![What a pause does to an app. The next issue stays where it is, and a running agent saves its work. When you resume, an agent takes the issue, and the saved run goes on.](../drawings/one-change-paused.svg)
 
 *Resume* starts it again. One crew has *Pause crew*, on its own page, and stays paused when the app resumes. An app in a
-[repository that you brought](adopt.md) has only that one.
+[repository that you brought](adopt.md) has *Pause* too ([`after v0.35.0`](../reference/status.md)).
 
 ## When it doesn't work
 

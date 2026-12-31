@@ -204,6 +204,24 @@ var _ = Describe("Problem requests", func() {
 		}).Should(Succeed())
 	})
 
+	It("sends a token that was pasted for another address nowhere (#1046)", func() {
+		tr := requestsRepository(ns)
+		const elsewhere = "ui-0123456789abcdef.https.443.git.example.com"
+		mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, elsewhere),
+			Data: map[string][]byte{fake.CredentialKey: []byte(tr.token)}})
+		requestsProblemOnly(ns, tr.repository, factoryv1beta1.ProblemRequests{Mode: model.RequestsOn,
+			Authors: []string{"ada"}}, func(b *factoryv1beta1.Problem) {
+			b.Spec.Releases[0].GitHub.TokenSecretRef.Name = elsewhere
+		})
+		tr.file("ada", "Dark theme", "Please add a dark theme.")
+		Eventually(func(g Gomega) {
+			g.Expect(requestsCondition(g, ns)).To(And(HaveField("Status", metav1.ConditionFalse),
+				HaveField("Reason", model.PublishSecretUnreadable), HaveField("Message", tr.repository+": Secret "+elsewhere+
+					" can't be used: its token was given for another address, so it is not sent to github.com")))
+		}).Should(Succeed())
+		Expect(tr.Calls("ListOpenIssues")).To(BeZero())
+	})
+
 	It("keeps the reason of a tracker that can't be built (#154)", func() {
 		// No spec made a fake tracker of this repository, so the adapter
 		// says TrackerNotFound as an IssuesError, and the condition keeps it.
