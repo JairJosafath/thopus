@@ -1418,7 +1418,7 @@ const ACTIONS = [
   },
   {
     what:
-      `approve a spec or a held change on a Task that waits for a person, or ask for changes (annotation ` +
+      `approve a spec, a held change or a plan on a Task that waits for a person, or ask for changes (annotation ` +
       `${APPROVE_SPEC}: the commit the Task waits at, or ${SPEC_CHANGES}: that commit, a space and the changes; ` +
       'the server adds its -by, the person signed in), only as a person signed in',
     personOnly: true,

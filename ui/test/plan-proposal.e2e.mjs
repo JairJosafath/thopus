@@ -14,7 +14,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { launchChromium } from '../scripts/browser.mjs'
 import { createServer, resolveUpstream } from '../server.mjs'
 import { listen } from './fakeApi.mjs'
-import { fixtureApi } from './fixture.mjs'
+import { fixtureApi, loadFixture } from './fixture.mjs'
 import { fakeIssuer, signIn } from './issuer.mjs'
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
@@ -41,9 +41,11 @@ for (const [size, device] of SIZES)
     let ns
     let browser
     let cookie
+    let demoPlan
 
     before(async () => {
       browser = await launchChromium()
+      demoPlan = (await loadFixture()).demoPlan
     })
     after(() => browser?.close())
 
@@ -51,6 +53,11 @@ for (const [size, device] of SIZES)
     async function run(check, { change, out, still, settings = true, query = {}, theme = 'light' } = {}) {
       const fixture = await fixtureApi(NOW, (data) => {
         for (const a of data.agents ?? []) if (a.spec.external) a.spec.external.delegateOf = PERSON
+        // Its reviewer has no model yet, which is no reason not to plan.
+        const app = data.problems?.find((p) => p.metadata.name === APP)
+        if (app)
+          app.status.proposal.waits =
+            'Nothing is built yet: Agent claude-reviewer has no model, as its Secret claude-credentials is empty'
         change?.(data)
       })
       api = fixture.api
@@ -125,6 +132,7 @@ for (const [size, device] of SIZES)
           violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`),
           [],
         )
+        await page.getByText('the reviewer runs inside thopus and has no model key').waitFor()
         await shot(page, 'plan-waits')
         const before = api.writes.length
         await button(page, 'Approve plan').click()
@@ -263,6 +271,79 @@ for (const [size, device] of SIZES)
           await button(page, 'Approve plan').waitFor()
         },
         { query: { area: 'decisions', kind: '', name: '', full: '' } },
+      ))
+
+    /** The demo's plan at another stage. */
+    const at = (stage) => (data) => {
+      if (!data.problems) return
+      const { agent, problem, task } = demoPlan(NOW, data.namespace, 'http://localhost:3000', stage)
+      agent.spec.external.delegateOf = PERSON
+      const put = (list, obj) => (list[list.findIndex((o) => o.metadata.name === obj.metadata.name)] = obj)
+      put(data.agents, agent)
+      put(data.problems, problem)
+      put(data.tasks, task)
+    }
+
+    for (const [stage, words] of [
+      ['late', 'Your AI hasn’t taken this plan yet.'],
+      ['silent', 'The plan is offered again.'],
+      ['claimed', 'Your AI took it'],
+      ['approved', 'ada approved this plan. thopus makes it now.'],
+    ])
+      it(`says how far it is: ${stage}`, () =>
+        run(
+          async (page) => {
+            await the(page).getByText(words).waitFor()
+            assert.equal(await button(page, 'Approve plan').count(), 0)
+            if (stage === 'late') {
+              await button(page, 'How to start it').click()
+              await page.getByText('It asks thopus for the plan and takes it.').waitFor()
+            }
+            assert.ok((await wide(page)) <= 0, 'nothing goes over the side')
+            await shot(page, `plan-${stage}`)
+          },
+          { change: at(stage) },
+        ))
+
+    it('says who plans a new app, where several agents can, and creates it with the one chosen', () =>
+      run(
+        async (page) => {
+          await page.getByRole('button', { name: 'New idea' }).first().click()
+          await page.getByLabel('What is it for, and who uses it?').fill('A shelf for borrowed books.')
+          const pick = page.getByLabel('Planned by')
+          const names = await pick.locator('option').allTextContents()
+          assert.ok(
+            names.some((t) => t.startsWith('Your AI')),
+            names.join(),
+          )
+          await pick.selectOption('my-ai')
+          await page.getByText('you approve each plan before anything is made').waitFor()
+          await shot(page, 'plan-new-idea')
+          const name = page.getByLabel('Name', { exact: true })
+          if (await name.isVisible().catch(() => false)) await name.fill('book-shelf')
+          await button(page, 'Create app').click()
+          await page.getByText('Created').first().waitFor()
+          const made = api.writes.findLast((w) => w.method === 'POST' && w.path.endsWith('/problems'))
+          assert.deepEqual(made.body.spec.agents, { planner: { name: 'my-ai' } })
+        },
+        { query: { kind: '', name: '', full: '' } },
+      ))
+
+    it('says plainly in New idea that nobody can plan', () =>
+      run(
+        async (page) => {
+          await page.getByRole('button', { name: 'New idea' }).first().click()
+          await page.getByText('No agent of this project can plan').waitFor()
+          await shot(page, 'plan-new-idea-nobody')
+        },
+        {
+          query: { kind: '', name: '', full: '' },
+          change: (data) => {
+            if (!data.agents) return
+            data.agents.splice(0, data.agents.length, ...data.agents.filter((a) => a.spec.external))
+            for (const a of data.agents) a.spec.external.roles = ['implementer']
+          },
+        },
       ))
 
     it('asks who isn’t signed in to sign in, and offers no approval', () =>

@@ -15,6 +15,7 @@
 .plan-text,
 .plan-steps {
   max-width: 72ch;
+  text-wrap: pretty;
   margin: 0;
   font: var(--type-body-m);
   color: var(--text-primary);
@@ -26,10 +27,20 @@
   padding-left: var(--space-20);
 }
 
+.plan-steps + .field-hint {
+  margin-top: var(--space-8);
+}
+
 .plan-aside,
 .plan-left-out {
   font: var(--type-body-s);
   color: var(--text-secondary);
+}
+
+/* As wide as its longest choice, so that the arrow stands in it. */
+.plan-change .select-wrap {
+  justify-self: start;
+  align-self: flex-start;
 }
 
 .plan-anew {

@@ -160,7 +160,6 @@ export function wishListsProposal(commit: string, since: string, url: string): P
         links: [{ to: 'wish-lists-api', as: 'kept by' }],
       },
     ],
-    waits: 'Nothing is built yet: Agent claude-reviewer has no model, as its Secret claude-credentials is empty',
   }
 }
 

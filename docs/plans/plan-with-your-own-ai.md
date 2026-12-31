@@ -426,6 +426,24 @@ connection's token, and the port doesn't tell one token from another. After a re
 - **What:** the states, the proposal with *Approve plan* and *Ask for changes*, the explorer on a proposal, *Let another agent plan*, *Planned by* in *New idea*, chat's link.
 - **Files:** `ui/src/components/problems/`, `ui/src/model/{decisions,problem}.ts`, `ui/src/demo/`, `ui/server.mjs` (the planner of a Problem), `ui/test/`, `internal/chatbot/`.
 - **Done when:** the e2e test approves and asks for changes at both widths, and *Decisions* has one entry per waiting plan.
+- **Done.** `ui/test/plan-proposal.e2e.mjs` does both at 1440 and 390 px. Until step 6 lands nobody gets such a plan: the tests and the demo's app *wish-lists* make it.
+
+What the step settled, for steps 6, 10 and 11:
+
+| What | Choice, and why |
+| --- | --- |
+| The approval | It is the Task's word that specs have, with the full commit of the proposal **on the page**. The server refuses it, `409`, when the Task waits at another commit by then. No new write |
+| A plan that changes while it is read | The page keeps what was read, also through the moment between two plans when there is none to show. Another plan takes *Approve plan* away until the person presses *I read the new plan*. *Showing it with a note alone* was weighed: a click already under way would approve what nobody read |
+| A proposal and a Task that differ | No plan is shown while `status.proposal.commit` isn't the Task's commit |
+| A stranger's words | Text only. A control, zero-width, bidirectional or tag character is drawn as a mark (�), so what is read is all there is. The one link goes to the Git host, by the operator's address |
+| *Decisions* | One entry per waiting plan, made from the Task, that opens the app's page. It has no approve button: the pane shows a summary, and that isn't what is approved. An offer that nobody took for as long as a claim lasts is an entry too |
+| Asking on a plan that moved on | When the branch moved on after the check, only *Ask for changes* is there: an approval would only fail the round |
+| *Let another agent plan* | It sets `spec.agents.planner` and nothing else, from a page that read the old one. The agents an app works with are its settings, so it takes the project's settings right, as who helps a crew does. The same form is under the app's settings, *Who plans it*, so an app that exists can be given to one's AI |
+| Who can plan | An agent inside, or an outside one that lists `planner`, isn't stopped and wasn't refused. One that isn't connected yet can be chosen, and the list says so. The page offers no other, and the server refuses it |
+| *Planned by* in *New idea* | A question when several agents can plan, a line when one can, and a plain word when none can. The usual planner is chosen first, else one inside: an outside one waits for somebody to start it. *Your AI* is only the AI of who is signed in |
+| Chat | One post per commit in `specs`, without a thread, so `approve` there answers nothing. It has none of the plan's words, and it is said on a new Chat's first pass too |
+| For step 6 | The page tells the states by the Task's reasons `WaitingForAgent`, `RunningOutside`, `DoneNotHead` and `AccountNotInvited`, and *offered too long* by `NeedsYou`. It finds *moved on* and why building waits by the operator's sentences; `ui/src/model/planOutside.test.ts` fails when one changes |
+| For step 10 | *How to start it* says "Plan what thopus has for me", and links to *Account settings*, the AIs that act for you |
 
 ### 10. Connect
 

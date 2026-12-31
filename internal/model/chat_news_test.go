@@ -60,6 +60,7 @@ func TestChatNextPost(t *testing.T) {
 	posted := &ChatPosted{Room: ChatSpecs, Event: "$root", Hash: ChatHash(waiting.Post)}
 	finished := &ChatPosted{Room: ChatSpecs, Event: "$root", Hash: ChatHash(done.Post), Done: true}
 	plain := ChatNews{Key: "TaskFailed.a", Event: ChatEventTaskFailed, Post: ChatPost{Title: "failed"}}
+	plan := ChatNews{Key: "PlanWaiting.a", Event: ChatEventPlanWaiting, Open: true, Post: ChatPost{Title: "plan"}}
 	digest := ChatNews{Key: "Merged.a", Event: ChatEventMerged, Line: "Merged #3"}
 	tests := []struct {
 		name     string
@@ -74,6 +75,8 @@ func TestChatNextPost(t *testing.T) {
 		{"nor for one done before the Chat saw it", nil, done, true, ChatPostStep{}},
 		{"the same text is not edited", posted, waiting, false, ChatPostStep{}},
 		{"a phase change edits the root", posted, moved, false, ChatPostStep{Edit: true}},
+		{"a post that needs a decision is said on the first pass too (#962)", nil, plan, true, ChatPostStep{New: true}},
+		{"and once", &ChatPosted{Room: ChatSpecs, Event: "$plan"}, plan, false, ChatPostStep{}},
 		{"done edits it and adds ✅", posted, done, false, ChatPostStep{Edit: true, React: true}},
 		{"a done thread is left alone", finished, done, false, ChatPostStep{}},
 		{"a done item that needs a decision again starts a new thread", finished, waiting, false,
@@ -334,5 +337,50 @@ func TestChatUnitNews(t *testing.T) {
 	if text := ChatStatus(ChatStatusCounts{Tasks: 3, TasksWaiting: 1, Units: 2, UnitsReady: 1,
 		Problems: 1}).Text(); !strings.Contains(text, "3 Tasks at work, 1 waiting for a person, 0 failed") {
 		t.Errorf("status:\n%s", text)
+	}
+}
+
+// A plan of an agent outside that waits for a person is one post for each
+// commit: it links to its app's page, takes no command, and says nothing that
+// the agent wrote (#962).
+func TestChatPlanNews(t *testing.T) {
+	t.Parallel()
+	page := "https://thopus.example.com/?kind=Problem&name=shop&ns=team"
+	plan := ChatTaskView{Name: "shop-plan-2", Kind: "Plan", Phase: "AwaitingApproval", Round: 2, Issue: 5,
+		IssueTitle: "words of a stranger", Commit: "def5678abc", ApprovalReason: "an agent outside wrote it",
+		App: "shop", AppURL: page}
+	news := ChatTaskNews(plan)
+	if len(news) != 1 {
+		t.Fatalf("a waiting plan is one piece of news: %+v", news)
+	}
+	n := news[0]
+	if n.Key != "PlanWaiting.shop-plan-2.def5678abc" || n.Event != ChatEventPlanWaiting || !n.Open ||
+		n.Item != (ChatItem{}) {
+		t.Errorf("news = %+v", n)
+	}
+	text := n.Post.Text()
+	if !strings.Contains(text, "The plan of app shop waits for you") || !strings.Contains(text, page) {
+		t.Errorf("the post:\n%s", text)
+	}
+	for _, never := range []string{"stranger", "say approve", "thread"} {
+		if strings.Contains(text, never) {
+			t.Errorf("the post says %q:\n%s", never, text)
+		}
+	}
+	next := plan
+	next.Commit = "0123456abc"
+	if ChatTaskNews(next)[0].Key == n.Key {
+		t.Error("the plan after a request for changes is news of its own")
+	}
+	for _, phase := range []string{"Implementing", "Checking", "Merged"} {
+		over := plan
+		over.Phase = phase
+		if got := ChatTaskNews(over); len(got) != 0 {
+			t.Errorf("a plan in phase %s is no news: %+v", phase, got)
+		}
+	}
+	plan.AppURL = ""
+	if got := ChatTaskNews(plan)[0].Post; len(got.Links) != 0 {
+		t.Errorf("a link without the UI's address: %+v", got.Links)
 	}
 }

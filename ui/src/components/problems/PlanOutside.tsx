@@ -12,6 +12,7 @@ import type { SettingsWriter } from '../../k8s/settings'
 import { shortName, signInState } from '../../k8s/session'
 import type { TaskWord, TaskWriter } from '../../k8s/tasks'
 import type { Agent, Problem, ProblemProposal, Project, Unit } from '../../k8s/types'
+import { ApiError } from '../../k8s/watch'
 import { SessionContext } from '../../lib/hooks'
 import { describeUnitType, plural, type PhaseInfo } from '../../model/describe'
 import { buildingWaits, proposalSize, proposedApp, shownProposal, type OutsidePlan } from '../../model/planOutside'
@@ -313,7 +314,14 @@ function Decide({
       await writer.say(problem.metadata.namespace ?? '', plan.task.metadata.name, commit, word)
       setSaid(what)
     } catch (err) {
-      setError(writeError(err))
+      setError(
+        err instanceof ApiError && err.code === 409
+          ? {
+              message: 'The plan changed since this page showed it, so nothing was saved. Read it again.',
+              signIn: false,
+            }
+          : writeError(err),
+      )
     } finally {
       setSending(undefined)
     }

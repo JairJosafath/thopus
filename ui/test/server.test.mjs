@@ -205,6 +205,26 @@ describe('server.mjs', () => {
       if (url.pathname === '/apis/factory.thopus.io/v1beta1/namespaces/webshop/gitproviders') {
         return json(200, { kind: 'GitProviderList', metadata: {}, items: [{ metadata: { name: 'forge' } }] })
       }
+      if (url.pathname === '/apis/factory.thopus.io/v1beta1/namespaces/webshop/agents') {
+        // Those that can plan, and one of each that can't (#962).
+        const outside = (name, external, reason) => ({
+          metadata: { name },
+          spec: { harness: 'external', external: { account: `webshop-${name}`, roles: ['planner'], ...external } },
+          status: { conditions: reason ? [{ type: 'Connected', status: 'False', reason }] : [] },
+        })
+        return json(200, {
+          kind: 'AgentList',
+          metadata: {},
+          items: [
+            { metadata: { name: 'planner' }, spec: {} },
+            outside('my-ai'),
+            outside('soon', {}, 'WaitingForSignIn'),
+            outside('builder', { roles: ['implementer'] }),
+            outside('halted', { stopped: true }),
+            outside('refused', {}, 'AccountRefused'),
+          ],
+        })
+      }
       if (url.pathname === `${problems}lens`) {
         return json(200, {
           kind: 'Problem',
@@ -488,6 +508,33 @@ describe('server.mjs', () => {
         const res = await on(ref)
         assert.equal(res.status, 422, JSON.stringify(ref))
         assert.match((await res.json()).message, /^Project webshop has no Git host .* nothing was made/)
+        assert.ok(seen.every((r) => r.method === 'GET'))
+      }
+    })
+
+    it('takes a new app’s planner only when the project has it and it can plan (#962)', async () => {
+      const by = (planner) =>
+        write('POST', problemsPath, { ...problem, spec: { ...problem.spec, agents: { planner } } })
+      for (const name of ['planner', 'my-ai', 'soon']) {
+        seen.length = 0
+        assert.equal((await by({ name })).status, 201, name)
+        assert.deepEqual(seen.at(-1).body.spec.agents, { planner: { name } })
+      }
+      for (const [ref, words] of [
+        [{ name: 'nobody' }, /^Project webshop has no agent named nobody/],
+        [{ name: 'builder' }, /^Agent builder works outside thopus and isn’t let to plan/],
+        [{ name: 'halted' }, /^Agent halted is not connected any more/],
+        [{ name: 'refused' }, /^Agent refused is not connected any more/],
+        [{ name: 'planner', namespace: 'other' }, /has no agent/],
+        ['planner', /has no agent/],
+        [null, /has no agent/],
+      ]) {
+        seen.length = 0
+        const res = await by(ref)
+        assert.equal(res.status, 422, JSON.stringify(ref))
+        const { message } = await res.json()
+        assert.match(message, words)
+        assert.match(message, /so nothing was made/)
         assert.ok(seen.every((r) => r.method === 'GET'))
       }
     })
@@ -2784,6 +2831,88 @@ describe('server.mjs', () => {
       it('lists it on /ui/session with OIDC', async () => {
         const answer = await (await fetch(`${oidcBase}/ui/session`)).json()
         assert.ok(answer.writes.some((w) => w.method === 'PATCH' && w.what.includes(approve)))
+      })
+    })
+
+    describe('who plans an app (#962)', () => {
+      const at = '/spec/agents/planner'
+      const swap = (was, now) => [
+        { op: 'test', path: at, value: { name: was } },
+        { op: 'add', path: at, value: { name: now } },
+      ]
+      const put = (cookie, body, { base = oidcBase, type = 'application/json-patch+json' } = {}) =>
+        fetch(`${base}${api}/problems/ruled`, {
+          method: 'PATCH',
+          headers: { 'content-type': type, ...(cookie ? { cookie } : {}) },
+          body: JSON.stringify(body),
+        })
+      const store = (agents, more = {}) => {
+        seen.length = 0
+        ruled = { mayNot: [], generation: 4, spec: { idea: 'x', ...(agents && { agents }) }, ...more }
+      }
+      const crew = { implementer: { name: 'coder' }, reviewer: { name: 'judge' } }
+
+      it('names another agent as the person, after it asked what they may, and leaves the others', async () => {
+        const { cookie } = await signIn()
+        store({ planner: { name: 'my-ai' }, ...crew })
+        assert.equal((await put(cookie, swap('my-ai', 'planner'))).status, 200)
+        assert.deepEqual(ruled.set, { op: 'add', path: at, value: { name: 'planner' } })
+        const patch = seen.at(-1)
+        assert.equal(patch.headers['impersonate-user'], 'oidc:alice@example.com')
+        assert.deepEqual(patch.body[0], { op: 'test', path: '/metadata/generation', value: 4 })
+        assert.deepEqual(
+          seen.slice(0, 2).map((r) => r.body.spec.resourceAttributes.resource),
+          ['settings', 'problems'],
+        )
+      })
+
+      it('names one for an app that named none, which the usual one planned', async () => {
+        const { cookie } = await signIn()
+        store(undefined)
+        assert.equal((await put(cookie, swap('planner', 'my-ai'))).status, 200)
+        assert.deepEqual(ruled.set, { op: 'add', path: '/spec/agents', value: { planner: { name: 'my-ai' } } })
+      })
+
+      it('refuses who may not change the settings, who isn’t signed in, and any other shape', async () => {
+        const { cookie } = await signIn()
+        store(crew, { mayNot: ['ui.thopus.io/settings/use'] })
+        assert.equal((await put(cookie, swap('planner', 'my-ai'))).status, 403)
+        assert.ok(seen.every((r) => r.method === 'POST'))
+        store(crew)
+        assert.equal((await put(undefined, swap('planner', 'my-ai'))).status, 401)
+        const [test, add] = swap('planner', 'my-ai')
+        for (const [why, body] of [
+          ['no test', [add]],
+          ['no add', [test]],
+          ['the same agent', swap('planner', 'planner')],
+          ['a replace', [test, { ...add, op: 'replace' }]],
+          ['a removal', [test, { op: 'remove', path: at }]],
+          ['another field too', [test, add, { op: 'add', path: '/spec/paused', value: true }]],
+          ['the reviewer', [test, { ...add, path: '/spec/agents/reviewer' }]],
+          ['more than a name', [test, { ...add, value: { name: 'my-ai', namespace: 'other' } }]],
+          ['no name', [test, { ...add, value: {} }]],
+          ['a path as its name', [test, { ...add, value: { name: '../x' } }]],
+        ]) {
+          seen.length = 0
+          assert.equal((await put(cookie, body)).status, 403, why)
+          assert.equal(seen.length, 0, why)
+        }
+      })
+
+      it('refuses an agent that can’t plan, with why, and an app that another agent plans by now', async () => {
+        const { cookie } = await signIn()
+        for (const name of ['nobody', 'builder', 'halted', 'refused']) {
+          store(crew)
+          const res = await put(cookie, swap('planner', name))
+          assert.equal(res.status, 422, name)
+          assert.match((await res.json()).message, /so nothing was saved: choose an agent that can plan/)
+          assert.equal(ruled.set, undefined)
+        }
+        store({ planner: { name: 'soon' }, ...crew })
+        const res = await put(cookie, swap('planner', 'my-ai'))
+        assert.equal(res.status, 409)
+        assert.match((await res.json()).message, /nothing was saved/)
+        assert.equal(ruled.set, undefined)
       })
     })
 
