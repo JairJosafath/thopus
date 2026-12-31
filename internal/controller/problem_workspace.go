@@ -628,7 +628,7 @@ func agentHolder(namespace, name string) ports.AgentHolder {
 // (ports.AgentAccounts) the name is AgentUsername's and the Secret isn't.
 func claimAgentAccount(ctx context.Context, apiReader client.Reader, access ports.AgentAccess, repo ports.Repository,
 	namespace, name, secret string) (user string, stale bool, err error) {
-	accounts, ok := access.(ports.AgentAccounts)
+	accounts, ok := agentAccounts(access)
 	if !ok {
 		return model.AgentUsername(namespace, name), false, nil
 	}
@@ -645,7 +645,7 @@ func claimAgentAccount(ctx context.Context, apiReader client.Reader, access port
 // none.
 func findAgentAccount(ctx context.Context, access ports.AgentAccess, repo ports.Repository,
 	namespace, name string) (string, error) {
-	accounts, ok := access.(ports.AgentAccounts)
+	accounts, ok := agentAccounts(access)
 	if !ok {
 		return model.AgentUsername(namespace, name), nil
 	}

@@ -110,8 +110,25 @@ A project has one Chat, on one host.
 come from a group, list it under `groups`. A user or a group that starts with `system:`
 is refused.
 
-**People belong to the homeserver they were added on.** To change `homeserver`, take
-everyone out of `people` in the same change. Then each person adds themselves again.
+## Move to another homeserver
+
+**People belong to the homeserver they were added on,** and on Slack to the workspace. The same ID elsewhere may be
+somebody else. To change `homeserver`, take everyone out of `people` in the same change. Then each person adds
+themselves again. After another `chat.homeserverURL`, or a bot of another Slack workspace, nobody is invited
+until they do so.
+
+Say in the Secret which homeserver its token is for ([`after v0.34.1`](../reference/status.md)). Then the token goes to no
+other:
+
+```bash
+printf "The new bot's access token: "; read -rs TOKEN; echo
+printf 'accessToken=%s\nhomeserver=%s\n' "$TOKEN" https://matrix.example.com |
+  kubectl -n webshop create secret generic matrix-bot --from-env-file=/dev/stdin --dry-run=client -o yaml |
+  kubectl apply -f -
+unset TOKEN
+```
+
+Then change the address, in the Chat or with Helm. Until both are the same, the Chat says `SecretForAnotherServer`.
 
 ## Give people the right
 

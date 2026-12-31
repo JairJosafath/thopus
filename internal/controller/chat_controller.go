@@ -38,6 +38,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -90,6 +91,9 @@ func (r *ChatReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	defer r.newest.saw(&chat)
 	status := chat.Status.DeepCopy()
 	check := model.ChatCheck{Chat: chat.Name, Secret: chat.Spec.CredentialsSecretRef.Name}
+	// Who was taken off is forgotten at each pass, a failing one too, so that
+	// somebody added again is new.
+	r.forgetPeople(&chat, status)
 	poll := ctrl.Result{RequeueAfter: r.pollInterval()}
 	notReady := func(reason string) (ctrl.Result, error) {
 		r.setReady(status, chat.Generation, reason, check)
@@ -148,6 +152,11 @@ func (r *ChatReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 			return notReady(model.ChatSecretIncomplete)
 		}
 	}
+	// A Secret changed before the address, or after it, waits for the other.
+	if secretFor := string(secret.Data[model.ChatAddressKey]); model.ChatSecretElsewhere(secretFor, check.Homeserver) {
+		check.SecretFor = secretFor
+		return notReady(model.ChatSecretForAnotherServer)
+	}
 
 	// The operator reads no rooms and opens no connection to the host, so
 	// it takes the bot's token alone (docs/plans/done/requests-and-chat.md,
@@ -204,7 +213,7 @@ func notInvited(status *factoryv1beta1.ChatStatus, generation int64, readyReason
 // people refused when they change (#251).
 func (r *ChatReconciler) setInvited(ctx context.Context, status *factoryv1beta1.ChatStatus, generation int64,
 	check model.ChatCheck) {
-	reason, message := model.ChatInvitedReason(check.Refused), model.ChatInvitedMessage(check)
+	reason, message := model.ChatInvitedReason(check), model.ChatInvitedMessage(check)
 	if cond := apimeta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionChatInvited); len(check.Refused) > 0 &&
 		(cond == nil || cond.Message != message) {
 		people := make([]string, 0, len(check.Refused))
@@ -270,7 +279,12 @@ func (r *ChatReconciler) ensureRooms(ctx context.Context, chat *factoryv1beta1.C
 	if err != nil {
 		return err
 	}
-	status.Homeserver, status.Bot = check.Homeserver, bot
+	workspace, err := ports.ChatWorkspace(ctx, host)
+	if err != nil {
+		return err
+	}
+	check.Elsewhere = settlePeople(chat, status, system, check.Homeserver, workspace)
+	status.Homeserver, status.Workspace, status.Bot = check.Homeserver, workspace, bot
 	prefix := model.ChatAliasPrefix(chat.Namespace, chat.Spec.AliasPrefix)
 	var made []chatRoomMade
 	// keep records room in status now when it is not new or nobody is in
@@ -315,7 +329,11 @@ func (r *ChatReconciler) ensureRooms(ctx context.Context, chat *factoryv1beta1.C
 		})
 	}
 	check.Rooms = len(model.ChatPurposes)
-	people := chatPeopleIDs(chat, system)
+	// Nobody added on another server is invited here: the ID may be another
+	// person's on this one.
+	people := slices.DeleteFunc(chatPeopleIDs(chat, system), func(id string) bool {
+		return slices.Contains(check.Elsewhere, id)
+	})
 	// due says whether person id is asked to room on this pass.
 	due := func(room chatRoomMade, id string) bool {
 		if room.new {
@@ -402,23 +420,64 @@ func (r *ChatReconciler) ensureSpace(ctx context.Context, chat *factoryv1beta1.C
 	return space, nil
 }
 
-// chatPeopleIDs are the IDs on the host of the people chat lists in the
-// field its host's row names: spec.slack.people's member IDs on Slack,
-// spec.people's Matrix IDs on Matrix.
+// chatPeopleIDs are the IDs on the host of the people chat lists.
 func chatPeopleIDs(chat *factoryv1beta1.Chat, system model.ChatSystem) []string {
-	var ids []string
-	if system.Name == model.ChatSlack {
-		if chat.Spec.Slack != nil {
-			for _, p := range chat.Spec.Slack.People {
-				ids = append(ids, p.SlackID)
-			}
-		}
-		return ids
-	}
-	for _, p := range chat.Spec.People {
-		ids = append(ids, p.MatrixID)
+	people := modelfacts.ChatPeople(chat, system)
+	ids := make([]string, 0, len(people))
+	for _, p := range people {
+		ids = append(ids, p.ID)
 	}
 	return ids
+}
+
+// forgetPeople drops from status.people the entries the Chat lists no more.
+func (r *ChatReconciler) forgetPeople(chat *factoryv1beta1.Chat, status *factoryv1beta1.ChatStatus) {
+	system, err := model.ChatSystemByName(model.ChatHostName(string(chat.Spec.Host)))
+	if err != nil {
+		return
+	}
+	setPeople(status, model.ChatPeopleListed(peopleAdded(status), modelfacts.ChatPeople(chat, system)))
+}
+
+// settlePeople records in status.people the server each entry of the Chat was
+// added on, now that its bot is known to be on the one at address, in
+// workspace, and names the people of another. An entry with no record was
+// listed before the operator reached this server, so it is of the one status
+// was last on; but where the Chat itself names the address, no entry stays
+// listed when that changes (config/policy/chat_people_policy.yaml), so it is of
+// this one.
+func settlePeople(chat *factoryv1beta1.Chat, status *factoryv1beta1.ChatStatus, system model.ChatSystem,
+	address, workspace string) []string {
+	kept := func(server string) string { return model.ChatServerKept(server, address, workspace) }
+	added := peopleAdded(status)
+	for i := range added {
+		added[i].Server = kept(added[i].Server)
+	}
+	before, now := kept(model.ChatServer(status.Homeserver, status.Workspace)), model.ChatServer(address, workspace)
+	if chat.Spec.Homeserver != "" {
+		before = now
+	}
+	all, elsewhere := model.ChatPeopleOn(added, modelfacts.ChatPeople(chat, system), before, now)
+	setPeople(status, all)
+	return elsewhere
+}
+
+// peopleAdded is status.people as the model reads it.
+func peopleAdded(status *factoryv1beta1.ChatStatus) []model.ChatPersonAdded {
+	out := make([]model.ChatPersonAdded, 0, len(status.People))
+	for _, p := range status.People {
+		out = append(out, model.ChatPersonAdded{ID: p.ID, Entry: p.Entry, Server: p.Server})
+	}
+	return out
+}
+
+// setPeople writes added as status.people, by ID.
+func setPeople(status *factoryv1beta1.ChatStatus, added []model.ChatPersonAdded) {
+	status.People = nil
+	for _, p := range added {
+		status.People = append(status.People, factoryv1beta1.ChatPersonStatus{ID: p.ID, Entry: p.Entry, Server: p.Server})
+	}
+	slices.SortFunc(status.People, func(a, b factoryv1beta1.ChatPersonStatus) int { return strings.Compare(a.ID, b.ID) })
 }
 
 // chatRoomName is the room's display name: the Chat's, else its purpose.

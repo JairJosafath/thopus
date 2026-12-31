@@ -150,6 +150,18 @@ thopus then makes its own account, within about a minute.
 An account such as `webshop-orders-api-1a2b3c4d-agent` is no fault: a part of another project had the
 shorter name first.
 
+## A deleted part's agents are still on the Git host
+
+A part's agents lose their access when you delete the part ([`after v0.34.1`](../reference/status.md)). It stays when an
+older release deleted the part, or when the Git host didn't answer for ten minutes: then an Event `AgentAccessLeft` names
+the account. End it yourself:
+
+| Git host | Do |
+| --- | --- |
+| Gitea | delete the account, such as `webshop-orders-api-agent`, under *Site administration*, *User accounts* |
+| GitLab | in the project, *Settings*, *Access tokens*, revoke those whose name starts with `thopus-agent` |
+| GitHub | nothing: the token ends within an hour |
+
 ## A release has no files
 
 The run of the version tag passed, and the repository has no release of it. The crew's

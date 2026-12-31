@@ -30,6 +30,14 @@ import (
 // Only an explicit member is one here: the developer's role that level gives
 // every other account is no membership.
 
+// DeleteProject takes project full away, with all that is in it, as a person
+// deletes it.
+func (h *Host) DeleteProject(full string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.projects, full)
+}
+
 // SetArchived archives the project at full path, as its owner does.
 func (h *Host) SetArchived(full string) {
 	h.mu.Lock()

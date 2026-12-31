@@ -55,7 +55,7 @@ import (
 const outsideAccessFinalizer = "factory.thopus.io/outside-access"
 
 // defaultOutsideAccessTimeout is how long a deleted Unit tries to take
-// an outside account's access away, as a Problem tries to delete its bot.
+// the access it gave away, as a Problem tries to delete its bot.
 const defaultOutsideAccessTimeout = 10 * time.Minute
 
 // outsideAccessRetry is how often a deleted Unit tries again.
@@ -349,16 +349,7 @@ func setOutsideAccount(status *factoryv1beta1.UnitStatus, entry factoryv1beta1.U
 // holdForOutside puts outsideAccessFinalizer on the Unit before its
 // first account is recorded.
 func (r *UnitReconciler) holdForOutside(ctx context.Context, unit *factoryv1beta1.Unit) error {
-	if controllerutil.ContainsFinalizer(unit, outsideAccessFinalizer) {
-		return nil
-	}
-	held := unit.DeepCopy()
-	controllerutil.AddFinalizer(held, outsideAccessFinalizer)
-	if err := r.Patch(ctx, held, client.MergeFromWithOptions(unit, client.MergeFromWithOptimisticLock{})); err != nil {
-		return err
-	}
-	unit.Finalizers, unit.ResourceVersion = held.Finalizers, held.ResourceVersion
-	return nil
+	return hold(ctx, r.Client, unit, outsideAccessFinalizer)
 }
 
 // recordOutside writes the status that lists an account before its access

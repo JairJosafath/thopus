@@ -86,7 +86,7 @@ it as one message. With 0, each comes by itself.
 | `AliasTaken` | Someone has these names there: connect it again with another start |
 | `Duplicate` | A project has one chat, on one host |
 | `InviteRefused` | Correct the ID of the person it names |
-| "made for another server", in a room | *Change my entry*, empty the field and save. A minute later, *Add me* |
+| `AddedElsewhere`, or "made for another server" in a room | *Change my entry*, empty the field and save. A minute later, *Add me* |
 | It says that it works, and nobody answers | Whoever runs the cluster [looks further](../advanced/chat.md#when-it-doesnt-work) |
 
 A command without an answer after a restart: send it again. To move to another host or take the chat away, [do it by

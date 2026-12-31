@@ -391,6 +391,16 @@ func readAccess(host any) (ports.ReadAccess, bool) {
 	return reader, ok
 }
 
+// agentAccounts is host's ports.AgentAccounts, and whether it has one, seen
+// through a folder Unit's view of it, which hides it.
+func agentAccounts(host any) (ports.AgentAccounts, bool) {
+	if u, ok := host.(unitView); ok {
+		host = u.Provider
+	}
+	accounts, ok := host.(ports.AgentAccounts)
+	return accounts, ok
+}
+
 // own is the host's name of the Unit's milestone or tag name.
 func (u unitView) own(name string) string { return u.prefix + name }
 
