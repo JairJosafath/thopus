@@ -75,6 +75,27 @@ var _ = Describe("Problem preferences", func() {
 		Expect(unit.Spec.Place).To(Equal(&factoryv1beta1.UnitPlace{Repository: "cel-lens", Path: "linter"}))
 	})
 
+	It("leaves a project's house rules as a person set them, through a round (#994)", func() {
+		createFactory(ns)
+		problemAgents(ns, 3)
+		project := &factoryv1beta1.Project{}
+		Expect(k8sClient.Get(ctx, key(ns, ns), project)).To(Succeed())
+		Expect(patch(project, func() {
+			project.Spec.Preferences = []string{"Test first.", "By hand,\nover two lines."}
+			project.Spec.License = "MIT"
+			project.Spec.Layout = factoryv1beta1.LayoutMultirepo
+			project.Spec.TemplateDrafts = factoryv1beta1.TemplateDraftsOff
+		})).To(Succeed())
+		want := *project.Spec.DeepCopy()
+		mustCreate(newProblem(ns, "cel-lens"))
+		planRound(ns, 1, 1, linterPlan(1))
+		Eventually(func(g Gomega) {
+			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
+		}, orderWait).Should(Succeed())
+		Expect(k8sClient.Get(ctx, key(ns, ns), project)).To(Succeed())
+		Expect(project.Spec).To(Equal(want))
+	})
+
 	It("lists a learned preference under needsYou whatever the autopilot, and learns it only once a prompt "+
 		"says yes (#504)", func() {
 		createFactory(ns)

@@ -4,7 +4,7 @@
 
 import { signedFetch } from './account'
 import type { Left } from '../../settings-uses.mjs'
-import type { ExternalRole, K8sObject, Problem, Project } from './types'
+import type { ExternalRole, K8sObject, Layout, License, Problem, Project } from './types'
 import { ApiError } from './watch'
 
 export type SettingsKind = 'git-hosts' | 'environments' | 'chats'
@@ -69,6 +69,21 @@ export interface NewProject {
   dailyBudgetUSD?: number
 }
 
+/** The house rules of a project (#994), each as the page shows it: null is unset. */
+export interface HouseRules {
+  /** How code is written here, a sentence each. */
+  preferences: string[] | null
+  license: License | null
+  layout: Layout | null
+  templateDrafts: 'On' | 'Off' | null
+}
+
+/** Only the rules a person changed: as the page showed them, and as they are to be. */
+export interface HouseRulesChange {
+  seen: Partial<HouseRules>
+  next: Partial<HouseRules>
+}
+
 /**
  * How far the removal of a project is: `waiting` for what is `left`; `closing`, with the project itself on its
  * way; or `gone`.
@@ -85,6 +100,8 @@ export interface SettingsWriter {
   makeProject: (project: NewProject) => Promise<void>
   /** What all its apps may cost a day; null is no limit. */
   setProjectBudget: (project: string, dailyBudgetUSD: number | null) => Promise<void>
+  /** Changes house rules of the project the page showed: one that somebody changed since is refused. */
+  setHouseRules: (project: Project, change: HouseRulesChange) => Promise<void>
   /** Sets it up again, after that failed. */
   retryProject: (project: string) => Promise<void>
   connect: (project: string, kind: EntryKind, body: Record<string, unknown>) => Promise<void>
@@ -154,6 +171,8 @@ export const LIVE_SETTINGS: SettingsWriter = {
   },
   makeProject: async (project) => void (await send('POST', '', project)),
   setProjectBudget: async (project, dailyBudgetUSD) => void (await send('PATCH', at(project), { dailyBudgetUSD })),
+  setHouseRules: async (project, change) =>
+    void (await send('POST', at(place(project), 'house-rules'), { uid: project.metadata.uid, ...change })),
   retryProject: async (project) => void (await send('POST', at(project, 'retry'), {})),
   connect: async (project, kind, body) => void (await send('POST', at(project, kind), body)),
   replaceToken: async (project, kind, name, seen, credential) =>

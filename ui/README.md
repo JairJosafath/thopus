@@ -44,7 +44,8 @@ the explorer is then the plain graph. `THOPUS_UI_SHOTS=<folder>` saves the pictu
 - `server.mjs` serves the page, reads the Kubernetes API and holds `ACTIONS`, the table of writes. Beside
   it, `oidc.mjs` and `account.mjs` sign people in, `health.mjs` makes the summary behind _Health_, and `credentials.mjs`
   sets a model key without ever reading one back. `settings.mjs` takes the forms of _Settings_
-  (`/ui/settings`), with `settings-agents.mjs` for agents and `settings-projects.mjs` for projects and their budgets.
+  (`/ui/settings`), with `settings-agents.mjs` for agents and `settings-projects.mjs` for projects, their budgets
+  and house rules.
   `settings-remove.mjs` removes an app, or an entry that nothing uses, as `settings-uses.mjs` says, and
   `settings-remove-project.mjs` a whole project, step by step. `schedules.mjs` has the writes of when work and releases
   come round.

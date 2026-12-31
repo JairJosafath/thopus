@@ -16,6 +16,7 @@ import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8
 import {
   SettingsError,
   type EntryKind,
+  type HouseRulesChange,
   type NewProject,
   type Removing,
   type SettingsRights,
@@ -375,6 +376,11 @@ export class DemoSettings implements SettingsWriter {
 
   async setProjectBudget(project: string, dailyBudgetUSD: number | null): Promise<void> {
     this.project(project, (p) => ({ ...p, spec: { ...p.spec, dailyBudgetUSD: dailyBudgetUSD ?? undefined } }))
+  }
+
+  async setHouseRules({ metadata: { namespace = '' } }: Project, { next }: HouseRulesChange): Promise<void> {
+    const set = Object.fromEntries(Object.entries(next).map(([key, value]) => [key, value ?? undefined]))
+    this.project(namespace, (p) => ({ ...p, spec: { ...p.spec, ...set } }))
   }
 
   async retryProject(project: string): Promise<void> {

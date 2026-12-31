@@ -13,8 +13,8 @@ export interface SettingField {
   key: string
   label: string
   hint?: string
-  /** `secret` and `file` are emptied once sent; the rest stays for a second try. */
-  type?: 'text' | 'secret' | 'file' | 'lines' | 'number' | 'checks'
+  /** `secret` and `file` are emptied once sent; the rest stays for a second try. `prose` is lines in plain words. */
+  type?: 'text' | 'secret' | 'file' | 'lines' | 'prose' | 'number' | 'checks'
   /** The choices; with `checks` any number of them, whose values are joined by commas. */
   options?: { value: string; label: string }[]
   optional?: boolean
@@ -160,10 +160,10 @@ export function SettingForm({
                     </option>
                   ))}
                 </select>
-              ) : f.type === 'lines' ? (
+              ) : f.type === 'lines' || f.type === 'prose' ? (
                 <textarea
                   {...common}
-                  className="input mono"
+                  {...(f.type === 'prose' ? { className: 'input', rows: 6 } : { className: 'input mono' })}
                   value={values[f.key] ?? ''}
                   onChange={(e) => set(f.key, e.target.value)}
                 />
