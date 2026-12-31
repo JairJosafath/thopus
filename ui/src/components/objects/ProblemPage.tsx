@@ -57,6 +57,7 @@ export function ProblemPage({
   sessionTroubles = [],
   goes,
   waits,
+  remove,
   crews,
   writer,
 }: {
@@ -72,6 +73,8 @@ export function ProblemPage({
   goes?: ReactNode
   /** What waits for a person (#994, WhatWaits), after it. */
   waits?: ReactNode
+  /** Its removal (#994, RemoveApp), the last. */
+  remove?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
   writer: ProblemWriter
@@ -211,6 +214,7 @@ export function ProblemPage({
                 {waits}
                 {crews}
                 <ProblemSettings problem={problem} writer={writer} />
+                {remove}
               </div>
               <ProblemAside view={view} problem={problem} made={made} namespace={ns} />
             </div>

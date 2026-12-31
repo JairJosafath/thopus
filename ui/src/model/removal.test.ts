@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { Agent, Chat, DeployTarget, GitProvider } from '../k8s/types'
-import { removeAgent, removeChat, removeEnvironment, removeGitHost, usedAs, type Removal } from './removal'
+import type { Agent, Chat, DeployTarget, GitProvider, Problem, Project, Task, Unit } from '../k8s/types'
+import {
+  removeAgent,
+  removeApp,
+  removeChat,
+  removeEnvironment,
+  removeGitHost,
+  removeProject,
+  usedAs,
+  type Facts,
+  type Removal,
+} from './removal'
 
 const metadata = { name: 'lab', namespace: 'webshop' }
 const chat = (spec: object) =>
@@ -66,5 +76,40 @@ describe('what a person reads before they remove an entry (#983)', () => {
     expect(use()).toEqual({ before: 'The crew ', after: '' })
     expect(use('builds').after).toBe(': it builds there')
     expect(use('plans', 'builds', 'reviews').after).toBe(': it plans, builds and reviews there')
+  })
+})
+
+describe('what a person reads before they remove an app or a project (#994)', () => {
+  const app = (name: string, displayName?: string) =>
+    ({ metadata: { name, namespace: 'webshop', uid: name }, spec: { displayName } }) as Problem
+  const part = { metadata: { name: 'api', namespace: 'webshop' }, spec: { problemRef: { name: 'shop' } } } as Unit
+  const task = (name: string, phase: string) =>
+    ({ metadata: { name, namespace: 'webshop' }, spec: { unitRef: { name: 'api' } }, status: { phase } }) as Task
+  const project = { metadata: { name: 'webshop', namespace: 'webshop' }, spec: { displayName: 'The shop' } } as Project
+  const said = (facts: Facts, label: string) => facts.facts.find((f) => f.label === label)?.text
+
+  it('says what stops, what is lost and what stays, without Kubernetes', () => {
+    for (const facts of [
+      removeApp(app('shop'), [part], []),
+      removeProject(project, [app('shop')], [part], []),
+      removeProject(project, [], [], []),
+    ]) {
+      for (const label of ['Stops now', 'Is lost', 'Stays']) expect(said(facts, label)).toMatch(/[.]$/)
+      expect(said(facts, 'Stays')).toMatch(/Every repository/)
+      expect(JSON.stringify(facts)).not.toMatch(/kubectl|namespace|secret|resource|undefined|\bunit\b|problem/i)
+    }
+  })
+
+  it('counts the issues being worked on, and none that are over', () => {
+    const tasks = [task('a', 'Working'), task('b', 'Reviewing'), task('c', 'Merged')]
+    expect(said(removeApp(app('shop'), [part], tasks), 'Stops now')).toMatch(/2 issues are being worked on/)
+    expect(said(removeApp(app('other'), [part], tasks), 'Stops now')).toMatch(/work on nothing now/)
+  })
+
+  it('names the apps that go with a project', () => {
+    expect(said(removeProject(project, [app('shop', 'Orders'), app('blog')], [], []), 'Go first')).toMatch(
+      /2 apps.*Orders, blog/,
+    )
+    expect(said(removeProject(project, [], [], []), 'Go first')).toBeUndefined()
   })
 })

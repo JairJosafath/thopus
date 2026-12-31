@@ -64,6 +64,7 @@ export function AppPage({
   goes,
   waits,
   crews,
+  remove,
 }: {
   problem: Problem
   /** The project's story: its decisions, parts, work and sessions. */
@@ -84,6 +85,8 @@ export function AppPage({
   waits?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
+  /** Its removal (#994, RemoveApp), the last of its settings, and the only thing once it is going. */
+  remove?: ReactNode
 }) {
   const ns = problem.metadata.namespace ?? ''
   const own = useMemo(() => (decisions ? undefined : decisionsOf(data)), [decisions, data])
@@ -107,7 +110,7 @@ export function AppPage({
         <div className="app-head">
           <div className="app-head-row">
             <h1 className="object-heading">{story.title}</h1>
-            {story.steerable ? (
+            {story.steerable && !story.removing ? (
               <PauseToggle namespace={ns} view={view} title={story.title} writer={writer} onError={setError} />
             ) : null}
           </div>
@@ -166,7 +169,9 @@ export function AppPage({
             {
               id: 'settings',
               label: APP_TABS.settings,
-              panel: (
+              panel: story.removing ? (
+                <div className="app-settings">{remove}</div>
+              ) : (
                 <div className="app-settings">
                   {goes}
                   {waits}
@@ -178,6 +183,7 @@ export function AppPage({
                       <p className="panel-text">It is written by hand, so it has no planner to set.</p>
                     </section>
                   )}
+                  {remove}
                 </div>
               ),
             },
@@ -250,7 +256,7 @@ function StoryTab({
   const question = pinned?.kind === 'question' ? view.needsInput : undefined
   // Nothing typed fixes the setup: no prompt field until it is fixed (#919).
   const prompt =
-    story.steerable && !story.setupFault ? (
+    story.steerable && !story.setupFault && !story.removing ? (
       <PromptForm
         namespace={ns}
         name={view.name}

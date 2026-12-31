@@ -6,6 +6,7 @@ import { usesOf, type UseLists } from '../../../settings-uses.mjs'
 import type { Agent, Chat, DeployTarget, GitProvider } from '../../k8s/types'
 import { usedAs, type Removal } from '../../model/removal'
 import { pageHref } from '../objects/links'
+import { FactsList } from './FactsList'
 import { SettingForm } from './SettingForm'
 import type { SettingsAccess } from './useSettings'
 
@@ -57,14 +58,7 @@ export function RemoveForm({
           <p className="panel-text">{first}</p>
         </>
       ) : (
-        <dl className="settings-removal">
-          {facts.map((f) => (
-            <div key={f.label}>
-              <dt>{f.label}</dt>
-              <dd>{f.text}</dd>
-            </div>
-          ))}
-        </dl>
+        <FactsList facts={facts} />
       )}
     </SettingForm>
   )

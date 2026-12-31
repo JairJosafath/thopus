@@ -135,6 +135,20 @@ function Go({
   )
 }
 
+/** Says on a project's own pages that it is on its way out (#994), and where it says how far. */
+export function RemovingLine({ title }: { title: string }) {
+  return (
+    <section className="setup-line" aria-label={`${title} is being removed`}>
+      <span>
+        <strong>{title} is being removed.</strong> No new app can start here.
+      </span>
+      <ButtonLink variant="secondary" size="s" href={hrefFor({ area: 'settings', tab: 'projects' })}>
+        See what is left
+      </ButtonLink>
+    </section>
+  )
+}
+
 /** On each home while steps are left: how many, which one is next, and the way there. */
 export function SetupLine({ report }: { report?: SetupReport }) {
   if (!report?.left) return null

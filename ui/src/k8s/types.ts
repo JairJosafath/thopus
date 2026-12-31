@@ -15,6 +15,9 @@ export interface ObjectMeta {
   deletionTimestamp?: string
   labels?: Record<string, string>
   annotations?: Record<string, string>
+  /** What holds it, once it is deleted, until that is done. */
+  finalizers?: string[]
+  ownerReferences?: { uid: string }[]
 }
 
 export interface ListMeta {

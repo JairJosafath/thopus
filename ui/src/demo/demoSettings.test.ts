@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { removingSince } from '../model/removing'
 import { starterState } from '../model/settingsState'
-import { DEMO_SETUP_MS, DemoFactorySource, DemoSettings } from './demoSource'
+import { DEMO_SETUP_MS, DemoFactorySource, DemoSettings, DemoStorySource } from './demoSource'
 
 describe('Settings in the demo (#940)', () => {
   it('shows what was changed, and keeps no token', async () => {
@@ -69,6 +70,23 @@ describe('Settings in the demo (#940)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('removes an app from its page and the list, and a project in steps (#994)', async () => {
+    const factory = new DemoFactorySource()
+    const story = new DemoStorySource()
+    const settings = new DemoSettings(factory, story)
+    const data = () => factory.getSnapshot().data
+    const [app] = data().problems
+    await settings.removeApp(app)
+    expect(data().problems).not.toContain(app)
+    expect(story.getSnapshot().data.problems.some((p) => p.metadata.name === app.metadata.name)).toBe(false)
+
+    const [project] = data().projects
+    expect((await settings.removeProject(project)).state).toBe('waiting')
+    expect(removingSince(data().projects[0])).toBeTruthy()
+    expect((await settings.goOnRemoving(project)).state).toBe('gone')
+    expect(data().projects).not.toContainEqual(expect.objectContaining({ metadata: project.metadata }))
   })
 })
 
