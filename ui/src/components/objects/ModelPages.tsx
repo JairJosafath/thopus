@@ -5,7 +5,7 @@
 
 import type { Connection, StoryData } from '../../k8s/sources'
 import { GROUP, VERSION, type Project, type Session } from '../../k8s/types'
-import { describeProblemPhase } from '../../model/problem'
+import { phaseOf } from '../../model/problem'
 import { ObjectHeader, type OutLink } from '../ObjectHeader'
 import { CatalogList } from './CatalogPages'
 import { DeployTargetList } from './DeployPages'
@@ -40,8 +40,7 @@ export function ProjectPage({
           kind: 'Problem',
           name: p.metadata.name,
           href: pageHref(ns, 'Problem', p.metadata.name),
-          note: describeProblemPhase(p.status?.phase ?? (p.spec.idea ? undefined : 'HandWritten'), p.status?.conditions)
-            .label,
+          note: phaseOf(p).label,
         }))}
         links={[]}
         sections={{

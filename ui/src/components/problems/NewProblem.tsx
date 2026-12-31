@@ -5,7 +5,7 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import { nameFromIdea, type ProblemWriter } from '../../k8s/problems'
-import type { Agent, GitProvider, Layout, ProblemAutopilot } from '../../k8s/types'
+import type { Agent, GitProvider, Layout, Problem, ProblemAutopilot } from '../../k8s/types'
 import { firstHost } from '../../model/appHost'
 import { firstPlanner, USUAL_PLANNER } from '../../model/planners'
 import { AUTOPILOT_MODES, DEFAULT_AUTOPILOT_HINT } from '../../model/problem'
@@ -13,25 +13,64 @@ import { writeError, type WriteError } from './errors'
 import { GitHostField } from './GitHostField'
 import { PlannerField } from './PlannerField'
 import { FormError } from './PromptForm'
+import { RepositoryForm } from './RepositoryForm'
 import { isSendKey } from './keys'
 import { AgentIcon, ArrowUpIcon, ChevronDownIcon, HumanIcon } from '../icons'
 import { Button, Kbd } from '../ui/kit'
+import { Segmented } from '../ui/Segmented'
 
 /**
  * The "Describe an app" form: an idea and a name for it, prefilled from the idea.
  * It checks none of the CRD's rules; a create the API server refuses shows its message.
  * It asks for the Git host only when the project has several (#982).
+ * With onFrom it asks first whether there is a repository already (#994).
  * `bare` drops its own panel and title, for a modal that has them.
  */
-export function NewProblem({
-  namespace,
-  taken,
-  writer,
-  hosts,
-  hostsLoading = false,
-  planners,
-  bare,
-}: {
+export function NewProblem({ problems = [], from = 'idea', onFrom, onClose, ...props }: IdeaProps & RepositoryProps) {
+  const { namespace, writer, hosts, hostsLoading } = props
+  const radio = useId()
+  const [made, setMade] = useState(false)
+  return (
+    <>
+      {onFrom && !made ? (
+        <div className="app-from">
+          <Segmented
+            legend="What do you start from?"
+            name={radio}
+            value={from}
+            options={[
+              { value: 'idea', label: 'I have an idea' },
+              { value: 'repository', label: 'I have a repository' },
+            ]}
+            onChange={onFrom}
+          />
+        </div>
+      ) : null}
+      {from === 'repository' ? (
+        <RepositoryForm
+          {...{ namespace, problems, writer, hosts, hostsLoading, onClose }}
+          onMade={() => setMade(true)}
+        />
+      ) : (
+        <IdeaForm {...props} />
+      )}
+    </>
+  )
+}
+
+/** What a new app starts from. */
+export type AppFrom = 'idea' | 'repository'
+
+interface RepositoryProps {
+  /** The project's apps: the one made from a repository says there which file it waits for. */
+  problems?: Problem[]
+  from?: AppFrom
+  /** Unset, only an idea makes an app. */
+  onFrom?: (from: AppFrom) => void
+  onClose?: () => void
+}
+
+interface IdeaProps {
   namespace: string
   taken: string[]
   writer: ProblemWriter
@@ -42,7 +81,9 @@ export function NewProblem({
   /** The project's agents that can plan (planners.ts); unset while they can't be read. */
   planners?: Agent[]
   bare?: boolean
-}) {
+}
+
+function IdeaForm({ namespace, taken, writer, hosts, hostsLoading = false, planners, bare }: IdeaProps) {
   const id = useId()
   const [idea, setIdea] = useState('')
   // Until the person types a name, it follows the idea.

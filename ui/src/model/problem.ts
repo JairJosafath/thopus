@@ -17,6 +17,7 @@ import {
   type ProblemTendedIssue,
   type TokenUsage,
 } from '../k8s/types'
+import { adoptionStage, adoptionWords } from './adoption'
 import { plural, type PhaseInfo, type Tone } from './describe'
 import { describeRequests, httpUrl, requestLabel, requestOfName, type RequestRef, type RequestsView } from './requests'
 import { compareText } from './order'
@@ -65,6 +66,19 @@ export function waitOf(conditions: Condition[] | undefined): string | undefined 
   const needs = findCondition(conditions, 'NeedsInput')
   if (needs?.status !== 'False' || needs.reason !== WAITS_FOR_REMOVAL) return undefined
   return needs.message?.trim() || 'Something it needs is still being removed.'
+}
+
+/** A Problem's phase, whether or not the operator said it yet; for one made from a repository, how far that is (#994). */
+export function phaseOf(problem: Problem): PhaseInfo {
+  const stage = adoptionStage(problem)
+  if (stage) {
+    const { label, tone, now, next } = adoptionWords(problem, stage)
+    return { label, tone, explanation: `${now} ${next}` }
+  }
+  return describeProblemPhase(
+    problem.status?.phase ?? (problem.spec.idea ? undefined : 'HandWritten'),
+    problem.status?.conditions,
+  )
 }
 
 /** The Problem phase as a badge label, colour tone and one-line explanation. */
@@ -129,6 +143,8 @@ export interface ProblemView {
   idea: string
   /** No idea: it and its Units are written by hand, and no planner runs. */
   handWritten: boolean
+  /** The repository it was made from, that was there already (#994): no planner runs either. */
+  adopts?: string
   phase: PhaseInfo
   /** The planner's question, while it asks one. */
   needsInput?: string
@@ -257,7 +273,7 @@ export function describeProblem(problem: Problem, plannerLimit?: number): Proble
   const needsYouWaiting = (status.needsYouWaiting ?? listed.length) + (needsInput || setupFault ? 1 : 0)
   const autopilot = describeAutopilot(problem.spec.autopilot, status.autopilot)
   // Without an idea it is hand-written: no planner runs, whether or not the operator said so yet.
-  const phase = describeProblemPhase(status.phase ?? (problem.spec.idea ? undefined : 'HandWritten'), conditions)
+  const phase = phaseOf(problem)
   const wait = paused ? undefined : waitOf(conditions)
   if (wait) phase.explanation = wait
   const askedCount = status.needsYouWaiting ?? listed.length
@@ -279,6 +295,7 @@ export function describeProblem(problem: Problem, plannerLimit?: number): Proble
     name: problem.metadata.name,
     idea: problem.spec.idea ?? problem.spec.description ?? '',
     handWritten: !problem.spec.idea,
+    adopts: problem.spec.adopt?.repository,
     phase,
     needsInput,
     setupFault,

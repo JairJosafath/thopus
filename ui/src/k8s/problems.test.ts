@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { isProblemName } from '../demo/limits'
 import {
+  adoptionManifest,
   problemManifest,
   LiveProblemWriter,
   nameFromIdea,
@@ -16,6 +17,21 @@ import { PATCH_REJECTED } from './watch'
 function respond(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 }
+
+describe('adoptionManifest (#994)', () => {
+  it('names only the repository, and what was said of it', () => {
+    expect(adoptionManifest('webshop', 'my-orders', { repository: 'orders' }).spec).toEqual({
+      adopt: { repository: 'orders' },
+    })
+    const said = { repository: 'orders', checkCommand: 'npm test', gitHost: 'github' }
+    expect(adoptionManifest('webshop', 'my-orders', said)).toEqual({
+      apiVersion: 'factory.thopus.io/v1beta1',
+      kind: 'Problem',
+      metadata: { name: 'my-orders', namespace: 'webshop' },
+      spec: { adopt: { repository: 'orders', checkCommand: 'npm test' }, gitProviderRef: { name: 'github' } },
+    })
+  })
+})
 
 describe('problemManifest and promptPatch', () => {
   it('makes a Problem with only its name and idea', () => {

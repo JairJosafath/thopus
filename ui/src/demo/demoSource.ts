@@ -4,7 +4,9 @@
 // memory, so the Problem box and its Pause button work without a cluster.
 
 import {
+  adoptionManifest,
   problemManifest,
+  type AskedRepository,
   type ProblemOptions,
   type ProblemSettings,
   type ProblemWriter,
@@ -121,6 +123,25 @@ export class DemoStorySource extends StaticSource<StoryData> implements ProblemW
     const problem = problemManifest(namespace, name, idea, options)
     problem.metadata = { ...problem.metadata, uid: `demo-${name}`, creationTimestamp: new Date().toISOString() }
     problem.status = { phase: 'Pending' }
+    this.update({ ...data, problems: [...data.problems, problem] })
+  }
+
+  /** Makes an app from a repository; the demo has no Git host, so it waits for the file. */
+  async adopt(namespace: string, name: string, asked: AskedRepository): Promise<void> {
+    const data = this.snapshot.data
+    if (data.problems.some((b) => b.metadata.name === name))
+      throw new Error(`problems.factory.thopus.io "${name}" already exists`)
+    const problem = adoptionManifest(namespace, name, asked)
+    const at = new Date().toISOString()
+    problem.metadata = { ...problem.metadata, uid: `demo-${name}`, creationTimestamp: at }
+    problem.status = {
+      phase: 'HandWritten',
+      adoption: {
+        repositoryURL: `https://gitea.example.com/${namespace}/${asked.repository}`,
+        identity: `project: ${namespace}\nproblem: ${name}\nunit: ${asked.repository}\ntype: service\nscaffoldedFrom: []\n`,
+      },
+      conditions: [{ type: 'Adopted', status: 'False', reason: 'WaitingForFile', message: '', lastTransitionTime: at }],
+    }
     this.update({ ...data, problems: [...data.problems, problem] })
   }
 

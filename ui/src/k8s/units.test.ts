@@ -3,6 +3,7 @@ import {
   LiveUnitWriter,
   STALE_APPROVAL,
   STALE_VERSION,
+  checkContextsPatch,
   checksPatch,
   deployPatch,
   retryPatch,
@@ -91,6 +92,20 @@ describe('LiveUnitWriter', () => {
       body: JSON.stringify([{ op: 'add', path: '/spec/checks', value: 'BeforeRelease' }]),
     })
     expect(checksPatch('EveryChange')).toEqual([{ op: 'add', path: '/spec/checks', value: 'EveryChange' }])
+  })
+
+  it('chooses the checks that guard main after a test of those the page read, null for none (#994)', async () => {
+    const fetchImpl = vi.fn(async () => respond(200, {}))
+    await new LiveUnitWriter('k8s', fetchImpl).setCheckContexts('webshop', 'invoices', undefined, ['ci / test*'])
+    expect(fetchImpl).toHaveBeenCalledWith('k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/units/invoices', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
+      body: JSON.stringify([
+        { op: 'test', path: '/spec/checkContexts', value: null },
+        { op: 'add', path: '/spec/checkContexts', value: ['ci / test*'] },
+      ]),
+    })
+    expect(checkContextsPatch(['old'], ['new'])[0]).toEqual({ op: 'test', path: '/spec/checkContexts', value: ['old'] })
   })
 
   it('approves a deploy with a JSON patch of one entry’s approved, after tests of the entry as read (#1163)', async () => {

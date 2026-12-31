@@ -21,6 +21,7 @@ import { AppPage } from './AppPage'
 import { LiveNow } from '../Shipped'
 import { AppReleases } from '../crews/WhenReleases'
 import { PartGoes, WhereItGoes } from '../problems/WhereItGoes'
+import { Adoption } from '../problems/Adoption'
 import { AppCrews } from '../problems/AppCrews'
 import { HowWritten } from '../problems/HowWritten'
 import { RemoveApp } from '../problems/RemoveApp'
@@ -213,6 +214,17 @@ function pageFor(
       setting: problem.spec.idea ? <PlannerSetting {...by} /> : undefined,
     }
   }
+  const appAdoption = (problem: Problem) =>
+    problem.spec.adopt ? (
+      <Adoption
+        problem={problem}
+        units={data.units}
+        hosts={data.gitProviders}
+        project={data.project}
+        writer={unitWriter}
+        settings={settingsWriter}
+      />
+    ) : undefined
   const appCrews = (problem: Problem) => (
     <AppCrews
       problem={problem}
@@ -251,6 +263,7 @@ function pageFor(
             goes={appGoes(problem)}
             waits={appWaits(problem)}
             planned={appPlan(problem)}
+            adoption={appAdoption(problem)}
             crews={appCrews(problem)}
             requests={appRequests(problem)}
             written={<HowWritten problem={problem} project={data.project} />}
@@ -277,6 +290,7 @@ function pageFor(
             goes={appGoes(problem)}
             waits={appWaits(problem)}
             planned={appPlan(problem)}
+            adoption={appAdoption(problem)}
             crews={appCrews(problem)}
             requests={appRequests(problem)}
             written={<HowWritten problem={problem} project={data.project} />}

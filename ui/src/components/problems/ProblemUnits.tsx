@@ -138,12 +138,15 @@ function UnitItem({
 export function ProblemUnits({
   groups,
   handWritten,
+  adopts,
   sessionTroubles = [],
   unitHref,
   onContext,
 }: {
   groups: RepositoryGroup[]
   handWritten: boolean
+  /** The repository its one part is for, where it was made from one (#994). */
+  adopts?: string
   /** Why the Sessions can't be read: said once, and no Unit claims nobody works on it. */
   sessionTroubles?: Trouble[]
   /** A Unit's page. */
@@ -155,7 +158,11 @@ export function ProblemUnits({
     return (
       <section className="panel" aria-label="Its parts">
         <p className="muted">
-          {handWritten ? 'No parts yet: they are written by hand.' : 'No parts yet: its planner makes them.'}
+          {adopts
+            ? 'No part yet: thopus makes one for its repository.'
+            : handWritten
+              ? 'No parts yet: they are written by hand.'
+              : 'No parts yet: its planner makes them.'}
         </p>
       </section>
     )

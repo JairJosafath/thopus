@@ -65,9 +65,11 @@ export function ProblemAside({
           />
         ) : (
           <p className="problem-panel-empty">
-            {view.handWritten
-              ? 'Its units are written by hand; none names it yet.'
-              : 'Nothing yet: its planner makes it.'}
+            {view.adopts
+              ? 'Nothing yet: thopus makes a part for its repository.'
+              : view.handWritten
+                ? 'Its units are written by hand; none names it yet.'
+                : 'Nothing yet: its planner makes it.'}
           </p>
         )}
       </Panel>
