@@ -17,10 +17,12 @@ limitations under the License.
 package chart
 
 import (
+	"encoding/json"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -182,5 +184,48 @@ func TestModelServersAllowPrivate994(t *testing.T) {
 		if err == nil || !strings.Contains(out, "agents.modelProxy.privateServers: ") {
 			t.Errorf("helm template with %s: err %v, want it refused naming the setting", what, err)
 		}
+	}
+}
+
+// TestTheUIReadsAnEntryAsTheProxyDoes holds the proxy's reader to the table
+// that ui/test/model-servers.test.mjs holds the UI server's to, so the two
+// can't take an entry, or the name of its key, for something else (#994).
+func TestTheUIReadsAnEntryAsTheProxyDoes(t *testing.T) {
+	t.Parallel()
+	raw, err := os.ReadFile("testdata/model-servers.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	type price struct{ Input, Output, CacheRead, CacheWrite float64 }
+	type want struct {
+		URL, Auth, KeyFile string
+		Price              *price
+	}
+	var table []struct {
+		Why, Name, Entry string
+		Want             *want
+	}
+	if err := json.Unmarshal(raw, &table); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range table {
+		t.Run(c.Why, func(t *testing.T) {
+			t.Parallel()
+			s, err := modelproxy.ParseServer(c.Name, []byte(c.Entry))
+			if (err != nil) != (c.Want == nil) {
+				t.Fatalf("got error %v, want an entry: %t", err, c.Want != nil)
+			}
+			if err != nil {
+				return
+			}
+			got := want{URL: s.URL.String(), Auth: s.Auth, KeyFile: s.KeyFile()}
+			if s.Price != nil {
+				p := price(*s.Price)
+				got.Price = &p
+			}
+			if !reflect.DeepEqual(got, *c.Want) {
+				t.Errorf("got %+v, want %+v", got, *c.Want)
+			}
+		})
 	}
 }

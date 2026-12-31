@@ -15,6 +15,7 @@ import { docs as guide } from './versions'
 /** The guide for a section's changes; none for Set up, whose rows go to the others. */
 export const SECTION_GUIDES: Record<Exclude<SettingsSection, 'setup'>, string> = {
   keys: guide('guides/models.md'),
+  servers: guide('guides/models.md#a-model-you-host'),
   projects: guide('getting-started/operations.md'),
   agents: guide('guides/models.md'),
   git: guide('guides/git-hosts.md'),
@@ -151,7 +152,7 @@ export function accessRows(session: {
     },
     {
       key: 'keys',
-      label: 'Setting model keys',
+      label: 'Model keys and servers',
       text: keys
         ? builtIn
           ? 'Whoever is signed in. Nobody can read a key back.'

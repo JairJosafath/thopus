@@ -10,18 +10,18 @@ export interface Failure {
   signIn: boolean
 }
 
-const AGAIN = 'To try again, type the token once more: this page has forgotten it.'
+const again = (called: string) => `To try again, type the ${called} once more: this page has forgotten it.`
 
 /**
  * The refusal in words. `token` says whether one was sent, which the form has forgotten by now; `begun`, whether
- * it is a removal under way, some of which may be gone.
+ * it is a removal under way, some of which may be gone; `called` is what the form calls its secret.
  */
-export function failureOf(err: unknown, token: boolean, begun = false): Failure {
+export function failureOf(err: unknown, token: boolean, begun = false, called = 'token'): Failure {
   const own = err instanceof Error ? err.message : String(err)
   const code = err instanceof ApiError ? err.code : undefined
   const step = err instanceof SettingsError ? err.step : undefined
   const say = (message: string, detail?: string): Failure => ({
-    message: token && code !== 401 ? `${message} ${AGAIN}` : message,
+    message: token && code !== 401 ? `${message} ${again(called)}` : message,
     detail,
     signIn: code === 401,
   })

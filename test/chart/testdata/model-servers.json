@@ -1,0 +1,391 @@
+[
+  {
+    "why": "an address alone takes no key and has no price",
+    "name": "local",
+    "entry": "{\"url\": \"http://ollama.models.svc:11434/v1\"}",
+    "want": {
+      "url": "http://ollama.models.svc:11434/v1",
+      "auth": "none",
+      "price": null,
+      "keyFile": "server.local.96801ca95a5c3ebe36f9"
+    }
+  },
+  {
+    "why": "a bearer key and a whole price",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"auth\": \"bearer\", \"price\": {\"input\": 1.25, \"output\": 10, \"cacheRead\": 0.125, \"cacheWrite\": 2}}",
+    "want": {
+      "url": "https://llm.example.com/v1",
+      "auth": "bearer",
+      "price": {
+        "input": 1.25,
+        "output": 10,
+        "cacheRead": 0.125,
+        "cacheWrite": 2
+      },
+      "keyFile": "server.llm.eaefbfb7189f6136a19c"
+    }
+  },
+  {
+    "why": "cached tokens cost what the input does",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"auth\": \"bearer\", \"price\": {\"input\": 3, \"output\": 15}}",
+    "want": {
+      "url": "https://llm.example.com/v1",
+      "auth": "bearer",
+      "price": {
+        "input": 3,
+        "output": 15,
+        "cacheRead": 3,
+        "cacheWrite": 3
+      },
+      "keyFile": "server.llm.eaefbfb7189f6136a19c"
+    }
+  },
+  {
+    "why": "a price of 0 is a price",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"price\": {\"input\": 0, \"output\": 0}}",
+    "want": {
+      "url": "https://llm.example.com/v1",
+      "auth": "none",
+      "price": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "keyFile": "server.llm.eaefbfb7189f6136a19c"
+    }
+  },
+  {
+    "why": "no price, said",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"auth\": \"none\", \"price\": null}",
+    "want": {
+      "url": "https://llm.example.com/v1",
+      "auth": "none",
+      "price": null,
+      "keyFile": "server.llm.eaefbfb7189f6136a19c"
+    }
+  },
+  {
+    "why": "a key in a header of its own",
+    "name": "a-1",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"auth\": \"header:x-api-key\"}",
+    "want": {
+      "url": "https://llm.example.com/v1",
+      "auth": "header:x-api-key",
+      "price": null,
+      "keyFile": "server.a-1.eaefbfb7189f6136a19c"
+    }
+  },
+  {
+    "why": "a slash at the end is another address, so another key",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1/\", \"auth\": \"bearer\"}",
+    "want": {
+      "url": "https://llm.example.com/v1/",
+      "auth": "bearer",
+      "price": null,
+      "keyFile": "server.llm.0aa865c80fa02433e03d"
+    }
+  },
+  {
+    "why": "a host in capitals is another address too",
+    "name": "llm",
+    "entry": "{\"url\": \"https://LLM.example.com/v1\", \"auth\": \"bearer\"}",
+    "want": {
+      "url": "https://LLM.example.com/v1",
+      "auth": "bearer",
+      "price": null,
+      "keyFile": "server.llm.ecafa4cab16a3a1d2999"
+    }
+  },
+  {
+    "why": "another name has another key",
+    "name": "llm-2",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"auth\": \"bearer\"}",
+    "want": {
+      "url": "https://llm.example.com/v1",
+      "auth": "bearer",
+      "price": null,
+      "keyFile": "server.llm-2.eaefbfb7189f6136a19c"
+    }
+  },
+  {
+    "why": "an IPv6 address",
+    "name": "six",
+    "entry": "{\"url\": \"http://[fd12::20]:8080\", \"auth\": \"none\"}",
+    "want": {
+      "url": "http://[fd12::20]:8080",
+      "auth": "none",
+      "price": null,
+      "keyFile": "server.six.6eff359cf0b390a85f0e"
+    }
+  },
+  {
+    "why": "an escape in the path",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/a%20b\", \"auth\": \"none\"}",
+    "want": {
+      "url": "https://llm.example.com/a%20b",
+      "auth": "none",
+      "price": null,
+      "keyFile": "server.llm.7b2641b999fdd337e4e5"
+    }
+  },
+  {
+    "why": "the highest price",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"price\": {\"input\": 1000000, \"output\": 1000000}}",
+    "want": {
+      "url": "https://llm.example.com/v1",
+      "auth": "none",
+      "price": {
+        "input": 1000000,
+        "output": 1000000,
+        "cacheRead": 1000000,
+        "cacheWrite": 1000000
+      },
+      "keyFile": "server.llm.eaefbfb7189f6136a19c"
+    }
+  },
+  {
+    "why": "fields in other letters",
+    "name": "llm",
+    "entry": "{\"URL\": \"https://llm.example.com/v1\", \"Auth\": \"bearer\"}",
+    "want": {
+      "url": "https://llm.example.com/v1",
+      "auth": "bearer",
+      "price": null,
+      "keyFile": "server.llm.eaefbfb7189f6136a19c"
+    }
+  },
+  {
+    "why": "space around the object",
+    "name": "llm",
+    "entry": "\n {\"url\": \"https://llm.example.com/v1\"} \n",
+    "want": {
+      "url": "https://llm.example.com/v1",
+      "auth": "none",
+      "price": null,
+      "keyFile": "server.llm.eaefbfb7189f6136a19c"
+    }
+  },
+  {
+    "why": "the longest name",
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"auth\": \"bearer\"}",
+    "want": {
+      "url": "https://llm.example.com/v1",
+      "auth": "bearer",
+      "price": null,
+      "keyFile": "server.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.eaefbfb7189f6136a19c"
+    }
+  },
+  {
+    "why": "a name in capitals",
+    "name": "LLM",
+    "entry": "{\"url\": \"https://llm.example.com/v1\"}",
+    "want": null
+  },
+  {
+    "why": "a name that ends in a dash",
+    "name": "llm-",
+    "entry": "{\"url\": \"https://llm.example.com/v1\"}",
+    "want": null
+  },
+  {
+    "why": "a name with a dot",
+    "name": "a.b",
+    "entry": "{\"url\": \"https://llm.example.com/v1\"}",
+    "want": null
+  },
+  {
+    "why": "a name that is too long",
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "entry": "{\"url\": \"https://llm.example.com/v1\"}",
+    "want": null
+  },
+  {
+    "why": "no address",
+    "name": "llm",
+    "entry": "{}",
+    "want": null
+  },
+  {
+    "why": "an empty address",
+    "name": "llm",
+    "entry": "{\"url\": \"\"}",
+    "want": null
+  },
+  {
+    "why": "an address that is a number",
+    "name": "llm",
+    "entry": "{\"url\": 1}",
+    "want": null
+  },
+  {
+    "why": "another scheme",
+    "name": "llm",
+    "entry": "{\"url\": \"ftp://llm.example.com\"}",
+    "want": null
+  },
+  {
+    "why": "no scheme",
+    "name": "llm",
+    "entry": "{\"url\": \"llm.example.com/v1\"}",
+    "want": null
+  },
+  {
+    "why": "no host",
+    "name": "llm",
+    "entry": "{\"url\": \"https:///v1\"}",
+    "want": null
+  },
+  {
+    "why": "a query",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1?a=b\"}",
+    "want": null
+  },
+  {
+    "why": "an empty query",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1?\"}",
+    "want": null
+  },
+  {
+    "why": "a fragment",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1#a\"}",
+    "want": null
+  },
+  {
+    "why": "a user",
+    "name": "llm",
+    "entry": "{\"url\": \"https://somebody@llm.example.com\"}",
+    "want": null
+  },
+  {
+    "why": "a broken escape",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/%zz\"}",
+    "want": null
+  },
+  {
+    "why": "a port that is a word",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com:port\"}",
+    "want": null
+  },
+  {
+    "why": "an address that is too long",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+    "want": null
+  },
+  {
+    "why": "an auth it doesn't know",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"auth\": \"basic\"}",
+    "want": null
+  },
+  {
+    "why": "a header without a name",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"auth\": \"header:\"}",
+    "want": null
+  },
+  {
+    "why": "a header with a space",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"auth\": \"header:x api\"}",
+    "want": null
+  },
+  {
+    "why": "a price without its output",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"price\": {\"input\": 1}}",
+    "want": null
+  },
+  {
+    "why": "a price without its input",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"price\": {\"output\": 1}}",
+    "want": null
+  },
+  {
+    "why": "an empty price",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"price\": {}}",
+    "want": null
+  },
+  {
+    "why": "a price under 0",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"price\": {\"input\": -1, \"output\": 1}}",
+    "want": null
+  },
+  {
+    "why": "a price that is too high",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"price\": {\"input\": 1, \"output\": 1000001}}",
+    "want": null
+  },
+  {
+    "why": "a price in words",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"price\": {\"input\": \"1\", \"output\": \"2\"}}",
+    "want": null
+  },
+  {
+    "why": "a kind of token it doesn't know",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"price\": {\"input\": 1, \"output\": 1, \"audio\": 1}}",
+    "want": null
+  },
+  {
+    "why": "a field it doesn't know",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\", \"model\": \"a\"}",
+    "want": null
+  },
+  {
+    "why": "a list",
+    "name": "llm",
+    "entry": "[]",
+    "want": null
+  },
+  {
+    "why": "null",
+    "name": "llm",
+    "entry": "null",
+    "want": null
+  },
+  {
+    "why": "nothing",
+    "name": "llm",
+    "entry": "",
+    "want": null
+  },
+  {
+    "why": "no JSON",
+    "name": "llm",
+    "entry": "url: https://llm.example.com/v1",
+    "want": null
+  },
+  {
+    "why": "something after the object",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\"} {}",
+    "want": null
+  },
+  {
+    "why": "an entry that is too long",
+    "name": "llm",
+    "entry": "{\"url\": \"https://llm.example.com/v1\"}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ",
+    "want": null
+  }
+]

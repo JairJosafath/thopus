@@ -453,3 +453,25 @@ describe('a project’s daily budget: one item for the project, however many app
     expect(raised).toEqual([])
   })
 })
+
+it('leads work that waits for a model server’s price to where the price is given (#994)', () => {
+  const waiting: Task = {
+    metadata: { name: 'cart-1', namespace: 'shop' },
+    spec: { goal: 'Add a cart' },
+    status: {
+      phase: 'Implementing',
+      conditions: [
+        {
+          type: 'Progressing',
+          status: 'True',
+          reason: 'ModelNotPriced',
+          message: "The model server llm has no price that thopus can read, so a budget can't count what a run costs",
+        },
+      ],
+    },
+  } as Task
+  const [d, ...others] = decisions({ ...demoStory(NOW), problems: [], units: [], crews: [], tasks: [waiting] })
+  expect(others).toEqual([])
+  expect(d.title).toBe('Say what the model server llm costs')
+  expect(d.done.at).toEqual({ area: 'settings', tab: 'servers' })
+})

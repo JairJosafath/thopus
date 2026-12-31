@@ -19,6 +19,8 @@
 // They may delete an entry of Settings too, held to the preconditions they send (#983), an app with all that names it as
 // its owner, and the namespace of a project made in the UI with all in it (#994). What has a finalizer stays, with a
 // deletionTimestamp, until release(); a dry run deletes nothing.
+// They may read and merge-patch a ConfigMap addConfigMap() made (#994), with its lock on resourceVersion; and
+// the pods are those of `pods`.
 // They may make a namespace and a Project in it too (#945), held to settings_project_policy.yaml. The
 // operator's part, letting them into the new namespace, is done at once, or by letIn() after holdNamespaces().
 
@@ -509,6 +511,7 @@ export function fakeApi(namespace) {
     res.end(JSON.stringify(obj))
   }
   const secrets = new Map() // namespace/name -> Secret
+  const closed = new Set() // Secrets whose next patch is refused
   const secret = async (req, res, ns, name) => {
     const answer = (code, value) => {
       res.writeHead(code, { 'content-type': 'application/json' })
@@ -542,6 +545,7 @@ export function fakeApi(namespace) {
     const lock = body?.metadata?.resourceVersion
     if (lock !== undefined && lock !== old.metadata.resourceVersion)
       return status(res, 409, 'Conflict', 'the Secret has changed')
+    if (closed.delete(name)) return status(res, 403, 'Forbidden', 'cannot patch resource "secrets"')
     const next = mergePatch(old, body)
     next.metadata.resourceVersion = String(++rv)
     // Which keys it holds shows in its managedFields alone (credentials.mjs).
@@ -552,8 +556,35 @@ export function fakeApi(namespace) {
     secrets.set(`${ns}/${name}`, next)
     return answer(200, next)
   }
+  const configMaps = new Map() // namespace/name -> ConfigMap
+  const pods = []
+  const configMap = async (req, res, at) => {
+    const body = req.method === 'PATCH' ? await readJson(req) : undefined
+    const as = req.headers['impersonate-user']
+    const entry = { method: req.method, path: new URL(req.url, 'http://x').pathname, body, as }
+    if (body) writes.push(entry)
+    const word = settlers.has(as) ? body && refusedNow(entry) : 'cannot read or patch resource "configmaps"'
+    if (word) return status(res, 403, 'Forbidden', word)
+    const old = configMaps.get(at)
+    if (!old) return status(res, 404, 'NotFound', 'no such ConfigMap')
+    if (body) {
+      const lock = body.metadata?.resourceVersion
+      if (lock !== undefined && lock !== old.metadata.resourceVersion)
+        return status(res, 409, 'Conflict', 'the ConfigMap has changed')
+      const next = mergePatch(old, body)
+      next.metadata.resourceVersion = String(++rv)
+      configMaps.set(at, next)
+    }
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify(configMaps.get(at)))
+  }
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x')
+    const listed = url.pathname.match(/^\/api\/v1\/namespaces\/([^/]+)\/configmaps\/([^/]+)$/)
+    if (listed && ['GET', 'PATCH'].includes(req.method)) {
+      void configMap(req, res, `${listed[1]}/${listed[2]}`)
+      return
+    }
     const kept = url.pathname.match(/^\/api\/v1\/namespaces\/([^/]+)\/secrets(?:\/([^/]+))?$/)
     if (kept) {
       void secret(req, res, kept[1], kept[2])
@@ -613,7 +644,8 @@ export function fakeApi(namespace) {
       (/^\/api\/v1\/namespaces\/[^/]+\/pods$/.test(url.pathname) || url.pathname === '/api/v1/nodes')
     ) {
       res.writeHead(200, { 'content-type': 'application/json' })
-      return res.end(JSON.stringify({ metadata: { resourceVersion: String(rv) }, items: [] }))
+      const items = url.pathname.endsWith('/pods') ? pods : []
+      return res.end(JSON.stringify({ metadata: { resourceVersion: String(rv) }, items }))
     }
     const m = url.pathname.match(/^\/apis\/factory\.thopus\.io\/v1beta1(?:\/namespaces\/([^/]+))?\/([a-z]+)$/)
     if (req.method !== 'GET' || !m || !store.has(m[2])) {
@@ -657,6 +689,18 @@ export function fakeApi(namespace) {
       const metadata = { name, namespace: ns, uid: randomUUID(), resourceVersion: String(++rv) }
       secrets.set(`${ns}/${name}`, { apiVersion: 'v1', kind: 'Secret', type: 'Opaque', metadata })
     },
+    /** Refuses the next patch of the Secret of that name with 403. */
+    refuseWriteOfSecret(name) {
+      closed.add(name)
+    },
+    /** The ConfigMaps it holds, by namespace/name. */
+    configMaps,
+    addConfigMap(ns, name, data) {
+      const metadata = { name, namespace: ns, resourceVersion: String(++rv) }
+      configMaps.set(`${ns}/${name}`, { apiVersion: 'v1', kind: 'ConfigMap', metadata, ...(data ? { data } : {}) })
+    },
+    /** What a list of pods answers, in any namespace. */
+    pods,
     /** The stored object of a kind, as the API has it now. */
     get(plural, name, ns = namespace) {
       return store.get(plural).get(`${ns}/${name}`)

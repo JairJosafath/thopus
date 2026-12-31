@@ -1020,6 +1020,14 @@ same name.
   `patch` on this one name. The chart makes it, without `data`, so an upgrade leaves the
   entries. An agent's sandbox has no ServiceAccount token, and no project's
   ServiceAccount has the right.
+- **The page** is *Settings*, *Model servers* (`ui/model-servers.mjs`), and each read and write is made as the person.
+  A write changes one entry, and is refused when that entry isn't the one the page showed. The entry is
+  written before its key; the key's write takes away every other key of that name, so a changed address leaves
+  none behind, and the page says when that second write fails. A server that has a key needs it typed again for a new
+  address. An entry that can't be read is named, and its text never sent. A server may be removed while agents
+  use it, after the page named them: one may have to stop at once. The install's upstreams, `privateServers` and the
+  Secret the proxy reads are worked out from the proxy pod's arguments, which the UI can read for *Health*; where it can't, the
+  page says less. The rules above stay with the proxy: the page only says early what it can.
 - **No price is not a price of 0.** A price by model (`manager.modelPrices`) wins over the
   server's. While a budget limits a Task's runs (its Crew's, its app's or project's
   day, its Benchmark's or its Scorer's), a run on a server of the list with neither
@@ -3711,7 +3719,7 @@ With OIDC or the built-in account, the Secrets `ui.credentials` names in the rel
 (by default `claude-credentials`) take a model key from *Settings*, section
 *Model keys*: `POST /ui/credentials/<name>` with one key and its
 value, sent as a JSON merge patch of that key alone, impersonating the person,
-so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
+so the Secret's other keys stay. *Model servers* sets and takes away its own keys, `server.<name>.…`, in the same way. The chart's ClusterRole `<ui>-credentials`
 grants `patch` on those names only, and `get` and `patch` on the list of model servers (*Model servers*), bound in the release namespace to
 `ui.auth.oidc.credentialGroups` or to `thopus:owner`; never `get` on a Secret. With OIDC the UI's ServiceAccount makes a
 missing Secret empty (RBAC can't narrow `create` by name, so the Secret exists

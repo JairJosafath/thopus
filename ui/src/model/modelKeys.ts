@@ -35,6 +35,9 @@ export interface KeyRow extends CredentialKey {
   set: boolean
 }
 
+/** The key of a server under Model servers, which shows it there (ui/model-servers.mjs). */
+const OF_A_SERVER = /^server[.][a-z0-9-]+[.][0-9a-f]{20}$/
+
 /** The rows of one Secret: the keys the page names always, set or not, then the others it holds by name. */
 export function keyRows(secret: CredentialSecret): KeyRow[] {
   const held = new Map(secret.keys.map((k) => [k.key, k]))
@@ -43,7 +46,7 @@ export function keyRows(secret: CredentialSecret): KeyRow[] {
     return k ? { ...k, set: true } : { key, set: false }
   })
   const others = secret.keys
-    .filter((k) => !(KNOWN_KEYS as readonly string[]).includes(k.key))
+    .filter((k) => !(KNOWN_KEYS as readonly string[]).includes(k.key) && !OF_A_SERVER.test(k.key))
     .map((k) => ({ ...k, set: true }))
   return [...known, ...others]
 }
