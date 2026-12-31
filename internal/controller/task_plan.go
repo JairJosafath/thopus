@@ -117,7 +117,16 @@ func (r *TaskReconciler) planFacts(ctx context.Context, task *factoryv1beta1.Tas
 	if checked := task.Annotations[factoryv1beta1.AnnotationPlanChecked]; checked != "" && checked == status.Commit {
 		facts.PlanChecked = true
 		facts.PlanRefusals = task.Annotations[factoryv1beta1.AnnotationPlanRefusals]
+		facts.PlanAsks = task.Annotations[factoryv1beta1.AnnotationPlanAsks] == checked
 	}
+	if asked := status.ChangesAsked; asked != nil {
+		facts.TriesFrom = int(asked.Round)
+		if asked.Commit == status.Commit {
+			// Whatever the Problem said of it before.
+			facts.PlanChecked, facts.PlanRefusals = true, model.PlanUnchanged(asked.By)
+		}
+	}
+	outsideFacts(task, status, &facts)
 	if status.PhaseChangedAt != nil {
 		facts.InPhase = r.now().Sub(status.PhaseChangedAt.Time)
 	}
@@ -132,6 +141,56 @@ func (r *TaskReconciler) planFacts(ctx context.Context, task *factoryv1beta1.Tas
 		facts.NoFreeSlot = noSlot
 	}
 	return facts, nil
+}
+
+// planHarnesses are the harnesses a Plan Task's plan was written with. A
+// person's approval the Task needs already stands for an outside run: runs keeps
+// the newest alone, and no later one frees a plan.
+func planHarnesses(status *factoryv1beta1.TaskStatus) []string {
+	out := make([]string, 0, len(status.Runs)+1)
+	for _, run := range status.Runs {
+		out = append(out, run.Harness)
+	}
+	if a := status.Approval; a != nil && a.Require == factoryv1beta1.ApprovalPerson {
+		out = append(out, model.HarnessExternal)
+	}
+	return out
+}
+
+// plannedOutside reports whether an agent outside the cluster had a part in a
+// Plan Task's plan (#962), from the Task's record and never from its Agent, whose
+// edit would free the plan.
+func plannedOutside(task *factoryv1beta1.Task) bool {
+	return model.PlannedOutside(planHarnesses(&task.Status))
+}
+
+// outsideFacts adds what holds an outside agent's plan for a person: that it was
+// planned outside, which status.approval keeps with the commit that waits, and
+// the person's word on the Task while it waits. The word is recorded with the
+// facts, so in the same write as the step it decides, and applying the plan reads
+// it there. Nothing on the Git host counts: the agent has an account there.
+func outsideFacts(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, facts *model.TaskFacts) {
+	if !model.PlannedOutside(planHarnesses(status)) {
+		return
+	}
+	facts.PlanOutside = true
+	if a := status.Approval; a == nil || a.Commit != status.Commit {
+		status.Approval = &factoryv1beta1.TaskApproval{Require: factoryv1beta1.ApprovalPerson, Commit: status.Commit,
+			Reason: "an agent outside the cluster wrote the plan"}
+	}
+	if status.Phase != factoryv1beta1.TaskAwaitingApproval {
+		return
+	}
+	people, ignored := model.ChatSpecVerdict(model.ChatWordOf(task.Annotations, model.ChatAnnotationApproveSpec),
+		model.ChatWordOf(task.Annotations, model.ChatAnnotationSpecChanges), status.Commit)
+	facts.WaitingPull.People, facts.WaitingPull.Ignored = people, ignored
+	status.Approval.ApprovedBy, status.Approval.ApprovedInChat = people.ApprovedBy, people.ApprovedInChat
+}
+
+// planWaitMessage is the status of a Plan Task that waits for a person.
+func planWaitMessage(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) string {
+	round, _ := strconv.Atoi(task.Labels[factoryv1beta1.LabelProblemRound])
+	return model.PlanWaitMessage(task.Spec.ProblemRef.Name, round, status.Commit)
 }
 
 // failPlan ends the run and fails the Plan Task; its Problem reads why from it.

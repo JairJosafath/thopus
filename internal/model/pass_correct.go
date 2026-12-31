@@ -595,17 +595,28 @@ func (s PassState) NotLookedUp() []ContextFile {
 		if !q.World || i < 0 || strings.TrimSpace(ontology.Key(s.Plan.Context[i].Text, "looked")) != "" {
 			continue
 		}
-		mark := ontology.Proposal{Verb: ontology.Set, On: q.ID, Key: "looked", Why: "the round is over", Value: &yaml.Node{}}
-		mark.Value.SetString(notLookedUp)
-		if waitsForCountry(s.Plan.Context[i].Text) {
-			mark.Value.SetString(waitsLookedUp)
-		}
-		after, refusals := ContextAfter(s.Plan.Context, nil, []ontology.Proposal{mark})
-		if j := slices.IndexFunc(after, func(f ContextFile) bool { return f.Name == q.ID }); len(refusals) == 0 && j >= 0 {
-			out = append(out, ContextFile{Name: q.ID, Path: path.Join(PlanContextDir, q.ID+".md"), Text: after[j].Text})
+		if marked, ok := markNotLookedUp(s.Plan.Context, i); ok {
+			out = append(out, marked)
 		}
 	}
 	return out
+}
+
+// markNotLookedUp is the question files[i] of a round's context saying that nobody
+// looked it up, and false when it can't.
+func markNotLookedUp(files []ContextFile, i int) (ContextFile, bool) {
+	name := files[i].Name
+	mark := ontology.Proposal{Verb: ontology.Set, On: name, Key: "looked", Why: "the round is over", Value: &yaml.Node{}}
+	mark.Value.SetString(notLookedUp)
+	if waitsForCountry(files[i].Text) {
+		mark.Value.SetString(waitsLookedUp)
+	}
+	after, refusals := ContextAfter(files, nil, []ontology.Proposal{mark})
+	j := slices.IndexFunc(after, func(f ContextFile) bool { return f.Name == name })
+	if len(refusals) > 0 || j < 0 {
+		return ContextFile{}, false
+	}
+	return ContextFile{Name: name, Path: path.Join(PlanContextDir, name+".md"), Text: after[j].Text}, true
 }
 
 // Leftovers are the context files the operator adds to a round's plan when its

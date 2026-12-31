@@ -1790,6 +1790,13 @@ type ProblemProposal struct {
 	// leftOut counts the entries that didn't fit; unset when all did.
 	// +optional
 	LeftOut *ProblemProposalLeftOut `json:"leftOut,omitempty"`
+
+	// mergedAs is the commit of the repository's main that holds the approved
+	// plan, while the round is being applied: the operator goes on from there,
+	// whatever the plan's branch holds by then. Unset while the plan waits.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	MergedAs string `json:"mergedAs,omitempty"`
 }
 
 // ProblemProposalRemoval is a part a proposal takes away.
@@ -2288,7 +2295,7 @@ type ProblemStatus struct {
 	// planned outside the cluster waits (docs/plans/plan-with-your-own-ai.md).
 	// The operator works it out from the plan it checked, never from what the
 	// planner says of it, and takes it away when the plan is applied, replaced or
-	// dropped. Planned (#962): nothing sets it yet.
+	// dropped.
 	// +optional
 	Proposal *ProblemProposal `json:"proposal,omitempty"`
 

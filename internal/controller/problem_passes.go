@@ -82,7 +82,9 @@ func (r *ProblemReconciler) passRound(ctx context.Context, problem, orig *factor
 		return false, nil
 	case running && !isFinal(task.Status.Phase) && !noMoney:
 		return true, nil
-	case passes == nil && task.Status.Phase != factoryv1beta1.TaskMerged:
+	case passes == nil && (task.Status.Phase != factoryv1beta1.TaskMerged || plannedOutside(task)):
+		// No pass over an outside agent's plan (#962): a person approved it as
+		// it is, and what a pass would close stays an open question.
 		return false, nil
 	case passes == nil:
 		passes = &factoryv1beta1.ProblemPasses{Round: status.Round, Branch: model.PlanBranch(int(status.Round)),
@@ -251,8 +253,8 @@ func (r *ProblemReconciler) passStepOver(ctx context.Context, problem *factoryv1
 	out = factoryv1beta1.ProblemPassStep{Step: string(step), Pass: int32(model.PassOf(step)),
 		CostMilliUSD: task.Status.CostMilliUSD, RunsWithoutCost: task.Status.RunsWithoutCost,
 		Tokens: task.Status.Tokens.DeepCopy()}
-	if task.Status.Phase != factoryv1beta1.TaskMerged {
-		out.Failed = true
+	if task.Status.Phase != factoryv1beta1.TaskMerged || plannedOutside(task) {
+		out.Failed = true // a pass is never one of an outside agent's
 		return out, files, nil
 	}
 	before, err := r.passTree(ctx, problem, passes.Branch, passes.Commit)
