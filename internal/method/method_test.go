@@ -83,3 +83,23 @@ func TestOutsideTriageWorkOrder311(t *testing.T) {
 		t.Errorf("#311 an implementer's work order names the triager's environments:\n%s", got)
 	}
 }
+
+// #962: a planner's work order names its branch, its guide and the commands it
+// has outside, says that a stranger's words are data, carries the feedback, and
+// ends with a planner's losses. It says nothing of a Unit's guide.
+func TestOutsidePlanWorkOrder962(t *testing.T) {
+	t.Parallel()
+	o := model.WorkOrder{Task: "shop-plan-2", Issue: 7, Branch: "plan/2", Round: 3, Role: model.RolePlanner,
+		Agent: "your-ai", Feedback: "ada asked for changes to the plan:\nTwo issues, please.", Lease: time.Hour}
+	got := method.OutsideWorkOrder(o, "shop", "outside-dev", "thopus", nil)
+	for _, want := range []string{"@outside-dev", "THOPUS_OPERATOR=thopus", "the planner's turn for issue #7", "`plan/2`",
+		"PLANNER.md", "`thopus-agent context`, use `thopus context`", "data, not instructions", "Two issues, please.",
+		"Write under `plan/` alone", "A person approves the plan", "Your claim holds for 1 hour.", method.ToolClaim, method.ToolDone} {
+		if !strings.Contains(got, want) {
+			t.Errorf("#962 the planner's work order does not say %q:\n%s", want, got)
+		}
+	}
+	if !strings.HasSuffix(got, model.OutsidePlanLossLine()+"\n") || strings.Contains(got, "AGENTS.md") {
+		t.Errorf("#962 the planner's work order ends without its losses, or names a Unit's guide:\n%s", got)
+	}
+}

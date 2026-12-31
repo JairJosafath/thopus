@@ -1228,8 +1228,8 @@ type UnitOutsideAccount struct {
 	State OutsideAccessState `json:"state"`
 
 	// reason is why it was refused, or waits: AccountIsOperators,
-	// AccountInUse, AccountAlreadyWrites, AccountAdministers or
-	// AccountNotInvited.
+	// AccountInUse, AccountAlreadyWrites, AccountAdministers,
+	// AccountNotInvited, or CINotOff on a Problem, whose repository runs no CI.
 	// +kubebuilder:validation:MaxLength=64
 	// +optional
 	Reason string `json:"reason,omitempty"`

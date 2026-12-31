@@ -76,6 +76,13 @@ func TestGitHostContractIntegration(t *testing.T) {
 			uploadAsset(t, base, creds.Token, repo, id, asset, content)
 		},
 		Accounts: giteaAccounts(base, creds.Token),
+		RunsCI: func(t *testing.T, repo ports.Repository) bool {
+			var now struct {
+				HasActions bool `json:"has_actions"`
+			}
+			giteaJSON(t, base, creds.Token, http.MethodGet, "/api/v1/repos/"+repo.Owner+"/"+repo.Name, nil, &now)
+			return now.HasActions
+		},
 		Cannot: map[string]string{
 			"reads a level it does not know as administration": "Gitea answers only its own words; " +
 				"TestAccountAccessReadsAnUnknownWordAsAdministration306 sends another",

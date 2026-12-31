@@ -246,7 +246,11 @@ func (r *ProblemReconciler) tend(ctx context.Context, problem *factoryv1beta1.Pr
 	model.Attention, time.Time, error) {
 	status := &problem.Status
 	var att model.Attention
-	if mode := model.AutopilotMode(problem.Spec.Autopilot); mode != model.AutopilotOff {
+	mode, err := r.tendMode(ctx, problem)
+	if err != nil {
+		return att, time.Time{}, err
+	}
+	if mode != model.AutopilotOff {
 		facts, err := r.attentionFacts(ctx, problem)
 		if err != nil {
 			return att, time.Time{}, err
@@ -353,9 +357,9 @@ func setNeedsYouWaiting(problem *factoryv1beta1.Problem, listed []model.NeedsYou
 // tendFacts is what a tending round's start depends on. A Problem whose last
 // round didn't apply waits for a prompt first: its planner asked a question,
 // or its round failed, and a tending round would hide that.
-func tendFacts(problem *factoryv1beta1.Problem, due int) model.TendFacts {
+func tendFacts(problem *factoryv1beta1.Problem, mode string, due int) model.TendFacts {
 	status := &problem.Status
-	facts := model.TendFacts{Mode: problem.Spec.Autopilot, Round: int(status.Round), RoundOver: roundOver(status),
+	facts := model.TendFacts{Mode: mode, Round: int(status.Round), RoundOver: roundOver(status),
 		PromptWaiting: len(problemPrompts(problem)) > int(status.RoundPrompts) ||
 			model.NewRequests(modelRequests(status.Requests), heldRequests(status)) > 0,
 		Due: due, Paused: problem.Spec.Paused,
@@ -375,7 +379,11 @@ func (r *ProblemReconciler) tendRound(ctx context.Context, problem, orig *factor
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if model.StartsTend(tendFacts(problem, len(att.Due)), now) {
+	mode, err := r.tendMode(ctx, problem)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if model.StartsTend(tendFacts(problem, mode, len(att.Due)), now) {
 		logf.FromContext(ctx).Info("Failed issues are due", "count", len(att.Due))
 		return ctrl.Result{}, r.startRound(ctx, problem, orig, true)
 	}

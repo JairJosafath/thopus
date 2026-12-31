@@ -188,6 +188,11 @@ func (r *ProblemReconciler) prepareWorkspace(ctx context.Context, problem *facto
 			ports.BranchRule{OperatorPushes: true}); err != nil {
 			return "", fmt.Errorf("protecting %s: %w", ports.DefaultBranch, err)
 		}
+		// It holds plans, which nothing runs. A planner inside goes on without it;
+		// nobody outside gets access before it is done (givePlannerAccess).
+		if err := provider.DisableCI(gitCtx, repo); err != nil {
+			logf.FromContext(ctx).Info("Could not turn the planning repository's CI off", "url", repo.WebURL, "error", err.Error())
+		}
 	}
 	if err := r.holdForBot(ctx, problem); err != nil {
 		return "", err
@@ -216,13 +221,22 @@ const problemBotFinalizer = "factory.thopus.io/problem-bot"
 // holdForBot puts problemBotFinalizer on the Problem before it has a bot, so its
 // deletion waits for deleteBot.
 func (r *ProblemReconciler) holdForBot(ctx context.Context, problem *factoryv1beta1.Problem) error {
-	if controllerutil.ContainsFinalizer(problem, problemBotFinalizer) {
+	return r.setFinalizer(ctx, problem, problemBotFinalizer, true)
+}
+
+// setFinalizer puts finalizer on the Problem, or takes it off.
+func (r *ProblemReconciler) setFinalizer(ctx context.Context, problem *factoryv1beta1.Problem, finalizer string, on bool) error {
+	if controllerutil.ContainsFinalizer(problem, finalizer) == on {
 		return nil
 	}
 	// Patching only the metadata of a copy keeps problem's status for its own
 	// patch. The patch is locked: the status patch takes its version (#199).
 	held := problem.DeepCopy()
-	controllerutil.AddFinalizer(held, problemBotFinalizer)
+	if on {
+		controllerutil.AddFinalizer(held, finalizer)
+	} else {
+		controllerutil.RemoveFinalizer(held, finalizer)
+	}
 	if err := r.Patch(ctx, held, client.MergeFromWithOptions(problem, client.MergeFromWithOptimisticLock{})); err != nil {
 		if apierrors.IsConflict(err) {
 			return fmt.Errorf("%w: %w", errStaleProblem, err)

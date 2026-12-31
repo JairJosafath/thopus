@@ -199,7 +199,14 @@ func TestGitHostContractIntegration(t *testing.T) {
 		},
 		Release:  e.release,
 		Accounts: accounts,
-		Cannot:   cannot,
+		RunsCI: func(t *testing.T, repo ports.Repository) bool {
+			var now struct {
+				Enabled bool `json:"enabled"`
+			}
+			e.call(t, http.MethodGet, e.ops.repoPath(repo)+"/actions/permissions", nil, &now, http.StatusOK)
+			return now.Enabled
+		},
+		Cannot: cannot,
 	})
 }
 

@@ -2345,7 +2345,7 @@ deleting it deletes them.
   saying how to fetch it (`go get`, `npm install --save-exact`, `uv add`
   pinned to the Git host's index). A settled release that published nothing
   keeps the issue waiting, and the Problem says why.
-- **An outside planner's plan waits for a person,** *planned* (#962): see
+- **An outside planner's plan waits for a person** (#962): see
   [Agents outside the cluster](#agents-outside-the-cluster). With no model key, the
   parts, issues and context are made on that approval, and building waits for a
   reviewer that has a model.
@@ -4295,23 +4295,30 @@ reads, and opening a merge request would take the scope of the whole API,
   way. The Task's condition `AgentNamed` says when the drop was seen. A Task made by hand
   that no Crew ever named the Agent for waits, `ExternalNotAllowed`. The account's
   review stays no person's for any work it had a part in.
-- **A planner too, *planned* (#962,
-  [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md)).** What
-  the points around this one say holds until its steps land. For each round the Problem opens an
-  issue in its planning repository, and the round's Plan Task is offered there. The operator
+- **A planner too** (#962,
+  [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md); its forms in the app are *planned*).
+  For each round the Problem opens an
+  issue in its planning repository, *Plan round 2*, records it in `status.planIssue`, and the
+  round's Plan Task is offered there, on branch `plan/2`. The issue is closed when the round ends. The operator
   reads `plan/` alone, at the commit that `done` names, and checks it as an
   inside plan. No pass follows: what one would look up stays an open
   question, and an outside plan can call no fact `checked` and have no
   template drafted. A plan that passes waits, `AwaitingApproval`, for **a
   person's approval of that commit**, in every round and whatever the autopilot.
-  This part is built, and the offer isn't yet: the Task's record of its runs holds
-  the plan, never what its Agent says now. The person answers with the same two
+  The Task's record holds the plan from the moment it is offered, never what its Agent says now. The person answers with the same two
   words as for a spec. `Problem.status.proposal` says what the plan would make, and applying
   demands the approval once more, before anything is written; a branch that
   moved on ends the round with nothing made. Asked changes are the next offer's
   feedback, and the count of tries starts again. A plan that only asks
   something builds nothing, so it needs no approval: its question is shown. A
-  tending round is never offered outside.
+  tending round is never offered outside, so failed issues of such a Problem wait for the
+  person, whatever the autopilot.
+- **Another planner starts the round again** (#962), when one of the two is outside: also while a plan waits, unless
+  a person approved it. The operator says on the issue that the run ended, closes it, takes the access away and
+  makes the round's Task anew. No Task starts from a branch pushed for one that is gone, nor while an
+  account that isn't its planner's can still push: the branch is deleted first. What a person asked of
+  the plan goes to the next planner. A planner that is stopped or deleted ends its run and its access, and the Problem asks for
+  another one; a plan it had handed in goes on waiting for the person.
 - **Connected by its person (#962).** An Agent names a Secret with a code
   that works once, for an hour. On the chart's Gitea the operator makes a
   restricted account with it, deletes the Secret right after, and never touches an account it didn't make.
@@ -4320,11 +4327,9 @@ reads, and opening a merge request would take the scope of the whole API,
   account is locked and stays, as the author of what it wrote, and deleting the Agent does the same.
   The Agent's condition `Connected` says how it stands. *Planned*: the form for it in
   *Account settings*, and `thopus connect`, which uses the code.
-- **Implementer, spec writer and triager only.** An external Agent lists
-  the roles it may fill, and the CRD's enum holds one other, `planner`, which
-  the operator refuses until #962 is built: the reviewer
-  and the verifier decide the merge, a plan has no reviewer (a person, once #962 is
-  built), and a judge's
+- **Implementer, spec writer, triager and planner only.** An external Agent lists
+  the roles it may fill: the reviewer
+  and the verifier decide the merge, and a judge's
   and a Benchmark's numbers are the measure. The operator runs a role
   outside only for an Agent that lists it; an external Agent named in any
   other spot stops the Crew or the Task, `ExternalNotAllowed`.
@@ -4332,7 +4337,11 @@ reads, and opening a merge request would take the scope of the whole API,
   While a Crew names the Agent, the operator gives that account write
   access to the Unit's repository and lists it in the Unit's
   status; it takes the access away once no Crew of the Unit leads to
-  the account, and before a deleted Unit goes. When the Git host
+  the account, and before a deleted Unit goes. A planner's account has write access to the
+  Problem's planning repository alone, listed in the Problem's status, and only while the round's
+  Plan Task is its to do: not between rounds. A planning repository runs no CI: the operator turns it off
+  when it makes one, and again before it gives an account access; while the host refuses, no access is
+  given and the status says so, `CINotOff`. When the Git host
   cannot be asked, or fails for ten minutes, the Unit goes all the
   same and an Event names the account left there (`OutsideAccessLeft`).
   The Unit's `status.outsideAccounts` lists each account as `Given`,

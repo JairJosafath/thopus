@@ -2251,6 +2251,38 @@ type ProblemContextChangeStatus struct {
 	Time metav1.Time `json:"time"`
 }
 
+// ProblemPlanIssue is the issue a round's plan is offered on (#962).
+type ProblemPlanIssue struct {
+	// round is the round the issue is for.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	Round int32 `json:"round"`
+
+	// number is the issue's number in the Problem's repository.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	Number int32 `json:"number"`
+
+	// url is the issue's web address.
+	// +kubebuilder:validation:MaxLength=2048
+	// +optional
+	URL string `json:"url,omitempty"`
+}
+
+// ProblemPlanChanges is what a person asked to change of a plan whose planner
+// was replaced since.
+type ProblemPlanChanges struct {
+	// round is the round the plan was of.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	Round int32 `json:"round"`
+
+	// feedback is the request, as the planner reads it.
+	// +kubebuilder:validation:MaxLength=65536
+	// +required
+	Feedback string `json:"feedback"`
+}
+
 // ProblemStatus is what the Problem planned and made so far.
 type ProblemStatus struct {
 	// phase is Pending, Planning, Applying, Planned, NeedsInput or Failed, or
@@ -2302,13 +2334,24 @@ type ProblemStatus struct {
 	// outsideAccounts are the Git accounts of the external Agents that plan the
 	// Problem, each with the write access the operator gave it on the Problem's
 	// repository, waits for, or refused, as a Unit's are. An account is listed
-	// before its access is given and dropped after it is taken away. Planned
-	// (#962): nothing sets it yet.
+	// before its access is given and dropped after it is taken away. It has the
+	// access while a round is planned outside, and not between rounds.
 	// +listType=map
 	// +listMapKey=agent
 	// +kubebuilder:validation:MaxItems=16
 	// +optional
 	OutsideAccounts []UnitOutsideAccount `json:"outsideAccounts,omitempty"`
+
+	// planIssue is the issue in the Problem's repository on which the round's
+	// plan is offered to an agent outside the cluster, while it is open. It is
+	// recorded before the round's Task names it, and dropped once it is closed.
+	// +optional
+	PlanIssue *ProblemPlanIssue `json:"planIssue,omitempty"`
+
+	// planChanges are the changes a person asked of a round's plan before its
+	// planner was replaced: the other planner starts with them.
+	// +optional
+	PlanChanges *ProblemPlanChanges `json:"planChanges,omitempty"`
 
 	// draft is the last template a round had drafted because nothing
 	// installed fit.

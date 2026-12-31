@@ -99,6 +99,9 @@ const (
 	ReasonAccountAdministers   = "AccountAdministers"
 	// ReasonAccountNotFound refuses an account the host does not have.
 	ReasonAccountNotFound = "AccountNotFound"
+	// ReasonCINotOff is a planner's account that gets no access yet: the Git host
+	// didn't turn the planning repository's CI off (#962).
+	ReasonCINotOff = "CINotOff"
 	// ReasonOutsideAgents is the Crew's OutsideAgents condition while one of
 	// its spots is filled outside.
 	ReasonOutsideAgents = "OutsideAgents"

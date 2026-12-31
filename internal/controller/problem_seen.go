@@ -592,8 +592,8 @@ func (r *ProblemReconciler) seenFailing(ctx context.Context, problem *factoryv1b
 // asksForMain reports whether a Task of the Unit that waits for main asks the
 // person already, which it does unless autopilot is Off.
 func (r *ProblemReconciler) asksForMain(ctx context.Context, problem *factoryv1beta1.Problem, unit string) (bool, error) {
-	if model.AutopilotMode(problem.Spec.Autopilot) == model.AutopilotOff {
-		return false, nil
+	if mode, err := r.tendMode(ctx, problem); err != nil || mode == model.AutopilotOff {
+		return false, err
 	}
 	var tasks factoryv1beta1.TaskList
 	if err := r.List(ctx, &tasks, client.InNamespace(problem.Namespace)); err != nil {

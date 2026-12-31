@@ -124,6 +124,11 @@ func (r *ProblemReconciler) leaveRepository(ctx, gitCtx context.Context, provide
 	ports.AgentAccess
 }, problem *factoryv1beta1.Problem, repo ports.Repository) error {
 	old := provider.Repository(problemRepository(problem))
+	if problem.Status.RepositoryURL != "" && problem.Status.RepositoryURL != repo.WebURL {
+		if err := r.leaveOutside(ctx, gitCtx, provider, problem, old); err != nil {
+			return err
+		}
+	}
 	if problem.Status.RepositoryURL == "" || old.WebURL != problem.Status.RepositoryURL || old.WebURL == repo.WebURL {
 		return nil
 	}

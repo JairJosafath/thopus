@@ -1787,6 +1787,10 @@ func triagedStep(f TaskFacts) TaskStep {
 // neither an error nor an outage.
 func planPushedStep(f TaskFacts) TaskStep {
 	if f.Run.Result.Commit == "" {
+		if why := f.Run.Result.Blocked; why != "" {
+			// An outside planner's blocked or nothing (#962): its words say why.
+			return roundFailed(f, "The planner stopped without a plan: "+why)
+		}
 		return roundFailed(f, "The planner's run pushed no plan")
 	}
 	return TaskStep{Action: ActionAwaitPlanCheck, Message: "The planner pushed " + short(f.Run.Result.Commit) +

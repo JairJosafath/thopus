@@ -138,8 +138,8 @@ func connectableChanged(old, cur *factoryv1beta1.Agent) bool {
 // names the Agent in that spot and the Unit lists its account's access
 // as given; until then it waits, saying why. Either way nothing runs while
 // it stops, and the Agent's change, the Crew's and the Unit's wake the
-// Task. unit is nil for a Plan or a Score Task, whose Agent never stands
-// outside. A Crew's work whose Agent no Crew names any more goes on, waits or
+// Task. unit is nil for a Score Task, whose Agent never stands outside; a Plan
+// Task's is planOutside's. A Crew's work whose Agent no Crew names any more goes on, waits or
 // ends as agentLeft says (#985), and looks again after stop.
 func (r *TaskReconciler) stopsOutside(ctx context.Context, task *factoryv1beta1.Task,
 	status *factoryv1beta1.TaskStatus, unit *factoryv1beta1.Unit) (stop *ctrl.Result, runs *factoryv1beta1.Agent,
@@ -192,7 +192,7 @@ func (r *TaskReconciler) stopsOutside(ctx context.Context, task *factoryv1beta1.
 		return &ctrl.Result{}, nil, nil
 	}
 	r.agentNamed(task, status, spot)
-	if reason, message := outsideAccessWait(unit, &agent); reason != "" {
+	if reason, message := outsideAccessWait("Unit", unit.Name, unit.Status.OutsideAccounts, &agent); reason != "" {
 		r.progress(task, status, metav1.ConditionFalse, reason, message)
 		return &ctrl.Result{}, nil, nil
 	}
@@ -215,11 +215,12 @@ func (r *TaskReconciler) outsideOrStop(ctx context.Context, task *factoryv1beta1
 }
 
 // outsideAccessWait says why agent's run waits for its account's access to
-// container's repository: not recorded yet, refused (decision 7), or not
-// accepted. Empty once given.
-func outsideAccessWait(unit *factoryv1beta1.Unit, agent *factoryv1beta1.Agent) (reason, message string) {
+// the repository of the Unit or the Problem that lists accounts: not recorded
+// yet, refused (decision 7), or not accepted. Empty once given.
+func outsideAccessWait(kind, name string, accounts []factoryv1beta1.UnitOutsideAccount,
+	agent *factoryv1beta1.Agent) (reason, message string) {
 	account := agent.Spec.External.Account
-	for _, a := range unit.Status.OutsideAccounts {
+	for _, a := range accounts {
 		if a.Agent != agent.Name || !strings.EqualFold(a.Account, account) {
 			continue
 		}
@@ -228,12 +229,12 @@ func outsideAccessWait(unit *factoryv1beta1.Unit, agent *factoryv1beta1.Agent) (
 			return "", ""
 		case factoryv1beta1.OutsideAccessNotInvited:
 			return model.ReasonAccountNotInvited, fmt.Sprintf("Account %s was invited to the repository of %s; "+
-				"waiting for it to accept the invitation", account, unit.Name)
+				"waiting for it to accept the invitation", account, name)
 		}
 		return a.Reason, a.Message
 	}
-	return model.ReasonWaitingForAccess, fmt.Sprintf("Waiting for Unit %s to give account %s of Agent %s "+
-		"write access to its repository", unit.Name, account, agent.Name)
+	return model.ReasonWaitingForAccess, fmt.Sprintf("Waiting for %s %s to give account %s of Agent %s "+
+		"write access to its repository", kind, name, account, agent.Name)
 }
 
 // crewNames reports whether a Crew of container names spot's Agent in that
