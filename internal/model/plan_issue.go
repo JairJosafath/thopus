@@ -22,7 +22,7 @@ import (
 )
 
 // The issue a round's plan is offered on (#962;
-// docs/plans/plan-with-your-own-ai.md, step 6): one a round in the Problem's
+// docs/plans/done/plan-with-your-own-ai.md, step 6): one a round in the Problem's
 // planning repository, whose comments are the outside run. The plan's files are
 // on the round's branch, and the words that decide are on the Task, never here.
 

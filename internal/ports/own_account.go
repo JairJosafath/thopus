@@ -23,7 +23,7 @@ import (
 
 // OwnAccount is a Git host as an account sees it with its own credential,
 // whoever owns the repositories: what `thopus` on a person's machine asks, which
-// knows its account and no owner (docs/plans/plan-with-your-own-ai.md, step 3).
+// knows its account and no owner (docs/plans/done/plan-with-your-own-ai.md, step 3).
 type OwnAccount interface {
 	// WritableRepositories returns the repositories the credential's account
 	// may write, sorted by owner and name, each with the addresses its owner's

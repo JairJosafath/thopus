@@ -35,7 +35,7 @@ import (
 )
 
 // A round whose plan an agent outside the cluster wrote (#962;
-// docs/plans/plan-with-your-own-ai.md, "What stands in for the reviewer of a
+// docs/plans/done/plan-with-your-own-ai.md, "What stands in for the reviewer of a
 // plan"): the Problem checks it as from a stranger, shows in status.proposal what
 // it would do while it waits for a person, and applies it only with their
 // recorded approval of exactly its commit. The rules are internal/model's.

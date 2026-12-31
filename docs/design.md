@@ -4288,8 +4288,9 @@ Only this direction exists: nothing lets a part on AWS call into a cluster.
 ## Agents outside the cluster
 
 *Built for an implementer, a spec writer and a triager* (#260, #305 to
-#311, [plans/done/external-agents.md](plans/done/external-agents.md));
-[external-agents.md](guides/external-agents.md) is the guide. A triager's `done`
+#311, [plans/done/external-agents.md](plans/done/external-agents.md)), *and for a planner* (#962);
+the guides are [external-agents.md](guides/external-agents.md) for a planner and
+[your-ai-in-a-crew.md](guides/your-ai-in-a-crew.md) for the others. A triager's `done`
 carries its decision, which the operator reads with the runner's parser and
 applies as it applies any. Not yet walked with a real agent on a real
 cluster (#371).
@@ -4354,7 +4355,7 @@ reads, and opening a merge request would take the scope of the whole API,
   that no Crew ever named the Agent for waits, `ExternalNotAllowed`. The account's
   review stays no person's for any work it had a part in.
 - **A planner too** (#962,
-  [plans/plan-with-your-own-ai.md](plans/plan-with-your-own-ai.md)).
+  [plans/done/plan-with-your-own-ai.md](plans/done/plan-with-your-own-ai.md)).
   For each round the Problem opens an
   issue in its planning repository, *Plan round 2*, records it in `status.planIssue`, and the
   round's Plan Task is offered there, on branch `plan/2`. The issue is closed when the round ends. The operator
@@ -4390,8 +4391,10 @@ reads, and opening a merge request would take the scope of the whole API,
   The code becomes a token on the person's machine, which thopus never holds.
   `stopped` ends its work, its access and, for an account the operator made, its token; that
   account is locked and stays, as the author of what it wrote, and deleting the Agent does the same.
-  The Agent's condition `Connected` says how it stands. *Planned*: the form for it in
-  *Account settings*, and `thopus connect`, which uses the code.
+  The Agent's condition `Connected` says how it stands. The form in *Account settings* makes the
+  code and shows it on that page alone; `thopus connect` asks for it, uses it and keeps the token in one file of
+  that person. *Set up* counts a connected AI that plans as the AI thopus needs; building still needs a
+  reviewer inside.
 - **Implementer, spec writer, triager and planner only.** An external Agent lists
   the roles it may fill: the reviewer
   and the verifier decide the merge, and a judge's

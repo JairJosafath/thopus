@@ -28,7 +28,7 @@ import (
 )
 
 // The check that `thopus check` makes of a plan before it is handed in (#962;
-// docs/plans/plan-with-your-own-ai.md, "The client"), from the files of the
+// docs/plans/done/plan-with-your-own-ai.md, "The client"), from the files of the
 // planning repository alone. The operator checks it again, and it knows more;
 // so where the files don't tell, nothing is refused here.
 

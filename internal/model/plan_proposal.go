@@ -27,7 +27,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ontology"
 )
 
-// The proposal (#962; docs/plans/plan-with-your-own-ai.md, "What the person
+// The proposal (#962; docs/plans/done/plan-with-your-own-ai.md, "What the person
 // sees"): what a checked plan would do, for the person who approves it, worked
 // out from the plan and the current model and never from what the planner says of
 // it. What it takes away comes first. That and its effects are all there or

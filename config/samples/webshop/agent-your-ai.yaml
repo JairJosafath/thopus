@@ -1,5 +1,5 @@
 # The AI a person already has, such as a Claude Code session on their
-# subscription, as the planner of an app (docs/plans/plan-with-your-own-ai.md).
+# subscription, as the planner of an app (docs/plans/done/plan-with-your-own-ai.md).
 # Planned (#962): the operator makes its account, and refuses an external
 # planner, ExternalNotAllowed, until that plan's steps are in. codeSecretRef is
 # the Secret with the one-time code its person connects it with, under the key

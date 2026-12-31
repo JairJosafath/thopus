@@ -33,7 +33,7 @@ import (
 )
 
 // A round offered to an agent outside the cluster (#962;
-// docs/plans/plan-with-your-own-ai.md, step 6), with the spec posting what the
+// docs/plans/done/plan-with-your-own-ai.md, step 6), with the spec posting what the
 // agent posts.
 var _ = Describe("A round planned outside (#962)", func() {
 	const first = "cel-lens-plan-1"

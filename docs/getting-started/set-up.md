@@ -3,7 +3,7 @@
 Before agents work on an app of your own, thopus needs five things from you. You do
 all of them in the browser, in about ten minutes.
 
-![Five steps to a first real app. You sign in, make a project, add a model key, set a daily budget and enter your first idea. Then the planner starts.](../drawings/five-steps.svg)
+![Five steps to a first real app. You sign in, make a project, give thopus an AI, set a daily budget and enter your first idea. Then it is planned.](../drawings/five-steps.svg)
 
 > **Status:** [`after v0.34.1`](../reference/status.md), tested against fakes. [What the levels mean](../reference/status.md)
 
@@ -13,12 +13,12 @@ all of them in the browser, in about ten minutes.
 | --- | --- |
 | thopus, running | [On your own machine](quickstart.md), or [somewhere else](../install/where.md) |
 | The setup link | The installer prints it. It works once, for 24 hours |
-| An account for a model | A Claude subscription, or an API key of Anthropic, OpenAI or Google |
+| An AI | The one you already use, such as Claude Code. Or a key of Anthropic, OpenAI or Google |
 
 Open **Settings**, section **Set up**. It says what is there and what is missing, and
 each button leads to the place:
 
-![Set up, with 3 steps left: a model key, a daily budget and a first idea. Signing in and the project are done](../guides/images/set-up.webp "Set up after the quickstart. Demo data.")
+![Set up, with 3 steps left: an AI, a daily budget and a first idea. Signing in and the project are done](../guides/images/set-up.webp "Set up after the quickstart. Demo data.")
 
 ## 1. Sign in
 
@@ -42,9 +42,21 @@ quickstart made one, `webshop`. For another, go to **Projects & budgets** and pr
 thopus then brings a planner, an implementer, a reviewer and a place for the code. That takes a few minutes. If
 it fails, the list says why and offers *Try again*.
 
-## 3. Add a model key
+## 3. Give thopus an AI
 
-Agents think with a model you pay for. Go to **Model keys** and press *Add* beside yours:
+Something has to think. One of these is enough to go on, and you can have both:
+
+| Press | It plans your app | It builds and reviews | You need |
+| --- | --- | --- | --- |
+| *Connect your AI* | Yes, on your machine. You approve each plan | No | [The AI you already use](../guides/external-agents.md), such as Claude Code |
+| *Add a key* | Yes | Yes | A model key |
+
+So with your own AI alone, *Set up* still lists *Build and review what is planned*. It waits for a key, or for [a model
+you host](../guides/models.md#a-model-you-host).
+
+### Add a model key
+
+Go to **Model keys** and press *Add* beside yours:
 
 | Key | Where you get it |
 | --- | --- |
@@ -58,7 +70,7 @@ Agents think with a model you pay for. Go to **Model keys** and press *Add* besi
 Paste the key and press *Set key*. Agents use it within about a minute. The agents that come with a project use
 Claude: for another model, [change them](../guides/models.md) too.
 
-From here on agents act for you, on your account: read [what is yours then](../install/responsibility.md).
+From here on agents act for you: read [what is yours then](../install/responsibility.md).
 
 ## 4. Set a daily budget
 
@@ -81,5 +93,6 @@ Press *New idea* and write three sentences: what it is, who uses it, and what ma
 | Keep the code on GitHub or GitLab | **Git hosts**, and [Connect GitHub](../guides/github.md) |
 | Put releases on AWS or another place | **Environments**, and [Ship it](../guides/deploys.md) |
 | Answer from Slack or Matrix | **Chat**, and [its guide](../guides/matrix.md) |
+| Have the plan built, after your own AI made it | **Model keys**: [add one](#add-a-model-key) |
 | Choose other models | **Agents**, and [Models](../guides/models.md) |
 | Let more people in | [Access and single sign-on](../operate/access.md) |

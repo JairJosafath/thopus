@@ -334,7 +334,7 @@ On the condition `Progressing`, or `Paused` where said.
 | `CredentialsNotFound` | The Agent's Secret is missing, or the namespace isn't [labelled for the shared one](../help/troubleshooting.md#nothing-happens-after-you-describe-an-app). |
 | `NeedsGitHubApp`, `GitHubAppInvalid`, `NeedsProjectAccessTokens`, `AgentAccountNotOurs`, `CheckFailed` | The [GitProvider](#connections) can't give agents a credential. |
 
-With an [outside agent](../guides/external-agents.md#when-it-doesnt-work):
+With an [outside agent](../guides/your-ai-in-a-crew.md#when-it-doesnt-work):
 
 | Reason | Meaning and fix |
 | --- | --- |
@@ -426,6 +426,24 @@ These are the CI runner's fault and cost no try. Repair it, then set `status/rea
 | `AccountRefused` | False. The account is somebody else's, or was used for something else. Connect again, with a new code and another name. |
 | `HostNotReached` | False. The Git host gave no answer, or an error. Waits. |
 | `Stopped` | False. Somebody stopped it. Its delegate may connect it again, with a new code. |
+
+### A plan by your own AI
+
+What an app's page says while [your own AI plans it](../guides/external-agents.md), and the reason behind it: on
+`Progressing` of the round's Task, unless the table names another.
+
+| The page says | Reason | What to do |
+| --- | --- | --- |
+| It gets the round ready | `WaitingForAccess` | Nothing. thopus gives its account access to the planning repository. |
+| *Waiting for* it: invited | `AccountNotInvited` | On GitHub, sign in as its account and accept the invitation. Each round has a new one. |
+| *Waiting for* it: offered | `WaitingForAgent` | Open your AI and say *Plan what thopus has for me*. It is offered again after 65 minutes without a sign. |
+| *Taken by* it | `RunningOutside` | Nothing. The page shows its last sign. |
+| *Taken by* it, though it says it is done | `DoneNotHead` | It pushed another commit than it named: tell it to hand in the newest one. |
+| *Checking the plan* | `Checking` | Nothing. A plan that breaks a rule goes back to your AI, with the reasons. |
+| *Plan waits for you* | `WaitingForApproval` | Approve it, or ask for changes. Phase `AwaitingApproval`; the plan is the app's `status.proposal`. |
+| *Plan waits for you*, but it can't be made any more | `WaitingForApproval` | Ask for changes: it pushed another plan after the check. |
+| *Nobody can plan it*: refused | `CINotOff`, or a reason that starts with `Account` | [Mend what it names](#a-task-under-way), or let another agent plan. |
+| *Nobody can plan it*: stopped, or not let | `ExternalNotAllowed` on the Task, `NotFound` on `NeedsInput` of the app | Connect it again, or let another agent plan. |
 
 ## TestEnvironment
 

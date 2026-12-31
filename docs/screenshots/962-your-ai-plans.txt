@@ -1,0 +1,25 @@
+A person's own AI plans an app: the whole loop (#962, step 11)
+Plan: docs/plans/done/plan-with-your-own-ai.md. Test: internal/controller/problem_outside_loop_test.go.
+
+Real: the API server and etcd (envtest) with the CRDs, the admission policies and the generated
+RBAC roles; the operator's reconcilers; the client's code behind `thopus connect` and `thopus mcp`
+(internal/outside, internal/contextcli). The person's writes are made as thopus:owner.
+Played: the Git host (internal/ports/fake), git clone and push, the AI (a recorded plan of a
+linter) and the page's clicks. No model, no node, no Sandbox. No real AI has planned an app this
+way yet: that try is a person's, in #361.
+
+$ go test ./internal/controller -count=1 -v -run TestControllers \
+    -ginkgo.focus 'from the connection to its context' -ginkgo.v -ginkgo.no-color
+STEP: the person connecting their AI on the page, and with thopus connect on their machine
+STEP: the person entering an idea that it plans
+STEP: their AI taking the plan, as thopus_next and thopus_claim do
+STEP: their AI reading the idea, writing a plan in the clone, and asking and checking it there
+STEP: their AI pushing it, and handing it in as thopus_done does
+STEP: the page showing all it would make, and nothing made yet
+STEP: the person approving that commit
+STEP: the part, its first issue and the context being there, which the explorer draws
+STEP: the AI having nothing left to do or to write to, and no agent having run inside
+• [4.157 seconds]
+Ran 1 of 1346 Specs in 11.227 seconds
+SUCCESS! -- 1 Passed | 0 Failed | 0 Pending | 1345 Skipped
+ok  	github.com/JairJosafath/thopus/internal/controller	11.292s

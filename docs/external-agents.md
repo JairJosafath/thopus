@@ -1,4 +1,4 @@
 <!-- moved: docs/guides/external-agents.md -->
-# Your own Claude Code
+# Your own AI
 
-This is now [Your own Claude Code](guides/external-agents.md).
+This is now [Your own AI](guides/external-agents.md).

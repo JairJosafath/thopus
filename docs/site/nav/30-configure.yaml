@@ -70,11 +70,15 @@ pages:
     type: how-to
   - source: docs/guides/external-agents.md
     before: docs/external-agents.md
-    # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 650
-    menu: Your own Claude Code
-    description: Let the Claude Code on your laptop take an issue, and thopus review it.
+    menu: Your own AI
+    description: Let the AI you already use, such as Claude Code on your subscription, plan your apps. No model key.
     url: guides/external-agents
+    type: how-to
+    search: [claude code, subscription, no key]
+  - source: docs/guides/your-ai-in-a-crew.md
+    menu: Your own AI in a crew
+    description: Let the Claude Code on your laptop take an issue, and thopus review it.
+    url: guides/your-ai-in-a-crew
     type: how-to
   - source: docs/guides/template-authoring.md
     before: docs/template-authoring.md

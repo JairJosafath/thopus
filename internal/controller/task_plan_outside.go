@@ -32,7 +32,7 @@ import (
 )
 
 // A Plan Task whose planner is an agent outside the cluster (#962;
-// docs/plans/plan-with-your-own-ai.md, step 6). The Problem opens the round's
+// docs/plans/done/plan-with-your-own-ai.md, step 6). The Problem opens the round's
 // issue, names it in the Task and gives the account its access
 // (problem_outside.go); the Task offers the turn on the issue as an
 // implementer's is offered (task_outside.go), and never makes a Sandbox.

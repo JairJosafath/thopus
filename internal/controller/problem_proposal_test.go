@@ -52,7 +52,7 @@ func ranOutside(ns, name string) {
 }
 
 // A round whose plan an agent outside the cluster wrote (#962;
-// docs/plans/plan-with-your-own-ai.md, step 5). problem_outside_test.go has the
+// docs/plans/done/plan-with-your-own-ai.md, step 5). problem_outside_test.go has the
 // offer; here the specs write the run's record themselves, beside the inside run of an Agent
 // that is no external one, so what holds a plan is the record and never the Agent.
 var _ = Describe("An outside plan (#962)", func() {

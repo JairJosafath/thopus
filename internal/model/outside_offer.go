@@ -215,7 +215,7 @@ func offerMinutes(offer Marker, key string, def time.Duration, minimum, maximum 
 
 // PlanNotOffered says why a Plan Task's run is never offered outside, "" when it
 // may be: only the plan of a prompt's round is, as a person approves that one
-// (docs/plans/plan-with-your-own-ai.md). step is the Task's, "" for the round's
+// (docs/plans/done/plan-with-your-own-ai.md). step is the Task's, "" for the round's
 // own plan.
 func PlanNotOffered(tending bool, step PassStep) string {
 	switch {

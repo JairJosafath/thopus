@@ -1,12 +1,12 @@
 alt: >-
-  Five steps to a first real app. You sign in, make a project, add a model key, set a daily
-  budget and enter your first idea. Then the planner starts.
+  Five steps to a first real app. You sign in, make a project, give thopus an AI, set a daily
+  budget and enter your first idea. Then it is planned.
 width: 720
 draw:
   - row:
       - {box: Sign in, id: sign, number: 1, role: you, icon: person, text: With the setup link.}
       - {box: Project, id: project, number: 2, role: you, icon: repository, text: It brings a Git host and agents.}
-      - {box: Model key, id: key, number: 3, role: you, icon: key, text: Nobody can read it back.}
+      - {box: An AI, id: ai, number: 3, role: you, icon: agent, text: "Your own, or a model key."}
     gap: 40
   - row:
       - {box: Planner, id: planner, role: agent, icon: agent, text: Starts to plan.}
@@ -15,15 +15,15 @@ draw:
     gap: 40
 links: &links
   - sign -> project
-  - project -> key
-  - key -> budget
+  - project -> ai
+  - ai -> budget
   - budget -> idea
   - idea -> planner
 phone:
   draw:
     - {box: Sign in, id: sign, number: 1, role: you, icon: person, text: With the setup link.}
     - {box: Project, id: project, number: 2, role: you, icon: repository, text: It brings a Git host and agents.}
-    - {box: Model key, id: key, number: 3, role: you, icon: key, text: Nobody can read it back.}
+    - {box: An AI, id: ai, number: 3, role: you, icon: agent, text: "Your own, or a model key."}
     - {box: Daily budget, id: budget, number: 4, role: you, icon: cost, text: "Say $20 a day."}
     - {box: First idea, id: idea, number: 5, role: you, icon: idea, text: Three sentences.}
     - {box: Planner, id: planner, role: agent, icon: agent, text: Starts to plan.}

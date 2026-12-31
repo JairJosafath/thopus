@@ -34,7 +34,7 @@ import (
 
 // Connection is a Git host that a person connected this machine to, as one
 // account: what `thopus connect` stores, and all that thopus needs to find the
-// account's work there (#962; docs/plans/plan-with-your-own-ai.md).
+// account's work there (#962; docs/plans/done/plan-with-your-own-ai.md).
 type Connection struct {
 	// URL is the host's, as the person gave it.
 	URL string `json:"url"`

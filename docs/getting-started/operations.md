@@ -20,7 +20,7 @@ question only you can answer.
 | Trouble | First |
 | --- | --- |
 | Agents do damage | *Pause* on the app's page. It [stops new work](../guides/approvals.md#pause-an-app); you can also [stop everything](../help/support.md#how-do-i-stop-everything-at-once) |
-| A key or token ran out | Replace it in **Settings**: [Model keys](set-up.md#3-add-a-model-key), or **Git hosts** |
+| A key or token ran out | Replace it in **Settings**: [Model keys](set-up.md#add-a-model-key), or **Git hosts** |
 
 You know Kubernetes? [The same with commands](../advanced/day-to-day.md).
 

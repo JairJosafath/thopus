@@ -35,7 +35,7 @@ import (
 )
 
 // thopus connect and disconnect: a person's machine and the accounts it works
-// as (docs/plans/plan-with-your-own-ai.md). A code or a token is asked for and
+// as (docs/plans/done/plan-with-your-own-ai.md). A code or a token is asked for and
 // never an argument: a shell keeps those, and other programs can read them. So
 // no message here repeats what was typed after the command either.
 

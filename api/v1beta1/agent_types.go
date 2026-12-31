@@ -193,7 +193,7 @@ type AgentStatus struct {
 
 // AgentExternalStatus is an external Agent's account on the Git host and the
 // last sign of the agent that works as it. thopus can't see whether that agent
-// runs, so nothing here says it does (docs/plans/plan-with-your-own-ai.md).
+// runs, so nothing here says it does (docs/plans/done/plan-with-your-own-ai.md).
 type AgentExternalStatus struct {
 	// account is the login the rest is about: spec.external.account when the
 	// operator last looked, so that a changed one is told from it.

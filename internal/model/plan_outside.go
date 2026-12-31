@@ -24,7 +24,7 @@ import (
 )
 
 // A plan that an agent outside the cluster wrote (#962;
-// docs/plans/plan-with-your-own-ai.md, "What stands in for the reviewer of a
+// docs/plans/done/plan-with-your-own-ai.md, "What stands in for the reviewer of a
 // plan"): every check of an inside plan and no pass, then a person's approval
 // of exactly its commit. What only a pass can say, it can't.
 

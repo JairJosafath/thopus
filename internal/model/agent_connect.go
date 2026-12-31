@@ -17,7 +17,7 @@ limitations under the License.
 package model
 
 // The account of a person's own AI, which the operator makes for a one-time
-// code (docs/plans/plan-with-your-own-ai.md, step 7). ConnectNext decides one
+// code (docs/plans/done/plan-with-your-own-ai.md, step 7). ConnectNext decides one
 // look at it, from what is recorded and what the Git host has, so a look that
 // broke off anywhere is taken up by the next.
 

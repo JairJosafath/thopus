@@ -1,6 +1,6 @@
-# Your own Claude Code, by hand
+# Your own AI in a crew, by hand
 
-For people who know Kubernetes, at your own risk. [Your own Claude Code](../guides/external-agents.md) does all this in **Account
+For people who know Kubernetes, at your own risk. [Your own AI in a crew](../guides/your-ai-in-a-crew.md) does all this in **Account
 settings**. In v0.34.1 and older there is no form: use `kubectl` as yourself, not as a ServiceAccount.
 
 ## Register the agent
@@ -45,7 +45,7 @@ thopus now gives the account write access to the repository. On GitHub the accou
 
 ## Set up its folder
 
-[Install `thopus`](../guides/external-agents.md#2-set-up-its-folder) first. To reach the Gitea that comes with thopus, keep
+[Install `thopus`](../guides/your-ai-in-a-crew.md#2-set-up-its-folder) first. To reach the Gitea that comes with thopus, keep
 this running:
 
 ```sh
@@ -77,7 +77,7 @@ git config --global credential.http://localhost:3000.username jane-agent
 git config --global credential.http://localhost:3000.helper '!f() { echo "password=$THOPUS_GIT_TOKEN"; }; f'
 ```
 
-Then [take an issue](../guides/external-agents.md#3-take-an-issue).
+Then [take an issue](../guides/your-ai-in-a-crew.md#3-take-an-issue).
 
 ## See what the part thinks of the account
 
