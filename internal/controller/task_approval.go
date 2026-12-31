@@ -20,6 +20,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -89,10 +90,13 @@ func followsApp(crew *factoryv1beta1.Crew) bool {
 	return last.Approval != "" && last.Approval == model.ApprovalRulesKey(approvalRules(crew))
 }
 
-// inheritedApproval is what the Crew of the part a split makes inherits from the Crews
-// of the Unit it is split from (model.Inherit).
-func inheritedApproval(from []factoryv1beta1.Crew) []factoryv1beta1.InheritedApproval {
-	inherited := model.Inherit(unitCrews(from))
+// inheritedApproval is what crew inherits once its Unit gets the code of the Unit whose
+// Crews are from (model.InheritInto).
+func inheritedApproval(crew *factoryv1beta1.Crew, from []factoryv1beta1.Crew) ([]factoryv1beta1.InheritedApproval, error) {
+	inherited, err := model.InheritInto(unitCrews([]factoryv1beta1.Crew{*crew})[0], unitCrews(from))
+	if err != nil {
+		return nil, fmt.Errorf("the approval rules of Crew %s: %w", crew.Name, err)
+	}
 	out := make([]factoryv1beta1.InheritedApproval, 0, len(inherited))
 	for _, in := range inherited {
 		rules := make([]factoryv1beta1.ApprovalRule, 0, len(in.Rules))
@@ -102,7 +106,7 @@ func inheritedApproval(from []factoryv1beta1.Crew) []factoryv1beta1.InheritedApp
 		}
 		out = append(out, factoryv1beta1.InheritedApproval{Crew: in.Crew, Approval: rules})
 	}
-	return out
+	return out, nil
 }
 
 // changeRules are what holds for the Task's change (model.RulesFor), by the Crews of

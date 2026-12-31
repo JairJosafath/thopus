@@ -466,7 +466,7 @@ func (r *ProblemReconciler) ensureCrew(ctx context.Context, run *roundApply, c *
 	if !apierrors.IsNotFound(err) {
 		return err
 	}
-	if crew.Spec.InheritedApproval, err = r.splitRules(ctx, problem, c); err != nil {
+	if crew.Spec.InheritedApproval, err = r.splitRules(ctx, problem, crew); err != nil {
 		return err
 	}
 	if err := r.Create(ctx, crew); err != nil {

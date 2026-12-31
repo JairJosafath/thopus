@@ -1134,8 +1134,8 @@ export interface Crew extends K8sObject {
      * strictest of what its files need. Unset, the reviewer's approval merges.
      */
     approval?: ApprovalRule[]
-    /** The rules another crew had when this part was split from its part: they hold beside the crew's, or its app's. */
-    inheritedApproval?: { crew: string; approval: ApprovalRule[] }[]
+    /** The rules other crews had when code of their parts came here: they hold beside the crew's, or its app's. */
+    inheritedApproval?: InheritedApproval[]
     /** The most one Task may cost, in whole US dollars; at it, the Task waits. Unset, no limit but its app's. */
     taskBudgetUSD?: number
   }
@@ -1162,6 +1162,12 @@ export interface Crew extends K8sObject {
     /** The issue the Crew filed, once, on a repository it adopted: write AGENTS.md and say what it found. */
     onboarding?: { issue: number; filed: string }
   }
+}
+
+/** The rules a crew had when code of its part went to another part, in a split or a merge. */
+export interface InheritedApproval {
+  crew: string
+  approval: ApprovalRule[]
 }
 
 /** What a change needs before it merges: a person's approval, the reviewer's, or CI alone. */

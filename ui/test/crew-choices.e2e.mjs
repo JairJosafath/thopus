@@ -188,6 +188,38 @@ describe('What a person chooses for the crews (#994)', () => {
     await waits.getByText('A change of more than 400 lines: waits for you').waitFor()
   })
 
+  it('takes away the rules that came with another part’s code, after saying what that lets go', async () => {
+    const shop = { crew: 'shop', approval: [{ paths: ['*pay/*'], require: 'Person' }] }
+    const mall = { crew: 'mall', approval: [{ require: 'Reviewer' }] }
+    const why =
+      'approval rule 1 (paths *pay/*) asks for a person for pay/a.py, by the rules of Crew shop, which came here with its code'
+    await serve((data) => {
+      withCrews({ rules: [big], held: [['Pay by card', undefined, why]] })(data)
+      if (!data.problems) return
+      data.crews.find((c) => c.metadata.name === 'orders-api').spec.inheritedApproval = [shop, mall]
+      const task = data.tasks.find((t) => t.metadata.name === 'orders-api-40')
+      const lists = [shop, mall].map((l) => `"${l.crew}" "${keyOf(l.approval)}"\n`).join('')
+      task.status.approval.rules = createHash('sha256')
+        .update(`"${keyOf([big])}"\n${lists}`)
+        .digest('hex')
+        .slice(0, 16)
+    })
+    const page = await open(CREW)
+    const waits = panel(page, 'What waits for you')
+    await click(waits, 'Take away the rules from shop')
+    await waits.getByText('1 change that waits for you now will be merged:').waitFor()
+    await waits.getByText('Pay by card').waitFor()
+    assert.equal(patches().length, 0)
+    await click(waits, 'Take away, and merge 1 change')
+    await saved(waits)
+    assert.deepEqual(crew().inheritedApproval, [mall])
+    assert.equal(patches()[0].as, OWNER)
+    await click(waits, 'Take away the rules from mall')
+    await click(waits, 'Take away')
+    await saved(waits)
+    assert.equal(crew().inheritedApproval, undefined)
+  })
+
   it('writes “the reviewer is enough” when a crew’s own list is empty under an app with rules', async () => {
     await serve(withCrews({ rules: [risk] }))
     const page = await open(CREW)
@@ -418,7 +450,12 @@ describe('What a person chooses for the crews (#994)', () => {
       [390, 844],
     ])
       it(`fits and passes axe at ${width} px, ${theme}`, async () => {
-        await serve(withCrews({ rules: [risk, big], usd: 20, plan: true, held: [['Rename the order tables', 2, BIG]] }))
+        await serve((data) => {
+          withCrews({ rules: [risk, big], usd: 20, plan: true, held: [['Rename the order tables', 2, BIG]] })(data)
+          const has = data.crews?.find((c) => c.metadata.name === 'orders-api')
+          if (has)
+            has.spec.inheritedApproval = [{ crew: 'payments', approval: [{ paths: ['*pay/*'], require: 'Person' }] }]
+        })
         const options = {
           viewport: { width, height: SHOTS ? 4200 : height },
           colorScheme: theme,
@@ -452,6 +489,9 @@ describe('What a person chooses for the crews (#994)', () => {
         await saved(waits)
         await click(waits, 'Use the app’s again')
         await look(page, waits, 'apps-again')
+        await click(waits, 'Cancel')
+        await click(waits, 'Take away the rules from payments')
+        await look(page, waits, 'inherited')
         const who = panel(page, 'Who helps')
         await click(who, 'Change who helps')
         await who.getByLabel('Who approves its plan').selectOption('Reviewer')

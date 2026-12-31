@@ -1503,8 +1503,14 @@ budget](#problems-an-idea-in-plain-words) for its whole app.
   change, and the strictest answer counts. Where an inherited list decides,
   `status.approval.reason` names its Crew and `rule` is unset. A Crew that
   follows its app hands on nothing, as the app's rules hold for the new Unit
-  anyway. The operator never writes the field again: someone who may change
-  settings takes a list away.
+  anyway. A merge does the same for the part that is kept: its Crews get the
+  lists of the part that goes away before the Unit names the reshape, so
+  before any code comes over, and once more before the other Unit is deleted,
+  for rules set in between. A list a Crew has already, inherited or as its
+  own, isn't written twice. A Crew takes 32 lists; one more stops the round,
+  or the end of the merge, with a message, as none is left out. Someone who
+  may change settings takes a list away, on the Crew's page; one taken away
+  while a merge is under way comes back at its end.
   The Task asks the rules once its round's checks passed, and again when they
   change, and keeps the answer in `status.approval` with the
   rule and the file that decided. `None` merges then, with no reviewer and
@@ -3588,6 +3594,7 @@ field, and by RBAC for anything else:
 | Problem | `PATCH`, JSON patch | **Only as a person signed in**, with OIDC or the built-in account: the whole `spec.crewDefaults.approval`, after a `test` of the list as the page read it. The server asks the API server as that person whether they may `use` `settings` of `ui.thopus.io` and `patch` the Problem, and refuses who may not in words; the policy `approval-rules-by-settings` decides again. It refuses a list that isn't the stored one any more as a `409`, writes after a `test` of the `generation` it just read, and looks again when another field moved that. An empty list takes the field away (#994) |
 | Problem | `PATCH`, merge patch | `spec.crewDefaults.taskBudgetUSD`, a whole number, or null to take it away, and nothing else (#994) |
 | Crew | `PATCH`, JSON patch | **Only as a person signed in**, as the Problem's rules above and by the same two questions, about the Crew: the whole `spec.approval`, after a `test` of the list as the page read it. An empty list takes the field away, and the Crew follows its Problem's again (#994) |
+| Crew | `PATCH`, JSON patch | **Only as a person signed in**, by the same two questions: `spec.inheritedApproval`, a `test` of the whole list as the page read it, then an `add` of what is left of it. It only takes entries away: another one, a changed one or another order is refused. An empty list takes the field away |
 | Crew | `PATCH`, JSON patch | **Only as a person signed in** who may change the project's settings, as which agents work is one: `spec.triager`, `spec.specWriter`, `spec.specApproval`, `spec.verifier` and `spec.routes`, whole, one or more in one write: first a `test` of each as the page read it, null for none, then an `add` or a `remove` of each. An Agent goes by its name alone, a route has a label and at least one Agent. A stale page is refused as a `409`, as above. With `?dryRun=All` the API server only judges it, for a choice made for all of an app's Crews (#994) |
 | Crew | `PATCH`, merge patch | `spec.taskBudgetUSD`, a whole number, or null to take it away, and nothing else (#994) |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |

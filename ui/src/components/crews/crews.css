@@ -9,6 +9,22 @@
   margin: 0;
 }
 
+.crew-inherited {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border-default);
+}
+
+.crew-inherited > * {
+  margin: 0;
+}
+
+.crew-inherited > .where-form {
+  justify-self: stretch;
+}
+
 .crew-cost {
   display: grid;
   gap: var(--space-12);

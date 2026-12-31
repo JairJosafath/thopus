@@ -38,13 +38,14 @@ type UnitCrew struct {
 	Verifier string
 	// FollowsApp says that Rules are its app's, which the operator keeps in step.
 	FollowsApp bool
-	// Inherited are the rules it has beside its own since its Unit was split from
+	// Inherited are the rules it has beside its own since its Unit got code of
 	// another.
 	Inherited []InheritedRules
 }
 
-// InheritedRules are the approval rules that Crew had of its own when a Unit was split
-// from its Unit. They hold for the new Unit beside its own: what either list asks.
+// InheritedRules are the approval rules that Crew had of its own when code of its Unit
+// went to another, in a split or a merge. They hold for the other Unit beside its own:
+// what either list asks.
 type InheritedRules struct {
 	Crew  string
 	Rules []ApprovalRule
@@ -80,8 +81,32 @@ type Judges struct {
 	Reviewer, Verifier string
 }
 
+// MaxInherited is the most lists of rules a Crew inherits: the CRD's cap.
+const MaxInherited = 32
+
+// InheritInto is what the Crew kept inherits once its Unit gets the code of the Unit
+// whose Crews are from: what it has already, and then what Inherit says, without the
+// lists it has, inherited or as its own. Doing it again adds nothing. More lists than a
+// Crew takes are an error, as leaving one out would let changes through.
+func InheritInto(kept UnitCrew, from []UnitCrew) ([]InheritedRules, error) {
+	out := slices.Clone(kept.Inherited)
+	for _, in := range Inherit(from) {
+		key := ApprovalRulesKey(in.Rules)
+		if key != ApprovalRulesKey(kept.Rules) && !slices.ContainsFunc(out, func(o InheritedRules) bool {
+			return ApprovalRulesKey(o.Rules) == key
+		}) {
+			out = append(out, in)
+		}
+	}
+	if len(out) > MaxInherited {
+		return nil, fmt.Errorf("the crew would have %d lists of approval rules from other parts, and takes %d: "+
+			"take away those it no longer needs, under What waits for you on its page", len(out), MaxInherited)
+	}
+	return out, nil
+}
+
 // ChangeRules are what holds for a Task's change: the approval rules, those the Unit's
-// Crew inherited in a split and, when Person is set, that a person approves what they
+// Crew inherited in a split or a merge and, when Person is set, that a person approves what they
 // leave to the change's judges, and why.
 type ChangeRules struct {
 	Rules     []ApprovalRule
@@ -171,7 +196,7 @@ func (r ChangeRules) Need(c ApprovalChange) ApprovalNeed {
 	for _, in := range r.Inherited {
 		if got := ApprovalFor(in.Rules, c); approvalRank(got.Require) > approvalRank(need.Require) {
 			need = ApprovalNeed{Require: got.Require, Why: fmt.Sprintf(
-				"%s, by the rules of Crew %s, which this part was split from", got.Why, in.Crew)}
+				"%s, by the rules of Crew %s, which came here with its code", got.Why, in.Crew)}
 		}
 	}
 	if r.Person == "" || need.Require == ApprovalPerson || need.Require == ApprovalNone {

@@ -173,11 +173,12 @@ type CrewSpec struct {
 	Approval []ApprovalRule `json:"approval,omitempty"`
 
 	// inheritedApproval are the approval rules that hold for the Crew's Unit
-	// beside approval, or its Problem's, since the Unit was split from
-	// another: the ones the other Unit's Crew had of its own then. Each list
-	// is asked of a change, and the strictest answer counts, so an entry never
-	// lets a change through that approval holds. The operator writes it once,
-	// as it makes the Crew; taking an entry away ends it.
+	// beside approval, or its Problem's, since the Unit got code of another,
+	// split from it or merged into this one: the ones the other Unit's Crew
+	// had of its own then. Each list is asked of a change, and the strictest
+	// answer counts, so an entry never lets a change through that approval
+	// holds. The operator writes them at the split or the merge; taking an
+	// entry away ends it.
 	// +listType=atomic
 	// +kubebuilder:validation:MaxItems=32
 	// +optional
@@ -286,8 +287,8 @@ type ApprovalRule struct {
 	Require ApprovalRequirement `json:"require"`
 }
 
-// InheritedApproval are the approval rules a Crew had when a Unit was split from
-// its Unit.
+// InheritedApproval are the approval rules a Crew had when code of its Unit went
+// to another, in a split or a merge.
 type InheritedApproval struct {
 	// crew is the Crew whose rules they were.
 	// +kubebuilder:validation:MinLength=1
@@ -295,7 +296,7 @@ type InheritedApproval struct {
 	// +required
 	Crew string `json:"crew"`
 
-	// approval are its rules, in order, as they were at the split.
+	// approval are its rules, in order, as they were then.
 	// +listType=atomic
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=16

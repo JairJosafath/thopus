@@ -44,13 +44,9 @@ kubectl patch crew storefront -n webshop --type merge --patch-file own-rules.yam
 `approval: null` on the crew gives it the app's again. A crew you wrote yourself has the app's too, until it has its own
 ([`after v0.34.1`](../reference/status.md)).
 
-A part that thopus splits from another keeps the rules that the old part's crew had of its own, in the new crew's
-`inheritedApproval`. They hold beside the new part's rules, and the strictest answer counts. To end that, take them away
-([`after v0.34.1`](../reference/status.md)):
-
-```sh
-kubectl patch crew payments -n webshop --type merge -p '{"spec":{"inheritedApproval":null}}'
-```
+When thopus splits a part or merges two, the rules that the old part's crew had of its own go with the code, into the
+other crew's `inheritedApproval`. They hold beside that part's rules, and the strictest answer counts. To end that, use
+*Take away the rules from ...* on the crew's page ([`after v0.34.1`](../reference/status.md)).
 
 Work you start by hand, with *Start a task* or a `Task` from a file, follows the rules of its part. It also waits for you
 when it names another reviewer than the part's crew has, or leaves out the crew's verifier
