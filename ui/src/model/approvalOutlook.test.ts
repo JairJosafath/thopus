@@ -272,7 +272,8 @@ describe('what a waiting change does by other rules (#994)', () => {
     // It settles most of them: "not known" for all would never be wrong either.
     expect(counts.waits).toBeGreaterThan(counts.maybe)
     expect(counts.merges).toBeGreaterThan(4_000)
-  })
+    // 60 000 cases take 6 s on a slow machine, over Vitest's 5 s.
+  }, 30_000)
 })
 
 describe('whose rules a crew has', () => {
