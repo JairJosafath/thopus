@@ -245,6 +245,28 @@ const STATES: [string, (d: StoryData) => void][] = [
       ]
     },
   ],
+  ...[
+    ['Adopted', 'WaitingForFile'],
+    ['Adopted', 'NameTaken'],
+    ['Adopted', 'UnitDeleted'],
+    ['Adopted', 'GitHostUnavailable'],
+    ['ChecksProposed', 'ChecksProposed'],
+    ['ChecksProposed', 'NoChecksToPropose'],
+  ].map(([type, reason]): [string, (d: StoryData) => void] => [
+    `an app made from a repository, at ${reason} (#994)`,
+    (d) => {
+      const app = appOf(d, 'stock')
+      app.spec = { adopt: { repository: 'invoices' } }
+      app.status = {
+        phase: 'HandWritten',
+        adoption: { identity: 'project: webshop\n', checkContexts: ['ci / test*'] },
+        conditions: [
+          ...(type === 'ChecksProposed' ? [{ type: 'Adopted', status: 'True' as const, reason: 'Adopted' }] : []),
+          { type, status: reason === 'ChecksProposed' ? 'True' : 'False', reason, message: 'Why.' },
+        ],
+      }
+    },
+  ]),
   [
     'a release whose run failed',
     (d) => {

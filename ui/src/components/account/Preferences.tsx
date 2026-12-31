@@ -9,6 +9,7 @@ import { WORDS } from '../../model/words'
 import { MonitorIcon, MoonIcon, SunIcon } from '../icons'
 import { SettingRow, SettingsCard } from '../settings/layout'
 import { Button } from '../ui/kit'
+import { Segmented } from '../ui/Segmented'
 
 type Open = 'role' | 'theme' | 'density' | 'sidebar'
 
@@ -121,42 +122,5 @@ export function Preferences({ id }: { id: string }) {
         </SettingRow>
       </ul>
     </SettingsCard>
-  )
-}
-
-function Segmented<T extends string>({
-  legend,
-  name,
-  value,
-  options,
-  onChange,
-}: {
-  legend: string
-  name: string
-  value: T
-  options: { value: T; label: string; icon?: ReactNode }[]
-  onChange: (value: T) => void
-}) {
-  return (
-    <fieldset className="setting">
-      <legend className="visually-hidden">{legend}</legend>
-      <div className="segmented">
-        {options.map((o) => (
-          <label key={o.value} className="segment">
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              checked={o.value === value}
-              onChange={() => onChange(o.value)}
-            />
-            <span className="segment-face">
-              {o.icon}
-              {o.label}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
   )
 }

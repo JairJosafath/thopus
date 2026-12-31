@@ -225,6 +225,8 @@ const REASON_WORDING: Record<string, string> = {
   Settling: 'Waiting a few seconds after its creation, so the Connectors applied with it are counted',
   ForeignCommits: 'The repository already had commits the factory did not make, so it stopped',
   LayerConflict: 'Two templates wanted to write the same file',
+  // The operator says the same of a repository that is missing or another project's (#994).
+  WaitingForFile: 'The file that lets thopus work in the repository isn’t seen on its main branch',
   NothingToAdopt: 'The repository to adopt has no commits',
   IdentityMismatch: 'The adopted repository’s .thopus.yaml does not name this unit',
   // A Standard comes into an adopted repository as a pull request a person merges or closes (#97, #172).

@@ -1583,6 +1583,8 @@ export interface Problem extends K8sObject {
     description?: string
     /** The Domains it is about, rendered into each of its Units at their scaffold. */
     domainRefs?: string[]
+    /** The one repository it is made from, that was there already (#994); set when it is made or never, and not with an idea. */
+    adopt?: { repository: string; checkCommand?: string; checkContexts?: string[] }
     /** How its Units are laid out in repositories; the Project's, else monorepo, when unset. */
     layout?: Layout
     /** How the person likes it built, in plain sentences, for its planner. */
@@ -1618,6 +1620,8 @@ export interface Problem extends K8sObject {
   }
   status?: {
     phase?: ProblemPhase
+    /** Of spec.adopt: the repository's page, the text of the .thopus.yaml to commit, and the checks proposed for its main. */
+    adoption?: { repositoryURL?: string; identity?: string; checkContexts?: string[] }
     /** The Domains it names that exist, by name. */
     domains?: string[]
     /** The mode the Problem runs in, set every reconcile: spec.autopilot, or the operator's default when that is unset. */

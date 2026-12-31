@@ -24,7 +24,7 @@ import { KubernetesArea } from './components/Kubernetes'
 import { pageHref } from './components/objects/links'
 import { plannersOf } from './model/planners'
 import { ObjectPage } from './components/objects/ObjectPage'
-import { NewProblem } from './components/problems/NewProblem'
+import { NewProblem, type AppFrom } from './components/problems/NewProblem'
 import { Modal } from './components/ui/Modal'
 import { TroublesBanner, ReadTroubles, WarningsBanner } from './components/Status'
 import { LiveProblemWriter, type ProblemWriter } from './k8s/problems'
@@ -336,10 +336,14 @@ export default function App() {
   // New problem, in a modal: where the Problems form showed, a namespace with a
   // Project, from the top bar of the project's areas, the Problems area and Search or jump.
   const [problemOpen, setProblemOpen] = useState(false)
+  const [appFrom, setAppFrom] = useState<AppFrom>('idea')
   const canCreateProblem = Boolean(namespace && data.project && !removingSince(data.project))
   // A list read before a read failed still says where an app can go.
   const hostsUnread = !data.gitProviders.length && troublesOf(story.connection, RESOURCES.gitProviders).length > 0
-  const openNewProblem = useCallback(() => setProblemOpen(true), [])
+  const openNewProblem = useCallback(() => {
+    setAppFrom('idea')
+    setProblemOpen(true)
+  }, [])
   // From an area that reads no project's story: its form opens over the apps.
   const newProblemFromElsewhere = () => {
     setUrl({ area: 'problems', tab: undefined })
@@ -625,13 +629,21 @@ export default function App() {
             <Modal
               open={problemOpen && canCreateProblem}
               onClose={() => setProblemOpen(false)}
-              title="Describe an app"
-              description="A planner agent turns it into parts, crews and issues, round by round."
+              title={appFrom === 'idea' ? 'Describe an app' : 'Use a repository you have'}
+              description={
+                appFrom === 'idea'
+                  ? 'A planner agent turns it into parts, crews and issues, round by round.'
+                  : 'Agents work on its issues in pull requests, and you approve the changes.'
+              }
               size="wide"
             >
               <NewProblem
                 key={namespace}
                 namespace={namespace}
+                problems={data.problems}
+                from={appFrom}
+                onFrom={setAppFrom}
+                onClose={() => setProblemOpen(false)}
                 taken={data.problems.map((b) => b.metadata.name)}
                 writer={writer}
                 hosts={hostsUnread ? undefined : data.gitProviders}

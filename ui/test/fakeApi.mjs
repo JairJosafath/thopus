@@ -54,6 +54,8 @@ const REFUSE = {
   problems: (obj) => {
     if (obj.spec?.crewDefaults?.taskBudgetUSD < 1)
       return 'spec.crewDefaults.taskBudgetUSD in body should be greater than or equal to 1'
+    const adopt = adoptRule(obj.spec ?? {})
+    if (adopt) return `Problem.factory.thopus.io "${obj.metadata.name}" is invalid: ${adopt}`
     const sources = requestSourceRule(obj.spec ?? {})
     if (sources) return `Problem.factory.thopus.io "${obj.metadata.name}" is invalid: ${sources}`
     const i = (obj.spec?.releases ?? []).findIndex(
@@ -75,6 +77,19 @@ const REFUSE = {
     typeof obj.spec?.template?.ref === 'string' && obj.spec.template.ref.length < 1
       ? `Standard.factory.thopus.io "${obj.metadata.name}" is invalid: spec.template.ref: Invalid value: "": spec.template.ref in body should be at least 1 chars long`
       : undefined,
+}
+
+/** What the CRD refuses of the repository an app is made from (#994), as its message, or undefined. */
+function adoptRule({ idea, adopt }) {
+  if (adopt === undefined) return undefined
+  const { repository, checkCommand } = adopt
+  if (idea) return 'spec: adopt and idea exclude each other'
+  if (typeof repository !== 'string' || !/^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/.test(repository))
+    return 'spec.adopt.repository: repository must be a DNS label, without its owner'
+  if (repository.startsWith('problem-')) return "spec.adopt.repository: repository can't start with problem-"
+  if (checkCommand !== undefined && (!checkCommand || checkCommand !== checkCommand.trim()))
+    return 'spec.adopt.checkCommand: checkCommand starts and ends with a word'
+  return undefined
 }
 
 /** What the CRD refuses of an app's request sources (#994), as its message, or undefined. */
@@ -147,6 +162,13 @@ function settingsPolicy(plural, obj, old, as, may) {
     const approval = (problem) => goJson(problem?.spec.crewDefaults?.approval ?? [])
     return !may && approval(obj) !== approval(old)
       ? 'spec.crewDefaults.approval is set and changed only by someone who may change settings here'
+      : undefined
+  }
+  if (plural === 'units') {
+    // The same policy, on what checks a part that exists.
+    const checks = (unit) => goJson([unit.spec.checkContexts ?? [], unit.spec.checkCommand ?? ''])
+    return old && !may && checks(obj) !== checks(old)
+      ? 'spec.checkContexts and checkCommand of a Unit are changed only by someone who may change settings here'
       : undefined
   }
   if (plural === 'crews') {
@@ -525,8 +547,8 @@ export function fakeApi(namespace) {
     }
     const refused = REFUSE[plural]?.(obj)
     if (refused) return status(res, 422, 'Invalid', refused)
-    if (plural === 'problems' && lookers.has(as))
-      return status(res, 403, 'Forbidden', `User "${as}" cannot patch resource "problems"`)
+    if (['problems', 'units'].includes(plural) && lookers.has(as))
+      return status(res, 403, 'Forbidden', `User "${as}" cannot patch resource "${plural}"`)
     const policy = as && settingsPolicy(plural, obj, before, as, mayIn(as, ns))
     if (policy) return status(res, 403, 'Forbidden', policy)
     const created = req.method === 'POST'
@@ -624,7 +646,7 @@ export function fakeApi(namespace) {
         const allowed =
           right === 'ui.thopus.io/projects/use'
             ? settlers.has(as)
-            : ['factory.thopus.io/problems/patch', 'factory.thopus.io/crews/patch'].includes(right) // Everybody signed in may act here.
+            : ['problems', 'crews', 'units'].some((kind) => right === `factory.thopus.io/${kind}/patch`) // Everybody signed in may act here.
               ? Boolean(as) && !lookers.has(as)
               : ['ui.thopus.io/settings/use', 'factory.thopus.io/projects/create'].includes(right) && mayIn(as, ns)
         res.writeHead(201, { 'content-type': 'application/json' })

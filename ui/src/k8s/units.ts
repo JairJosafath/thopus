@@ -96,6 +96,15 @@ export function checksPatch(checks: ChecksMode): { op: 'add'; path: '/spec/check
   return [{ op: 'add', path: '/spec/checks', value: checks }]
 }
 
+/** The JSON patch that chooses the checks that guard its main, as the page read them; server.mjs takes only proposed ones. */
+export function checkContextsPatch(was: string[] | undefined, checks: string[]) {
+  const path = '/spec/checkContexts'
+  return [
+    { op: 'test', path, value: was ?? null },
+    { op: 'add', path, value: checks },
+  ]
+}
+
 /** The JSON patch of where a Unit ships: the whole list, after a test of the generation it was worked out from. */
 export function deployPatch(generation: number, stops: Stop[]) {
   return [
@@ -155,6 +164,12 @@ export interface UnitWriter {
   /** Takes or keeps the files left out at `ref`, the Standard's ref in the Unit's status. */
   answerStandard(namespace: string, name: string, answer: StandardAnswer, ref: string): Promise<void>
   setChecks(namespace: string, name: string, checks: ChecksMode): Promise<void>
+  /**
+   * Chooses, of the checks proposed for its repository, those that guard main (#994), from what the page read
+   * (`was`). The UI server takes it only from a person who may change the project's settings; it rejects with a 409
+   * when the checks or the proposal changed.
+   */
+  setCheckContexts(namespace: string, name: string, was: string[] | undefined, checks: string[]): Promise<void>
   /**
    * Approves `version` at spec.deploy's entry `index`, which must still be as
    * the page read it, `entry`: its target, and its approval or that it had
@@ -220,6 +235,15 @@ export class LiveUnitWriter implements UnitWriter {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
       body: JSON.stringify(checksPatch(checks)),
+    })
+  }
+
+  async setCheckContexts(namespace: string, name: string, was: string[] | undefined, checks: string[]): Promise<void> {
+    const path = `${resourcePath(RESOURCES.units, namespace)}/${encodeURIComponent(name)}`
+    await this.send(`${this.baseUrl}${path}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
+      body: JSON.stringify(checkContextsPatch(was, checks)),
     })
   }
 

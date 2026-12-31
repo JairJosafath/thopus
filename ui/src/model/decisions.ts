@@ -25,6 +25,7 @@ import type {
   Unit,
 } from '../k8s/types'
 import { findCondition } from '../k8s/types'
+import { adoptedPart, adoptionStage, adoptionWords, repositoryOf } from './adoption'
 import { failureAnswered } from './attention'
 import { projectTodaySpend, todaySpend } from './dailyBudget'
 import { approveCommand, deploysOf, tierOf, type DeployRow } from './deploys'
@@ -168,6 +169,9 @@ export const MODULE_NOT_FETCHABLE = ['InvalidModule', 'NotFetchable']
 
 /** The Deployed reasons that wait on a person (docs/plans/done/deploy.md, decision 6). */
 export const DEPLOY_HELD = ['WaitingForApproval', 'DeployFailed']
+
+/** What is asked, in the key of the decision that an app made from a repository waits on (#994): its page shows it in full. */
+export const ADOPTION = 'Adoption'
 
 /** Condition reasons that say a Unit is on its way, not why it failed. */
 const IN_PROGRESS = ['Scaffolding', 'WaitingForScaffold']
@@ -444,6 +448,28 @@ function problemDecisions(problem: Problem, own: Decision[], ctx: Ctx): Decision
       evidence: { links: repoLink(status.repositoryURL), fields: field('The question', input.message) },
       verb: 'Answer',
       done: IN_A_PROMPT('Answer'),
+    })
+  }
+
+  // An app made from a repository that was there (#994): what its page asks next. A part that failed asks for itself.
+  const part = ctx.unitOf(ns, repositoryOf(problem))
+  const itsPart = part && adoptedPart(problem, [part])
+  const stage = problem.metadata.deletionTimestamp ? undefined : adoptionStage(problem, itsPart)
+  const adoption = stage && adoptionWords(problem, stage)
+  if (stage && adoption?.decide && !(stage === 'stuck' && itsPart?.status?.phase === 'Failed')) {
+    const { title, phrase, verb } = adoption.decide
+    items.push({
+      ...base(ADOPTION),
+      kind: 'trouble',
+      title,
+      phrase,
+      ...why(
+        findCondition(status.conditions, stage === 'choose' || stage === 'noChecks' ? 'ChecksProposed' : 'Adopted'),
+        stage,
+      ),
+      evidence: { links: [], fields: field('What to do', adoption.next) },
+      verb,
+      done: { elsewhere: `On the ${APP}’s page`, at: place.to },
     })
   }
 
@@ -744,8 +770,11 @@ function unitDecisions(c: Unit, ctx: Ctx): Decision[] {
   }
   // #95: a repository adopted with no Standard is protected by its own checks,
   // and only a person can name them when main reports none the Unit asks for.
+  // A part that its app was made from asks for them on the app's page (#994).
   const protection = findCondition(c.status?.conditions, 'Protected')
-  if (protection?.status === 'False') {
+  const app = ctx.problemOf(ns, c.spec.problemRef?.name ?? '')
+  const asked = app && adoptedPart(app, [c]) && adoptionStage(app, c) !== 'works'
+  if (protection?.status === 'False' && !asked) {
     items.push({
       ...base('Unprotected'),
       ...trouble('needs its checks named before agents can work on it', 'Fix', [

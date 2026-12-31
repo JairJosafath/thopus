@@ -31,6 +31,7 @@ function unit(asked?: ChecksMode, runs: ChecksMode = 'EveryChange', conditions: 
 const writer: UnitWriter = {
   retry: async () => undefined,
   setChecks: async () => undefined,
+  setCheckContexts: async () => undefined,
   approveDeploy: async () => undefined,
   setDeploy: async () => undefined,
   setPromises: async () => undefined,

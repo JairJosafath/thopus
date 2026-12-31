@@ -1,0 +1,78 @@
+/* An app made from a repository that was there (#994): the file to commit, and its checks. */
+
+.adoption {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.adoption p {
+  margin: 0;
+}
+
+/* What a new app starts from, above its form. */
+.app-from {
+  margin-bottom: var(--space-16);
+}
+
+.adoption-steps {
+  display: grid;
+  gap: var(--space-16);
+  margin: 0;
+  padding-left: var(--space-20);
+}
+
+.adoption-steps > li {
+  padding-left: var(--space-4);
+}
+
+.adoption-steps > li > * + * {
+  margin-top: var(--space-8);
+}
+
+.adoption-file {
+  position: relative;
+}
+
+.adoption-file pre {
+  margin: 0;
+  padding: var(--space-12);
+  overflow-x: auto;
+  font: var(--type-mono-s);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.adoption-file .button {
+  margin-top: var(--space-8);
+}
+
+.adoption-list {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding-left: var(--space-20);
+}
+
+.adoption-checks {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.adoption-checks label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 32px;
+  overflow-wrap: anywhere;
+}
+
+.adoption details summary {
+  cursor: pointer;
+}
+
+.adoption details[open] summary {
+  margin-bottom: var(--space-8);
+}

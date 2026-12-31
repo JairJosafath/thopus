@@ -21,7 +21,7 @@ import { canWrite } from '../../k8s/session'
 import { CantAct, SetUpLink } from '../WhoActs'
 import { decisions as decisionsOf, type Decision } from '../../model/decisions'
 import { describeNeedsYou, describeProblem, pauseAction, type ProblemView } from '../../model/problem'
-import { appStory, type AppStory } from '../../model/story'
+import { appStory, asksAdoption, type AppStory } from '../../model/story'
 import { repositoryGroups, unitsOf } from '../../model/units'
 import { capitalized, KIND_WORDS, WORDS } from '../../model/words'
 import { ActorChip, Badge, Button, ButtonLink } from '../ui/kit'
@@ -65,6 +65,7 @@ export function AppPage({
   goes,
   waits,
   planned,
+  adoption,
   crews,
   requests,
   written,
@@ -89,6 +90,8 @@ export function AppPage({
   waits?: ReactNode
   /** A round that a person's own AI plans, and who plans it (#962). */
   planned?: AppPlan
+  /** The repository it was made from (#994, Adoption): what a person does next leads its story. */
+  adoption?: ReactNode
   /** Its crews (#994, AppCrews), after that. */
   crews?: ReactNode
   /** Linear and Jira as a source of requests (#994, RequestSources), after its settings. */
@@ -145,7 +148,7 @@ export function AppPage({
             {
               id: 'overview',
               label: APP_TABS.overview,
-              panel: <StoryTab {...{ story, view, problem, writer, shipped, planned }} />,
+              panel: <StoryTab {...{ story, view, problem, writer, shipped, planned, adoption }} />,
             },
             {
               id: 'units',
@@ -155,6 +158,7 @@ export function AppPage({
                 <ProblemUnits
                   groups={groups}
                   handWritten={view.handWritten}
+                  adopts={view.adopts}
                   sessionTroubles={sessionTroubles}
                   unitHref={partHref}
                   onContext={(u) => url?.[1]({ otab: 'context', node: `unit:${u}` }, true)}
@@ -191,7 +195,11 @@ export function AppPage({
                     <ProblemSettings problem={problem} writer={writer} app={story.title} />
                   ) : (
                     <section className="panel" aria-label={`Settings of ${story.title}`}>
-                      <p className="panel-text">It is written by hand, so it has no planner to set.</p>
+                      <p className="panel-text">
+                        {story.adopts
+                          ? 'It works in a repository you had already, so it has no planner to set.'
+                          : 'It is written by hand, so it has no planner to set.'}
+                      </p>
                     </section>
                   )}
                   {requests}
@@ -258,6 +266,7 @@ function StoryTab({
   writer,
   shipped,
   planned,
+  adoption,
 }: {
   story: AppStory
   view: ProblemView
@@ -265,10 +274,14 @@ function StoryTab({
   writer: ProblemWriter
   shipped?: ReactNode
   planned?: AppPlan
+  adoption?: ReactNode
 }) {
   const ns = problem.metadata.namespace ?? ''
   // A plan that waits is decided right here, above everything else (#962).
-  const pinned = story.pinned?.kind === 'planReview' && planned?.waits ? undefined : story.pinned
+  // So is what an app made from a repository asks next (#994).
+  const shownAbove =
+    story.pinned && ((story.pinned.kind === 'planReview' && planned?.waits) || (asksAdoption(story.pinned) && adoption))
+  const pinned = shownAbove ? undefined : story.pinned
   const question = pinned?.kind === 'question' ? view.needsInput : undefined
   // Nothing typed fixes the setup: no prompt field until it is fixed (#919). Nor while a plan waits: what should
   // change goes to that plan, beside Approve, and a prompt would only wait for the round after it (#962).
@@ -289,7 +302,8 @@ function StoryTab({
   return (
     <div className="app-story">
       {planned?.waits}
-      {planned?.waits && story.waiting > 1 && !pinned ? (
+      {adoption}
+      {shownAbove && story.waiting > 1 ? (
         <p className="field-hint">
           <a href={hrefFor(DECISIONS)}>
             All {story.waiting} {WORDS.decisions.toLowerCase()}
@@ -354,11 +368,13 @@ function StoryTab({
           </ol>
         ) : (
           <p className="problem-panel-empty">
-            {!story.steerable
-              ? 'It is written by hand: no planner tells its story.'
-              : view.round
-                ? `${view.round} ${view.round === 1 ? 'round' : 'rounds'} so far; thopus kept no account of them.`
-                : 'No round yet: the first starts by itself, and the planner says here what it did.'}
+            {story.adopts
+              ? 'It has no planner: its issues and pull requests tell its story, in its repository.'
+              : !story.steerable
+                ? 'It is written by hand: no planner tells its story.'
+                : view.round
+                  ? `${view.round} ${view.round === 1 ? 'round' : 'rounds'} so far; thopus kept no account of them.`
+                  : 'No round yet: the first starts by itself, and the planner says here what it did.'}
           </p>
         )}
         {earlier > 0 ? <p className="field-hint">And {earlier} earlier rounds.</p> : null}
