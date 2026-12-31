@@ -74,7 +74,7 @@ pages:
     description: Let the AI you already use, such as Claude Code on your subscription, plan your apps. No model key.
     url: guides/external-agents
     type: how-to
-    search: [claude code, codex, gemini, subscription, connect, mcp, no key]
+    search: [claude code, subscription, no key]
   - source: docs/guides/your-ai-in-a-crew.md
     menu: Your own AI in a crew
     description: Let the Claude Code on your laptop take an issue, and thopus review it.
