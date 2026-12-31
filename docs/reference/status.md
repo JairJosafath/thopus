@@ -81,6 +81,23 @@ No factory with real models has been watched from an idea to a release with thes
 | A token the host refuses [shows on the GitProvider](conditions.md#connections), after 0.34.1 | Tested against fakes | Also against the real Gitea program. No real GitHub or gitlab.com yet |
 | [Adopting a repository](../guides/adopt.md) | Tested against fakes | Not on a real cluster |
 
+## Settings in the UI
+
+All of it is [`after v0.34.1`](status.md). Each form is Tested against fakes: its rules on a test API server, and the form itself in Chromium, against
+an API that imitates the cluster. Nobody has set up a real project with them yet.
+
+| What you set | Where |
+| --- | --- |
+| [Where an app goes](../guides/deploys.md#choose-where-an-app-goes), and [back to an earlier version](../guides/deploys.md#go-back-to-an-earlier-version) | The app's *Settings*, the part's page |
+| [What waits for you](../guides/approvals.md#choose-what-waits-for-you) | The app's *Settings*, the crew's page |
+| [Who helps a crew, who takes which label](../concepts/crews.md#change-a-crew), and [the cost of an attempt](../operate/cost.md#limit-the-cost-of-an-attempt) | The same |
+| [Work on a timer, and when releases go out](../guides/schedules.md) | The crew's page, the app's *Settings* |
+| [What a part promises](../guides/aws.md#say-what-the-app-promises) | The part's page |
+| [House rules](../guides/better-results.md#set-the-house-rules) and [model servers](../guides/models.md#a-model-you-host) | **Settings** |
+| [Linear and Jira](../guides/requests.md#from-linear-or-jira), and [alerts](../guides/alerts.md#connect-a-tool) | The app's *Settings*, **Settings** |
+| [A repository you have](../guides/adopt.md) | *New idea* |
+| Removing [an app](../guides/steer.md#remove-an-app) or [a project](../getting-started/operations.md#add-or-remove-a-project) | The app's *Settings*, **Settings** |
+
 ## Requests, chat and alerts
 
 | Feature | Level | How it was checked |

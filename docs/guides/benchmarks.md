@@ -38,7 +38,7 @@ without it". It counts how often each holds, and *Cost & performance* shows the 
 
 The proposed issue suggests a line for the agents' notes on your project. Only one such issue is open at a time.
 
-A scorer has no form in the UI yet: whoever runs the cluster [makes it from a file](../advanced/benchmarks.md#a-scorer).
+Whoever runs the cluster [makes the scorer](../advanced/benchmarks.md#a-scorer). Give them your sentences.
 
 ## When it doesn't work
 

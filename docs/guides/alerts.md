@@ -7,10 +7,23 @@ itself.
 
 Alerts are [Tested against fakes](../reference/status.md).
 
-## File bugs from your alerts
+## Connect a tool
 
-Connecting a tool takes one object and an open port, and has no form in the UI yet. Whoever runs the cluster [does it
-once](../advanced/alerts.md) for each tool. From then on you work with the issues alone.
+[`after v0.34.1`](../reference/status.md) Go to **Settings**, **Alerts**, and press *Connect a tool*:
+
+| Your tool | What you do there |
+| --- | --- |
+| Alertmanager | Put the word that thopus shows in a file that Alertmanager can read, and copy the settings under it into its own |
+| Sentry | Make an internal integration with the address that the form shows, and paste its client secret into the form |
+| *Anything else that posts JSON* | Send each alert to the address, with the word in the `Authorization` header, as the example on the page does |
+
+Give each alert the label `thopus_unit`, in Sentry a tag, with the name of the part it is about. Then send a test from your tool:
+the list says when something came in, and how many alerts named no part that thopus knows.
+
+**The word is shown once.** If it gets lost, press *Make a new word*: the old one stops at once. *Disconnect* ends it all.
+
+If the section says that thopus has no address for alerts, whoever runs the cluster [gives it
+one](../advanced/alerts.md#open-the-port-to-the-sender).
 
 ## Accept an alert
 
@@ -34,8 +47,8 @@ The agents read the alert's text as data, never as instructions.
 
 ## Approve every fix
 
-A fix merges like every other change, by itself. To read each one first, [hold the label
-`source/monitor`](../advanced/alerts.md#approve-every-fix) for a person. It then waits in
+A fix merges like every other change, by itself. To read each one first, [add a
+rule](approvals.md#choose-what-waits-for-you) for the label `source/monitor`. It then waits in
 [*Decisions*](approvals.md#answer-a-change-that-waits). **One kind of change never waits for you:** an agent's separate
 change to [protected files](../concepts/fence.md#what-an-agent-can-change), such as the CI workflow.
 
@@ -44,7 +57,7 @@ change to [protected files](../concepts/fence.md#what-an-agent-can-change), such
 | Order | thopus looks at |
 | --- | --- |
 | 1 | the label or tag `thopus_unit` |
-| 2 | the source's `routes` |
+| 2 | [the routes](../advanced/alerts.md) that somebody set in a file, if any |
 | 3 | the one part Argo CD runs in the alert's namespace |
 | 4 | for Sentry, the part named like the project |
 
@@ -53,7 +66,7 @@ change to [protected files](../concepts/fence.md#what-an-agent-can-change), such
 | What happens | What thopus does |
 | --- | --- |
 | The same alert again | counts it in a comment; at most one new issue a day |
-| Over `dailyLimit`, 5 a day, UTC | files no more for that part |
+| More than 5 a day for one part, UTC | files no more for it that day |
 | Resolved | comments, and closes nothing |
 | You close the issue | silences nothing: silence it in the tool |
 
@@ -66,5 +79,5 @@ are read.
 | What you see | What to do |
 | --- | --- |
 | An alert fired, and there is no issue | It names no part, the day's limit is reached, or the same alert is filed already |
-| No alert ever arrives | [Look at the source and the port](../advanced/alerts.md#when-it-doesnt-work) |
+| *Nothing has come in yet* | Compare the address and the word in your tool. If both are right, [look at the port](../advanced/alerts.md#when-it-doesnt-work) |
 | `status/needs-human` on the issue | The checklist is missing |

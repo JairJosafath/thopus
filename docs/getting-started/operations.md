@@ -33,7 +33,18 @@ Projects of the install itself stand under `gitea.projects` in your file. Add a 
 the [install command](dedicated.md#3-install) again, on older releases too. If
 [Gitea has an organization of that name](../operate/gitea.md#an-organization-has-the-name-already), say what to do with it.
 
-Removing one is still [done by hand](../advanced/day-to-day.md#remove-a-project). Its repositories stay.
+To remove one, press *Remove* beside it and type its name. Its apps go first, then its agents, Git hosts, chat and tokens. **This
+can't be undone.** Keep the page open until it says that the project is removed: if you close it, open it again and it goes on. If a
+Git host doesn't answer, thopus goes on without it after ten minutes.
+
+| Afterwards | |
+| --- | --- |
+| The repositories | Stay |
+| The tokens you made for it | End them where you made them |
+| Its name on the built-in Git host | Stays taken: choose another for a new project |
+
+*Stop and keep the project* keeps what isn't gone yet. No *Remove* beside a project? It came with the install, and whoever installed
+thopus [removes it](../advanced/day-to-day.md#remove-a-project).
 
 ## When a node goes away
 

@@ -49,12 +49,24 @@ Take the label off, and it is taken back.
 | Linear | An account for thopus, an API key with read and write, and a label such as `factory` |
 | Jira Cloud | An account that may browse, comment and move items, an API token **with scopes** `read:jira-work`, `write:jira-work` and `read:jira-user`, and a label. The token expires |
 
-Connecting the tracker has no form in the UI yet: whoever runs the cluster [does it with a
-file](../advanced/requests.md). From then on you answer in *Decisions*, like every other request.
+[`after v0.34.1`](../reference/status.md) Then open the app, *Settings*, *Requests from Linear and Jira*, and press *Connect Linear or Jira*. Give
+the team or project, the label and the key. The form says what the key must be able to do, and links to where you make it. For Jira
+it also asks for the *Cloud ID of the site*, with a link that shows it.
+
+Within about a minute the page says whether the key works. At first each request waits for you in *Decisions*. *Change what
+happens* sets that:
+
+| Choose | Each request |
+| --- | --- |
+| *Ask me first* | waits for you |
+| *Let each one through* | goes straight to the planner |
+| *Read nothing* | stays where it is |
+
+You need the right to [change the project's settings](../operate/access.md#who-can-do-what), and the right to act on its apps.
 
 ## Turn it off
 
-For GitHub, set the mode to `Off` on the app's page. For a tracker, [take the source out](../advanced/requests.md#turn-it-off).
+For GitHub, set the mode to `Off` on the app's page. For Linear or Jira, press *Disconnect* there.
 What a round already took goes on, but its item isn't answered. Then revoke the key.
 
 thopus ends each comment with a line `<!-- … -->`. Leave it: it finds its comments by it.
@@ -65,6 +77,6 @@ thopus ends each comment with a line `<!-- … -->`. Leave it: it finds its comm
 
 | Reason | What to do |
 | --- | --- |
-| `Unauthorized` | The key or token was refused. Make a new one |
+| `Unauthorized` | The key or token was refused. Make a new one, and press *Replace the key* |
 | `TokenLacksIssues` | Give it the right to read and write issues |
-| `CannotClose` | [Name your Jira workflow's states](../advanced/requests.md#if-your-jira-workflow-differs) |
+| `CannotClose` | Your Jira workflow has other states: whoever runs the cluster [names them](../advanced/requests.md#if-your-jira-workflow-differs) |

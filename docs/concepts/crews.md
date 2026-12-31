@@ -28,12 +28,19 @@ and nothing tells you.
 
 ## Change a crew
 
-The crew's page shows who does what, which rules hold a change, and what it does on a timer. There you pause it, set how
-many issues it builds at once, and turn releases on. To give its agents another model, [change the
-agents](../guides/models.md#change-an-agents-model).
+The crew's page shows who does what, which rules hold a change, and what it does on a timer. Under *Who helps*, press
+*Change who helps* to name an agent for one of the grey jobs ([`after v0.34.1`](../reference/status.md)):
 
-Naming an agent for one of the grey jobs has no form yet: [set it from a file](../advanced/crew.md#a-whole-crew). The
-triager, the spec writer and the verifier are *tested against fakes*: [Feature status](../reference/status.md).
+| On the page | The job |
+| --- | --- |
+| *Sorts new issues* | The triager |
+| *Writes a plan first* | The spec writer |
+| *Tries the result* | The verifier |
+
+Each is one more paid run. For all crews of an app at once, use the app's *Settings*, *The app's crews*. To give its agents
+another model, [change the agents](../guides/models.md#change-an-agents-model).
+
+The triager, the spec writer and the verifier are *tested against fakes*: [Feature status](../reference/status.md).
 
 ## What stops a crew
 
@@ -43,7 +50,7 @@ triager, the spec writer and the verifier are *tested against fakes*: [Feature s
 | Rounds, set on the agent | 3 | The issue comes back to you |
 | Attempts for one issue | 3, fixed | The crew leaves it alone |
 | Time of one run, set on the agent | 45 minutes; 90 for `implementer` | The run ends, and the round is lost |
-| [Money for one attempt](../advanced/crew.md#limits) | **None** | No further run starts. The one under way can [pass the limit](../operate/cost.md) |
+| [Money for one attempt](../operate/cost.md#limit-the-cost-of-an-attempt) | **None** | No further run starts. The one under way can pass the limit |
 | [Daily budget](../operate/cost.md#limit-the-cost-of-a-day) | **None** | Nothing starts until tomorrow |
 | *Pause crew* | Off | No new issue starts |
 

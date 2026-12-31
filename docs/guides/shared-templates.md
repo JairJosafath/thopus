@@ -30,16 +30,16 @@ The yes is for exactly those files. The cluster refuses it from an agent, or fro
 > The proof says that a template works by its own rules. An agent wrote those rules too, so a weak check can pass.
 
 A draft costs up to three tries of the planner and its proofs, within the app's [daily
-budget](../operate/cost.md#limit-the-cost-of-a-day). To have none drafted, and be asked instead, whoever runs the cluster
-[turns drafts off](../advanced/templates.md#turn-drafts-off).
+budget](../operate/cost.md#limit-the-cost-of-a-day). To have none drafted, and be asked instead, turn off *Draft a missing
+template* in [the house rules](better-results.md#set-the-house-rules).
 
-After a no the same one isn't offered again. To have another drafted, [take the answer
-away](../advanced/templates.md#answer-a-drafted-template), and say under *Ask for a change* what it should be.
+After a no the same one isn't offered again. If you think again, open the app: under *Somebody said no to a template*, press
+*Read its files*, then *Say yes after all*.
 
 ## Choose one yourself
 
-To install a template from the list before an app needs it, or to use a list of your own, there is no form in the UI
-yet. Both are done [with the `thopus` command](../advanced/templates.md#install-from-the-list).
+Whoever runs the cluster installs a template [from the list](../advanced/templates.md#install-from-the-list) before an app
+needs it, or points thopus at [a list of your own](../advanced/templates.md#use-your-own-list-or-none).
 
 ## Share yours
 

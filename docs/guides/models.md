@@ -46,22 +46,38 @@ names it:
 | To | Where |
 | --- | --- |
 | Compare it with the one you have | [A comparison](benchmarks.md) on the part's page |
-| Send it the hard issues | [A route](#send-some-issues-to-another-agent), from a file |
+| Send it the hard issues | [A label](#send-some-issues-to-another-agent) on the crew's page |
+| Give it another job | [*Who helps*](../concepts/crews.md#change-a-crew) on the crew's page |
+
+*Remove* takes away an agent that you added. Each app and crew that uses it has to name another first.
 
 ### Send some issues to another Agent
 
-A route sends the issues with a label to another agent, and leaves the rest where they are:
+An issue with a label can go to another agent, and the rest stay where they are:
 
 ![How a label chooses the agent. An issue with the label hard goes to implementer-strong, and an issue without it to the implementer. The same reviewer judges both.](../drawings/routes.svg)
 
-A route has no form in the UI yet: whoever runs the cluster [sets it from a
-file](../advanced/crew.md#send-some-issues-to-another-agent). The crew's page shows it, under *Who takes which label*.
+1. Make the label on the Git host, here `hard`.
+2. Open the crew's page. Under *Who takes which label*, press *Give a label its own agent*, then *Add a label*.
+3. Choose who builds, reviews or tries those issues. What you leave stays with the agent that always does it.
+
+With two such labels on one issue, the higher line counts. For all crews at once, use the app's *Settings*, *The app's
+crews*: that table replaces the one of each crew.
 
 ## A model you host
 
-An agent can use a model server of yours, such as Ollama in your cluster. Whoever runs the cluster [names the
-server](../advanced/agents.md#a-model-you-host) once, by a short name such as `local`. Then change the agent: the tool that
-speaks your server's language, the model, and `local` under *Model service*.
+An agent can use a model server of yours, such as Ollama. Go to **Settings**, **Model servers**, and press *Add a model
+server*:
+
+| Field | What to give |
+| --- | --- |
+| *Its name here* | A short one, such as `local` |
+| *Address* | With `/v1` at the end for Codex and OpenCode, without it for Claude Code and the Gemini CLI |
+| *Does it ask for a key?* | If it does, paste the key. Nobody can read it back |
+| *What it costs* | [Its price](#give-a-model-a-price) |
+
+It works about a minute later. Then change the agent: the tool that speaks your server's language, the model as the server
+names it, and `local` under *Model service*.
 
 | Your server speaks | *Tool* |
 | --- | --- |
@@ -70,20 +86,34 @@ speaks your server's language, the model, and `local` under *Model service*.
 | Gemini's API, such as LiteLLM | Gemini CLI |
 | Anthropic's API | Claude Code |
 
+A server on a private network has to be allowed once, by whoever runs the cluster: [how](../advanced/agents.md#add-a-model-server-without-an-upgrade).
+The form says when that is so. A new address needs its key again: thopus sends a key only to the address it was given for.
+
 To keep all code inside your cluster, change every agent that has work: the planner and the reviewer too. This is
 [tested against fakes](../reference/status.md).
 
 ### Give a model a price
 
-Without a price, a run counts as free, and no budget stops it. Claude Code reports its cost, and makes one up for a model that
-it doesn't know. The other tools report none here. [Give the model a price](../advanced/agents.md#give-a-model-a-price): it
-has no form yet.
+A budget can only count what has a price. You choose it on the server, under *What it costs*:
+
+| You choose | Then |
+| --- | --- |
+| *I know the price* | Budgets count its work with the dollars you give for a million tokens in and out |
+| *It costs nothing* | Budgets count it as $0 |
+| *I don't know* | Where a budget is set, work on this server waits until you give a price. Only Claude Code goes on: it reports its own cost |
+
+### A key of its own for a project
+
+To keep one project's bill apart, add the vendor's address with that key as a model server, and choose it for the project's
+agents. It isn't a permission: an agent of another project can be given the same server.
 
 ## Have each change tried by a verifier
 
 A verifier is one more agent in a crew. It starts the changed program and tries each acceptance criterion, once the
-reviewer has approved. That is one more paid run. It has no form yet: [name one from a
-file](../advanced/crew.md#a-verifier).
+reviewer has approved. That is one more paid run each time.
+
+Choose it on the crew's page: *Who helps*, *Change who helps*, *Tries the result*. To try only some issues, choose it for
+[their label](#send-some-issues-to-another-agent) instead.
 
 ## When it doesn't work
 
@@ -94,7 +124,7 @@ file](../advanced/crew.md#a-verifier).
 | The key is refused (`401`, `403`) | **Settings**, **Model keys**, *Replace* |
 | The key isn't there (`503`) | Add it, in the same place |
 | Unavailable until a time | Nothing: it goes on by itself. If it keeps happening, change the agent's model |
-| The server isn't known or doesn't answer (`404`, `502`) | [Look at your model server](../advanced/agents.md#when-it-doesnt-work) |
+| The server isn't known or doesn't answer (`404`, `502`) | **Settings**, **Model servers**: look at its address. If it is right, [look at the server](../advanced/agents.md#when-it-doesnt-work) |
 
 ## Next steps
 

@@ -1,7 +1,7 @@
 # Benchmarks and Scorers from files
 
 For people who know Kubernetes, at your own risk. [Measure your crew](../guides/benchmarks.md) starts a comparison in the UI and says how to
-read it. A scorer has no form there yet.
+read it. A scorer is only made here.
 
 ## A comparison from a file
 

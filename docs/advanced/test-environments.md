@@ -1,7 +1,7 @@
 # Test environments from files
 
 For people who know Kubernetes, at your own risk. [Test environments](../guides/test-environments.md) says what they are, and how an issue
-asks for one. Adding one has no form in the UI yet.
+asks for one. Here is how you add one.
 
 ## An environment of your own
 

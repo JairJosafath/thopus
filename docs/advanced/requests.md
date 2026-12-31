@@ -1,7 +1,7 @@
 # Requests from files
 
-For people who know Kubernetes, at your own risk. [Requests](../guides/requests.md) says how an item becomes work, and how you answer in
-*Decisions*. Connecting Linear or Jira has no form in the UI yet.
+For people who know Kubernetes, at your own risk. [Requests](../guides/requests.md) connects Linear or Jira in the UI, and says how an item
+becomes work. This is the same from files.
 
 ## From Linear
 

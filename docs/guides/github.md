@@ -104,8 +104,9 @@ Beside the host in **Settings**, **Git hosts**:
 | --- | --- |
 | *Replace the token* | It ran out, or you want a new one. thopus uses it within about a minute |
 | *Change the address* | The same host has another address now |
+| *Remove* | No app and no part is on it any more. The repositories stay |
 
-The built-in Git host keeps its token itself. To take a host away, [disconnect it by hand](../advanced/git-hosts.md#disconnect).
+The built-in Git host keeps its token itself.
 
 ## When it doesn't work
 

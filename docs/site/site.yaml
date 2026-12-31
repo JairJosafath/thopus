@@ -52,3 +52,25 @@ kubernetes:
   pages:
     # Made from hack/quickstart.sh, whose help says that kubectl runs through it: the text is the script's.
     docs/reference/commands/quickstart.md: 2
+
+# The guides never say that a setting has no form in the UI (internal/noform). A sentence that does belongs in the
+# sections here, or links to one of these: what whoever runs the cluster does, and the page that says how. That list is
+# the plan's (docs/plans/done/everyday-settings-in-the-ui.md, "Not in this plan"): an everyday setting never joins it.
+noForm:
+  sections:
+    - advanced
+    - contribute
+  stays:
+    - {what: Test environments, page: docs/advanced/test-environments.md}
+    - {what: Your own templates, page: docs/advanced/templates.md#install-your-own-template}
+    - {what: Your own Standard, page: docs/advanced/templates.md#a-standard}
+    - {what: Your own Domain, page: docs/advanced/templates.md#a-domain}
+    - {what: Installing from the list by hand, page: docs/advanced/templates.md#install-from-the-list}
+    - {what: Your own list of templates, page: docs/advanced/templates.md#use-your-own-list-or-none}
+    - {what: Scorers, page: docs/advanced/benchmarks.md#a-scorer}
+    - {what: Argo CD, page: docs/advanced/deploys.md#deploy-to-a-cluster-with-argo-cd}
+    - {what: The AWS issuer of the cluster, page: docs/advanced/cluster-to-aws.md#name-the-issuer}
+    - {what: A Matrix server of your own, page: docs/advanced/chat.md}
+    - {what: The port and the public name for alerts, page: docs/advanced/alerts.md#open-the-port-to-the-sender}
+    - {what: The settings of the built-in Gitea, page: docs/operate/gitea.md}
+    - {what: Monitoring, page: docs/operate/monitoring.md}

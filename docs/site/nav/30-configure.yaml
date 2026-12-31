@@ -12,7 +12,7 @@ pages:
     type: how-to
     search: [settings, configuration, options, override]
   - source: docs/guides/approvals.md
-    limit: 700
+    limit: 950
     menu: Approvals
     description: Choose which changes, specs and apps wait for you, by example.
     url: guides/approvals
@@ -20,7 +20,7 @@ pages:
     search: [approve, approval]
   - source: docs/guides/models.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 670
+    limit: 970
     menu: Models
     description: Change an agent's model, add an agent, and use a model that you host.
     url: guides/models
@@ -32,7 +32,7 @@ pages:
     type: how-to
   - source: docs/operate/cost.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 760
+    limit: 900
     menu: Cost
     description: Limit what a day may cost, and see what you spent.
     url: operate/cost
@@ -44,14 +44,14 @@ pages:
     url: guides/checks
     type: how-to
   - source: docs/guides/better-results.md
-    limit: 550
+    limit: 600
     menu: Your coding rules
     description: Tell agents how you want the code written, and give them your terms and MCP servers.
     url: guides/better-results
     type: how-to
   - source: docs/guides/schedules.md
     # Over its kind's limit: the rest is conditions, warnings and cures (#715).
-    limit: 400
+    limit: 450
     menu: Schedules
     description: File an issue on a timer, and choose when releases go out.
     url: guides/schedules

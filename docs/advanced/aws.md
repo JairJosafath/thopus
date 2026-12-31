@@ -1,7 +1,7 @@
 # Deploy to AWS, by hand
 
 For people who know Kubernetes, at your own risk. [Deploy to AWS](../guides/aws.md) prepares the account and adds the environment in the
-UI. These are the steps without a form, and the same environment from a file.
+UI. These are the same steps from files.
 
 ## The environment from a file
 

@@ -1,7 +1,7 @@
 # Bring your own repository, by hand
 
-For people who know Kubernetes, at your own risk. Adding a repository that exists has no form in the UI yet. [Bring your own
-repository](../guides/adopt.md) says what it changes, and how to work with it once it is there.
+For people who know Kubernetes, at your own risk. [Bring your own repository](../guides/adopt.md) adds one in the UI, and says
+what it changes. This is the same from files.
 
 ## What you need
 
@@ -73,7 +73,7 @@ Until then, no agent starts. The rule lets only thopus or an administrator merge
 second one lets only them make tags that begin with `v`. So tell the people who push
 to `main`, and check the workflow that tags your releases.
 
-Every feature waits for you now (`require: Person`). [Start with one issue](../guides/adopt.md#3-start-with-one-issue).
+Every feature waits for you now (`require: Person`). [Start with one issue](../guides/adopt.md#4-start-with-one-issue).
 
 ## Or let thopus make the model
 
@@ -101,7 +101,7 @@ After that, it proposes the checks it sees. [What each condition says](../refere
 
 ## Watch the money
 
-A repository that you brought belongs to no planned app. Limit [the day of its
+A repository that you brought has no planner. Limit [the day of its
 project](../operate/cost.md#limit-the-day-of-a-whole-project) in the UI, or each attempt (10 dollars is an example):
 
 ```bash

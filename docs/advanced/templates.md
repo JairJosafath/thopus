@@ -1,8 +1,8 @@
 # Templates and rules from files
 
 For people who know Kubernetes, at your own risk. The planner uses the templates in your project's catalog. thopus fills it, and
-[finds a missing one](../guides/shared-templates.md#when-nothing-installed-fits). Adding to it yourself has no form in the
-UI yet.
+[finds a missing one](../guides/shared-templates.md#when-nothing-installed-fits). Here is how you add to
+it yourself.
 
 ## Install your own template
 

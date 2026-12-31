@@ -165,6 +165,20 @@ end of the output, and doesn't fail main: lower it with your next change.
 
 The UI's texts have lists of their own, in `ui/src/model/kubernetesTexts.test.ts`.
 
+## No setting without a form
+
+Every everyday setting has its place in the UI, and the guides name it. `noForm` in `site.yaml` holds them to that
+([internal/noform](internal/noform/noform.go)): words such as "no form", "not in the UI yet" or "only in files" fail on a
+page for users.
+
+- `sections` are the ones that may say it, by their slug.
+- `stays` are the things that whoever runs the cluster does, such as test environments and Argo CD, each with its page.
+  A paragraph, a row or an item that links to one of these may have the words. Better is a plain sentence that says who
+  does it.
+
+An entry that no page for users links to is a warning: the thing has a form by now, or a guide forgot it. Never add an
+everyday setting: build its form.
+
 ## Warnings
 
 A link to a pointer, or to a heading that another guide no longer has, fails.
@@ -299,6 +313,7 @@ The clone needs its tags: `git fetch --tags`.
 | `oldest` | the first minor that may have a folder |
 | `unlisted` | guides under `docs/` that need no place in the navigation |
 | `kubernetes` | the sections that may ask for Kubernetes, and [the pages that do still](#no-kubernetes-for-a-user) |
+| `noForm` | the sections that may say that the UI lacks something, and [what stays with whoever runs the cluster](#no-setting-without-a-form) |
 | `strict` | whether the check's [warnings](#warnings) fail |
 
 `landing.yaml` holds the words and the picture of the first page. A card

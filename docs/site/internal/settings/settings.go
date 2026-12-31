@@ -26,6 +26,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/JairJosafath/thopus/docs/site/internal/kubernetes"
+	"github.com/JairJosafath/thopus/docs/site/internal/noform"
 	"github.com/JairJosafath/thopus/docs/site/internal/versions"
 )
 
@@ -39,6 +40,7 @@ type Settings struct {
 	Strict   bool     `yaml:"strict"`
 
 	Kubernetes kubernetes.List `yaml:"kubernetes"`
+	NoForm     noform.List     `yaml:"noForm"`
 }
 
 // Read reads the settings from file.
@@ -73,6 +75,11 @@ func parse(b []byte) (Settings, error) {
 	for page, n := range s.Kubernetes.Pages {
 		if n < 1 {
 			return s, fmt.Errorf("kubernetes.pages has %s with %d: a page without such lines leaves the list", page, n)
+		}
+	}
+	for _, item := range s.NoForm.Stays {
+		if item.What == "" || item.Page == "" {
+			return s, fmt.Errorf("noForm.stays has an entry with what %q and page %q, and needs both", item.What, item.Page)
 		}
 	}
 	return s, nil

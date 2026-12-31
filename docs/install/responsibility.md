@@ -8,7 +8,7 @@ Here is what that means for thopus, and what you can do about it:
 
 | What is yours | What you can do |
 | --- | --- |
-| **What agents merge.** Agents write the code and review it, and thopus merges it. By default no person is asked | [Require your approval](../guides/approvals.md#require-your-approval). A few changes [never wait for a rule](../concepts/fence.md#what-an-agent-can-change) |
+| **What agents merge.** Agents write the code and review it, and thopus merges it. By default no person is asked | [Require your approval](../guides/approvals.md#choose-what-waits-for-you). A few changes [never wait for a rule](../concepts/fence.md#what-an-agent-can-change) |
 | **What goes live.** By default, a place to deploy to that isn't marked as production takes every release unasked | [Mark it as production](../concepts/releases.md#approve-production), so that each version waits for a person |
 | **What it costs.** You pay for the models, the cluster and any cloud account. thopus has no limit in money until you set one | [Set a limit](../operate/cost.md), and one at your provider too |
 | **The credentials you give.** With them thopus writes to your Git host, uses your models and deploys to your accounts | Give each only the rights it needs, and revoke it when you stop |

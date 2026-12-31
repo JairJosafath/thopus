@@ -80,7 +80,8 @@ nothing.
 A crew with a triager reads `status/proposed` issues and makes one ready, asks for
 a spec, asks you, or closes it. Without one, you sort.
 
-Naming one has no form in the UI yet: [set it from a file](../advanced/crew.md#a-triager).
+Choose one on the crew's page: *Who helps*, *Change who helps*, *Sorts new issues*. For all crews at once, it is on the app's
+*Settings*, *The app's crews*. That is one more paid run for each new issue ([`after v0.34.1`](../reference/status.md)).
 
 **What overrules it:** the milestone `Later` keeps an issue out of its sight.
 

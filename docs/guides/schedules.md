@@ -7,30 +7,38 @@ merged work goes out.
 
 Schedules are [tested against fakes](../reference/status.md).
 
-## Take a schedule
+## Ask for something regularly
 
-A part's quality standard proposes schedules that fit it, such as *dependencies* or *docs*. Nothing runs until you take
-one. Open the crew's page, find it under *Schedules its quality standard proposes*, choose your time zone and
-press *Take dependencies*. From then on it is the crew's own:
+[`after v0.34.1`](../reference/status.md) Open the crew's page. Under *Ask for something regularly*, press *Ask for something*:
 
-![Work on a timer: the crew's schedules dependencies and docs, each with its goal, when it is next due and the button Run now](images/crop-schedules.webp "The schedules of a crew. Demo data.")
+![Ask for something regularly: what the crew does on a timer, each with its goal, when it is next due and the button Run now](images/crop-schedules.webp "The schedules of a crew. Demo data.")
 
-The issue goes the way of every other: checks, reviewer and your [approval rules](approvals.md). While a schedule's last
-issue is open, it files no new one. A paused crew files none. A run that finds nothing to do still costs the agent's run.
+1. Start from an example, such as *Update the dependencies*, or write your own words under *What to ask for*.
+2. Choose how often, and at what time on your own clock.
 
-A schedule with a goal of your own, or another time, has no form yet: [write it in a
-file](../advanced/crew.md#schedules).
+Each time, the crew makes an issue of it. That goes the way of every other: checks, reviewer and your [approval
+rules](approvals.md). While the last one is still open, a time is passed over. A paused crew files none. A crew takes up to eight.
+*Change* and *Remove* stand beside each.
 
-### Run a schedule now
+A run that finds nothing to do still costs the agent's run.
 
-Press *Run now* beside it. The issue is filed at once.
+### Start one now
 
-## Set a release schedule
+Press *Run now* beside it. The form says what it may cost. *Start one now* files the issue at once.
 
-Merged work of a planned app goes out once a day, at 18:00 UTC. It can also be once a week, or as soon as the work for
-a version is merged. That has no form yet: [set it from a file](../advanced/crew.md#a-release-schedule).
+## Choose when releases go out
 
-This is when, not whether: a part releases nothing until you [turn its releases on](deploys.md#turn-releases-on).
+[`after v0.34.1`](../reference/status.md) Merged work of an app goes out once a day, at 18:00 UTC, until you choose otherwise. Open the app, tab
+*Settings*, *When releases go out*, and press *Change when*:
+
+| Choose | What goes out |
+| --- | --- |
+| *Each when it is done* | A version as soon as its work is merged |
+| *Every day* | What is finished by that time. The rest waits for the next |
+| *Every week* | The same, on the day you choose |
+
+It holds for every crew of the app. This is when, not whether: a part releases nothing until you [turn its releases
+on](deploys.md#turn-releases-on).
 
 ## Release or build one issue now
 
@@ -48,7 +56,7 @@ Labels on the issue, in its repository, overrule the schedule:
 | What you see | What to do |
 | --- | --- |
 | *Run now* files nothing | The schedule's last issue is still open, or the crew is paused |
-| Next to the schedule: its time or time zone can't be read | It came from a file: [correct it there](../advanced/crew.md#schedules) |
+| Next to the schedule: its time or time zone can't be read | Somebody wrote it in a file. Press *Change*, and choose a time |
 
 ## Next steps
 
