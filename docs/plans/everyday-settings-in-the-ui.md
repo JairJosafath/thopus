@@ -292,7 +292,7 @@ Each is one pull request, leaves main usable and brings its guide up to date (na
 | 13 | *I have a repository* | 10, 12 | – |
 | 14 | The proxy and the operator read a list of model servers (**done**) | 12 | `internal/modelproxy/`, `dist/chart/` |
 | 15 | *Model servers* (**done**) | 11, 14 | – |
-| 16 | What a part promises | 8 | – |
+| 16 | What a part promises (**done**) | 8 | – |
 | 17 | No guide says "no form" | all, #993 | – |
 
 **At once:** 1 and 3. **Chains:** the app's, part's and crew's pages with `ui/server.mjs`: 1, 2, 4, 7, 8, 10, 13, and 16
@@ -617,8 +617,28 @@ and its step 1 the CRDs: each goes in where the chain is free.
 
 ### 16. What a part promises
 
-- **Files:** `ui/server.mjs`, `objects/UnitOperations.tsx`, `ui/src/model/operations.ts`, `ui/test/`. [aws]
+**Done.**
+
+- **What:** *Backups and recovery* on the part's page, under *Where it ships*: what holds now, what was asked and isn't
+  in the code yet, where its pull request stands, and the form.
+- **Files:** `ui/server.mjs`, `ui/src/k8s/units.ts`, `objects/UnitOperations.tsx`, `objects/UnitPage.tsx`,
+  `ui/src/model/operations.ts`, `ui/test/`. [aws]
 - **Done when:** the form shows only for a stack that reads it, and sends only fields the CRD has.
+- **Chosen while building:**
+  - A stack reads it when the operator recorded the block in the part's status; until the part is made, when its
+    Framework says `readsOperations`. A block written on another stack is shown, with the sentence that it doesn't
+    count, and no form.
+  - One save sends only what changed, each field after a test of what the page read. So two people who change
+    different promises both keep theirs, and on the same one the second is told and looks again.
+  - The usual times and terms are a list, and one that somebody wrote by hand is in it too, so it stays unless changed.
+    A default is shown with the operator's value from the status; the UI keeps no copy of it (#1210).
+  - The form says what each choice does and costs: the first two are goals that switch nothing; longer backups and
+    copies cost money; a second region has to be prepared first, or production gets no new version. It says that a
+    promise holds only once its pull request is merged and a version with it has shipped to production.
+  - A website has no daily backups, but keeps earlier versions of its files; its form says so and offers no copy.
+  - No form for a repository the operator adopted: it can't put the change into code it didn't make.
+  - It takes the right that where a part ships takes, not the one for settings.
+- **Left:** the guides' words that it has no form (step 17).
 
 ### 17. The guides
 

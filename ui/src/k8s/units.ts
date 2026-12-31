@@ -4,7 +4,8 @@
 // factory.thopus.io/standard-keep, set when CI runs the full check (spec.checks),
 // approve the version waiting at one of its deploy targets (spec.deploy[i].approved),
 // go back to a version there and follow new ones again (spec.deploy[i].version, #994),
-// set where it ships and in what order (spec.deploy, #994),
+// set where it ships and in what order (spec.deploy, #994), set what it
+// promises (spec.operations, #994),
 // start a Task from a goal with the Unit's Crew, and start a Benchmark on it
 // (docs/plans/done/harness-choice.md, step 11). server.mjs passes on
 // exactly these requests; the CRDs decide the rest, so a refused write shows
@@ -14,6 +15,7 @@ import { signedFetch } from './account'
 import type { NewBenchmark } from '../model/benchmarkForm'
 import { approvePatch } from '../model/deploys'
 import { versionPatch } from '../model/goBack'
+import type { PromiseOp } from '../model/operations'
 import type { Stop } from '../model/whereItGoes'
 import {
   GROUP,
@@ -171,6 +173,11 @@ export interface UnitWriter {
    * only says whether it would take it.
    */
   setDeploy(namespace: string, name: string, generation: number, stops: Stop[], dryRun?: boolean): Promise<void>
+  /**
+   * Sets what the Unit promises (model/operations' promisesPatch), if each is
+   * still as the page read it; rejects with a 409 when somebody changed one.
+   */
+  setPromises(namespace: string, name: string, patch: PromiseOp[]): Promise<void>
   /** Resolves to the new Task's name. */
   startTask(namespace: string, unit: string, crew: Crew, goal: string): Promise<string>
   /** Creates the Benchmark (model/benchmarkForm's benchmarkManifest); resolves to its name. */
@@ -236,6 +243,15 @@ export class LiveUnitWriter implements UnitWriter {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
       body: JSON.stringify(deployPatch(generation, stops)),
+    })
+  }
+
+  async setPromises(namespace: string, name: string, patch: PromiseOp[]): Promise<void> {
+    const path = `${resourcePath(RESOURCES.units, namespace)}/${encodeURIComponent(name)}`
+    await this.send(`${this.baseUrl}${path}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
+      body: JSON.stringify(patch),
     })
   }
 

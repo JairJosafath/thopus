@@ -895,7 +895,7 @@ describe('server.mjs', () => {
     it('says on /ui/session that actions are on, made as the ServiceAccount, with every write', async () => {
       const answer = await (await fetch(`${actionBase}/ui/session`)).json()
       assert.deepEqual([answer.actions, answer.mode, answer.user], [true, 'service-account', null])
-      assert.equal(answer.writes.length, 24)
+      assert.equal(answer.writes.length, 25)
       assert.ok(!JSON.stringify(answer).includes(browserToken))
     })
 
