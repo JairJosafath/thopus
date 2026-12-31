@@ -18,10 +18,10 @@ Two other ways take one command: the [quickstart](getting-started/quickstart.md)
 | `kubectl`, `helm` 3.8 or later, `git` | pointing at the cluster |
 | For [step 2](#2-the-agents-token) only | a Claude subscription and the `claude` command, or an Anthropic API key |
 
-The commands use the release `0.34.1`. For a later one, change `VERSION`:
+The commands use the release `0.35.0`. For a later one, change `VERSION`:
 
 ```bash
-VERSION=0.34.1
+VERSION=0.35.0
 git clone https://github.com/JairJosafath/thopus && cd thopus && git checkout "v$VERSION"
 ```
 

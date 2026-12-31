@@ -48,7 +48,7 @@ No cluster, or nobody who knows one? [Where can I run it?](../install/where.md)
 ### 2. Get the files, and fill in yours
 
 ```bash
-VERSION=0.34.1
+VERSION=0.35.0
 git clone --branch "v$VERSION" https://github.com/JairJosafath/thopus
 cd thopus
 [ -e customer.yaml ] || cp deploy/dedicated/customer.example.yaml customer.yaml
