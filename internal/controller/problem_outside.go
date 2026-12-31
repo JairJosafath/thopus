@@ -235,7 +235,8 @@ func dropOutsideAccount(status *factoryv1beta1.ProblemStatus, agent string) {
 
 // givePlannerAccess gives want's account write access to repo, and reports whether
 // to look again. It is judged as a Unit's outside account is (judgeAccount). main
-// is protected again first: from here on somebody else may push.
+// is protected again first: from here on somebody else may push. So is CI turned
+// off, before anything is given: a planning repository runs none.
 func (r *ProblemReconciler) givePlannerAccess(ctx, gitCtx context.Context, host ports.GitHost, repo ports.Repository,
 	problem, orig *factoryv1beta1.Problem, want model.OutsideAccount, operator string, all []model.OutsideAccount) (bool, error) {
 	status, log := &problem.Status, logf.FromContext(ctx)
@@ -252,6 +253,13 @@ func (r *ProblemReconciler) givePlannerAccess(ctx, gitCtx context.Context, host 
 	}
 	if have == nil || !ours(*have) {
 		entry, give := judgeAccount(gitCtx, host, repo, want, operator, problem.Namespace, all)
+		if give {
+			if err := host.DisableCI(gitCtx, repo); err != nil {
+				give, entry.Reason = false, model.ReasonCINotOff
+				entry.Message = model.Clip(fmt.Sprintf("Account %s gets no access to %s until its CI is off, as a planning "+
+					"repository runs no CI, and the Git host did not turn it off: %v", want.Account, repo.Name, err), 1024)
+			}
+		}
 		if !give && entry.Reason == "" {
 			log.Info("Could not read an outside account's access; trying again", "account", want.Account, "error", entry.Message)
 			return true, nil

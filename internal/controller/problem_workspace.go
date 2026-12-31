@@ -188,6 +188,11 @@ func (r *ProblemReconciler) prepareWorkspace(ctx context.Context, problem *facto
 			ports.BranchRule{OperatorPushes: true}); err != nil {
 			return "", fmt.Errorf("protecting %s: %w", ports.DefaultBranch, err)
 		}
+		// It holds plans, which nothing runs. A planner inside goes on without it;
+		// nobody outside gets access before it is done (givePlannerAccess).
+		if err := provider.DisableCI(gitCtx, repo); err != nil {
+			logf.FromContext(ctx).Info("Could not turn the planning repository's CI off", "url", repo.WebURL, "error", err.Error())
+		}
 	}
 	if err := r.holdForBot(ctx, problem); err != nil {
 		return "", err

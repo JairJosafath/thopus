@@ -157,6 +157,8 @@ type repo struct {
 	releases  []*release
 	// runs are the workflow runs a test said ran, oldest first (actions.go).
 	runs []*run
+	// actionsOff is whether it runs no Actions (actions.go).
+	actionsOff bool
 	// hooks are the repository's own webhooks (hooks.go).
 	hooks []*hook
 	// collabs are the collaborators' roles by login, and invitations

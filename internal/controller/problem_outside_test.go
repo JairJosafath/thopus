@@ -151,6 +151,7 @@ var _ = Describe("A round planned outside (#962)", func() {
 			HaveSuffix(model.OutsidePlanLossLine()+"\n")))
 		Expect(gitFake.BranchExists(ns, problemRepo, "plan/1")).To(BeTrue())
 		Expect(gitFake.Granted(ns, problemRepo, outsideAccount)).To(BeTrue())
+		Expect(gitFake.RunsCI(ns, problemRepo)).To(BeFalse(), "a planning repository runs no CI")
 		problem := getProblem(Default, ns)
 		Expect(problem.Finalizers).To(ContainElement(outsideAccessFinalizer))
 		Expect(problem.Status.OutsideAccounts).To(ConsistOf(And(HaveField("Agent", outsideAgent),
@@ -270,8 +271,29 @@ var _ = Describe("A round planned outside (#962)", func() {
 		Eventually(func(g Gomega) {
 			g.Expect(getTask(g, ns, first).Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 		}, orderWait).Should(Succeed())
+		Expect(gitFake.RunsCI(ns, problemRepo)).To(BeFalse())
+		gitFake.EnableCI(ns, problemRepo) // as in a repository of an older release
 		names(outsideAgent)
 		offered(1)
+		Expect(gitFake.RunsCI(ns, problemRepo)).To(BeFalse())
+	})
+
+	It("gives no access while the Git host keeps the planning repository's CI on, and says so", func() {
+		gitFake.FailDisableCI(ns, problemRepo, errors.New("the token may not"))
+		started(nil)
+		Eventually(func(g Gomega) {
+			g.Expect(getProblem(g, ns).Status.OutsideAccounts).To(ConsistOf(And(
+				HaveField("State", factoryv1beta1.OutsideAccessRefused), HaveField("Reason", model.ReasonCINotOff),
+				HaveField("Message", ContainSubstring("the token may not")))))
+			g.Expect(progressOfTask(g, ns, first).Reason).To(Equal(model.ReasonCINotOff))
+		}, orderWait).Should(Succeed())
+		Consistently(func(g Gomega) {
+			g.Expect(gitFake.Granted(ns, problemRepo, outsideAccount)).To(BeFalse())
+			g.Expect(markers(g, int(getTask(g, ns, first).Spec.Issue), model.MarkerOffer)).To(BeEmpty())
+		}, "2s").Should(Succeed())
+		gitFake.FailDisableCI(ns, problemRepo, nil)
+		offered(1)
+		Expect(gitFake.Granted(ns, problemRepo, outsideAccount)).To(BeTrue())
 	})
 
 	It("ends the run and the access when the Agent is stopped, and offers it again after", func() {

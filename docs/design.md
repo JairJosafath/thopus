@@ -4243,7 +4243,9 @@ reads, and opening a merge request would take the scope of the whole API,
   status; it takes the access away once no Crew of the Unit leads to
   the account, and before a deleted Unit goes. A planner's account has write access to the
   Problem's planning repository alone, listed in the Problem's status, and only while the round's
-  Plan Task is its to do: not between rounds. When the Git host
+  Plan Task is its to do: not between rounds. A planning repository runs no CI: the operator turns it off
+  when it makes one, and again before it gives an account access; while the host refuses, no access is
+  given and the status says so, `CINotOff`. When the Git host
   cannot be asked, or fails for ten minutes, the Unit goes all the
   same and an Event names the account left there (`OutsideAccessLeft`).
   The Unit's `status.outsideAccounts` lists each account as `Given`,

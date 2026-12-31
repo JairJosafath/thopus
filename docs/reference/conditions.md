@@ -342,6 +342,7 @@ With an [outside agent](../guides/external-agents.md#when-it-doesnt-work):
 | `DoneNotHead` | The named commit isn't the head: push it. |
 | `WaitingForAccess`, `AccountNotInvited` | No access yet, or invitation not accepted. |
 | `AccountNotFound`, `AccountInUse`, `AccountIsOperators`, `AccountAlreadyWrites`, `AccountAdministers` | Unusable account: use another, or remove the extra right. |
+| `CINotOff` | A planning repository runs no CI, and the Git host didn't turn it off: turn it off there, or let the operator's token administer the repository. |
 | `ExternalNotAllowed` | Not a job for an outside agent. |
 | `AgentLeftCrew` | No crew names the agent for this job any more. Name it again before the time in the message, or the crew's present agent takes over. On `AgentNamed` False: since when. |
 | `Named` | `AgentNamed` True. A crew names the outside agent for this job. Nothing to do. |
