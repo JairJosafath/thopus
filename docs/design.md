@@ -1727,6 +1727,14 @@ A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
   `Scheduled` condition's message says which. A name that is none of the
   Crew's schedules leaves `Scheduled` False, reason `UnknownSchedule`,
   naming the ones it has.
+  A person asks for one on the Crew's page without a cron line (#994): every
+  day, weekday, week or month at a time, on their own clock. The page stores
+  it in the browser's IANA zone, so it stays at that time when the clocks
+  change, and shows one stored in another zone at the reader's time, with
+  what it is set to. A cron the choices can't say is shown as written by
+  hand, as is under Advanced, and a save of its goal leaves its cron and zone
+  as they are. As a changed time counts from `since`, one that has passed
+  since then is due at once: the page says so before the save.
   A Standard proposes schedules (`Standard.spec.schedules`, #72): up to
   eight, each in the shape of a Crew's schedule and held by the CRD to the
   same patterns, such as its language's weekly dependency update. A proposal
@@ -3664,7 +3672,9 @@ field, and by RBAC for anything else:
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/run-schedule` |
-| Crew | `PATCH`, JSON patch | one schedule appended to `spec.schedules`, a Standard's proposal taken; none set, changed or removed |
+| Crew | `PATCH`, JSON patch | one schedule appended to `spec.schedules`: a person's own, or a Standard's proposal taken |
+| Crew | `PATCH`, JSON patch | one entry of `spec.schedules` changed or removed: a `test` of the whole entry at `N` as the page read it, then a `replace` of it, only `name`, `cron`, `timeZone` and `goal` and by the same `name`, or its `remove`. Another entry at `N` is refused as a `409`, as is a list that moves between the server's read and its write (`ui/schedules.mjs`, #994) |
+| Problem, Crew | `PATCH`, JSON patch | the whole `spec.releaseCadence`, after a `test` of it as the page read it, null for none; a stale page is refused as a `409`. On a Crew that a Problem made, the Problem writes its own back, so the page only shows it there (#994) |
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Unit | `PATCH`, JSON patch | the whole `spec.deploy`, after a `test` of `metadata.generation` as the page read it: at most five entries, each only a `target` and an `after`. The server reads the Unit, refuses a generation that moved as a `409`, and puts back each entry's stored `version` and `approved`, so this write approves and pins nothing; one that carries either is refused. With `?dryRun=All` the API server only judges it; so it does who helps a Crew, and every other write refuses a dry run (#994) |
