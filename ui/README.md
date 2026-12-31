@@ -39,6 +39,9 @@ Chromium once: `npx playwright install chromium-headless-shell`. On a Linux that
 exists. It builds the ontology engine first (`npm run engine`), so it needs Go too; `npm run dev` does without:
 the explorer is then the plain graph. `THOPUS_UI_SHOTS=<folder>` saves the pictures that these tests take.
 
+A test file in `test/` runs by its name: `*.test.mjs` in `npm test` and `make check`, `*.e2e.mjs` in
+`npm run test:e2e`. Only `bundle.test.mjs`, which reads the built page, runs with the second.
+
 ## Where code goes
 
 - `server.mjs` serves the page, reads the Kubernetes API and holds `ACTIONS`, the table of writes. Beside
