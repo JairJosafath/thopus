@@ -572,14 +572,18 @@ test('a touch screen shows the button that copies a command', async (t) => {
 });
 
 test('the tabs fit beside the search, and lead to every section', async (t) => {
-  const page = await open(t, 'latest/');
-  // The first of each range of custom.css, where the room is least (#896).
-  for (const width of [768, 800, 864, 928, 960, 1000, 1200, 1248, 1440]) {
+  let page;
+  // next too: a new tab shows there before the release that brings it is the
+  // latest. v0.35.0's eighth tab was cut off first when it was tagged.
+  // The widths are the first of each range of custom.css, where the room is
+  // least (#896), and some between.
+  for (const version of ['next', 'latest']) for (const width of [768, 800, 864, 928, 960, 1000, 1056, 1200, 1248, 1344, 1440]) {
+    if (width === 768) page = await open(t, `${version}/`);
     await page.setViewportSize({ width, height: 800 });
     const [bar, last] = await page.evaluate(() => [document.querySelector('.site-title'), document.querySelector('.hextra-nav-container nav > :last-child').previousElementSibling].map((e) => e.getBoundingClientRect().toJSON()));
-    assert.ok(bar.left >= 0 && last.right <= width, `${width}px: the bar runs from ${bar.left} to ${last.right}`);
+    assert.ok(bar.left >= 0 && last.right <= width, `${version}, ${width}px: the bar runs from ${bar.left} to ${last.right}`);
     const cut = await page.locator('.site-tabs').evaluate((e) => e.scrollWidth - e.clientWidth);
-    assert.ok(cut <= 0, `${width}px: ${cut}px of the tabs are cut off`);
+    assert.ok(cut <= 0, `${version}, ${width}px: ${cut}px of the tabs are cut off`);
   }
   // The bar cuts off what is outside a tab, so its focus ring is inside.
   await page.focus('.site-title');
