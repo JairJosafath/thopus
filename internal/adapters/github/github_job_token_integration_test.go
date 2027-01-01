@@ -19,9 +19,13 @@ package github
 import (
 	"archive/zip"
 	"cmp"
+	"context"
 	"errors"
+	"fmt"
 	"io"
+	"net/url"
 	"os"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -233,14 +237,46 @@ func (j jobReads) issues(t *testing.T) {
 }
 
 func (j jobReads) runs(t *testing.T) {
-	ctx := t.Context()
+	if err := j.readRuns(t.Context()); err != nil {
+		t.Error(err)
+	}
+}
+
+// readRuns reads the release's run and its jobs, and what TagRuns makes of
+// it. Release runs on the tag either way, but a push starts it only when the
+// tag was pushed by hand: Cut a release starts it on the tag, and TagRuns
+// leaves that run out (#1057). So that TagRuns always has real runs to find,
+// it is also asked for main, which GitHub names where it names a tag: a
+// release's commit was pushed there, however its tag was made.
+func (j jobReads) readRuns(ctx context.Context) error {
+	onTag, err := j.h.runs(ctx, j.repo, j.commit, url.Values{"branch": {j.tag}})
+	if err != nil {
+		return err
+	}
+	release := slices.IndexFunc(onTag, func(r ghRun) bool { return path.Base(r.Path) == "release.yml" })
+	if release < 0 {
+		return fmt.Errorf("the runs on %s are %+v; want Release's among them", j.tag, onTag)
+	}
+	if jobs, err := j.h.RunJobs(ctx, j.repo, onTag[release].ID); err != nil || len(jobs) == 0 {
+		return fmt.Errorf("RunJobs(%d) = %v, %v; want Release's jobs", onTag[release].ID, jobs, err)
+	}
+	var pushed, got []int64
+	for _, r := range onTag {
+		if r.Event == eventPush {
+			pushed = append(pushed, r.ID)
+		}
+	}
 	runs, err := j.h.TagRuns(ctx, j.repo, j.tag, j.commit)
-	if err != nil || len(runs) == 0 {
-		t.Fatalf("TagRuns(%s) = %v, %v; want the release's", j.tag, runs, err)
+	for _, r := range runs {
+		got = append(got, r.ID)
 	}
-	if jobs, err := j.h.RunJobs(ctx, j.repo, runs[0].ID); err != nil || len(jobs) == 0 {
-		t.Errorf("RunJobs(%d) = %v, %v", runs[0].ID, jobs, err)
+	if err != nil || !slices.Equal(got, pushed) {
+		return fmt.Errorf("TagRuns(%s) = %v, %v; want %v, those a push started", j.tag, got, err, pushed)
 	}
+	if runs, err := j.h.TagRuns(ctx, j.repo, ports.DefaultBranch, j.commit); err != nil || len(runs) == 0 {
+		return fmt.Errorf("TagRuns(main) at %s = %v, %v; want the runs its push to main started", j.commit, runs, err)
+	}
+	return nil
 }
 
 func (j jobReads) images(t *testing.T) {

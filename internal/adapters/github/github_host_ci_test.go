@@ -198,3 +198,40 @@ func (s shop) logs(t *testing.T) {
 		}
 	}
 }
+
+// TestReleaseRunReads1057 covers #1057: what On GitHub reads of a release's
+// runs (jobReads) holds for a tag pushed by hand and for one Cut a release
+// made and started Release on, and fails when a run isn't read.
+func TestReleaseRunReads1057(t *testing.T) {
+	t.Parallel()
+	const tag, release, tests = "v1.0.0", "release.yml", "test.yml"
+	type run struct{ workflow, event, branch string }
+	onMain := run{tests, eventPush, ports.DefaultBranch}
+	for _, tc := range []struct {
+		name string
+		runs []run
+		jobs bool
+		want string // in the error; empty for none
+	}{
+		{"a tag pushed by hand", []run{onMain, {release, eventPush, tag}}, true, ""},
+		{"a tag Cut a release made", []run{onMain, {release, "workflow_dispatch", tag}}, true, ""},
+		{"no run of Release", []run{onMain}, true, "want Release's among them"},
+		{"a run with no jobs", []run{onMain, {release, eventPush, tag}}, false, "want Release's jobs"},
+		{"no pushed run at all", []run{{release, "workflow_dispatch", tag}}, true, "TagRuns(main)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			s := newShop(t)
+			for _, r := range tc.runs {
+				id := s.gh.AddRun("acme", "shop", r.workflow, r.event, r.branch, s.head, 0)
+				if tc.jobs {
+					s.gh.AddJob("acme", "shop", id, "check", "completed", "success", "ok\n")
+				}
+			}
+			err := jobReads{s.h.(*host), s.repo, tag, s.head}.readRuns(s.ctx)
+			if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+				t.Errorf("readRuns() = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
