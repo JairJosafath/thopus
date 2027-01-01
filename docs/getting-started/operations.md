@@ -78,7 +78,7 @@ Messages of thopus name these headings.
 [Upgrade and roll back](../install/update.md). The newest release when this page was published:
 
 ```bash
-VERSION=0.35.0
+VERSION=0.35.1
 ```
 
 #### Going back
