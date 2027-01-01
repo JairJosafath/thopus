@@ -93,7 +93,7 @@ that tag.
 1. **Main names the version.** Merge a pull request with what `hack/release.sh --bump X.Y.Z` changes. An
    agent may make it.
 2. **Press.** On GitHub: *Actions*, *Cut a release*, *Run workflow*. Leave the branch on `main`, type the
-   version that main names, such as `0.35.0`, and press *Run workflow*.
+   version that main names, such as `0.35.1`, and press *Run workflow*.
 
 The workflow (`.github/workflows/cut-release.yml`, `hack/cut-release.sh`) tags the commit that was main's
 newest at the press, and starts *Release* on the tag. It does nothing when:

@@ -117,7 +117,7 @@ inside a Git repository.
 Download your instructions there with curl, not with a web-fetch or search
 tool that may shorten them:
 
-VERSION=0.35.0
+VERSION=0.35.1
 RAW=https://raw.githubusercontent.com/JairJosafath/thopus
 curl -fsSLO "$RAW/v$VERSION/docs/getting-started/agent-setup.md" ||
   curl -fsSLO "$RAW/main/docs/getting-started/agent-setup.md"

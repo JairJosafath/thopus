@@ -27,7 +27,7 @@ kubectl -n webshop get project,agents
 With Helm you have a clone already. Else:
 
 ```bash
-VERSION=0.35.0
+VERSION=0.35.1
 git clone --branch "v$VERSION" --depth 1 https://github.com/JairJosafath/thopus
 cd thopus
 ```
