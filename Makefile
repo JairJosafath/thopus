@@ -1,8 +1,11 @@
 # Image URL to use all building/pushing image targets. The dev tag is loaded
 # straight into the Kind cluster by `make deploy`, never pushed.
 IMG ?= thopus/operator:dev
-# YEAR defines the year value used for substituting the YEAR placeholder in the boilerplate header.
-YEAR ?= $(shell date +%Y)
+# YEAR is the year in the header of the generated Go files, in place of the
+# boilerplate's YEAR. It is the year they were first written, never today's:
+# with the clock's, every 1 January made the committed files stale and stopped
+# the release (v0.35.0).
+YEAR := 2026
 
 # Get the currently used golang install path (in GOPATH/bin, unless GOBIN is set)
 ifeq (,$(shell go env GOBIN))

@@ -42,7 +42,7 @@ check "failing command: old mtime still" "$(mtime same)" "$old"
 "$KEEP" same -- 2>/dev/null; check "no command: usage" $? 64
 
 # The Makefile: each controller-gen run goes through keep-mtime.sh with the
-# files it regenerates, and make test's go test flags.
+# files it regenerates and the same year in any year, and make test's go test flags.
 # A fake controller-gen that exists, so make installs none: macOS has no
 # /bin/true, and make -n printed its install as a third run (#54).
 GEN=$T/controller-gen
@@ -55,6 +55,17 @@ grep -q '^hack/keep-mtime.sh .*config/crd/bases/[^ ]*\.yaml .*config/rbac/role\.
 check "manifests: keeps the CRDs and the role" $? 0
 grep -q '^hack/keep-mtime.sh .*zz_generated\.deepcopy\.go -- .* object:' <<<"$gen"
 check "generate: keeps the DeepCopy code" $? 0
+
+# The header's year is the committed file's, whatever the clock says: v0.35.0's
+# release stopped on 1 January 2027, when generate wrote 2027 over 2026. A fake
+# date, first on PATH, answers every call with the year.
+committed=$(sed -n 's/^Copyright \([0-9]*\) The thopus Authors\.$/\1/p' api/v1beta1/zz_generated.deepcopy.go)
+mkdir "$T/clock"
+for year in 2026 2027 2031; do
+  printf '#!/bin/sh\necho %s\n' "$year" >"$T/clock/date" && chmod +x "$T/clock/date"
+  check "generate in $year: the committed file's year" "$(PATH="$T/clock:$PATH" timeout 120 make -n generate CONTROLLER_GEN="$GEN" 2>/dev/null |
+    sed -n 's/.*,year=\([^ ]*\) .*/\1/p')" "${committed:-none}"
+done
 
 # gotest VAR=VALUE...: the flags make test passes go test (through
 # hack/go-test.sh, before the packages), with TEST_TIMEOUT=7m.
